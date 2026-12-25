@@ -1,0 +1,63 @@
+export const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 8];
+
+/** The clock of the replay */
+export class Player {
+  time: number;
+  isPlaying = false;
+  speed = 1;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(
+    readonly start: number,
+    readonly end: number,
+  ) {
+    this.time = start;
+  }
+
+  /** Goes on by the time that passed, in milliseconds */
+  advance(elapsed: number): void {
+    if (!this.isPlaying) return;
+    this.time = Math.min(this.end, this.time + elapsed * this.speed);
+    if (this.time >= this.end) this.pause();
+  }
+
+  play(): void {
+    if (this.time >= this.end) this.time = this.start;
+    this.isPlaying = true;
+    this.notify();
+  }
+
+  pause(): void {
+    this.isPlaying = false;
+    this.notify();
+  }
+
+  toggle(): void {
+    if (this.isPlaying) this.pause();
+    else this.play();
+  }
+
+  seek(time: number): void {
+    this.time = Math.max(this.start, Math.min(this.end, time));
+    this.notify();
+  }
+
+  setSpeed(speed: number): void {
+    this.speed = speed;
+    this.notify();
+  }
+
+  changeSpeed(steps: number): void {
+    const index = SPEEDS.indexOf(this.speed) + steps;
+    this.setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, index))]);
+  }
+
+  /** For changes that do not come from the time that passes */
+  onChange(listener: () => void): void {
+    this.listeners.add(listener);
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) listener();
+  }
+}

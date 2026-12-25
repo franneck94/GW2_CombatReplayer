@@ -1,0 +1,104 @@
+/* Turns the effects of the log into areas on the ground, if their size is known, and otherwise into a glow. */
+import { effects, type EffectInfo, type EffectShape } from "../../data/index.ts";
+import type { GroundShape, Missile, Sparks } from "../model.ts";
+import type { Agent } from "./agents.ts";
+import type { Events, RawEffect, RawMissile } from "./events.ts";
+
+const DEFAULT_DURATION = 1500;
+/** Traps can stay for minutes, but their glow would distract. */
+const MAX_SPARK_DURATION = 6000;
+const MIN_SPARK_DURATION = 350;
+const MAX_MISSILE_DURATION = 4000;
+const DEFAULT_MISSILE_SPEED = 1200;
+
+const guidsByName = new Map(Object.entries(effects).map(([guid, info]) => [info!.name, guid]));
+
+export function guidOf(name: string): string | undefined {
+  return guidsByName.get(name);
+}
+
+type IdOf = (agent: Agent | undefined) => number;
+
+function lookOf(info: EffectInfo | undefined, encounter: string, isPlayer: boolean) {
+  if (!info) return undefined;
+  const own = info.encounters?.[encounter] ?? info.skill;
+  /* the same effect at another boss is still better than nothing */
+  return own ?? (isPlayer ? undefined : Object.values(info.encounters ?? {})[0]);
+}
+
+function toShape(effect: RawEffect, look: EffectShape, end: number, color: string, isPlayer: boolean, idOf: IdOf): GroundShape {
+  const rotation = effect.rotation + ((look.turn ?? 0) * Math.PI) / 180;
+  const [x, y, z] = effect.point;
+  const [forward, side] = look.offset ?? [0, 0];
+  return {
+    kind: look.shape,
+    size: look.size,
+    start: effect.time,
+    end,
+    color: look.color ?? color,
+    opacity: look.opacity ?? 0.5,
+    isOutline: look.outline ?? false,
+    isGrowing: look.grows ?? false,
+    style: look.style,
+    icon: look.icon,
+    anchor: effect.anchor && look.onAgent ? idOf(effect.anchor) : -1,
+    point: [x + forward * Math.cos(rotation) - side * Math.sin(rotation), y + forward * Math.sin(rotation) + side * Math.cos(rotation), z],
+    rotation,
+    isPlayerSkill: isPlayer,
+  };
+}
+
+/** As in Elite Insights: the duration of the log, but not longer than the known one */
+function endOf(effect: RawEffect, known: number | undefined): number {
+  const hasEnd = effect.end > effect.time;
+  if (!known) return hasEnd ? effect.end : effect.time + DEFAULT_DURATION;
+  return hasEnd ? Math.min(effect.end, effect.time + known) : effect.time + known;
+}
+
+export function buildShapes(events: Events, encounter: string, idOf: IdOf, colorOf: (agent: Agent | undefined) => string, ignored: Set<string>): { shapes: GroundShape[]; sparks: Sparks } {
+  const shapes: GroundShape[] = [];
+  const glowing: RawEffect[] = [];
+  for (const effect of events.effects) {
+    if (ignored.has(effect.guid)) continue;
+    const isPlayer = effect.source !== undefined && (effect.source.kind === "player" || effect.source.master !== undefined);
+    const look = lookOf(effects[effect.guid], encounter, isPlayer);
+    if (!look || (effect.anchor && !look.shapes.some((shape) => shape.onAgent))) {
+      glowing.push(effect);
+      continue;
+    }
+    for (const shape of look.shapes) shapes.push(toShape(effect, shape, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf));
+  }
+
+  const visible = glowing.filter((effect) => effect.anchor === undefined || idOf(effect.anchor) >= 0);
+  const sparks: Sparks = {
+    times: Int32Array.from(visible, (effect) => effect.time),
+    ends: Int32Array.from(visible, (effect) => effect.time + Math.min(MAX_SPARK_DURATION, Math.max(MIN_SPARK_DURATION, effect.end - effect.time))),
+    sources: Int16Array.from(visible, (effect) => idOf(effect.source)),
+    anchors: Int16Array.from(visible, (effect) => idOf(effect.anchor)),
+    points: Float32Array.from(visible.flatMap((effect) => effect.point)),
+  };
+  return { shapes, sparks };
+}
+
+function distance(from: number[], to: number[]): number {
+  return Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+}
+
+export function buildMissiles(missiles: RawMissile[], idOf: IdOf): Missile[] {
+  return missiles
+    .map((missile) => {
+      const speed = missile.speed > 0 ? missile.speed : DEFAULT_MISSILE_SPEED;
+      const flight = Math.min(MAX_MISSILE_DURATION, (distance(missile.from, missile.to) / speed) * 1000);
+      return {
+        source: idOf(missile.source),
+        skill: missile.skill,
+        start: missile.start,
+        /* some are never removed, for example when they leave the arena */
+        end: Math.min(missile.end, missile.start + Math.max(flight, missile.end === Infinity ? 0 : MAX_MISSILE_DURATION)),
+        from: missile.from,
+        to: missile.to,
+        target: idOf(missile.target),
+      };
+    })
+    .filter((missile) => missile.end > missile.start);
+}

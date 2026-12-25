@@ -1,0 +1,243 @@
+/*
+ * Everything the replay shows. It is built in a web worker, so there are only plain objects and typed arrays in here.
+ * Times are in milliseconds since the squad entered combat. Lengths are in inches as in the game,
+ * with x to the east, y to the north, and a z that gets smaller higher up.
+ */
+
+/** A value that stays the same until the next entry */
+export interface StepTrack {
+  times: Int32Array;
+  values: Float32Array;
+}
+
+export interface PathTrack {
+  times: Int32Array;
+  /** x, y, z for each time */
+  points: Float32Array;
+  /** 1 if the actor teleported there, so there is no way between it and the point before */
+  jumps: Uint8Array;
+}
+
+export interface BuffTrack {
+  buff: number;
+  times: Int32Array;
+  stacks: Uint16Array;
+  /** When it runs out if nothing else happens */
+  ends: Int32Array;
+}
+
+export interface Cast {
+  skill: number;
+  start: number;
+  end: number;
+  /** How long it would have taken without being cancelled */
+  duration: number;
+  /** Without an animation, like most stances and signets */
+  isInstant: boolean;
+  isCancelled: boolean;
+  /** The id of an actor, or -1 */
+  target: number;
+  /** Where it is in the skill bar, see SkillBar. -1 if it is not in there */
+  slot: number;
+  /** When it can be used again */
+  ready: number;
+}
+
+/** The first index of each part in a list of slots: 1 to 5, heal, three utilities, elite, and the skills of the profession */
+export const Slot = { Weapon: 0, Heal: 5, Utility: 6, Elite: 9, Profession: 10, Count: 17 } as const;
+
+/** What the skills 1 to 5 are, for example with a weapon set, a kit, or in a transformation */
+export interface WeaponMode {
+  /** The ids of the five skills, 0 for those that are not known */
+  skills: number[];
+  mainHand: string;
+  offHand: string;
+}
+
+/** Logs do not contain the build, so it is put together from the skills that were used. */
+export interface SkillBar {
+  modes: WeaponMode[];
+  /** The index in the list of modes */
+  mode: StepTrack;
+  /** Heal, three utilities and elite. Revenants have several of them, one for each legend. */
+  utilitySets: number[][];
+  utilitySet: StepTrack;
+  profession: number[];
+  downed: number[];
+}
+
+export type Side = "squad" | "enemy" | "friendly";
+export const LifeState = { Alive: 0, Down: 1, Dead: 2 } as const;
+export const DefianceState = { Active: 0, Recover: 1, Immune: 2, None: 3 } as const;
+
+export interface Actor {
+  /** The index in the list of actors */
+  id: number;
+  kind: "player" | "npc" | "gadget";
+  side: Side;
+  speciesId: number;
+  name: string;
+  account: string;
+  subgroup: number;
+  profession: string;
+  /** The name of the elite specialization, or of the profession */
+  spec: string;
+  isRecorder: boolean;
+  isCommander: boolean;
+  /** The owner of a minion, or -1 */
+  master: number;
+  hitboxWidth: number;
+  hitboxHeight: number;
+  start: number;
+  end: number;
+  /** 1 while it was near enough to the recording player */
+  presence: StepTrack;
+  maxHealth: number;
+  path: PathTrack;
+  /** The direction in radians, counterclockwise from the east */
+  facing: StepTrack;
+  /** In percent */
+  health: StepTrack;
+  /** In percent of the health */
+  barrier: StepTrack;
+  /** See DefianceState */
+  defianceState: StepTrack;
+  /** In percent */
+  defiance: StepTrack;
+  /** See LifeState */
+  life: StepTrack;
+  /** 1 if it can be targeted */
+  targetable: StepTrack;
+  /** 4 and 5 are the weapon sets on land, 2 is a kit or bundle, 3 is a transformation, 0 and 1 are under water. */
+  weaponSet: StepTrack;
+  casts: Cast[];
+  buffs: BuffTrack[];
+  /** Only for players */
+  skillBar?: SkillBar;
+  /** The name of a special body, see NAMED_LOOKS in src/scene/actors/looks.ts */
+  look?: "hidden" | "bond" | "deimos-giant";
+}
+
+export const HitKind = {
+  Strike: 0,
+  Critical: 1,
+  Glancing: 2,
+  Condition: 3,
+  Block: 4,
+  Evade: 5,
+  Absorb: 6,
+  Miss: 7,
+  Interrupt: 8,
+  Defiance: 9,
+} as const;
+
+/** All hits in the order of their time */
+export interface Hits {
+  times: Int32Array;
+  sources: Int16Array;
+  targets: Int16Array;
+  skills: Int32Array;
+  amounts: Int32Array;
+  /** See HitKind */
+  kinds: Uint8Array;
+}
+
+/** Visual effects of which only the place and the duration are known */
+export interface Sparks {
+  times: Int32Array;
+  ends: Int32Array;
+  /** The actor who made it, or -1 */
+  sources: Int16Array;
+  /** The actor it moves with, or -1 */
+  anchors: Int16Array;
+  /** x, y, z for those without an anchor */
+  points: Float32Array;
+}
+
+export interface Missile {
+  source: number;
+  skill: number;
+  start: number;
+  end: number;
+  from: [number, number, number];
+  to: [number, number, number];
+  /** The actor it follows, or -1 */
+  target: number;
+}
+
+export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle";
+
+/** An area on the ground, with the sizes in the order that is usual for its kind */
+export interface GroundShape {
+  kind: ShapeKind;
+  /** circle: radius and inner radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
+  size: number[];
+  start: number;
+  end: number;
+  color: string;
+  opacity: number;
+  isOutline: boolean;
+  /** It fills up until its end, like the warning before an attack. */
+  isGrowing: boolean;
+  style?: "oil" | "dome" | "hands";
+  icon?: string;
+  /** The actor it moves with, or -1 */
+  anchor: number;
+  point: [number, number, number];
+  /** Radians, or that of the anchor */
+  rotation: number | "facing";
+  isPlayerSkill: boolean;
+}
+
+export interface Phase {
+  name: string;
+  start: number;
+  end: number;
+  /** Happens at the same time as another phase */
+  isExtra?: boolean;
+}
+
+export type MessageKind = "down" | "dead" | "up" | "cast" | "defiance" | "phase";
+
+export interface Message {
+  time: number;
+  kind: MessageKind;
+  /** The actor it is about, or -1 */
+  actor: number;
+  text: string;
+  skill?: number;
+}
+
+export interface SquadMarker {
+  /** 0 to 7: arrow, circle, heart, square, star, swirl, triangle, cross */
+  index: number;
+  start: number;
+  end: number;
+  point: [number, number, number];
+}
+
+export interface Replay {
+  bossId: number;
+  /** The name of the class in Elite Insights, see src/data/encounters.json. Empty for an unknown one */
+  encounter: string;
+  name: string;
+  mapId: number;
+  arcBuild: number;
+  gameBuild: number;
+  /** In seconds since 1970 */
+  startedAt: number;
+  start: number;
+  end: number;
+  isSuccess: boolean;
+  actors: Actor[];
+  /** The actors for the health bar at the top, the most important one first */
+  bosses: number[];
+  phases: Phase[];
+  hits: Hits;
+  sparks: Sparks;
+  shapes: GroundShape[];
+  missiles: Missile[];
+  messages: Message[];
+  squadMarkers: SquadMarker[];
+  skillNames: Record<number, string>;
+}

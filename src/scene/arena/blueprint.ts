@@ -1,0 +1,187 @@
+/*
+ * Elite Insights has a picture of each arena from above, with a transparent background and known coordinates.
+ * This finds out where the ground is and what its outline looks like.
+ */
+import { iconUrl, type EncounterInfo } from "../../data/index.ts";
+
+type Rect = [minX: number, minY: number, maxX: number, maxY: number];
+export type Outline = [number, number][];
+
+const MASK_SIZE = 220;
+const SOLID = 128;
+/** Smaller parts are only symbols in the picture. */
+const MIN_PART = 0.012;
+const ROUND_TOLERANCE = 0.035;
+
+export interface Blueprint {
+  image?: HTMLImageElement;
+  rect: Rect;
+  /** Whether there is ground at a place in the game */
+  isGround(x: number, y: number): boolean;
+  /** Counterclockwise around the ground, with holes in the other direction */
+  outlines: Outline[];
+  /** If the largest part is round */
+  circle?: { x: number; y: number; radius: number };
+}
+
+function loadImage(url: string): Promise<HTMLImageElement | undefined> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.referrerPolicy = "no-referrer";
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(undefined);
+    image.src = url;
+  });
+}
+
+class Mask {
+  constructor(
+    readonly columns: number,
+    readonly rows: number,
+    private readonly cells: Uint8Array,
+  ) {}
+
+  static fromImage(image: HTMLImageElement): Mask {
+    const scale = MASK_SIZE / Math.max(image.naturalWidth, image.naturalHeight);
+    const columns = Math.max(2, Math.round(image.naturalWidth * scale));
+    const rows = Math.max(2, Math.round(image.naturalHeight * scale));
+    const context = new OffscreenCanvas(columns, rows).getContext("2d", { willReadFrequently: true })!;
+    context.drawImage(image, 0, 0, columns, rows);
+    const { data } = context.getImageData(0, 0, columns, rows);
+    return new Mask(columns, rows, Uint8Array.from({ length: columns * rows }, (_, index) => (data[index * 4 + 3] >= SOLID ? 1 : 0)));
+  }
+
+  has(column: number, row: number): boolean {
+    return column >= 0 && row >= 0 && column < this.columns && row < this.rows && this.cells[row * this.columns + column] === 1;
+  }
+
+  /** Removes the parts that are too small, except for those that are used. */
+  removeSymbols(used: [number, number][]): void {
+    const labels = new Int32Array(this.cells.length).fill(-1);
+    const sizes: number[] = [];
+    for (let start = 0; start < this.cells.length; start++) {
+      if (this.cells[start] === 0 || labels[start] >= 0) continue;
+      const label = sizes.push(0) - 1;
+      const open = [start];
+      labels[start] = label;
+      while (open.length > 0) {
+        const cell = open.pop()!;
+        sizes[label]++;
+        const [column, row] = [cell % this.columns, Math.floor(cell / this.columns)];
+        for (const [x, y] of [[column - 1, row], [column + 1, row], [column, row - 1], [column, row + 1]]) {
+          const next = y * this.columns + x;
+          if (!this.has(x, y) || labels[next] >= 0) continue;
+          labels[next] = label;
+          open.push(next);
+        }
+      }
+    }
+    const usedLabels = new Set(used.map(([column, row]) => (this.has(column, row) ? labels[row * this.columns + column] : -1)));
+    const minSize = MIN_PART * sizes.reduce((sum, size) => sum + size, 0);
+    labels.forEach((label, index) => {
+      if (label >= 0 && sizes[label] < minSize && !usedLabels.has(label)) this.cells[index] = 0;
+    });
+  }
+
+  /** Follows the edges between cells with and without ground. */
+  outlines(): Outline[] {
+    const edges = new Map<string, [number, number][]>();
+    const addEdge = (fromX: number, fromY: number, toX: number, toY: number) => {
+      const key = `${fromX},${fromY}`;
+      edges.set(key, [...(edges.get(key) ?? []), [toX, toY]]);
+    };
+    for (let row = 0; row < this.rows; row++) {
+      for (let column = 0; column < this.columns; column++) {
+        if (!this.has(column, row)) continue;
+        if (!this.has(column, row - 1)) addEdge(column + 1, row, column, row);
+        if (!this.has(column - 1, row)) addEdge(column, row, column, row + 1);
+        if (!this.has(column, row + 1)) addEdge(column, row + 1, column + 1, row + 1);
+        if (!this.has(column + 1, row)) addEdge(column + 1, row + 1, column + 1, row);
+      }
+    }
+    const outlines: Outline[] = [];
+    while (edges.size > 0) {
+      const [start] = edges.keys();
+      const outline: Outline = [];
+      let key = start;
+      while (edges.has(key)) {
+        const next = edges.get(key)!;
+        const [x, y] = next.pop()!;
+        if (next.length === 0) edges.delete(key);
+        outline.push([x, y]);
+        key = `${x},${y}`;
+      }
+      outlines.push(outline);
+    }
+    return outlines.filter((outline) => outline.length > 12);
+  }
+}
+
+/** Rounds off the steps of the cells. */
+function smoothOutline(outline: Outline, passes: number): Outline {
+  let points = outline;
+  for (let pass = 0; pass < passes; pass++) {
+    points = points.map(([x, y], index) => {
+      const [previousX, previousY] = points.at(index - 1)!;
+      const [nextX, nextY] = points[(index + 1) % points.length];
+      return [(previousX + 2 * x + nextX) / 4, (previousY + 2 * y + nextY) / 4];
+    });
+  }
+  return points.filter((_, index) => index % 2 === 0);
+}
+
+function areaOf(outline: Outline): number {
+  return outline.reduce((sum, [x, y], index) => {
+    const [nextX, nextY] = outline[(index + 1) % outline.length];
+    return sum + (x * nextY - nextX * y) / 2;
+  }, 0);
+}
+
+function findCircle(outline: Outline): Blueprint["circle"] {
+  const xs = outline.map(([x]) => x);
+  const ys = outline.map(([, y]) => y);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const radii = outline.map((point) => Math.hypot(point[0] - x, point[1] - y));
+  const radius = radii.reduce((sum, value) => sum + value, 0) / radii.length;
+  const isRound = radii.every((value) => Math.abs(value - radius) < radius * ROUND_TOLERANCE * 2) && Math.abs(Math.abs(areaOf(outline)) / (Math.PI * radius * radius) - 1) < ROUND_TOLERANCE;
+  return isRound ? { x, y, radius } : undefined;
+}
+
+/** For arenas without a picture: a round platform that is large enough for everybody */
+export function roundBlueprint(x: number, y: number, radius: number): Blueprint {
+  const outline: Outline = Array.from({ length: 96 }, (_, index) => {
+    const angle = (index / 96) * Math.PI * 2;
+    return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
+  });
+  return {
+    rect: [x - radius, y - radius, x + radius, y + radius],
+    isGround: (pointX, pointY) => Math.hypot(pointX - x, pointY - y) <= radius,
+    outlines: [outline],
+    circle: { x, y, radius },
+  };
+}
+
+export async function loadBlueprint(arena: NonNullable<EncounterInfo["arena"]>, positions: [number, number][]): Promise<Blueprint | undefined> {
+  const image = await loadImage(iconUrl(arena.image));
+  if (!image) return undefined;
+  const [minX, minY, maxX, maxY] = arena.rect;
+  const mask = Mask.fromImage(image);
+  const cellWidth = (maxX - minX) / mask.columns;
+  const cellHeight = (maxY - minY) / mask.rows;
+  const toCell = (x: number, y: number): [number, number] => [Math.floor((x - minX) / cellWidth), Math.floor((maxY - y) / cellHeight)];
+  mask.removeSymbols(positions.map(([x, y]) => toCell(x, y)));
+
+  const outlines = mask
+    .outlines()
+    .map((outline) => smoothOutline(outline, 4).map(([column, row]): [number, number] => [minX + column * cellWidth, maxY - row * cellHeight]))
+    .sort((a, b) => Math.abs(areaOf(b)) - Math.abs(areaOf(a)));
+  return {
+    image,
+    rect: arena.rect,
+    isGround: (x, y) => mask.has(...toCell(x, y)),
+    outlines,
+    circle: outlines[0] && findCircle(outlines[0]),
+  };
+}

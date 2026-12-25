@@ -1,0 +1,77 @@
+import type { Group } from "three";
+import type { Figure, FigurePose, UpperAnimation } from "../figure/figure.ts";
+import { holdOf } from "../figure/weapons.ts";
+import type { ActionKind, ActorPose, Body } from "./body.ts";
+
+const RUN_SPEED = 1.9;
+const SPRINT_SPEED = 7;
+const DEATH_SECONDS = 1.6;
+const MANNEQUIN_HEIGHT = 1.83;
+
+/** The interesting part of each animation, as the start and end of its progress */
+const ACTIONS: Record<ActionKind, { animation: UpperAnimation; from: number; to: number }> = {
+  swing: { animation: "Sword_Attack", from: 0.08, to: 0.72 },
+  thrust: { animation: "Punch_Cross", from: 0.05, to: 0.8 },
+  shoot: { animation: "Pistol_Shoot", from: 0, to: 0.9 },
+  spell: { animation: "Spell_Simple_Shoot", from: 0, to: 0.95 },
+  punch: { animation: "Punch_Jab", from: 0.05, to: 0.85 },
+  roll: { animation: "Sword_Idle", from: 0, to: 1 },
+  revive: { animation: "Interact", from: 0, to: 1 },
+};
+
+/** Everybody with two arms and two legs */
+export class Humanoid implements Body {
+  readonly root: Group;
+  readonly height: number;
+  private weapon = "";
+
+  constructor(
+    readonly figure: Figure,
+    scale: number,
+  ) {
+    this.root = figure.root;
+    this.root.scale.setScalar(scale);
+    this.height = MANNEQUIN_HEIGHT * scale;
+  }
+
+  hold(mainHand: string, offHand: string): void {
+    this.weapon = mainHand;
+    this.figure.hold(mainHand, offHand);
+  }
+
+  update(pose: ActorPose, elapsed: number): void {
+    this.figure.update(this.toFigurePose(pose), elapsed);
+  }
+
+  setOpacity(opacity: number): void {
+    this.figure.setOpacity(opacity);
+  }
+
+  private toFigurePose({ speed, moveAngle, life, lifeTime, action, isFighting, isGliding }: ActorPose): FigurePose {
+    /* large figures make larger steps */
+    const pace = speed / this.root.scale.x;
+    const base = { speed: pace, moveAngle };
+    if (life === "dead") return { ...base, body: "Death01", bodyProgress: Math.min(1, lifeTime / DEATH_SECONDS) };
+    if (life === "down") return { ...base, body: pace > 0.3 ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", ...this.upperOf(action) };
+    if (action?.kind === "roll") return { ...base, body: "Roll", bodyProgress: 0.05 + action.progress * 0.8 };
+    if (action?.kind === "revive") return { ...base, body: "Fixing_Kneeling" };
+    if (isGliding) return { ...base, body: "Jump_Loop" };
+    const body = pace > SPRINT_SPEED ? "Sprint_Loop" : pace > RUN_SPEED ? "Jog_Fwd_Loop" : pace > 0.35 ? "Walk_Loop" : "Idle_Loop";
+    const upper = this.upperOf(action) ?? (isFighting && pace < RUN_SPEED ? this.readyPose() : undefined);
+    return { ...base, body, ...upper };
+  }
+
+  private upperOf(action: ActorPose["action"]): Pick<FigurePose, "upper" | "upperProgress"> | undefined {
+    if (!action || action.kind === "roll") return undefined;
+    const { animation, from, to } = ACTIONS[action.kind];
+    return { upper: animation, upperProgress: from + action.progress * (to - from) };
+  }
+
+  private readyPose(): Pick<FigurePose, "upper"> | undefined {
+    if (!this.weapon) return undefined;
+    const hold = holdOf(this.weapon);
+    if (hold === "aim") return { upper: "Pistol_Idle_Loop" };
+    if (hold === "bow" || this.weapon === "Staff" || this.weapon === "Scepter") return undefined;
+    return { upper: "Sword_Idle" };
+  }
+}

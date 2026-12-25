@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cache/
+
+# Logs contain the names of other players
+*.evtc
+*.zevtc

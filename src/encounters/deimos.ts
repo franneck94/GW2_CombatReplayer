@@ -1,0 +1,187 @@
+import { buffAt, valueAt } from "../replay/tracks.ts";
+import type { Actor, GroundShape, Phase } from "../replay/model.ts";
+import type { EncounterContext, EncounterModule } from "./types.ts";
+
+const SAUL = 17126;
+const DEIMOS = 17154;
+/** In the last phase a gadget with these amounts of health takes the place of the boss. */
+const GIANT_HEALTH = 50_049_000;
+const BOND_HEALTH = 239_040;
+
+const NAMES: Record<number, string> = {
+  17126: "Saul D'Alessio",
+  17206: "Saul (Thief)",
+  17335: "Saul (Gambler)",
+  17163: "Saul (Drunkard)",
+  17161: "Saul (Gambler's Clone)",
+  17355: "Saul (Gambler)",
+  17221: "Grasping Hands",
+  17303: "Demonic Tear",
+  17332: "Rapid Decay",
+};
+const BOSS_ADDS = [17206, 17335, 17163];
+/** The time to free the prisoner, before the boss appears */
+const MIN_PRE_EVENT = 5000;
+
+const SHOCK_WAVE = 37982;
+const MIND_CRUSH = 37613;
+const MIND_CRUSH_DURATION = 5000;
+const SAFE_DOME: [number, number, number] = [-8421.8, 3091.7, -4013];
+const DOME_RADIUS = 180;
+
+const CHOSEN_BY_GREEN = 37730;
+const GREEN_RADIUS = 180;
+
+const SLICE_EFFECT = "DeimosAnnihilateSliceIndicator";
+const SLICE_RADIUS = 900;
+const SLICE_ANGLE = 36;
+/** At rotation 0 effects look to the north. */
+const NORTH = Math.PI / 2;
+const HANDS_EFFECT = "DeimosSoulFeast";
+const HANDS_RADIUS = 90;
+
+/** The giant hits the platform, and the wave runs over it in steps. */
+const WAVE_EFFECT = "90211D9C24B56945A18891E5D7D793B9";
+const WAVE_RADIUS = 260;
+const WAVE_DURATION = 750;
+const WAVE_GAP = 2000;
+const STRIKE_BEFORE = 1700;
+const STRIKE_AFTER = 900;
+const DEMONIC_CENTER = { x: -8092.6, y: 4177 };
+/** So that his arms do not cover the players */
+const GIANT_DISTANCE = 300;
+
+const area = (shape: Partial<GroundShape> & Pick<GroundShape, "size" | "start" | "end" | "color">): GroundShape => ({
+  kind: "circle",
+  opacity: 0.3,
+  isOutline: false,
+  isGrowing: false,
+  anchor: -1,
+  point: [0, 0, 0],
+  rotation: 0,
+  isPlayerSkill: false,
+  ...shape,
+});
+
+/** The giant is there all the time, but only awakes in the last phase. */
+function awakeTime(giant: Actor): number | undefined {
+  return giant.health.times.find((_, index) => giant.health.values[index] <= 10.01);
+}
+
+function findPhases(boss: Actor | undefined, lastPhase: number | undefined, adds: Actor[], end: number): Phase[] {
+  const start = boss?.health.times[0] ?? 0;
+  const phases: Phase[] = [];
+  if (start > MIN_PRE_EVENT) phases.push({ name: "Prisoner", start: 0, end: start });
+  phases.push({ name: "100% - 10%", start, end: lastPhase ?? end });
+  for (const add of adds) {
+    if (lastPhase === undefined || add.start < lastPhase) phases.push({ name: /\((.+)\)/.exec(add.name)?.[1] ?? add.name, start: add.start, end: Math.min(add.end, end), isExtra: true });
+  }
+  if (lastPhase !== undefined) phases.push({ name: "10% - 0%", start: lastPhase, end });
+  return phases;
+}
+
+function addMindCrush({ replay }: EncounterContext, boss: Actor): void {
+  for (const cast of boss.casts.filter((entry) => entry.skill === MIND_CRUSH)) {
+    const end = cast.start + MIND_CRUSH_DURATION;
+    replay.shapes.push(area({ size: [DOME_RADIUS], start: cast.start, end, color: "#4aa8ff", opacity: 0.35, style: "dome", point: SAFE_DOME }));
+  }
+}
+
+function addGreenTeleports({ replay }: EncounterContext): void {
+  for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
+    const track = player.buffs.find((buff) => buff.buff === CHOSEN_BY_GREEN);
+    track?.times.forEach((time, index) => {
+      if (track.stacks[index] === 0 || (index > 0 && track.stacks[index - 1] > 0)) return;
+      const end = track.times[index + 1] ?? time + (buffAt(track, time)?.remaining ?? 0);
+      replay.shapes.push(area({ size: [GREEN_RADIUS], start: time, end, color: "#2fd45a", opacity: 0.35, isGrowing: true, anchor: player.id }));
+    });
+  }
+}
+
+function addEffects({ events, replay, guidOf }: EncounterContext): void {
+  const slices = guidOf(SLICE_EFFECT);
+  const hands = guidOf(HANDS_EFFECT);
+  for (const effect of events.effects) {
+    const { time: start, point } = effect;
+    if (effect.guid === slices) {
+      replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end: effect.end, color: "#ffb000", opacity: 0.4, isGrowing: true, point, rotation: effect.rotation + NORTH }));
+    } else if (effect.guid === hands) {
+      replay.shapes.push(area({ size: [HANDS_RADIUS], start, end: effect.end, color: "#8c1020", opacity: 0.35, style: "hands", point }));
+    }
+  }
+}
+
+/** He looks to the middle of the platform. */
+function placeGiant(giant: Actor): void {
+  const { points } = giant.path;
+  const angle = Math.atan2(DEMONIC_CENTER.y - points[1], DEMONIC_CENTER.x - points[0]);
+  giant.facing = { times: Int32Array.of(0), values: Float32Array.of(angle) };
+  for (let index = 0; index < points.length; index += 3) {
+    points[index] -= Math.cos(angle) * GIANT_DISTANCE;
+    points[index + 1] -= Math.sin(angle) * GIANT_DISTANCE;
+  }
+}
+
+/** arcdps does not log the attacks of gadgets, but their effects show when he strikes. */
+function addShockWaves({ events, replay }: EncounterContext, giant: Actor): void {
+  const waves = events.effects.filter((effect) => effect.guid === WAVE_EFFECT);
+  waves.forEach(({ time: start, point }, index) => {
+    replay.shapes.push(area({ size: [WAVE_RADIUS], start, end: start + WAVE_DURATION, color: "#ff3a14", opacity: 0.6, point }));
+    if (index > 0 && start - waves[index - 1].time < WAVE_GAP) return;
+    giant.casts.push({ skill: SHOCK_WAVE, start: start - STRIKE_BEFORE, end: start + STRIKE_AFTER, duration: STRIKE_BEFORE + STRIKE_AFTER, isInstant: false, isCancelled: false, target: -1, slot: -1, ready: start });
+  });
+  replay.skillNames[SHOCK_WAVE] ??= "Demonic Shock Wave";
+}
+
+/** The bonds can only be broken while they are visible. */
+function showBonds({ events, actorOf }: EncounterContext): void {
+  for (const [target, gadget] of events.attackTargets) {
+    const bond = actorOf(gadget);
+    if (bond?.maxHealth !== BOND_HEALTH) continue;
+    bond.name = "Demonic Bond";
+    bond.look = "bond";
+    bond.presence = events.histories.get(target)?.targetable.build() ?? bond.presence;
+  }
+}
+
+export const deimos: EncounterModule = {
+  effects: [SLICE_EFFECT, HANDS_EFFECT],
+
+  isRelevant(agent, events) {
+    const health = events.histories.get(agent)?.maxHealth ?? 0;
+    return agent.kind === "gadget" && (health === GIANT_HEALTH || health === BOND_HEALTH);
+  },
+
+  adjust(context) {
+    const { replay } = context;
+    const find = (species: number) => replay.actors.find((actor) => actor.kind === "npc" && actor.speciesId === species);
+    for (const actor of replay.actors) if (actor.kind === "npc" && actor.speciesId in NAMES) actor.name = NAMES[actor.speciesId];
+    for (const actor of replay.actors) if (actor.kind === "gadget" && actor.maxHealth !== GIANT_HEALTH) actor.look = "hidden";
+    showBonds(context);
+    const boss = find(DEIMOS);
+    const giant = replay.actors.find((actor) => actor.maxHealth === GIANT_HEALTH);
+    const saul = find(SAUL);
+    if (saul) saul.side = "friendly";
+
+    const lastPhase = giant && awakeTime(giant);
+    const end = giant?.health.times.at(-1) ?? replay.end;
+    if (giant) {
+      giant.name = "Deimos";
+      giant.look = "deimos-giant";
+      placeGiant(giant);
+      addShockWaves(context, giant);
+      giant.side = "enemy";
+      giant.start = lastPhase ?? giant.end;
+      giant.presence = { times: Int32Array.of(giant.start), values: Float32Array.of(1) };
+      replay.isSuccess = valueAt(giant.health, replay.end, 100) < 0.5;
+    }
+
+    const adds = replay.actors.filter((actor) => actor.kind === "npc" && BOSS_ADDS.includes(actor.speciesId));
+    const bonds = replay.actors.filter((actor) => actor.look === "bond");
+    replay.bosses = [boss, giant, ...adds, ...bonds].filter((actor) => actor !== undefined).map((actor) => actor.id);
+    replay.phases = findPhases(boss, lastPhase, adds, end);
+    if (boss) addMindCrush(context, boss);
+    addGreenTeleports(context);
+    addEffects(context);
+  },
+};

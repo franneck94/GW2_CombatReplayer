@@ -1,0 +1,345 @@
+/*
+ * Logs do not say which weapons and skills somebody has equipped. The skills they used show it:
+ * each has its place in the skill bar, and the weapon it belongs to also has four others.
+ */
+import { legends, professions, skills, type SkillInfo } from "../../data/index.ts";
+import { Slot, type BuffTrack, type SkillBar, type StepTrack, type WeaponMode } from "../model.ts";
+import { buffAt, StepTrackBuilder, valueAt } from "../tracks.ts";
+import type { RawCast } from "./events.ts";
+
+const ALACRITY = 30328;
+const ALACRITY_SPEED = 1.25;
+const COOLDOWN_STEP = 250;
+const FIRST_LAND_SET = 4;
+const KIT_SET = 2;
+const TRANSFORM_SET = 3;
+const UTILITIES = 3;
+
+/** Instead of the skill, some attunements are only known by the buff they give. */
+const ATTUNEMENT_BUFFS: Record<number, string> = { 43470: "Fire", 41166: "Water", 42264: "Air", 44857: "Earth" };
+
+/** Skills without a slot in the API: the gunsaber and the dragon slashes of bladesworns, and the commands for the mech */
+const WEAPON_SLOTS: Record<number, number> = { 62966: 1, 62772: 1, 62918: 1, 62930: 2, 62732: 3, 62789: 4, 62797: 1, 62980: 2, 62951: 3, 62885: 5 };
+const PROFESSION_SLOTS: Record<number, number> = {
+  62624: 1, 77047: 1, 63334: 1, 63365: 1, 63188: 1, 63367: 2, 63210: 2, 63345: 2, 63121: 3, 63141: 3, 63236: 3, 77226: 5, 77225: 5, 76643: 5,
+};
+
+const DOWNED_SKILLS: Record<string, string[]> = {
+  Guardian: ["Wrath", "Wave of Light", "Symbol of Judgment"],
+  Warrior: ["Throw Rock", "Hammer Toss", "Vengeance"],
+  Engineer: ["Throw Junk", "Grappling Line", "Booby Trap"],
+  Ranger: ["Throw Dirt", "Thunderclap", "Lick Wounds"],
+  Thief: ["Trail of Knives", "Smoke Bomb", "Shadow Escape"],
+  Elementalist: ["Discharge Lightning", "Vapor Form", "Grasping Earth"],
+  Mesmer: ["Mind Blast", "Deception", "Phantasmal Rogue"],
+  Necromancer: ["Life Leech", "Fear", "Fetid Ground"],
+  Revenant: ["Essence Sap", "Forceful Displacement", "Vengeful Blast"],
+};
+const BANDAGE = 1175;
+/** They have other skills in the place of the toolbelt. */
+const SPECS_WITHOUT_TOOLBELT = ["Mechanist", "Amalgam"];
+
+/** Charges of mantras have ids of their own in Elite Insights. */
+const ALIASES: Record<number, number> = {
+  [-20]: 41714, [-21]: 45460, [-22]: 40915, [-23]: 43357, [-61]: 46148, [-62]: 44080,
+  71818: 71817, 71954: 71817, 72053: 71817, 71989: 71817, 73082: 73145,
+};
+
+const flippedFrom = new Map<number, number>();
+for (const [id, skill] of Object.entries(skills)) if (skill?.flip) flippedFrom.set(skill.flip, Number(id));
+
+/** Skills in the bar by profession and name */
+const byName = new Map<string, number>();
+for (const [id, skill] of Object.entries(skills)) {
+  if (!skill?.slot || !skill.name) continue;
+  for (const profession of skill.professions ?? []) byName.set(`${profession} ${skill.name}`, byName.get(`${profession} ${skill.name}`) ?? Number(id));
+}
+
+/** Later hits of a skill can have another id with the same name. */
+function withSlot(id: number, profession: string, name: string): number {
+  if (id in ALIASES) return ALIASES[id];
+  if (skills[id]?.slot) return id;
+  return byName.get(`${profession} ${name.replace(/ \(.+\)$/, "")}`) ?? id;
+}
+
+/** The skill that is in the bar before a chain or a second activation */
+function baseOf(id: number, visited = new Set<number>()): number {
+  visited.add(id);
+  const skill = skills[id];
+  const parent = skill?.previous ?? flippedFrom.get(id);
+  if (parent === undefined || visited.has(parent) || skills[parent]?.slot !== skill?.slot) return id;
+  return baseOf(parent, visited);
+}
+
+function weaponSlotOf(id: number, profession: string, name: string): { slot: number; weapon?: string } | undefined {
+  const skill = skills[id];
+  const known = /^(?:Weapon|Downed)_(\d)$/.exec(skill?.slot ?? "")?.[1];
+  if (known) return { slot: Number(known), weapon: skill?.slot?.startsWith("Weapon") ? skill.weapon : undefined };
+  if (id in WEAPON_SLOTS) return { slot: WEAPON_SLOTS[id] };
+  const chapter = /^(?:Chapter (\d)|(Epilogue)):/.exec(name);
+  if (chapter) return { slot: chapter[2] ? 5 : Number(chapter[1]) };
+  for (const [weapon, info] of Object.entries(professions[profession]?.weapons ?? {})) {
+    const entry = info.skills.find((candidate) => candidate.id === id);
+    if (entry) return { slot: Number(entry.slot.at(-1)), weapon };
+  }
+  return undefined;
+}
+
+class Votes<T> {
+  private readonly counts = new Map<T, number>();
+
+  add(item: T | undefined): void {
+    if (item !== undefined) this.counts.set(item, (this.counts.get(item) ?? 0) + 1);
+  }
+  /** The most frequent first */
+  sorted(): T[] {
+    return [...this.counts].sort((a, b) => b[1] - a[1]).map(([item]) => item);
+  }
+}
+
+interface ModeState {
+  set: number;
+  kit: number;
+  attunement: string;
+  /** Weavers have the attunement from before in the other hand. */
+  offAttunement: string;
+}
+
+class SkillBarBuilder {
+  private readonly modes: (ModeState & { votes: Votes<number>[] })[] = [];
+  private readonly modeTrack = new StepTrackBuilder();
+  private readonly mainHands = new Map<number, Votes<string>>();
+  private readonly offHands = new Map<number, Votes<string>>();
+  /** The casts with the id of the skill that is in the bar */
+  private readonly casts: { skill: number; start: number; raw: RawCast }[];
+
+  constructor(
+    private readonly profession: string,
+    private readonly spec: string,
+    casts: RawCast[],
+    private readonly weaponSet: StepTrack,
+    private readonly alacrity: BuffTrack | undefined,
+    private readonly nameOf: (skill: number) => string,
+  ) {
+    this.casts = casts.map((raw) => ({ skill: withSlot(raw.skill, profession, nameOf(raw.skill)), start: raw.start, raw }));
+  }
+
+  build(start: number): SkillBar {
+    this.findModes(start);
+    this.collectWeaponVotes();
+    const modes = this.modes.map((mode) => this.buildMode(mode));
+    const mode = this.modeTrack.build();
+    const { utilitySets, utilitySet } = this.profession === "Revenant" ? this.findLegends(start) : this.findUtilities(start);
+    const professionSkills = this.findProfessionSkills(utilitySets[0]);
+    const bar = { modes, mode, utilitySets, utilitySet, profession: professionSkills, downed: this.findDownedSkills() };
+    this.placeCasts(bar);
+    return bar;
+  }
+
+  /** The skills 1 to 5 change with the weapon set, kits, transformations, and attunements. */
+  private findModes(start: number): void {
+    const kits = this.casts.filter((cast) => skills[cast.skill]?.bundle);
+    const state: ModeState = { set: valueAt(this.weaponSet, start, FIRST_LAND_SET), kit: 0, attunement: "", offAttunement: "" };
+    if (this.profession === "Elementalist") {
+      state.attunement = this.casts.map((cast) => this.attunementOf(cast.skill)).find(Boolean) ?? "Fire";
+      state.offAttunement = state.attunement;
+    }
+
+    const changes: { time: number; apply: () => void }[] = [];
+    this.weaponSet.times.forEach((time, index) => {
+      changes.push({
+        time,
+        apply: () => {
+          state.set = this.weaponSet.values[index];
+          state.kit = state.set === KIT_SET ? (kits.findLast((cast) => cast.start <= time + 50)?.skill ?? 0) : 0;
+        },
+      });
+    });
+    if (this.profession === "Elementalist") {
+      for (const cast of this.casts) {
+        const attunement = this.attunementOf(cast.skill);
+        if (attunement) changes.push({ time: cast.start, apply: () => this.changeAttunement(state, attunement) });
+      }
+    }
+    this.enterMode(start, state);
+    for (const change of changes.sort((a, b) => a.time - b.time)) {
+      change.apply();
+      this.enterMode(change.time, state);
+    }
+  }
+
+  private attunementOf(skill: number): string | undefined {
+    if (skill in ATTUNEMENT_BUFFS) return ATTUNEMENT_BUFFS[skill];
+    const info = skills[skill];
+    return /^(\w+) Attunement$/.exec(info?.name ?? "")?.[1] ?? (info?.slot?.startsWith("Weapon") && !info.dualAttunement ? info.attunement : undefined);
+  }
+
+  private changeAttunement(state: ModeState, attunement: string): void {
+    if (this.spec === "Weaver" && attunement !== state.attunement) state.offAttunement = state.attunement;
+    else if (this.spec !== "Weaver") state.offAttunement = attunement;
+    state.attunement = attunement;
+  }
+
+  private enterMode(time: number, state: ModeState): void {
+    const isSame = (mode: ModeState) =>
+      mode.set === state.set && mode.kit === state.kit && mode.attunement === state.attunement && mode.offAttunement === state.offAttunement;
+    let index = this.modes.findIndex(isSame);
+    if (index < 0) index = this.modes.push({ ...state, votes: Array.from({ length: 5 }, () => new Votes<number>()) }) - 1;
+    this.modeTrack.push(time, index);
+  }
+
+  private collectWeaponVotes(): void {
+    const track = this.modeTrack.build();
+    for (const cast of this.casts) {
+      const place = weaponSlotOf(cast.skill, this.profession, this.nameOf(cast.skill));
+      const mode = this.modes[valueAt(track, cast.start, 0)];
+      if (!place || place.slot > 5 || (skills[cast.skill]?.slot?.startsWith("Downed") && mode.set !== TRANSFORM_SET)) continue;
+      mode.votes[place.slot - 1].add(baseOf(cast.skill));
+      const hands = place.slot <= 3 ? this.mainHands : this.offHands;
+      if (!hands.has(mode.set)) hands.set(mode.set, new Votes());
+      hands.get(mode.set)!.add(place.weapon);
+      this.addDualHand(mode.set, skills[cast.skill]?.offhand);
+    }
+  }
+
+  /** The third skill of thieves depends on what is in the other hand. */
+  private addDualHand(set: number, weapon: string | undefined): void {
+    if (!weapon || !professions[this.profession]?.weapons[weapon]) return;
+    if (!this.offHands.has(set)) this.offHands.set(set, new Votes());
+    this.offHands.get(set)!.add(weapon);
+  }
+
+  private buildMode(mode: SkillBarBuilder["modes"][number]): WeaponMode {
+    const isWeapon = mode.set !== KIT_SET && mode.set !== TRANSFORM_SET;
+    const mainHand = isWeapon ? (this.mainHands.get(mode.set)?.sorted()[0] ?? "") : "";
+    const isTwoHanded = professions[this.profession]?.weapons[mainHand]?.flags.includes("TwoHand");
+    const offHand = isWeapon && !isTwoHanded ? (this.offHands.get(mode.set)?.sorted()[0] ?? "") : "";
+    return {
+      mainHand,
+      offHand,
+      skills: mode.votes.map((votes, index) => {
+        const weapon = index < 3 || isTwoHanded ? mainHand : offHand;
+        const kitSkill = skills[mode.kit]?.bundle?.find((id) => skills[id]?.slot === `Weapon_${index + 1}`);
+        return votes.sorted()[0] ?? kitSkill ?? this.weaponSkill(weapon, index + 1, mode, offHand) ?? 0;
+      }),
+    };
+  }
+
+  private weaponSkill(weapon: string, slot: number, mode: ModeState, offHand: string): number | undefined {
+    const attunement = slot <= 3 ? mode.attunement : mode.offAttunement;
+    const candidates = (professions[this.profession]?.weapons[weapon]?.skills ?? []).filter(
+      (skill) => skill.slot === `Weapon_${slot}` && (!skill.attunement || skill.attunement === attunement) && !skills[skill.id]?.dualAttunement,
+    );
+    return (candidates.find((skill) => skill.offhand === offHand) ?? candidates.find((skill) => !skill.offhand || skill.offhand === "Nothing"))?.id;
+  }
+
+  private mostUsed(slot: SkillInfo["slot"]): number[] {
+    const votes = new Votes<number>();
+    for (const cast of this.casts) if (skills[cast.skill]?.slot === slot) votes.add(baseOf(cast.skill));
+    return votes.sorted();
+  }
+
+  private findUtilities(start: number): Pick<SkillBar, "utilitySets" | "utilitySet"> {
+    const utilities = this.mostUsed("Utility").slice(0, UTILITIES);
+    while (utilities.length < UTILITIES) utilities.push(0);
+    const track = new StepTrackBuilder();
+    track.push(start, 0);
+    return { utilitySets: [[this.mostUsed("Heal")[0] ?? 0, ...utilities, this.mostUsed("Elite")[0] ?? 0]], utilitySet: track.build() };
+  }
+
+  /** Revenants have other skills with each legend, but always all of them. */
+  private findLegends(start: number): Pick<SkillBar, "utilitySets" | "utilitySet"> {
+    const all = Object.values(legends).map(({ swap, heal, elite, utilities }) => ({ swap, skills: [heal, ...utilities, elite] }));
+    const used: typeof all = [];
+    const track = new StepTrackBuilder();
+    for (const cast of this.casts) {
+      const skill = baseOf(cast.skill);
+      const legend = all.find((candidate) => candidate.swap === cast.skill || candidate.skills.includes(skill));
+      if (!legend) continue;
+      if (!used.includes(legend)) used.push(legend);
+      track.push(track.build().times.length === 0 ? start : cast.start, used.indexOf(legend));
+    }
+    if (used.length === 0) return this.findUtilities(start);
+    return { utilitySets: used.map((legend) => legend.skills), utilitySet: track.build() };
+  }
+
+  private findProfessionSkills(utilities: number[]): number[] {
+    const slots: number[] = Array(Slot.Count - Slot.Profession).fill(0);
+    const place = (index: number, skill: number) => {
+      if (index >= 0 && index < slots.length && slots[index] === 0) slots[index] = skill;
+    };
+    for (let index = 0; index < slots.length; index++) place(index, this.mostUsed(`Profession_${index + 1}` as SkillInfo["slot"])[0] ?? 0);
+
+    const protocols = new Votes<number>();
+    for (const cast of this.casts) {
+      if (cast.skill in PROFESSION_SLOTS) place(PROFESSION_SLOTS[cast.skill] - 1, cast.skill);
+      else if (/^(?:Offensive|Defensive) Protocol/.test(this.nameOf(cast.skill))) protocols.add(cast.skill);
+    }
+    protocols.sorted().forEach((skill, index) => place(1 + index, skill));
+    /* the toolbelt is in the order of the heal, the utilities and the elite */
+    if (this.profession === "Engineer" && !SPECS_WITHOUT_TOOLBELT.includes(this.spec)) utilities.forEach((skill, index) => place(index, skills[skill]?.toolbelt ?? 0));
+    for (const skill of [...this.mostUsed("Toolbelt"), ...this.mostUsed("Pet")]) {
+      if (!slots.includes(skill)) place(slots.indexOf(0), skill);
+    }
+    return slots;
+  }
+
+  private findDownedSkills(): number[] {
+    const names = DOWNED_SKILLS[this.profession] ?? [];
+    const ids = names.map((name) => Object.entries(skills).find(([, skill]) => skill?.name === name && skill.slot?.startsWith("Downed"))?.[0]);
+    return [...ids.map((id) => Number(id ?? 0)), BANDAGE];
+  }
+
+  private placeCasts(bar: SkillBar): void {
+    const lastCasts = new Map<number, RawCast>();
+    for (const cast of this.casts) {
+      const { raw, skill } = cast;
+      raw.slot = this.slotOf(cast, bar);
+      raw.ready = this.readyTime(raw, skill);
+      /* it was ready if it was used again */
+      const previous = lastCasts.get(skill);
+      if (previous) previous.ready = Math.min(previous.ready, raw.start);
+      lastCasts.set(skill, raw);
+    }
+  }
+
+  private slotOf(cast: { skill: number; start: number }, bar: SkillBar): number {
+    const weapon = weaponSlotOf(cast.skill, this.profession, this.nameOf(cast.skill));
+    if (weapon) return weapon.slot <= 5 ? Slot.Weapon + weapon.slot - 1 : -1;
+    const base = baseOf(cast.skill);
+    const utilities = bar.utilitySets[valueAt(bar.utilitySet, cast.start, 0)];
+    const utility = utilities.indexOf(base);
+    if (utility >= 0) return Slot.Heal + utility;
+    const slot = skills[cast.skill]?.slot;
+    if (slot === "Heal") return Slot.Heal;
+    if (slot === "Elite") return Slot.Elite;
+    const profession = /^Profession_(\d)$/.exec(slot ?? "")?.[1] ?? PROFESSION_SLOTS[cast.skill];
+    if (profession) return Slot.Profession + Number(profession) - 1;
+    const other = bar.profession.indexOf(cast.skill);
+    return other >= 0 ? Slot.Profession + other : -1;
+  }
+
+  /** The recharge starts after the cast and is faster with alacrity. */
+  private readyTime(cast: RawCast, skill: number): number {
+    const recharge = skills[skill]?.recharge;
+    if (!recharge || cast.isCancelled) return cast.start;
+    let time = cast.end;
+    for (let remaining = recharge * 1000; remaining > 0; time += COOLDOWN_STEP) {
+      const speed = this.alacrity && buffAt(this.alacrity, time) ? ALACRITY_SPEED : 1;
+      if (remaining < COOLDOWN_STEP * speed) return Math.round(time + remaining / speed);
+      remaining -= COOLDOWN_STEP * speed;
+    }
+    return time;
+  }
+}
+
+export function buildSkillBar(
+  player: { profession: string; spec: string; start: number },
+  casts: RawCast[],
+  weaponSet: StepTrack,
+  buffTracks: BuffTrack[],
+  nameOf: (skill: number) => string,
+): SkillBar {
+  const alacrity = buffTracks.find((track) => track.buff === ALACRITY);
+  return new SkillBarBuilder(player.profession, player.spec, casts, weaponSet, alacrity, nameOf).build(player.start);
+}

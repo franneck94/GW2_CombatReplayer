@@ -1,0 +1,81 @@
+/* The numbers that fly up from the target with every hit */
+import { Vector2, Vector3 } from "three";
+import { HitKind, type Replay } from "../replay/model.ts";
+import { indexAt } from "../replay/tracks.ts";
+import { scatter } from "../scene/effects/skill-lights.ts";
+import type { World } from "../scene/world.ts";
+import { element } from "./dom.ts";
+
+export type CombatTextMode = "selected" | "squad" | "off";
+
+const DURATION = 1100;
+const MAX_NUMBERS = 90;
+const WORDS: Partial<Record<number, string>> = { [HitKind.Block]: "Block", [HitKind.Evade]: "Evade", [HitKind.Miss]: "Miss", [HitKind.Absorb]: "Invulnerable", [HitKind.Interrupt]: "Interrupt" };
+
+export class CombatText {
+  readonly root = element("canvas.combat-text");
+  mode: CombatTextMode = "selected";
+  private readonly context = this.root.getContext("2d")!;
+  private readonly point = new Vector3();
+  private readonly pixel = new Vector2();
+
+  constructor(
+    private readonly replay: Replay,
+    private readonly world: World,
+  ) {}
+
+  private resize(): void {
+    const { clientWidth: width, clientHeight: height } = this.world.canvas;
+    const ratio = Math.min(2, window.devicePixelRatio);
+    if (this.root.width !== Math.round(width * ratio) || this.root.height !== Math.round(height * ratio)) {
+      this.root.width = Math.round(width * ratio);
+      this.root.height = Math.round(height * ratio);
+    }
+    this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.context.clearRect(0, 0, width, height);
+  }
+
+  update(time: number, selected: number): void {
+    this.resize();
+    if (this.mode === "off") return;
+    const { times, sources, targets, amounts, kinds } = this.replay.hits;
+    const { actors } = this.replay;
+    let count = 0;
+    for (let index = indexAt(times, time); index >= 0 && times[index] > time - DURATION && count < MAX_NUMBERS; index--) {
+      const source = actors[sources[index]];
+      if (!source) continue;
+      const owner = source.master >= 0 ? source.master : source.id;
+      const isIncoming = targets[index] === selected && source.side === "enemy";
+      const isOutgoing = this.mode === "squad" ? actors[owner]?.kind === "player" : owner === selected;
+      if ((!isOutgoing && !isIncoming) || kinds[index] === HitKind.Defiance) continue;
+      if (this.draw(index, (time - times[index]) / DURATION, amounts[index], kinds[index], isIncoming)) count++;
+    }
+  }
+
+  private draw(index: number, age: number, amount: number, kind: number, isIncoming: boolean): boolean {
+    const text = amount > 0 ? amount.toLocaleString("en-US") : WORDS[kind];
+    const place = this.world.views[this.replay.hits.targets[index]]?.place;
+    if (!text || !place?.isVisible) return false;
+    this.point.copy(place.position).y += Math.min(place.height * 0.62, 5);
+    if (!this.world.project(this.point, this.pixel)) return false;
+
+    const { context } = this;
+    const isCritical = kind === HitKind.Critical;
+    const isCondition = kind === HitKind.Condition;
+    /* large at the start, like in the game */
+    const size = (isCritical ? 25 : isCondition ? 16 : 20) * (1 + Math.max(0, 0.14 - age) * 4);
+    const side = (scatter(index) - 0.5) * 190;
+    const x = this.pixel.x + side * (0.6 + age * 0.6);
+    const y = this.pixel.y - age * 95 - scatter(index + 0.5) * 34;
+    context.globalAlpha = Math.min(1, (1 - age) * 2.4);
+    context.font = `${isCritical ? 700 : 500} ${size.toFixed(1)}px "Alegreya Sans", sans-serif`;
+    context.textAlign = "center";
+    context.lineWidth = 3;
+    context.strokeStyle = "rgba(0, 0, 0, 0.75)";
+    context.fillStyle = isIncoming ? "#ff5340" : isCondition ? "#e0825a" : isCritical ? "#ffe27a" : amount > 0 ? "#fff8e6" : "#b8c4cc";
+    context.strokeText(text, x, y);
+    context.fillText(text, x, y);
+    context.globalAlpha = 1;
+    return true;
+  }
+}

@@ -1,0 +1,162 @@
+/*
+ * Simple models for all weapon types. The grip is at the origin. Blades and shafts point along +y,
+ * and what points away from the body, like a barrel or the front of a bow, along +z.
+ */
+import { Group, Mesh, MeshStandardMaterial, type BufferGeometry, type Material } from "three";
+import { ball, bowl, box, cone, join, plate, ring, rod, turned } from "./geometry.ts";
+
+export type Hand = "main" | "off";
+/** How it is held: like a sword, on the forearm, or pointing forward like a gun */
+export type Hold = "grip" | "forearm" | "aim" | "bow" | "float";
+
+interface WeaponModel {
+  hold: Hold;
+  metal?: () => BufferGeometry;
+  wood?: () => BufferGeometry;
+  glow?: () => BufferGeometry;
+}
+
+const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).translate(0, offset, 0);
+
+const MODELS: Record<string, WeaponModel> = {
+  Sword: {
+    hold: "grip",
+    metal: () => join(plate([[-0.028, 0.1], [0.028, 0.1], [0.022, 0.78], [0, 0.9], [-0.022, 0.78]], 0.006), box(0.2, 0.03, 0.035).translate(0, 0.09, 0), ball(0.024).translate(0, -0.11, 0)),
+    wood: () => handle(0.2),
+  },
+  Greatsword: {
+    hold: "grip",
+    metal: () =>
+      join(
+        plate([[-0.06, 0.18], [0.06, 0.18], [0.045, 0.5], [0.055, 1.25], [0, 1.52], [-0.055, 1.25], [-0.045, 0.5]], 0.01),
+        plate([[-0.2, 0.16], [0.2, 0.16], [0.13, 0.22], [0, 0.19], [-0.13, 0.22]], 0.03),
+        ball(0.036).translate(0, -0.27, 0),
+      ),
+    wood: () => handle(0.44, -0.04),
+    glow: () => box(0.012, 0.95, 0.026).translate(0, 0.76, 0),
+  },
+  Axe: {
+    hold: "grip",
+    metal: () => plate([[0.01, 0.42], [0.16, 0.34], [0.2, 0.5], [0.17, 0.66], [0.01, 0.56], [-0.07, 0.5]], 0.016),
+    wood: () => handle(0.7, 0.24),
+  },
+  Mace: {
+    hold: "grip",
+    metal: () => join(ball(0.075, 0).translate(0, 0.52, 0), ...[0, 1, 2, 3].map((side) => box(0.022, 0.17, 0.19).rotateY((side * Math.PI) / 4).translate(0, 0.52, 0)), ball(0.022).translate(0, -0.09, 0)),
+    wood: () => handle(0.55, 0.18),
+  },
+  Dagger: {
+    hold: "grip",
+    metal: () => join(plate([[-0.024, 0.07], [0.024, 0.07], [0.02, 0.26], [0, 0.38], [-0.02, 0.26]], 0.005), box(0.11, 0.022, 0.03).translate(0, 0.065, 0)),
+    wood: () => handle(0.14),
+  },
+  Hammer: {
+    hold: "grip",
+    metal: () => join(box(0.36, 0.2, 0.18).translate(0, 0.86, 0), box(0.06, 0.26, 0.24).translate(0.17, 0.86, 0), box(0.06, 0.26, 0.24).translate(-0.17, 0.86, 0), ball(0.034).translate(0, -0.38, 0)),
+    wood: () => rod(0.022, 0.022, 1.2).translate(0, 0.25, 0),
+  },
+  Staff: {
+    hold: "grip",
+    metal: () => join(ring(0.1, 0.014, Math.PI * 1.45).rotateZ(-Math.PI * 0.22).translate(0, 0.98, 0), cone(0.028, 0.12).rotateX(Math.PI).translate(0, -0.84, 0)),
+    wood: () => rod(0.02, 0.024, 1.68).translate(0, 0.04, 0),
+    glow: () => ball(0.055, 2).translate(0, 0.98, 0),
+  },
+  Scepter: {
+    hold: "grip",
+    metal: () => join(turned([[0.02, 0.32], [0.05, 0.38], [0.03, 0.44]], 8), cone(0.02, 0.07).rotateX(Math.PI).translate(0, -0.13, 0)),
+    wood: () => handle(0.46, 0.12),
+    glow: () => ball(0.05, 1).translate(0, 0.48, 0),
+  },
+  Spear: {
+    hold: "grip",
+    metal: () => join(plate([[-0.03, 0.95], [0.03, 0.95], [0.055, 1.08], [0, 1.4], [-0.055, 1.08]], 0.01), cone(0.022, 0.12).rotateX(Math.PI).translate(0, -0.86, 0)),
+    wood: () => rod(0.019, 0.019, 1.8).translate(0, 0.06, 0),
+    glow: () => ring(0.035, 0.01).rotateX(Math.PI / 2).translate(0, 0.93, 0),
+  },
+  Shield: {
+    hold: "forearm",
+    metal: () => plate([[-0.26, 0.32], [0, 0.4], [0.26, 0.32], [0.27, 0], [0.16, -0.3], [0, -0.44], [-0.16, -0.3], [-0.27, 0]], 0.03),
+    glow: () => join(ball(0.06, 1).translate(0, 0.02, 0.04), box(0.018, 0.55, 0.012).translate(0, 0, 0.045)),
+  },
+  Torch: {
+    hold: "grip",
+    metal: () => turned([[0.02, 0.2], [0.055, 0.3], [0.045, 0.34]], 8),
+    wood: () => handle(0.4, 0.06),
+    glow: () => join(ball(0.055, 1).translate(0, 0.38, 0), cone(0.045, 0.18).translate(0, 0.48, 0)),
+  },
+  Focus: {
+    hold: "float",
+    metal: () => join(ring(0.09, 0.012).rotateX(Math.PI / 2), ring(0.09, 0.012)),
+    glow: () => ball(0.05, 2),
+  },
+  Warhorn: {
+    hold: "grip",
+    wood: () => turned([[0.012, -0.12], [0.022, 0.05], [0.04, 0.2], [0.09, 0.33], [0.085, 0.33], [0.03, 0.2]], 12),
+    metal: () => join(ring(0.09, 0.01).rotateX(Math.PI / 2).translate(0, 0.33, 0), ring(0.03, 0.008).rotateX(Math.PI / 2).translate(0, 0.12, 0)),
+  },
+  Pistol: {
+    hold: "aim",
+    metal: () => join(rod(0.017, 0.02, 0.26).rotateX(Math.PI / 2).translate(0, 0.055, 0.13), box(0.03, 0.05, 0.16).translate(0, 0.045, 0.02)),
+    wood: () => box(0.028, 0.12, 0.045).rotateX(-0.3).translate(0, -0.02, -0.03),
+  },
+  Rifle: {
+    hold: "aim",
+    metal: () => join(rod(0.018, 0.022, 0.75).rotateX(Math.PI / 2).translate(0, 0.075, 0.5), box(0.04, 0.07, 0.3).translate(0, 0.05, 0.12), rod(0.02, 0.02, 0.18).rotateX(Math.PI / 2).translate(0, 0.13, 0.15)),
+    wood: () => join(box(0.036, 0.11, 0.32).rotateX(-0.12).translate(0, -0.01, -0.2), box(0.04, 0.045, 0.3).translate(0, 0.02, 0.4)),
+    glow: () => ball(0.022, 1).translate(0, 0.075, 0.88),
+  },
+  Longbow: {
+    hold: "bow",
+    wood: () => ring(0.72, 0.018, Math.PI * 0.72).rotateZ(-Math.PI * 0.36).rotateY(-Math.PI / 2).translate(0, 0, -0.72),
+    metal: () => join(rod(0.024, 0.024, 0.16), box(0.006, 1.31, 0.006).translate(0, 0, -0.42)),
+    glow: () => join(ball(0.028).translate(0, 0.64, -0.4), ball(0.028).translate(0, -0.64, -0.4)),
+  },
+  "Short bow": {
+    hold: "bow",
+    wood: () => ring(0.44, 0.016, Math.PI * 0.8).rotateZ(-Math.PI * 0.4).rotateY(-Math.PI / 2).translate(0, 0, -0.44),
+    metal: () => join(rod(0.022, 0.022, 0.14), box(0.006, 0.84, 0.006).translate(0, 0, -0.3)),
+  },
+  /* carried in the hands of bosses */
+  Flail: {
+    hold: "grip",
+    metal: () => join(...Array.from({ length: 7 }, (_, index) => ring(0.045, 0.014).rotateY((index % 2) * (Math.PI / 2)).scale(1, 1.4, 1).translate(0, -0.12 - index * 0.105, 0))),
+  },
+};
+MODELS.Shortbow = MODELS["Short bow"];
+MODELS.Trident = MODELS.Spear;
+MODELS.Speargun = MODELS.Rifle;
+
+/** The weapons where both hands are used */
+export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun"]);
+
+export function holdOf(weapon: string): Hold {
+  return MODELS[weapon]?.hold ?? "grip";
+}
+
+const METAL = new MeshStandardMaterial({ color: 0xaab2bd, metalness: 0.85, roughness: 0.32 });
+const WOOD = new MeshStandardMaterial({ color: 0x4a3220, metalness: 0.05, roughness: 0.75 });
+const geometries = new Map<string, BufferGeometry>();
+
+function geometryOf(key: string, build: () => BufferGeometry): BufferGeometry {
+  let geometry = geometries.get(key);
+  if (!geometry) geometries.set(key, (geometry = build()));
+  return geometry;
+}
+
+export function buildWeapon(weapon: string, glow: Material): Group {
+  const group = new Group();
+  const model = MODELS[weapon];
+  if (!model) return group;
+  const parts: [keyof WeaponModel & ("metal" | "wood" | "glow"), Material][] = [["metal", METAL], ["wood", WOOD], ["glow", glow]];
+  for (const [part, material] of parts) {
+    const build = model[part];
+    if (!build) continue;
+    const mesh = new Mesh(geometryOf(`${weapon} ${part}`, build), material);
+    mesh.castShadow = part !== "glow";
+    group.add(mesh);
+  }
+  return group;
+}
+
+/** Shields and focuses need the shape of a part of a ball in other places too. */
+export { bowl };

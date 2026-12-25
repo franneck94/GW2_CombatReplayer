@@ -1,0 +1,32 @@
+{
+  "name": "gw2-combat-replayer",
+  "version": "0.1.0",
+  "description": "Watch arcdps logs of Guild Wars 2 as a 3D replay with the interface of the game",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --open",
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "update-data": "node scripts/update-game-data.mjs"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/cormorant-sc": "^5.3.1",
+    "fflate": "^0.8.4",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

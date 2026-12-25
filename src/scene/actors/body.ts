@@ -1,0 +1,28 @@
+import type { Object3D } from "three";
+
+export type ActionKind = "swing" | "thrust" | "shoot" | "spell" | "punch" | "roll" | "revive";
+
+/** What an actor does at the moment */
+export interface ActorPose {
+  /** In meters per second */
+  speed: number;
+  /** Where it moves to, relative to where it looks, in radians */
+  moveAngle: number;
+  life: "alive" | "down" | "dead";
+  /** The seconds since it is so */
+  lifeTime: number;
+  action?: { kind: ActionKind; progress: number };
+  /** In combat they hold their weapon ready. */
+  isFighting: boolean;
+  isGliding: boolean;
+}
+
+/** The visible part of an actor, standing on the origin of its root and looking along +z */
+export interface Body {
+  readonly root: Object3D;
+  /** In meters */
+  readonly height: number;
+  /** The seconds that passed in the replay */
+  update(pose: ActorPose, elapsed: number): void;
+  setOpacity(opacity: number): void;
+}

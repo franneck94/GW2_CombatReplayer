@@ -1,0 +1,21 @@
+import type { Agent } from "../replay/build/agents.ts";
+import type { Events } from "../replay/build/events.ts";
+import type { Actor, Replay } from "../replay/model.ts";
+
+export interface EncounterContext {
+  events: Events;
+  replay: Replay;
+  actorOf(agent: Agent | undefined): Actor | undefined;
+  /** By the name of the effect in Elite Insights */
+  guidOf(effect: string): string | undefined;
+}
+
+/** What is special about a boss. Everything else works without one of these. */
+export interface EncounterModule {
+  /** The names of effects that this module shows itself */
+  effects?: string[];
+  /** Agents that are part of the fight although nobody hits them */
+  isRelevant?(agent: Agent, events: Events): boolean;
+  /** Adds phases and mechanics after the replay is built. */
+  adjust?(context: EncounterContext): void;
+}

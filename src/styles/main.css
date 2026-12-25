@@ -1,0 +1,94 @@
+@import "./open-screen.css";
+@import "./hud.css";
+@import "./skill-bar.css";
+
+:root {
+  --text: #f3ead8;
+  --muted: #b3a88f;
+  --gold: #d8b36a;
+  --edge: rgba(190, 155, 95, 0.38);
+  --panel: rgba(16, 13, 11, 0.74);
+  --panel-solid: #1a1512;
+  --health: linear-gradient(#d2432b, #8d1d11);
+  --barrier: #e6c76f;
+  --defiance: linear-gradient(#49d6da, #177f8d);
+  --shadow: 0 1px 2px #000, 0 0 3px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: #0d0b0a;
+  color: var(--text);
+  font: 400 16px/1.35 "Alegreya Sans", "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: rgba(10, 8, 7, 0.86);
+  font-size: 20px;
+}
+
+.spinner {
+  width: 54px;
+  height: 54px;
+  border: 4px solid rgba(216, 179, 106, 0.22);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* The interface uses the colors of the game for the professions. */
+[data-profession="Guardian"] { --profession: #72c1d9; }
+[data-profession="Warrior"] { --profession: #ffd166; }
+[data-profession="Engineer"] { --profession: #d09c59; }
+[data-profession="Ranger"] { --profession: #8cdc82; }
+[data-profession="Thief"] { --profession: #c08f95; }
+[data-profession="Elementalist"] { --profession: #f68a87; }
+[data-profession="Mesmer"] { --profession: #b679d5; }
+[data-profession="Necromancer"] { --profession: #52a76f; }
+[data-profession="Revenant"] { --profession: #d16e5a; }

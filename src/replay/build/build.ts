@@ -1,0 +1,249 @@
+import { encounters, skills, type EncounterInfo } from "../../data/index.ts";
+import { encounterModules } from "../../encounters/index.ts";
+import type { RawLog } from "../../evtc/reader.ts";
+import { DefianceState, LifeState, type Actor, type Hits, type Message, type Phase, type Replay, type Side } from "../model.ts";
+import { StepTrackBuilder, valueAt } from "../tracks.ts";
+import { ownerOf, type Agent } from "./agents.ts";
+import { AgentHistory, collectEvents, type Events } from "./events.ts";
+import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
+import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
+import { buildSkillBar } from "./skill-bar.ts";
+
+const PROFESSION_COLORS: Record<string, string> = {
+  Guardian: "#72c1d9", Warrior: "#ffd166", Engineer: "#d09c59", Ranger: "#8cdc82", Thief: "#c08f95",
+  Elementalist: "#f68a87", Mesmer: "#b679d5", Necromancer: "#52a76f", Revenant: "#d16e5a",
+};
+const ENEMY_COLOR = "#ff5a3c";
+const NEUTRAL_COLOR = "#e0d8c8";
+/** Determined and invulnerability, bosses have them between their phases. */
+const INVULNERABLE_BUFFS = new Set([757, 762, 895]);
+const MIN_PHASE = 3000;
+const MIN_BOSS_CAST = 500;
+
+/** Everybody who takes part in the fight, without pets that only follow and critters */
+class Participants {
+  private readonly attackers = new Set<Agent>();
+  private readonly foes = new Set<Agent>();
+  private readonly species: Set<number>;
+
+  constructor(
+    private readonly events: Events,
+    private readonly info: EncounterInfo | undefined,
+    bossId: number,
+  ) {
+    this.species = new Set([bossId, ...(info?.targets ?? []), ...(info?.trash ?? []), ...(info?.friendly ?? [])]);
+    for (const { source, target, isFoe } of events.hits) {
+      if (source) this.attackers.add(source);
+      if (!source || !target || !isFoe) continue;
+      if (ownerOf(source).kind === "player") this.foes.add(target);
+      if (ownerOf(target).kind === "player") this.foes.add(source);
+    }
+  }
+
+  includes(agent: Agent): boolean {
+    if (agent.kind === "player") return true;
+    if (encounterModules[this.info?.key ?? ""]?.isRelevant?.(agent, this.events)) return true;
+    if (!this.events.histories.get(agent)?.pathTimes.length) return false;
+    if (agent.kind === "npc" && this.species.has(agent.speciesId)) return true;
+    if (ownerOf(agent).kind === "player") return agent.kind === "npc" && this.attackers.has(agent);
+    return this.foes.has(agent);
+  }
+
+  sideOf(agent: Agent): Side {
+    if (ownerOf(agent).kind === "player") return "squad";
+    if (this.info?.friendly.includes(agent.speciesId)) return "friendly";
+    return this.foes.has(agent) || this.info?.targets.includes(agent.speciesId) || this.info?.trash.includes(agent.speciesId) ? "enemy" : "friendly";
+  }
+}
+
+function presenceTrack(agent: Agent, origin: number) {
+  const track = new StepTrackBuilder();
+  if (agent.kind === "player") track.push(agent.start - origin, 1);
+  else {
+    for (const [start, end] of agent.presence) {
+      track.push(start - origin, 1);
+      track.push(end - origin, 0);
+    }
+  }
+  return track.build();
+}
+
+/** arcdps uses names like this if it does not know the real one. */
+const isPlaceholder = (name: string) => /^(?:ch|gd|at)\d+-\d+/.test(name);
+
+function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side, events: Events): Omit<Actor, "casts" | "master"> {
+  return {
+    id,
+    kind: agent.kind,
+    side,
+    speciesId: agent.speciesId,
+    name: isPlaceholder(agent.name) ? "" : agent.name,
+    account: agent.account,
+    subgroup: agent.subgroup,
+    profession: professionOf(agent),
+    spec: agent.kind === "player" ? specOf(agent) : "",
+    isRecorder: agent === events.recorder,
+    isCommander: history.isCommander,
+    hitboxWidth: agent.hitboxWidth,
+    hitboxHeight: agent.hitboxHeight,
+    start: agent.start - events.origin,
+    end: agent.end - events.origin,
+    presence: presenceTrack(agent, events.origin),
+    maxHealth: history.maxHealth,
+    path: { times: Int32Array.from(history.pathTimes), points: Float32Array.from(history.pathPoints), jumps: Uint8Array.from(history.pathJumps) },
+    facing: history.facing.build(),
+    health: history.health.build(),
+    barrier: history.barrier.build(),
+    defianceState: history.defianceState.build(),
+    defiance: history.defiance.build(),
+    life: history.life.build(),
+    targetable: history.targetable.build(),
+    weaponSet: history.weaponSet.build(),
+    buffs: [...history.buffs.values()].map((stacks) => stacks.build()).filter((track) => track.times.length > 0),
+  };
+}
+
+function buildHits(events: Events, idOf: (agent: Agent | undefined) => number): Hits {
+  const hits = events.hits.filter((hit) => idOf(hit.target) >= 0);
+  return {
+    times: Int32Array.from(hits, (hit) => hit.time),
+    sources: Int16Array.from(hits, (hit) => idOf(hit.source)),
+    targets: Int16Array.from(hits, (hit) => idOf(hit.target)),
+    skills: Int32Array.from(hits, (hit) => hit.skill),
+    amounts: Int32Array.from(hits, (hit) => hit.amount),
+    kinds: Uint8Array.from(hits, (hit) => hit.kind),
+  };
+}
+
+/** The most important first: the boss of the log, then the others with the most health */
+function findBosses(actors: Actor[], hits: Hits, info: EncounterInfo | undefined, bossId: number): number[] {
+  const wasHit = new Set(hits.targets);
+  const enemies = actors.filter((actor) => actor.side === "enemy" && wasHit.has(actor.id));
+  const main = enemies.find((actor) => actor.speciesId === bossId);
+  const rank = (actor: Actor) => (actor === main ? Infinity : actor.maxHealth);
+  return enemies
+    .filter((actor) => {
+      if (actor.speciesId === bossId) return true;
+      /* some bosses change their species in the middle of the fight */
+      if (main && actor.name === main.name && actor.maxHealth > main.maxHealth * 0.3) return true;
+      return actor.kind === "npc" && info?.targets.includes(actor.speciesId);
+    })
+    .sort((a, b) => rank(b) - rank(a))
+    .map((actor) => actor.id);
+}
+
+/** Bosses are invulnerable between their phases. */
+function findPhases(boss: Actor | undefined, end: number): Phase[] {
+  if (!boss) return [];
+  const breaks: { start: number; end: number }[] = [];
+  for (const track of boss.buffs.filter((buff) => INVULNERABLE_BUFFS.has(buff.buff))) {
+    track.times.forEach((time, index) => {
+      if (track.stacks[index] === 0 || (index > 0 && track.stacks[index - 1] > 0)) return;
+      const breakEnd = track.times[index + 1] ?? end;
+      if (breakEnd - time > MIN_PHASE) breaks.push({ start: time, end: breakEnd });
+    });
+  }
+  const phases: Phase[] = [];
+  let start = Math.max(0, boss.start);
+  for (const pause of breaks.sort((a, b) => a.start - b.start)) {
+    if (pause.start - start > MIN_PHASE) phases.push({ name: `Phase ${phases.filter((phase) => phase.name.startsWith("Phase")).length + 1}`, start, end: pause.start });
+    if (pause.end < end - MIN_PHASE && pause.start > start) phases.push({ name: "Split", start: pause.start, end: pause.end });
+    start = Math.max(start, pause.end);
+  }
+  if (phases.length === 0) return [];
+  if (end - start > MIN_PHASE) phases.push({ name: `Phase ${phases.filter((phase) => phase.name.startsWith("Phase")).length + 1}`, start, end });
+  return phases;
+}
+
+function findMessages(replay: Replay): Message[] {
+  const messages: Message[] = [];
+  const states = [undefined, "is downed", "died"];
+  for (const actor of replay.actors.filter((entry) => entry.kind === "player")) {
+    actor.life.times.forEach((time, index) => {
+      const state = actor.life.values[index];
+      if (state === LifeState.Alive) {
+        if (index > 0) messages.push({ time, kind: "up", actor: actor.id, text: "is back up" });
+      } else messages.push({ time, kind: state === LifeState.Down ? "down" : "dead", actor: actor.id, text: states[state]! });
+    });
+  }
+  for (const id of replay.bosses) {
+    const boss = replay.actors[id];
+    for (const cast of boss.casts) {
+      const name = replay.skillNames[cast.skill];
+      if (cast.duration >= MIN_BOSS_CAST && name && !/^\d+$/.test(name)) messages.push({ time: cast.start, kind: "cast", actor: id, text: name, skill: cast.skill });
+    }
+    /* the first state is only how it starts */
+    boss.defianceState.times.forEach((time, index) => {
+      if (index > 0 && boss.defianceState.values[index] === DefianceState.Active) messages.push({ time, kind: "defiance", actor: id, text: "breakbar" });
+    });
+  }
+  return messages.sort((a, b) => a.time - b.time);
+}
+
+function isKill(events: Events, bosses: Actor[]): boolean {
+  const [boss] = bosses;
+  return events.hasReward || (boss !== undefined && (valueAt(boss.life, events.end, LifeState.Alive) === LifeState.Dead || valueAt(boss.health, events.end, 100) < 1));
+}
+
+export function buildReplay(log: RawLog): Replay {
+  const events = collectEvents(log);
+  addInstantCasts(events);
+  const info = encounters[log.bossId];
+  const encounterModule = encounterModules[info?.key ?? ""];
+
+  const participants = new Participants(events, info, log.bossId);
+  const agents = events.agents.agents.filter((agent) => participants.includes(agent));
+  const ids = new Map(agents.map((agent, index) => [agent, index]));
+  const idOf = (agent: Agent | undefined) => (agent && ids.get(agent)) ?? -1;
+
+  const actors = agents.map((agent, id): Actor => {
+    const history = events.histories.get(agent) ?? new AgentHistory();
+    const actor = buildActor(id, agent, history, participants.sideOf(agent), events);
+    const skillBar = agent.kind === "player" ? buildSkillBar(actor, history.casts, actor.weaponSet, actor.buffs, (skill) => nameOf(skill, log)) : undefined;
+    return { ...actor, skillBar, master: agent.master ? idOf(ownerOf(agent)) : -1, casts: history.casts.map((cast) => ({ ...cast, target: idOf(cast.target) })) };
+  });
+
+  const colorOf = (agent: Agent | undefined) => {
+    if (!agent) return NEUTRAL_COLOR;
+    return PROFESSION_COLORS[professionOf(ownerOf(agent))] ?? (participants.sideOf(agent) === "enemy" ? ENEMY_COLOR : NEUTRAL_COLOR);
+  };
+  const ignoredEffects = new Set((encounterModule?.effects ?? []).map(guidOf).filter((guid) => guid !== undefined));
+  const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects);
+  const hits = buildHits(events, idOf);
+  const bosses = findBosses(actors, hits, info, log.bossId);
+  const usedSkills = new Set([...actors.flatMap((actor) => actor.casts.map((cast) => cast.skill)), ...events.hits.map((hit) => hit.skill), ...actors.flatMap((actor) => actor.buffs.map((buff) => buff.buff))]);
+
+  const replay: Replay = {
+    bossId: log.bossId,
+    encounter: info?.key ?? "",
+    name: actors[bosses[0]]?.name || log.agents.find((agent) => agent.kind !== "player" && agent.speciesId === log.bossId)?.name || "Unknown",
+    mapId: events.mapId,
+    arcBuild: log.build,
+    gameBuild: events.gameBuild,
+    startedAt: events.startedAt,
+    start: 0,
+    end: events.end,
+    isSuccess: isKill(events, bosses.map((id) => actors[id])),
+    actors,
+    bosses,
+    phases: findPhases(actors[bosses[0]], events.end),
+    hits,
+    sparks,
+    shapes,
+    missiles: buildMissiles(events.missiles, idOf),
+    messages: [],
+    squadMarkers: events.squadMarkers.map((marker) => ({ ...marker, end: Math.min(marker.end, events.end) })),
+    skillNames: Object.fromEntries([...usedSkills].map((id) => [id, nameOf(id, log)])),
+  };
+  encounterModule?.adjust?.({ events, replay, guidOf, actorOf: (agent) => actors[idOf(agent)] });
+  replay.shapes.sort((a, b) => a.start - b.start);
+  replay.missiles.sort((a, b) => a.start - b.start);
+  replay.messages = findMessages(replay);
+  return replay;
+}
+
+/** The log has the names in the language of the player, but some are only numbers. */
+function nameOf(skill: number, log: RawLog): string {
+  const name = log.skillNames.get(skill);
+  return name && !/^\d+$/.test(name) ? name : (skills[skill]?.name ?? name ?? "");
+}

@@ -1,0 +1,257 @@
+import { CombatText } from "../hud/combat-text.ts";
+import { element, formatTime } from "../hud/dom.ts";
+import { EventFeed } from "../hud/event-feed.ts";
+import { Labels } from "../hud/labels.ts";
+import { Minimap } from "../hud/minimap.ts";
+import { SkillBarView } from "../hud/skill-bar-view.ts";
+import { SquadPanel } from "../hud/squad-panel.ts";
+import { TargetFrame } from "../hud/target-frame.ts";
+import { Timeline } from "../hud/timeline.ts";
+import { Tooltip } from "../hud/tooltip.ts";
+import type { Actor, Replay } from "../replay/model.ts";
+import { indexAt } from "../replay/tracks.ts";
+import type { CameraMode } from "../scene/camera-rig.ts";
+import { World } from "../scene/world.ts";
+import { Player } from "./player.ts";
+import { buildSettings, loadSettings } from "./settings.ts";
+
+const TARGET_INTERVAL = 250;
+/** For how long the last target stays the target */
+const TARGET_MEMORY = 12_000;
+const CLICK_DISTANCE = 5;
+const MAX_FRAME = 250;
+const CAMERAS: [mode: CameraMode, label: string, title: string][] = [
+  ["follow", "Player", "Behind the selected player"],
+  ["free", "Arena", "The whole arena, drag to turn, W A S D or shift and drag to move"],
+  ["top", "Map", "From above"],
+];
+
+/** Everything that is visible while a log is open */
+export class ReplayScreen {
+  readonly root = element(".replay-screen");
+  readonly player: Player;
+  private readonly settings = loadSettings();
+  private readonly skillBar: SkillBarView;
+  private readonly targetFrame: TargetFrame;
+  private readonly squad: SquadPanel;
+  private readonly minimap: Minimap;
+  private readonly feed: EventFeed;
+  private readonly timeline: Timeline;
+  private readonly labels: Labels;
+  private readonly combatText: CombatText;
+  private readonly hud: HTMLElement;
+  private readonly cameraButtons = new Map<CameraMode, HTMLButtonElement>();
+  private readonly behindButton = element("button.behind", "Behind");
+  private readonly cleanup = new AbortController();
+  private selected: number;
+  /** A target that was clicked, otherwise it is chosen by what the player hits */
+  private chosenTarget = -1;
+  private target = -1;
+  private lastTargetSearch = Number.NaN;
+  private lastFrame = 0;
+  private isClosed = false;
+
+  static async create(container: HTMLElement, replay: Replay, onClose: () => void): Promise<ReplayScreen> {
+    const stage = element(".stage");
+    /* the scene needs to know its size */
+    container.append(stage);
+    try {
+      return new ReplayScreen(replay, await World.create(stage, replay), stage, onClose);
+    } catch (error) {
+      stage.remove();
+      throw error;
+    }
+  }
+
+  private constructor(
+    private readonly replay: Replay,
+    private readonly world: World,
+    stage: HTMLElement,
+    onClose: () => void,
+  ) {
+    this.player = new Player(replay.start, replay.end);
+    const skillName = (skill: number) => replay.skillNames[skill] ?? "";
+    const seek = (time: number) => this.player.seek(time);
+    const select = (actor: number) => this.select(actor);
+    this.skillBar = new SkillBarView(skillName);
+    this.targetFrame = new TargetFrame(skillName);
+    this.squad = new SquadPanel(replay, select);
+    this.minimap = new Minimap(replay, world.arena, select);
+    this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), seek);
+    this.labels = new Labels(world, replay.bosses);
+    this.combatText = new CombatText(replay, world);
+    this.timeline = new Timeline(replay, this.player, ...this.buildCameraButtons());
+
+    const close = element("button.close", "← Logs");
+    close.onclick = onClose;
+    const result = element(`span.result.${replay.isSuccess ? "kill" : "wipe"}`, replay.isSuccess ? "Kill" : "Not killed");
+    const date = replay.startedAt > 0 ? new Date(replay.startedAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
+    this.hud = element(
+      ".hud",
+      element(".top-left", element(".log-title", close, element("strong", replay.name), result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root),
+      this.targetFrame.root,
+      element(".top-right", buildSettings(this.settings, () => this.applySettings())),
+      element(".bottom-left", this.feed.root),
+      this.skillBar.root,
+      element(".bottom-right", this.minimap.root),
+      this.timeline.root,
+    );
+    this.root.append(stage, this.labels.root, this.combatText.root, this.hud, new Tooltip(this.hud, skillName).root);
+
+    this.selected = replay.actors.find((actor) => actor.isRecorder)?.id ?? replay.actors.findIndex((actor) => actor.kind === "player");
+    this.select(this.selected);
+    this.applySettings();
+    this.listen();
+    this.setCamera("follow");
+    requestAnimationFrame((now) => this.frame(now));
+  }
+
+  get selectedPlayer(): number {
+    return this.selected;
+  }
+
+  /** Selects a player, or an enemy as the target. */
+  select(id: number): void {
+    const actor = this.replay.actors[id];
+    if (!actor) return;
+    if (actor.kind !== "player") {
+      this.chosenTarget = this.chosenTarget === id ? -1 : id;
+      this.lastTargetSearch = Number.NaN;
+      return;
+    }
+    this.selected = id;
+    this.chosenTarget = -1;
+    this.lastTargetSearch = Number.NaN;
+    this.squad.select(id);
+    this.skillBar.setActor(actor);
+    this.world.camera.isAutomatic = true;
+  }
+
+  setCamera(mode: CameraMode): void {
+    this.world.camera.setMode(mode);
+    for (const [key, button] of this.cameraButtons) button.classList.toggle("selected", key === mode);
+    this.behindButton.hidden = mode !== "follow";
+  }
+
+  close(): void {
+    this.isClosed = true;
+    this.cleanup.abort();
+    this.world.dispose();
+    this.root.remove();
+  }
+
+  private nameOf(actor: Actor): string {
+    if (actor.kind !== "player") return actor.name;
+    return this.settings.hidesNames ? actor.spec : actor.name;
+  }
+
+  private applySettings(): void {
+    const { settings } = this;
+    this.world.setQuality({ bloom: settings.bloom, shadows: settings.shadows, resolution: settings.resolution });
+    this.world.showsPlayerSkills = settings.showsPlayerSkills;
+    this.combatText.mode = settings.combatText;
+    this.labels.root.hidden = !settings.showsLabels;
+    this.root.style.setProperty("--ui", String(settings.interfaceSize));
+    this.labels.setNames((actor) => this.nameOf(actor));
+    this.squad.setNames((actor) => this.nameOf(actor));
+    this.feed.refresh();
+  }
+
+  private buildCameraButtons(): HTMLElement[] {
+    this.behindButton.title = "Look at the target again (C)";
+    this.behindButton.onclick = () => (this.world.camera.isAutomatic = true);
+    const buttons = CAMERAS.map(([mode, label, title]) => {
+      const button = element("button.camera", label);
+      button.title = `${title} (V)`;
+      button.onclick = () => this.setCamera(mode);
+      this.cameraButtons.set(mode, button);
+      return button;
+    });
+    return [this.behindButton, ...buttons];
+  }
+
+  private listen(): void {
+    const { signal } = this.cleanup;
+    const { canvas } = this.world;
+    let down: { x: number; y: number } | undefined;
+    canvas.addEventListener("pointerdown", (event) => (down = { x: event.clientX, y: event.clientY }), { signal });
+    canvas.addEventListener("pointerup", (event) => {
+      const isClick = down && Math.hypot(event.clientX - down.x, event.clientY - down.y) < CLICK_DISTANCE;
+      if (!isClick) return;
+      const box = canvas.getBoundingClientRect();
+      this.select(this.world.pick(event.clientX - box.left, event.clientY - box.top));
+    }, { signal });
+    window.addEventListener("keydown", (event) => this.onKey(event), { signal });
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.ctrlKey || event.altKey || event.metaKey) return;
+    const { player } = this;
+    const step = event.shiftKey ? 1000 : 5000;
+    const actions: Record<string, () => void> = {
+      Space: () => player.toggle(),
+      ArrowLeft: () => player.seek(player.time - step),
+      ArrowRight: () => player.seek(player.time + step),
+      ArrowUp: () => player.changeSpeed(1),
+      ArrowDown: () => player.changeSpeed(-1),
+      Tab: () => this.selectNext(event.shiftKey ? -1 : 1),
+      KeyC: () => (this.world.camera.isAutomatic = true),
+      KeyV: () => this.setNextCamera(),
+      KeyH: () => this.root.classList.toggle("without-hud"),
+      KeyF: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
+    };
+    const digit = /^Digit(\d)$/.exec(event.code)?.[1];
+    if (digit !== undefined) this.select(this.squad.order[(Number(digit) + 9) % 10] ?? -1);
+    else if (actions[event.code]) actions[event.code]();
+    else return;
+    event.preventDefault();
+  }
+
+  private selectNext(step: number): void {
+    const { order } = this.squad;
+    this.select(order[(order.indexOf(this.selected) + step + order.length) % order.length]);
+  }
+
+  private setNextCamera(): void {
+    const index = CAMERAS.findIndex(([mode]) => mode === this.world.camera.currentMode);
+    this.setCamera(CAMERAS[(index + 1) % CAMERAS.length][0]);
+  }
+
+  /** The boss that the player hit last, otherwise the most important one that is there */
+  private findTarget(time: number): number {
+    const { hits, actors, bosses } = this.replay;
+    const isThere = (id: number) => this.world.views[id]?.place.isVisible;
+    if (this.chosenTarget >= 0 && isThere(this.chosenTarget)) return this.chosenTarget;
+    for (let index = indexAt(hits.times, time); index >= 0 && hits.times[index] > time - TARGET_MEMORY; index--) {
+      const source = actors[hits.sources[index]];
+      const isOwn = source && (source.id === this.selected || source.master === this.selected);
+      if (isOwn && bosses.includes(hits.targets[index]) && isThere(hits.targets[index])) return hits.targets[index];
+    }
+    const present = bosses.filter(isThere);
+    return present.find((id) => this.world.views[id].isPresent) ?? present[0] ?? -1;
+  }
+
+  private frame(now: number): void {
+    if (this.isClosed) return;
+    requestAnimationFrame((next) => this.frame(next));
+    const elapsed = Math.min(MAX_FRAME, this.lastFrame === 0 ? 0 : now - this.lastFrame);
+    this.lastFrame = now;
+    this.player.advance(elapsed);
+    const { time } = this.player;
+
+    this.world.render(time, elapsed / 1000, this.selected, this.target);
+    if (!(Math.abs(time - this.lastTargetSearch) < TARGET_INTERVAL)) {
+      this.lastTargetSearch = time;
+      this.target = this.findTarget(time);
+      this.targetFrame.setActor(this.replay.actors[this.target]);
+    }
+    this.skillBar.update(time);
+    this.targetFrame.update(time, this.world.views[this.target]?.isPresent ?? false);
+    this.squad.update(time);
+    this.minimap.update(time, this.world.views, this.selected, this.replay.bosses);
+    this.feed.update(time);
+    this.timeline.update();
+    this.labels.update(time, this.selected);
+    this.combatText.update(time, this.selected);
+  }
+}

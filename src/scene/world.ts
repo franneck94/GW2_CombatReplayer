@@ -1,0 +1,236 @@
+import {
+  ACESFilmicToneMapping, AdditiveBlending, Color, DoubleSide, HalfFloatType, Mesh, MeshBasicMaterial, PMREMGenerator, Raycaster, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+} from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import type { GroundShape, Replay } from "../replay/model.ts";
+import { ActorView } from "./actors/actor-view.ts";
+import { Arena } from "./arena/arena.ts";
+import { Environment } from "./arena/environment.ts";
+import { CameraRig } from "./camera-rig.ts";
+import { Lights } from "./effects/glow.ts";
+import { GroundShapes } from "./effects/ground-shapes.ts";
+import { SkillLights, type ActorPlace } from "./effects/skill-lights.ts";
+import { SquadMarkers } from "./effects/squad-markers.ts";
+import { FigureModel } from "./figure/figure.ts";
+import { METERS } from "./space.ts";
+
+const MODEL_URL = "models/mannequin.glb";
+/** A larger step in time is a jump, so nothing moves in between. */
+const JUMP = 1500;
+const DOMES = 3;
+
+export interface Quality {
+  /** Shining lights */
+  bloom: boolean;
+  shadows: boolean;
+  /** Pixels of the picture for each one of the screen */
+  resolution: number;
+}
+
+function createDome(): Mesh {
+  const material = new ShaderMaterial({
+    uniforms: { color: { value: new Color() }, strength: { value: 1 } },
+    vertexShader: "varying vec3 vNormal; varying vec3 vView; void main() { vec4 view = modelViewMatrix * vec4(position, 1.0); vNormal = normalMatrix * normal; vView = -view.xyz; gl_Position = projectionMatrix * view; }",
+    fragmentShader: "uniform vec3 color; uniform float strength; varying vec3 vNormal; varying vec3 vView; void main() { float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vView))); gl_FragColor = vec4(color, (0.08 + pow(edge, 2.5) * 0.8) * strength); }",
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+  });
+  return new Mesh(new SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), material);
+}
+
+function createRing(color: number): Mesh {
+  const ring = new Mesh(new RingGeometry(0.88, 1, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false }));
+  ring.renderOrder = 2;
+  return ring;
+}
+
+export class World {
+  readonly canvas: HTMLCanvasElement;
+  readonly camera: CameraRig;
+  readonly views: ActorView[];
+  showsPlayerSkills = true;
+  private readonly renderer: WebGLRenderer;
+  private readonly composer: EffectComposer;
+  private readonly bloom: UnrealBloomPass;
+  private readonly scene = new Scene();
+  private readonly environment: Environment;
+  private readonly shapes: GroundShapes;
+  private readonly lights = new Lights();
+  private readonly skillLights: SkillLights;
+  private readonly markers: SquadMarkers;
+  private readonly domes = Array.from({ length: DOMES }, createDome);
+  private readonly selection = createRing(0xffd884);
+  private readonly targetRing = createRing(0xff4a34);
+  private readonly observer: ResizeObserver;
+  private quality: Quality = { bloom: true, shadows: true, resolution: 1 };
+  private lastTime = Number.NaN;
+  /** Of the canvas on the page, as asking for it is slow */
+  private readonly size = new Vector2(1, 1);
+
+  static async create(container: HTMLElement, replay: Replay): Promise<World> {
+    const [arena, model] = await Promise.all([Arena.build(replay), FigureModel.load(MODEL_URL)]);
+    return new World(container, replay, arena, model);
+  }
+
+  private constructor(
+    private readonly container: HTMLElement,
+    replay: Replay,
+    readonly arena: Arena,
+    model: FigureModel,
+  ) {
+    this.renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.canvas = this.renderer.domElement;
+    container.append(this.canvas);
+
+    const generator = new PMREMGenerator(this.renderer);
+    this.scene.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.28;
+    generator.dispose();
+
+    this.environment = new Environment(this.scene, arena.noise);
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point) => arena.floorAt(point));
+    this.markers = new SquadMarkers(replay.squadMarkers);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.lights.mesh, this.selection, this.targetRing, ...this.domes);
+
+    const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
+    this.views = replay.actors.map((actor) => {
+      const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side === "friendly" || actor.maxHealth > 0;
+      return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
+    });
+    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place);
+    this.camera = new CameraRig(this.canvas);
+
+    const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.renderer, target);
+    this.bloom = new UnrealBloomPass(new Vector2(1, 1), 0.42, 0.55, 0.82);
+    this.composer.addPass(new RenderPass(this.scene, this.camera.camera));
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(container);
+    this.resize();
+  }
+
+  setQuality(quality: Quality): void {
+    this.quality = quality;
+    this.bloom.enabled = quality.bloom;
+    this.renderer.shadowMap.enabled = quality.shadows;
+    this.scene.traverse((object) => {
+      if (object instanceof Mesh) for (const material of [object.material].flat()) material.needsUpdate = true;
+    });
+    this.resize();
+  }
+
+  private resize(): void {
+    const { clientWidth: width, clientHeight: height } = this.container;
+    if (width === 0 || height === 0) return;
+    this.size.set(width, height);
+    const ratio = Math.min(2, window.devicePixelRatio) * this.quality.resolution;
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height);
+    this.composer.setPixelRatio(ratio);
+    this.composer.setSize(width, height);
+    this.camera.resize(width, height);
+  }
+
+  /** The time is that of the replay in milliseconds, the elapsed time is the real one in seconds. */
+  render(time: number, elapsed: number, selected: number, target: number): void {
+    const step = Math.abs(time - this.lastTime);
+    const isJump = !(step < JUMP);
+    this.lastTime = time;
+    for (const view of this.views) view.update(time, isJump ? 0 : step / 1000, isJump);
+
+    const followed = this.views[selected];
+    const stage = this.arena.stageAt(this.stageHeight(followed));
+    this.environment.apply(stage.theme);
+    const targetPlace = this.views[target]?.place;
+    this.camera.update(elapsed, followed?.place, targetPlace?.isVisible ? targetPlace : undefined, stage);
+    for (const view of this.views) view.keepViewClear(this.camera.camera.position, elapsed);
+
+    this.arena.update(time / 1000);
+    this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
+    this.placeDomes(this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills), time);
+    this.skillLights.update(time);
+    this.markers.update(time);
+    this.placeRing(this.selection, followed?.place, 0.75);
+    this.placeRing(this.targetRing, target >= 0 ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
+    this.composer.render();
+  }
+
+  /** The stage of the followed player, and in the overview the one where most of them are */
+  private stageHeight(followed: ActorView | undefined): number {
+    if (this.camera.currentMode === "follow" && followed?.place.isVisible) return followed.place.position.y;
+    const heights = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position.y);
+    return heights.sort((a, b) => a - b)[Math.floor(heights.length / 2)] ?? 0;
+  }
+
+  private anchorOf(actor: number): ActorPlace | undefined {
+    const place = this.views[actor]?.place;
+    return place?.isVisible ? place : undefined;
+  }
+
+  private placeRing(ring: Mesh, place: ActorPlace | undefined, radius: number): void {
+    ring.visible = place?.isVisible ?? false;
+    if (!place) return;
+    ring.position.copy(place.position).y += 0.06;
+    ring.scale.setScalar(radius);
+  }
+
+  private placeDomes(shapes: GroundShape[], time: number): void {
+    this.domes.forEach((dome, index) => {
+      const shape = shapes[index];
+      dome.visible = shape !== undefined;
+      if (!shape) return;
+      dome.position.set(shape.point[0] * METERS, -shape.point[2] * METERS, -shape.point[1] * METERS);
+      dome.scale.setScalar(shape.size[0] * METERS);
+      const { uniforms } = dome.material as ShaderMaterial;
+      uniforms.color.value.set(shape.color);
+      uniforms.strength.value = Math.min(1, (time - shape.start) / 300, (shape.end - time) / 300);
+    });
+  }
+
+  /** The actor at a place on the screen, in pixels of the canvas. Returns -1 if there is none. */
+  pick(x: number, y: number): number {
+    const raycaster = new Raycaster();
+    raycaster.setFromCamera(new Vector2((x / this.size.x) * 2 - 1, 1 - (y / this.size.y) * 2), this.camera.camera);
+    let nearest = { actor: -1, score: Infinity };
+    for (const { place, actor } of this.views) {
+      if (!place.isVisible) continue;
+      const middle = place.position.clone();
+      middle.y += place.height / 2;
+      const distance = middle.distanceTo(raycaster.ray.origin);
+      const reach = Math.max(place.height * 0.32, 0.55) + distance * 0.012;
+      const miss = raycaster.ray.distanceToPoint(middle) / (actor.kind === "player" ? 1.25 : 1);
+      /* players are more interesting than what stands around them */
+      const score = distance * (actor.kind === "player" ? 0.6 : 1);
+      if (miss < reach + place.height * 0.15 && score < nearest.score) nearest = { actor: actor.id, score };
+    }
+    return nearest.actor;
+  }
+
+  /** Writes the pixels for a point above an actor. Returns false if it is not in the picture. */
+  project(point: Vector3, result: Vector2): boolean {
+    const projected = point.clone().project(this.camera.camera);
+    result.set(((projected.x + 1) / 2) * this.size.x, ((1 - projected.y) / 2) * this.size.y);
+    return projected.z < 1 && Math.abs(projected.x) < 1.15 && Math.abs(projected.y) < 1.15;
+  }
+
+  dispose(): void {
+    this.observer.disconnect();
+    this.camera.dispose();
+    this.arena.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+    this.canvas.remove();
+  }
+}

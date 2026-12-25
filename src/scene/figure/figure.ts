@@ -1,0 +1,262 @@
+import {
+  AnimationMixer, Color, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SkinnedMesh, Vector3,
+  type AnimationAction, type AnimationClip, type BufferGeometry, type Material,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
+import type { Finish, Part } from "./armor.ts";
+import { buildWeapon, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
+
+const UPPER_BODY = /^DEF-(?:spine00[123]|neck|head|shoulder|upper_arm|forearm|hand|f_|thumb)/;
+/** The action of the upper body has to win against the one of the whole body. */
+const UPPER_WEIGHT = 25;
+const BLEND_SPEED = 9;
+const JOG_SPEED = 5.2;
+const SPRINT_SPEED = 7.6;
+const WALK_SPEED = 1.6;
+
+export type BodyAnimation = "Idle_Loop" | "Walk_Loop" | "Jog_Fwd_Loop" | "Sprint_Loop" | "Crouch_Idle_Loop" | "Crouch_Fwd_Loop" | "Roll" | "Death01" | "Fixing_Kneeling" | "Jump_Loop" | "Swim_Idle_Loop";
+export type UpperAnimation = "Sword_Attack" | "Sword_Idle" | "Spell_Simple_Enter" | "Spell_Simple_Shoot" | "Spell_Simple_Idle_Loop" | "Pistol_Idle_Loop" | "Pistol_Shoot" | "Punch_Cross" | "Punch_Jab" | "Interact" | "Hit_Chest";
+
+export interface FigurePose {
+  body: BodyAnimation;
+  /** 0 to 1 for something that happens once, otherwise it repeats */
+  bodyProgress?: number;
+  upper?: UpperAnimation;
+  upperProgress?: number;
+  /** In meters per second */
+  speed: number;
+  /** Where it moves to, relative to where it looks, in radians */
+  moveAngle: number;
+}
+
+export interface FigureStyle {
+  body: number;
+  joints: number;
+  outfit: Part[];
+  materials: Record<Finish, Material>;
+  /** Makes some bones and everything on them larger or smaller. */
+  proportions?: Record<string, number>;
+}
+
+/** Loads the mannequin once for all figures. */
+export class FigureModel {
+  private constructor(
+    readonly scene: Group,
+    readonly clips: Map<string, AnimationClip>,
+    readonly upperClips: Map<string, AnimationClip>,
+    /** From the space of the figure into that of its bones, in the rest pose */
+    readonly boneSpaces: Map<string, Matrix4>,
+  ) {}
+
+  static async load(url: string): Promise<FigureModel> {
+    const { scene, animations } = await new GLTFLoader().loadAsync(url);
+    scene.updateMatrixWorld(true);
+    const boneSpaces = new Map<string, Matrix4>();
+    scene.traverse((object) => {
+      if (object.name.startsWith("DEF-")) boneSpaces.set(object.name.slice(4), object.matrixWorld.clone().invert());
+    });
+    /* so that the bones can have another size for some figures */
+    for (const clip of animations) clip.tracks = clip.tracks.filter((track) => !track.name.endsWith(".scale"));
+    const clips = new Map(animations.map((clip) => [clip.name, clip]));
+    const upperClips = new Map(
+      animations.map((clip) => {
+        const upper = clip.clone();
+        upper.tracks = upper.tracks.filter((track) => UPPER_BODY.test(track.name) && track.name.endsWith("quaternion"));
+        return [clip.name, upper];
+      }),
+    );
+    return new FigureModel(scene, clips, upperClips, boneSpaces);
+  }
+}
+
+const outfitGeometries = new WeakMap<Part, BufferGeometry>();
+
+/** The axes of a weapon in the rest pose, where the arms point to the sides and the thumbs to the front */
+function weaponMatrix(hold: Hold, isRight: boolean): Matrix4 {
+  const side = isRight ? -1 : 1;
+  const matrix = new Matrix4();
+  const out = new Vector3(side, 0, 0);
+  const front = new Vector3(0, 0, 1);
+  const up = new Vector3(0, 1, 0);
+  switch (hold) {
+    case "grip":
+      matrix.makeBasis(new Vector3(1, 0, 0), front, up.clone().negate());
+      return matrix.setPosition(side * 0.81, 1.435, 0.005);
+    case "aim":
+    case "bow":
+      matrix.makeBasis(front.clone().cross(out), front, out);
+      return matrix.setPosition(side * 0.81, 1.435, 0.02);
+    case "forearm":
+      matrix.makeBasis(front.clone().cross(up), front, up);
+      return matrix.setPosition(side * 0.62, 1.53, 0);
+    case "float":
+      return matrix.setPosition(side * 0.93, 1.5, 0.05);
+  }
+}
+
+export class Figure {
+  readonly root = new Group();
+  private readonly model: Object3D;
+  private readonly bones = new Map<string, Object3D>();
+  private readonly mixer: AnimationMixer;
+  private readonly bodyActions = new Map<string, AnimationAction>();
+  private readonly upperActions = new Map<string, AnimationAction>();
+  private readonly weapons = new Group();
+  private readonly bodyMaterials: MeshStandardMaterial[] = [];
+  private heldWeapons = "";
+  private legTurn = 0;
+
+  constructor(
+    private readonly source: FigureModel,
+    private readonly style: FigureStyle,
+  ) {
+    this.model = cloneSkeleton(source.scene);
+    this.root.add(this.model);
+    this.mixer = new AnimationMixer(this.model);
+    this.model.traverse((object) => {
+      if (object.name.startsWith("DEF-")) this.bones.set(object.name.slice(4), object);
+      if (object instanceof SkinnedMesh) this.dress(object);
+    });
+    for (const part of style.outfit) this.addPart(part);
+    for (const [bone, size] of Object.entries(style.proportions ?? {})) this.bones.get(bone)?.scale.setScalar(size);
+  }
+
+  private dress(mesh: SkinnedMesh): void {
+    const isJoints = (mesh.material as Material).name === "M_Joints";
+    const material = new MeshStandardMaterial({ color: isJoints ? this.style.joints : this.style.body, roughness: 0.7, metalness: 0.1 });
+    mesh.material = material;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    /* the bounds of the rest pose do not fit when it is lying */
+    mesh.frustumCulled = false;
+    this.bodyMaterials.push(material);
+  }
+
+  private addPart(part: Part): void {
+    let geometry = outfitGeometries.get(part);
+    if (!geometry) outfitGeometries.set(part, (geometry = part.build().applyMatrix4(this.source.boneSpaces.get(part.bone)!)));
+    const mesh = new Mesh(geometry, this.style.materials[part.finish]);
+    mesh.castShadow = part.finish !== "glow";
+    this.bones.get(part.bone)?.add(mesh);
+  }
+
+  /** Attaches something to a bone, given in the rest pose of the figure. */
+  attach(bone: string, object: Object3D, matrix: Matrix4): void {
+    const local = this.source.boneSpaces.get(bone)!.clone().multiply(matrix);
+    local.decompose(object.position, object.quaternion, object.scale);
+    this.bones.get(bone)?.add(object);
+  }
+
+  bone(name: string): Object3D | undefined {
+    return this.bones.get(name);
+  }
+
+  hold(mainHand: string, offHand: string): void {
+    const key = `${mainHand}+${offHand}`;
+    if (key === this.heldWeapons) return;
+    this.heldWeapons = key;
+    for (const weapon of [...this.weapons.children, ...this.held]) weapon.removeFromParent();
+    this.held = [];
+    if (mainHand) this.holdWeapon(mainHand, holdOf(mainHand) !== "bow");
+    if (offHand && !TWO_HANDED.has(mainHand)) this.holdWeapon(offHand, false);
+  }
+  private held: Object3D[] = [];
+
+  private holdWeapon(weapon: string, isRight: boolean): void {
+    const model = buildWeapon(weapon, this.style.materials.glow);
+    const hold = holdOf(weapon);
+    this.attach(`${hold === "forearm" ? "forearm" : "hand"}${isRight ? "R" : "L"}`, model, weaponMatrix(hold, isRight));
+    this.held.push(model);
+  }
+
+  private action(clips: Map<string, AnimationClip>, actions: Map<string, AnimationAction>, name: string): AnimationAction {
+    let action = actions.get(name);
+    if (!action) {
+      action = this.mixer.clipAction(clips.get(name)!);
+      action.enabled = true;
+      action.setEffectiveWeight(0);
+      action.play();
+      actions.set(name, action);
+    }
+    return action;
+  }
+
+  /** The time is in seconds, and is 0 while the replay is paused. */
+  update(pose: FigurePose, elapsed: number): void {
+    const blend = Math.min(1, elapsed * BLEND_SPEED);
+    this.blend(this.source.clips, this.bodyActions, pose.body, pose.bodyProgress, 1, blend, this.playbackSpeed(pose));
+    this.blend(this.source.upperClips, this.upperActions, pose.upper, pose.upperProgress, UPPER_WEIGHT, blend, 1);
+    this.mixer.update(elapsed);
+    this.turnLegs(pose, blend);
+  }
+
+  /** The steps should fit the speed, and go backward if it moves backward. */
+  private playbackSpeed({ body, speed, moveAngle }: FigurePose): number {
+    const natural = { Walk_Loop: WALK_SPEED, Jog_Fwd_Loop: JOG_SPEED, Sprint_Loop: SPRINT_SPEED, Crouch_Fwd_Loop: 1.2 }[body as string];
+    if (!natural) return 1;
+    return Math.min(1.7, Math.max(0.5, speed / natural)) * (Math.abs(moveAngle) > Math.PI * 0.6 ? -1 : 1);
+  }
+
+  private blend(clips: Map<string, AnimationClip>, actions: Map<string, AnimationAction>, name: string | undefined, progress: number | undefined, weight: number, blend: number, speed: number): void {
+    if (name) this.action(clips, actions, name);
+    for (const [key, action] of actions) {
+      const target = key === name ? weight : 0;
+      const current = action.getEffectiveWeight();
+      /* without a change from before there is nothing to blend from */
+      const next = blend >= 1 || actions.size === 1 ? target : current + (target - current) * blend;
+      action.setEffectiveWeight(Math.abs(next) < 0.001 ? 0 : next);
+      if (key !== name) continue;
+      if (progress === undefined) {
+        action.paused = false;
+        action.setEffectiveTimeScale(speed);
+      } else {
+        action.loop = LoopOnce;
+        action.clampWhenFinished = true;
+        action.paused = true;
+        action.time = Math.min(0.999, Math.max(0, progress)) * action.getClip().duration;
+      }
+    }
+  }
+
+  /** Runs to the side with the legs while the upper body keeps looking at the target. */
+  private turnLegs({ moveAngle, speed, body }: FigurePose, blend: number): void {
+    const isBackward = Math.abs(moveAngle) > Math.PI * 0.6;
+    const angle = isBackward ? moveAngle - Math.sign(moveAngle) * Math.PI : moveAngle;
+    const target = speed > 0.5 && body.endsWith("_Loop") ? Math.max(-1.1, Math.min(1.1, angle)) : 0;
+    this.legTurn += (target - this.legTurn) * Math.min(1, blend || 1);
+    if (Math.abs(this.legTurn) < 0.01) return;
+    this.turnBone("hips", this.legTurn);
+    this.turnBone("spine001", -this.legTurn);
+  }
+
+  /** Around the vertical axis of the figure */
+  private turnBone(name: string, angle: number): void {
+    const bone = this.bones.get(name);
+    if (!bone?.parent) return;
+    this.model.updateMatrixWorld(true);
+    const parentRotation = bone.parent.getWorldQuaternion(new Quaternion());
+    const rootRotation = this.root.getWorldQuaternion(new Quaternion());
+    const axis = new Vector3(0, 1, 0).applyQuaternion(rootRotation).applyQuaternion(parentRotation.invert());
+    bone.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis.normalize(), angle));
+  }
+
+  /** A color that shines from the body, for example while it is hit or has a special buff */
+  setGlow(color: Color, intensity: number): void {
+    for (const material of this.bodyMaterials) {
+      material.emissive.copy(color);
+      material.emissiveIntensity = intensity;
+    }
+  }
+
+  setOpacity(opacity: number): void {
+    this.root.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      object.visible = opacity > 0.02;
+    });
+    for (const material of this.bodyMaterials) {
+      material.transparent = opacity < 1;
+      material.opacity = opacity;
+    }
+  }
+}

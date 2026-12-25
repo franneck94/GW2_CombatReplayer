@@ -1,0 +1,760 @@
+.replay-screen,
+.stage,
+.labels,
+.combat-text,
+.hud {
+  position: absolute;
+  inset: 0;
+}
+
+.replay-screen {
+  overflow: hidden;
+  user-select: none;
+}
+
+.stage canvas {
+  display: block;
+  cursor: grab;
+}
+
+.stage canvas:active {
+  cursor: grabbing;
+}
+
+.labels,
+.combat-text,
+.hud {
+  pointer-events: none;
+}
+
+.combat-text {
+  width: 100%;
+  height: 100%;
+}
+
+.without-hud .hud,
+.without-hud .labels,
+.without-hud .combat-text {
+  display: none;
+}
+
+.hud > * {
+  position: absolute;
+  zoom: var(--ui, 1);
+}
+
+.hud button,
+.hud select,
+.hud [data-skill],
+.hud [data-buff],
+.hud .minimap,
+.hud .track,
+.hud .settings {
+  pointer-events: auto;
+}
+
+.hud button {
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+.hud button:hover {
+  background: rgba(96, 66, 34, 0.8);
+}
+
+/* Who fought when */
+.top-left {
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.log-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-shadow: var(--shadow);
+}
+
+.log-title .close {
+  padding: 4px 11px;
+}
+
+.log-title strong {
+  color: #f7e6c0;
+  font: 600 25px/1 "Cormorant SC", serif;
+}
+
+.log-title .result {
+  padding: 1px 9px;
+  border-radius: 9px;
+  background: #7c2517;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.log-title .result.kill {
+  background: #2e6b34;
+}
+
+.log-title .details {
+  color: #d9cfb8;
+  font-size: 15px;
+}
+
+/* Squad */
+.squad-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 246px;
+}
+
+.squad-panel .group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.squad-panel .title {
+  color: #d9cfb8;
+  font-size: 13px;
+  text-shadow: var(--shadow);
+}
+
+.hud .member {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 2px;
+  border-color: transparent;
+  background: var(--panel);
+  text-align: left;
+}
+
+.hud .member.selected {
+  border-color: #ffd884;
+  background: rgba(104, 74, 30, 0.82);
+}
+
+.member .spec {
+  width: 22px;
+  height: 22px;
+}
+
+.member .bar {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #2b0c08;
+}
+
+.member .fill,
+.member .barrier {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--health);
+}
+
+.member .barrier {
+  top: auto;
+  height: 5px;
+  background: var(--barrier);
+}
+
+.member .name,
+.member .damage {
+  position: absolute;
+  top: 0;
+  line-height: 20px;
+  font-size: 14px;
+  text-shadow: var(--shadow);
+}
+
+.member .name {
+  left: 7px;
+  right: 46px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.member .damage {
+  right: 6px;
+  color: #f0dfb6;
+  font-variant-numeric: tabular-nums;
+}
+
+.member.is-down .fill {
+  background: linear-gradient(#5b86c9, #27457e);
+}
+
+.member.is-dead {
+  opacity: 0.55;
+}
+
+.member .skill {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  visibility: hidden;
+}
+
+.member .skill.visible {
+  visibility: visible;
+}
+
+/* Target */
+.target-frame {
+  top: 12px;
+  left: 50%;
+  width: 470px;
+  transform: translateX(-50%);
+}
+
+.target-frame .head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.target-frame .portrait {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #6d5532;
+  border-radius: 50%;
+  background: #17110d;
+  object-fit: contain;
+}
+
+.target-frame .portrait:not([src]) {
+  display: none;
+}
+
+.target-frame .bars {
+  flex: 1;
+}
+
+.target-frame .health-bar,
+.target-frame .defiance,
+.enemy-cast {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #080504;
+  border-radius: 3px;
+  background: rgba(32, 8, 5, 0.86);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+.target-frame .health-bar {
+  height: 27px;
+}
+
+.target-frame .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--health);
+}
+
+.target-frame.friendly .fill {
+  background: linear-gradient(#5da24e, #2c5f24);
+}
+
+.target-frame.lost .health-bar .fill {
+  filter: grayscale(0.8) brightness(0.8);
+}
+
+.target-frame .health-bar .name,
+.target-frame .health-bar .health {
+  position: absolute;
+  top: 0;
+  line-height: 25px;
+  text-shadow: var(--shadow);
+}
+
+.target-frame .health-bar .name {
+  left: 11px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.target-frame .health-bar .health {
+  right: 10px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.target-frame .defiance {
+  height: 11px;
+  margin-top: 4px;
+  background: rgba(6, 26, 30, 0.88);
+}
+
+.target-frame .defiance .fill {
+  background: var(--defiance);
+}
+
+.target-frame .defiance[data-state="immune"] .fill {
+  background: repeating-linear-gradient(115deg, #4b5a60 0 7px, #39464b 7px 14px);
+}
+
+.target-frame .defiance[data-state="recover"] .fill {
+  background: linear-gradient(#d58a3d, #8a5118);
+}
+
+.target-frame .buffs {
+  margin: 7px 0 0 54px;
+}
+
+.enemy-cast {
+  width: 300px;
+  height: 21px;
+  margin: 8px auto 0;
+  background: rgba(20, 14, 10, 0.86);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.enemy-cast.visible {
+  opacity: 1;
+}
+
+.enemy-cast .fill {
+  background: linear-gradient(#e9a13c, #a8611a);
+}
+
+.enemy-cast .name {
+  position: absolute;
+  inset: 0;
+  line-height: 19px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: var(--shadow);
+}
+
+/* Settings */
+.top-right {
+  top: 12px;
+  right: 12px;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.settings-button {
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 292px;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: rgba(18, 14, 12, 0.95);
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 12px;
+  margin: 4px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.keys dt {
+  color: var(--text);
+}
+
+.keys dd {
+  margin: 0;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.setting select {
+  margin-left: auto;
+}
+
+.setting input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+.hud select {
+  padding: 3px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel-solid);
+}
+
+/* Map and messages */
+.bottom-right {
+  right: 12px;
+  bottom: 70px;
+}
+
+.minimap {
+  width: 230px;
+  height: 230px;
+  overflow: hidden;
+  border: 2px solid #4a3a24;
+  border-radius: 4px;
+  background: rgba(14, 18, 18, 0.78);
+  box-shadow: 0 0 0 1px #000, 0 3px 12px rgba(0, 0, 0, 0.55);
+}
+
+.minimap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.bottom-left {
+  bottom: 70px;
+  left: 12px;
+  width: 330px;
+}
+
+.event-feed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.hud .message {
+  max-width: 100%;
+  padding: 1px 9px;
+  overflow: hidden;
+  border: 0;
+  background: rgba(12, 9, 8, 0.56);
+  text-align: left;
+  text-overflow: ellipsis;
+  text-shadow: var(--shadow);
+  white-space: nowrap;
+}
+
+.message .time {
+  margin-right: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.message.cast { color: #ffce8a; }
+.message.down { color: #9cc4ff; }
+.message.dead { color: #ff8f7a; font-weight: 700; }
+.message.up { color: #a8e59a; }
+.message.defiance { color: #7fe3e6; }
+
+/* Time */
+.hud > .timeline {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  padding: 0 12px;
+  background: linear-gradient(rgba(12, 9, 8, 0.5), rgba(12, 9, 8, 0.94));
+  pointer-events: auto;
+}
+
+.timeline .controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timeline .controls button {
+  height: 32px;
+  padding: 0 11px;
+}
+
+.timeline .play {
+  width: 44px;
+  font-size: 15px;
+}
+
+.timeline .clock {
+  min-width: 104px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud .camera.selected {
+  border-color: #ffd884;
+  background: rgba(104, 74, 30, 0.9);
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 36px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.track .chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.track .phase {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid rgba(255, 225, 160, 0.5);
+}
+
+.track .phase span {
+  position: absolute;
+  top: 1px;
+  left: 5px;
+  right: 2px;
+  overflow: hidden;
+  color: #f0e2c0;
+  font-size: 12.5px;
+  text-shadow: var(--shadow);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track .phase.inner {
+  top: 19px;
+  border-left-color: rgba(120, 210, 215, 0.7);
+  background: rgba(60, 170, 180, 0.24);
+}
+
+.track .phase.inner span {
+  top: -1px;
+  color: #bfeef0;
+  font-size: 12px;
+}
+
+.track .mark {
+  position: absolute;
+  bottom: -6px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border: 1px solid #000;
+  border-radius: 50%;
+  background: #6ea3f5;
+}
+
+.track .mark.dead {
+  border-radius: 1px;
+  background: #ff4a34;
+  transform: rotate(45deg);
+}
+
+.track .head {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #ffe3a0;
+  box-shadow: 0 0 7px rgba(255, 214, 130, 0.9);
+}
+
+.track .hint {
+  position: absolute;
+  bottom: 44px;
+  padding: 2px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: rgba(18, 14, 12, 0.95);
+  opacity: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.track:hover .hint {
+  opacity: 1;
+}
+
+/* Above the heads */
+.labels {
+  /* keeps the labels among themselves, below the panels */
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transform-origin: 50% 100%;
+}
+
+.label .title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #d8f0cd;
+  font-size: 15px;
+  font-weight: 500;
+  text-shadow: var(--shadow);
+  white-space: nowrap;
+}
+
+.label .spec {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 1px 1px #000);
+}
+
+.label .health {
+  width: 66px;
+  height: 5px;
+  overflow: hidden;
+  border: 1px solid #000;
+  background: rgba(40, 10, 6, 0.85);
+}
+
+.label .health .fill {
+  height: 100%;
+  background: #55b24a;
+}
+
+.label.selected .title {
+  color: #ffe3a0;
+}
+
+.label.enemy .title,
+.label.boss .title {
+  color: #ffab98;
+}
+
+.label.enemy .health .fill,
+.label.boss .health .fill {
+  background: #d8402a;
+}
+
+.label.boss .health {
+  width: 120px;
+  height: 7px;
+}
+
+.label.enemy .title,
+.label.player.far:not(.selected) .name {
+  display: none;
+}
+
+.label.player.far .health {
+  width: 40px;
+}
+
+.label.is-down .health .fill {
+  background: #5b8de0;
+}
+
+.label.is-dead {
+  opacity: 0.55;
+}
+
+.label .skill {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 5px;
+  background: conic-gradient(#ffe08a calc(var(--progress, 0) * 1turn), rgba(20, 15, 10, 0.85) 0);
+  box-shadow: 0 0 9px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+}
+
+.label .skill.visible {
+  opacity: 1;
+}
+
+.label .skill .icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
+}
+
+.label:not(.player) .skill {
+  display: none;
+}
+
+/* Tooltips */
+.tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 330px;
+  padding: 9px 13px 11px;
+  border: 1px solid #5d4a2c;
+  border-radius: 3px;
+  background: rgba(14, 11, 9, 0.96);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.6);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.tooltip .title {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.tooltip strong {
+  color: #ffcf73;
+  font-size: 17px;
+}
+
+.tooltip p {
+  margin: 1px 0 4px;
+  white-space: pre-line;
+}
+
+.tooltip .fact,
+.tooltip .recharge {
+  color: #a9c3d0;
+}
