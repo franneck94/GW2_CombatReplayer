@@ -257,7 +257,7 @@ class SkillBarBuilder {
       const legend = all.find((candidate) => candidate.swap === cast.skill || candidate.skills.includes(skill));
       if (!legend) continue;
       if (!used.includes(legend)) used.push(legend);
-      track.push(track.build().times.length === 0 ? start : cast.start, used.indexOf(legend));
+      track.push(track.isEmpty ? start : cast.start, used.indexOf(legend));
     }
     if (used.length === 0) return this.findUtilities(start);
     return { utilitySets: used.map((legend) => legend.skills), utilitySet: track.build() };

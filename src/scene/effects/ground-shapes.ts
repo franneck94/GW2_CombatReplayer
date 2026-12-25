@@ -133,7 +133,7 @@ export class GroundShapes {
     this.mesh.renderOrder = 1;
   }
 
-  /** Visits all shapes of this moment, with the place in the scene and the direction. */
+  /** Shows the shapes of this moment. Returns those that also need a dome. */
   update(time: number, anchorOf: (actor: number) => { position: Vector3; facing: number } | undefined, showsPlayerSkills: boolean): GroundShape[] {
     this.material.uniforms.time.value = time / 1000;
     const domes: GroundShape[] = [];

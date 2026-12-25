@@ -8,10 +8,12 @@ export class App {
   private readonly openScreen: OpenScreen;
   private readonly loading = element(".loading", element(".spinner"), element("span"));
   private replayScreen: ReplayScreen | undefined;
+  /** Changes with everything that is opened or closed, so that a slow log does not appear after that. */
+  private current = 0;
 
   constructor(private readonly container: HTMLElement) {
     this.openScreen = new OpenScreen({
-      openFile: (file) => void this.open(file.name, () => file.arrayBuffer()),
+      openFile: (file) => void this.openFile(file),
       openLocal: (path) => void this.openLocal(path),
     });
     this.loading.hidden = true;
@@ -29,7 +31,7 @@ export class App {
     window.addEventListener("drop", (event) => {
       event.preventDefault();
       const file = event.dataTransfer?.files[0];
-      if (file) void this.open(file.name, () => file.arrayBuffer());
+      if (file) void this.openFile(file);
     });
     window.addEventListener("popstate", () => void this.openFromAddress());
   }
@@ -41,9 +43,13 @@ export class App {
       this.close();
       return;
     }
-    await this.open(path, () => downloadLocalLog(path));
-    const time = Number(parameters.get("t"));
-    if (time > 0) this.replayScreen?.player.seek(time * 1000);
+    await this.open(path, () => downloadLocalLog(path), Number(parameters.get("t")) * 1000);
+  }
+
+  private async openFile(file: File): Promise<void> {
+    /* only the logs in the list have an address */
+    history.pushState(undefined, "", location.pathname);
+    await this.open(file.name, () => file.arrayBuffer());
   }
 
   private async openLocal(path: string): Promise<void> {
@@ -51,25 +57,35 @@ export class App {
     await this.open(path, () => downloadLocalLog(path));
   }
 
-  private async open(name: string, load: () => Promise<ArrayBuffer>): Promise<void> {
+  private async open(name: string, load: () => Promise<ArrayBuffer>, time = 0): Promise<void> {
     this.close();
+    const { current } = this;
+    const isOutdated = () => current !== this.current;
     this.openScreen.setStatus("");
     this.loading.hidden = false;
     this.loading.lastElementChild!.textContent = `Reading ${name.split("/").at(-1)}`;
     try {
       const replay = await parseLog(await load());
+      if (isOutdated()) return;
       if (!replay.actors.some((actor) => actor.kind === "player")) throw new Error("There are no players in this log.");
       this.loading.lastElementChild!.textContent = "Building the arena";
-      this.replayScreen = await ReplayScreen.create(this.container, replay, () => this.showLogs());
-      this.container.append(this.replayScreen.root);
+      const screen = await ReplayScreen.create(this.container, replay, () => this.showLogs());
+      if (isOutdated()) {
+        screen.close();
+        return;
+      }
+      this.replayScreen = screen;
+      this.container.append(screen.root);
       this.openScreen.root.hidden = true;
       document.title = `${replay.name} · Combat Replayer`;
-      this.replayScreen.player.play();
+      if (time > 0) screen.player.seek(time);
+      screen.player.play();
     } catch (error) {
+      if (isOutdated()) return;
       this.openScreen.root.hidden = false;
       this.openScreen.setStatus(error instanceof Error ? error.message : String(error), true);
     } finally {
-      this.loading.hidden = true;
+      if (!isOutdated()) this.loading.hidden = true;
     }
   }
 
@@ -79,6 +95,8 @@ export class App {
   }
 
   private close(): void {
+    this.current++;
+    this.loading.hidden = true;
     this.replayScreen?.close();
     this.replayScreen = undefined;
     this.openScreen.root.hidden = false;

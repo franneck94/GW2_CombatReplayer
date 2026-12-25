@@ -59,6 +59,9 @@ function describeFact(fact: Fact): string | undefined {
     case "Range":
     case "Number":
       return `${label}: ${fact.value}`;
+    case "StunBreak":
+    case "Unblockable":
+      return label;
     case "ComboField":
       return `Combo field: ${fact.field_type}`;
     case "ComboFinisher":
@@ -102,7 +105,7 @@ export class Tooltip {
 
   private async showSkill(id: number, target: HTMLElement): Promise<void> {
     const recharge = skills[id]?.recharge;
-    const title = element(".title", element("strong", skills[id]?.name ?? this.nameOf(id)), recharge ? element("span.recharge", `${recharge} s`) : undefined);
+    const title = element(".title", element("strong", skills[id]?.name || this.nameOf(id) || "Unknown skill"), recharge ? element("span.recharge", `${recharge} s`) : undefined);
     this.root.replaceChildren(title);
     this.place(target);
     if (id < 0) return;

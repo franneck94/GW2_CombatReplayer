@@ -92,9 +92,6 @@ export class EventCursor {
   get sourceMaster(): number {
     return this.view.getUint16(this.offset + 44, true);
   }
-  get targetMaster(): number {
-    return this.view.getUint16(this.offset + 46, true);
-  }
   get iff(): number {
     return this.view.getUint8(this.offset + 48);
   }
@@ -112,12 +109,6 @@ export class EventCursor {
   }
   get stateChange(): number {
     return this.view.getUint8(this.offset + 56);
-  }
-  get isFlanking(): number {
-    return this.view.getUint8(this.offset + 57);
-  }
-  get isShields(): number {
-    return this.view.getUint8(this.offset + 58);
   }
   get isOffcycle(): number {
     return this.view.getUint8(this.offset + 59);

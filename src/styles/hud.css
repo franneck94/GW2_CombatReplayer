@@ -77,6 +77,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  padding-right: 26px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--panel) 70%, transparent);
   text-shadow: var(--shadow);
 }
 
@@ -122,6 +125,8 @@
 }
 
 .squad-panel .title {
+  padding: 0 6px;
+  background: linear-gradient(90deg, var(--panel) 25%, transparent 60%);
   color: #d9cfb8;
   font-size: 13px;
   text-shadow: var(--shadow);
@@ -423,6 +428,7 @@
 }
 
 .minimap {
+  position: relative;
   width: 230px;
   height: 230px;
   overflow: hidden;
@@ -432,7 +438,14 @@
   box-shadow: 0 0 0 1px #000, 0 3px 12px rgba(0, 0, 0, 0.55);
 }
 
+.minimap img {
+  position: absolute;
+  filter: brightness(0.8) sepia(0.3);
+  opacity: 0.9;
+}
+
 .minimap canvas {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;

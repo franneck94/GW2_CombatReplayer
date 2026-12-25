@@ -1,4 +1,4 @@
-import { encounters, skills, type EncounterInfo } from "../../data/index.ts";
+import { encounters, PROFESSION_COLORS, skills, type EncounterInfo } from "../../data/index.ts";
 import { encounterModules } from "../../encounters/index.ts";
 import type { RawLog } from "../../evtc/reader.ts";
 import { DefianceState, LifeState, type Actor, type Hits, type Message, type Phase, type Replay, type Side } from "../model.ts";
@@ -9,10 +9,6 @@ import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
 import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
 import { buildSkillBar } from "./skill-bar.ts";
 
-const PROFESSION_COLORS: Record<string, string> = {
-  Guardian: "#72c1d9", Warrior: "#ffd166", Engineer: "#d09c59", Ranger: "#8cdc82", Thief: "#c08f95",
-  Elementalist: "#f68a87", Mesmer: "#b679d5", Necromancer: "#52a76f", Revenant: "#d16e5a",
-};
 const ENEMY_COLOR = "#ff5a3c";
 const NEUTRAL_COLOR = "#e0d8c8";
 /** Determined and invulnerability, bosses have them between their phases. */
@@ -144,14 +140,17 @@ function findPhases(boss: Actor | undefined, end: number): Phase[] {
     });
   }
   const phases: Phase[] = [];
+  let count = 0;
+  const addPhase = (phaseStart: number, phaseEnd: number) => {
+    if (phaseEnd - phaseStart > MIN_PHASE) phases.push({ name: `Phase ${++count}`, start: phaseStart, end: phaseEnd });
+  };
   let start = Math.max(0, boss.start);
   for (const pause of breaks.sort((a, b) => a.start - b.start)) {
-    if (pause.start - start > MIN_PHASE) phases.push({ name: `Phase ${phases.filter((phase) => phase.name.startsWith("Phase")).length + 1}`, start, end: pause.start });
+    addPhase(start, pause.start);
     if (pause.end < end - MIN_PHASE && pause.start > start) phases.push({ name: "Split", start: pause.start, end: pause.end });
     start = Math.max(start, pause.end);
   }
-  if (phases.length === 0) return [];
-  if (end - start > MIN_PHASE) phases.push({ name: `Phase ${phases.filter((phase) => phase.name.startsWith("Phase")).length + 1}`, start, end });
+  if (phases.length > 0) addPhase(start, end);
   return phases;
 }
 
@@ -170,7 +169,7 @@ function findMessages(replay: Replay): Message[] {
     const boss = replay.actors[id];
     for (const cast of boss.casts) {
       const name = replay.skillNames[cast.skill];
-      if (cast.duration >= MIN_BOSS_CAST && name && !/^\d+$/.test(name)) messages.push({ time: cast.start, kind: "cast", actor: id, text: name, skill: cast.skill });
+      if (cast.duration >= MIN_BOSS_CAST && name) messages.push({ time: cast.start, kind: "cast", actor: id, text: name, skill: cast.skill });
     }
     /* the first state is only how it starts */
     boss.defianceState.times.forEach((time, index) => {
@@ -242,8 +241,8 @@ export function buildReplay(log: RawLog): Replay {
   return replay;
 }
 
-/** The log has the names in the language of the player, but some are only numbers. */
+/** The log has the names in the language of the player. Skills without a name only have their number there. */
 function nameOf(skill: number, log: RawLog): string {
-  const name = log.skillNames.get(skill);
-  return name && !/^\d+$/.test(name) ? name : (skills[skill]?.name ?? name ?? "");
+  const name = log.skillNames.get(skill) ?? "";
+  return name === "" || /^\d+$/.test(name) ? (skills[skill]?.name ?? "") : name;
 }

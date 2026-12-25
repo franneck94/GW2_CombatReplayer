@@ -7,6 +7,7 @@ import { readdir, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
+import { pipeline } from "node:stream/promises";
 import type { Plugin } from "vite";
 
 const ROUTE = "/api/logs";
@@ -45,16 +46,17 @@ function isFromThisPage(request: IncomingMessage): boolean {
 
 async function handleRequest(request: IncomingMessage, response: ServerResponse, folder: string): Promise<void> {
   if (!isFromThisPage(request)) return sendJson(response, 403, { error: "Only for this page" });
-  const path = decodeURIComponent((request.url ?? "").split("?")[0]).replace(/^\//, "");
   try {
+    const path = decodeURIComponent((request.url ?? "").split("?")[0]).replace(/^\//, "");
     if (path === "") return sendJson(response, 200, await listLogs(folder));
     const file = resolve(folder, path);
     if (!file.startsWith(resolve(folder) + sep) || !LOG_FILE.test(file)) return sendJson(response, 400, { error: "Not a log" });
     const { size } = await stat(file);
     response.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": size });
-    createReadStream(file).pipe(response);
+    await pipeline(createReadStream(file), response);
   } catch {
-    sendJson(response, 404, { error: "Not found" });
+    /* a download that has already started just ends */
+    if (!response.headersSent) sendJson(response, 404, { error: "Not found" });
   }
 }
 

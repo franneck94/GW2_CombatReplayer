@@ -13,6 +13,8 @@ const NAME_DISTANCE = 34;
 const SKILL_HOLD = 550;
 /** In meters above the head */
 const GAP = 0.32;
+/** In pixels. Closer to the upper edge, a label would be cut off. */
+const MIN_TOP = 40;
 
 interface Label {
   actor: Actor;
@@ -61,7 +63,7 @@ export class Labels {
       const { place, isPresent } = this.world.views[label.actor.id];
       this.point.copy(place.position).y += place.height + GAP;
       const distance = this.point.distanceTo(camera);
-      const isVisible = place.isVisible && isPresent && distance < MAX_DISTANCE && this.world.project(this.point, this.pixel);
+      const isVisible = place.isVisible && isPresent && distance < MAX_DISTANCE && this.world.project(this.point, this.pixel) && this.pixel.y > MIN_TOP;
       label.root.hidden = !isVisible;
       if (!isVisible) continue;
       /* nearer ones are on top of others */

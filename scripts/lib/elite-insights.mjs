@@ -15,7 +15,7 @@ function readSources(folder) {
     .map((path) => ({ path: path.replaceAll("\\", "/"), text: stripComments(readFileSync(join(folder, path), "utf8")) }));
 }
 
-/** Shortens the hosts, src/data/icons.ts makes them longer again. */
+/** Leaves out the part that is always the same. In src/data/index.ts iconUrl adds it again. */
 export function shortenUrl(url) {
   return url
     ?.replace(/^https:\/\/render\.guildwars2\.com\/file\/(.+)\.png$/, "r/$1")

@@ -14,7 +14,6 @@ const ACTIONS: Record<ActionKind, { animation: UpperAnimation; from: number; to:
   thrust: { animation: "Punch_Cross", from: 0.05, to: 0.8 },
   shoot: { animation: "Pistol_Shoot", from: 0, to: 0.9 },
   spell: { animation: "Spell_Simple_Shoot", from: 0, to: 0.95 },
-  punch: { animation: "Punch_Jab", from: 0.05, to: 0.85 },
   roll: { animation: "Sword_Idle", from: 0, to: 1 },
   revive: { animation: "Interact", from: 0, to: 1 },
 };

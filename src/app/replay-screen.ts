@@ -4,6 +4,7 @@ import { EventFeed } from "../hud/event-feed.ts";
 import { Labels } from "../hud/labels.ts";
 import { Minimap } from "../hud/minimap.ts";
 import { SkillBarView } from "../hud/skill-bar-view.ts";
+import { buildSkillIcons } from "../hud/skill-icons.ts";
 import { SquadPanel } from "../hud/squad-panel.ts";
 import { TargetFrame } from "../hud/target-frame.ts";
 import { Timeline } from "../hud/timeline.ts";
@@ -96,7 +97,7 @@ export class ReplayScreen {
       element(".bottom-right", this.minimap.root),
       this.timeline.root,
     );
-    this.root.append(stage, this.labels.root, this.combatText.root, this.hud, new Tooltip(this.hud, skillName).root);
+    this.root.append(stage, this.labels.root, this.combatText.root, this.hud, new Tooltip(this.hud, skillName).root, buildSkillIcons(replay.actors));
 
     this.selected = replay.actors.find((actor) => actor.isRecorder)?.id ?? replay.actors.findIndex((actor) => actor.kind === "player");
     this.select(this.selected);
@@ -104,10 +105,6 @@ export class ReplayScreen {
     this.listen();
     this.setCamera("follow");
     requestAnimationFrame((now) => this.frame(now));
-  }
-
-  get selectedPlayer(): number {
-    return this.selected;
   }
 
   /** Selects a player, or an enemy as the target. */
@@ -220,15 +217,16 @@ export class ReplayScreen {
   /** The boss that the player hit last, otherwise the most important one that is there */
   private findTarget(time: number): number {
     const { hits, actors, bosses } = this.replay;
-    const isThere = (id: number) => this.world.views[id]?.place.isVisible;
-    if (this.chosenTarget >= 0 && isThere(this.chosenTarget)) return this.chosenTarget;
+    const isVisible = (id: number) => this.world.views[id]?.place.isVisible;
+    /* others are only at their last known place */
+    const isThere = (id: number) => isVisible(id) && this.world.views[id].isPresent;
+    if (this.chosenTarget >= 0 && isVisible(this.chosenTarget)) return this.chosenTarget;
     for (let index = indexAt(hits.times, time); index >= 0 && hits.times[index] > time - TARGET_MEMORY; index--) {
       const source = actors[hits.sources[index]];
       const isOwn = source && (source.id === this.selected || source.master === this.selected);
       if (isOwn && bosses.includes(hits.targets[index]) && isThere(hits.targets[index])) return hits.targets[index];
     }
-    const present = bosses.filter(isThere);
-    return present.find((id) => this.world.views[id].isPresent) ?? present[0] ?? -1;
+    return bosses.find(isThere) ?? bosses.find(isVisible) ?? -1;
   }
 
   private frame(now: number): void {

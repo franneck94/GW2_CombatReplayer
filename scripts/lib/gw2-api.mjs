@@ -43,7 +43,6 @@ function shrinkSkill(skill) {
     bundle: skill.bundle_skills,
     transform: skill.transform_skills,
     toolbelt: skill.toolbelt_skill,
-    isUnderwater: skill.flags?.includes("NoUnderwater") === false && ["Harpoon", "Speargun", "Trident"].includes(skill.weapon_type) ? true : undefined,
   };
 }
 

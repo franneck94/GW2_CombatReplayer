@@ -41,7 +41,7 @@ function toShape(effect: RawEffect, look: EffectShape, end: number, color: strin
     isGrowing: look.grows ?? false,
     style: look.style,
     icon: look.icon,
-    anchor: effect.anchor && look.onAgent ? idOf(effect.anchor) : -1,
+    anchor: idOf(effect.anchor),
     point: [x + forward * Math.cos(rotation) - side * Math.sin(rotation), y + forward * Math.sin(rotation) + side * Math.cos(rotation), z],
     rotation,
     isPlayerSkill: isPlayer,
@@ -59,7 +59,8 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
   const shapes: GroundShape[] = [];
   const glowing: RawEffect[] = [];
   for (const effect of events.effects) {
-    if (ignored.has(effect.guid)) continue;
+    const isAroundNobody = effect.anchor !== undefined && idOf(effect.anchor) < 0;
+    if (ignored.has(effect.guid) || isAroundNobody) continue;
     const isPlayer = effect.source !== undefined && (effect.source.kind === "player" || effect.source.master !== undefined);
     const look = lookOf(effects[effect.guid], encounter, isPlayer);
     if (!look || (effect.anchor && !look.shapes.some((shape) => shape.onAgent))) {
@@ -69,13 +70,12 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
     for (const shape of look.shapes) shapes.push(toShape(effect, shape, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf));
   }
 
-  const visible = glowing.filter((effect) => effect.anchor === undefined || idOf(effect.anchor) >= 0);
   const sparks: Sparks = {
-    times: Int32Array.from(visible, (effect) => effect.time),
-    ends: Int32Array.from(visible, (effect) => effect.time + Math.min(MAX_SPARK_DURATION, Math.max(MIN_SPARK_DURATION, effect.end - effect.time))),
-    sources: Int16Array.from(visible, (effect) => idOf(effect.source)),
-    anchors: Int16Array.from(visible, (effect) => idOf(effect.anchor)),
-    points: Float32Array.from(visible.flatMap((effect) => effect.point)),
+    times: Int32Array.from(glowing, (effect) => effect.time),
+    ends: Int32Array.from(glowing, (effect) => effect.time + Math.min(MAX_SPARK_DURATION, Math.max(MIN_SPARK_DURATION, effect.end - effect.time))),
+    sources: Int16Array.from(glowing, (effect) => idOf(effect.source)),
+    anchors: Int16Array.from(glowing, (effect) => idOf(effect.anchor)),
+    points: Float32Array.from(glowing.flatMap((effect) => effect.point)),
   };
   return { shapes, sparks };
 }

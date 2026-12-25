@@ -234,6 +234,10 @@ class EventCollector implements Events {
         if (agent) this.stacks(agent, event.skill).extend(this.timeOf(event), event.trackableId, event.value, event.overstack);
         return;
       }
+      case StateChange.BuffInitial:
+      case StateChange.BuffApply:
+        this.applyBuff(event);
+        return;
       case StateChange.EffectGroundRemove:
       case StateChange.EffectAgentRemove:
         this.endEffect(event.trackableId, this.timeOf(event));
@@ -331,10 +335,6 @@ class EventCollector implements Events {
       case StateChange.AnimationStop:
         this.endCast(event, agent);
         break;
-      case StateChange.BuffInitial:
-      case StateChange.BuffApply:
-        this.applyBuff(event, agent);
-        break;
       case StateChange.BuffRemoveSingle:
       case StateChange.BuffRemoveAll:
         this.removeBuff(event, agent, event.stateChange === StateChange.BuffRemoveAll);
@@ -360,7 +360,7 @@ class EventCollector implements Events {
         const target = this.agents.find(event.target);
         if (target && event.isOffcycle !== 0) {
           this.stacks(target, event.skill).extend(this.timeOf(event), event.trackableId, event.value, event.overstack);
-        } else this.applyBuff(event, agent);
+        } else this.applyBuff(event);
         return;
       }
     }
@@ -422,12 +422,14 @@ class EventCollector implements Events {
     return stacks;
   }
 
-  private applyBuff(event: EventCursor, source: Agent | undefined): void {
+  /** The source is not always known, for example if it is not there anymore. */
+  private applyBuff(event: EventCursor): void {
     const target = this.agents.find(event.target);
     if (!target) return;
     const time = this.timeOf(event);
     this.stacks(target, event.skill).apply(time, event.trackableId, event.value);
-    if (event.stateChange !== StateChange.BuffInitial) this.buffApplies.push({ time, buff: event.skill, source, target, duration: event.value });
+    if (event.stateChange === StateChange.BuffInitial) return;
+    this.buffApplies.push({ time, buff: event.skill, source: this.agents.find(event.source), target, duration: event.value });
   }
 
   /** The source is the one who lost it. */

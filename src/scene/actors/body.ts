@@ -1,6 +1,6 @@
 import type { Object3D } from "three";
 
-export type ActionKind = "swing" | "thrust" | "shoot" | "spell" | "punch" | "roll" | "revive";
+export type ActionKind = "swing" | "thrust" | "shoot" | "spell" | "roll" | "revive";
 
 /** What an actor does at the moment */
 export interface ActorPose {

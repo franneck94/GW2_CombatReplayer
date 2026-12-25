@@ -24,6 +24,11 @@
   display: none !important;
 }
 
+/* Browsers draw a placeholder for an image without a source, for example in empty slots of the skill bar. */
+img:not([src]) {
+  visibility: hidden !important;
+}
+
 html,
 body,
 #app {

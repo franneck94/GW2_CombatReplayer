@@ -231,6 +231,8 @@ export class World {
     this.arena.dispose();
     this.composer.dispose();
     this.renderer.dispose();
+    /* otherwise the memory of the graphics card is only free much later */
+    this.renderer.forceContextLoss();
     this.canvas.remove();
   }
 }

@@ -22,8 +22,9 @@ export function icon(url: string, className = "icon"): HTMLImageElement {
 export function setIcon(image: HTMLImageElement, url: string): void {
   if (image.dataset.url === url) return;
   image.dataset.url = url;
+  /* the old icon would stay visible until the new one is loaded */
+  image.removeAttribute("src");
   if (url) image.src = url;
-  else image.removeAttribute("src");
 }
 
 /** Writing to the page is slow, so this only does it for a new text. */

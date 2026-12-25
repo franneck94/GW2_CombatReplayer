@@ -141,6 +141,12 @@ export const speciesIcons = speciesIconData as Record<string, string | undefined
 
 export const PROFESSION_NAMES = Object.fromEntries(Object.entries(professions).map(([name, { code }]) => [code, name])) as Record<number, string>;
 
+/** As in the interface of the game, the same as in main.css */
+export const PROFESSION_COLORS: Record<string, string | undefined> = {
+  Guardian: "#72c1d9", Warrior: "#ffd166", Engineer: "#d09c59", Ranger: "#8cdc82", Thief: "#c08f95",
+  Elementalist: "#f68a87", Mesmer: "#b679d5", Necromancer: "#52a76f", Revenant: "#d16e5a",
+};
+
 /** The icons are stored without the part that is always the same. */
 export function iconUrl(icon: string | undefined): string {
   if (!icon) return "";

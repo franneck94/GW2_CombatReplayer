@@ -165,7 +165,16 @@ const COAST: Theme = {
   props: [{ kind: "rocks", count: 40, color: 0x7d7462 }, { kind: "trees", count: 16, color: 0x3f6b35 }],
 };
 
+const TRAINING: Theme = {
+  ...TEMPLE,
+  platform: { floor: stone(205, 12, 40, { paving: "tiles", stone: 130, markings: 0.6 }), wall: 0x4c5560, depth: 380, rim: { width: 30, height: 10, color: 0x6f8290 } },
+  sky: [0x2f6ea8, 0xb4d4e2, 0x3c6a7c],
+  fog: { color: 0x9fc2d0, near: 70, far: 330 },
+  props: [{ kind: "crystals", count: 12, color: 0x6cd8ff }],
+};
+
 const BY_FOLDER: [string, Theme][] = [
+  ["Golem", TRAINING],
   ["Raids/RaidWings/W1", FOREST],
   ["Raids/RaidWings/W2", SWAMP],
   ["Raids/RaidWings/W3", TEMPLE],

@@ -197,7 +197,7 @@ export interface Phase {
   isExtra?: boolean;
 }
 
-export type MessageKind = "down" | "dead" | "up" | "cast" | "defiance" | "phase";
+export type MessageKind = "down" | "dead" | "up" | "cast" | "defiance";
 
 export interface Message {
   time: number;
@@ -239,5 +239,6 @@ export interface Replay {
   missiles: Missile[];
   messages: Message[];
   squadMarkers: SquadMarker[];
+  /** Empty for skills without a name */
   skillNames: Record<number, string>;
 }

@@ -3,9 +3,8 @@
  * and what points away from the body, like a barrel or the front of a bow, along +z.
  */
 import { Group, Mesh, MeshStandardMaterial, type BufferGeometry, type Material } from "three";
-import { ball, bowl, box, cone, join, plate, ring, rod, turned } from "./geometry.ts";
+import { ball, box, cone, join, plate, ring, rod, turned } from "./geometry.ts";
 
-export type Hand = "main" | "off";
 /** How it is held: like a sword, on the forearm, or pointing forward like a gun */
 export type Hold = "grip" | "forearm" | "aim" | "bow" | "float";
 
@@ -116,11 +115,6 @@ const MODELS: Record<string, WeaponModel> = {
     wood: () => ring(0.44, 0.016, Math.PI * 0.8).rotateZ(-Math.PI * 0.4).rotateY(-Math.PI / 2).translate(0, 0, -0.44),
     metal: () => join(rod(0.022, 0.022, 0.14), box(0.006, 0.84, 0.006).translate(0, 0, -0.3)),
   },
-  /* carried in the hands of bosses */
-  Flail: {
-    hold: "grip",
-    metal: () => join(...Array.from({ length: 7 }, (_, index) => ring(0.045, 0.014).rotateY((index % 2) * (Math.PI / 2)).scale(1, 1.4, 1).translate(0, -0.12 - index * 0.105, 0))),
-  },
 };
 MODELS.Shortbow = MODELS["Short bow"];
 MODELS.Trident = MODELS.Spear;
@@ -133,30 +127,29 @@ export function holdOf(weapon: string): Hold {
   return MODELS[weapon]?.hold ?? "grip";
 }
 
-const METAL = new MeshStandardMaterial({ color: 0xaab2bd, metalness: 0.85, roughness: 0.32 });
-const WOOD = new MeshStandardMaterial({ color: 0x4a3220, metalness: 0.05, roughness: 0.75 });
-const geometries = new Map<string, BufferGeometry>();
+/** Builds weapons. All of the same type share their shapes. */
+export class Armory {
+  private readonly metal = new MeshStandardMaterial({ color: 0xaab2bd, metalness: 0.85, roughness: 0.32 });
+  private readonly wood = new MeshStandardMaterial({ color: 0x4a3220, metalness: 0.05, roughness: 0.75 });
+  private readonly geometries = new Map<string, BufferGeometry>();
 
-function geometryOf(key: string, build: () => BufferGeometry): BufferGeometry {
-  let geometry = geometries.get(key);
-  if (!geometry) geometries.set(key, (geometry = build()));
-  return geometry;
-}
-
-export function buildWeapon(weapon: string, glow: Material): Group {
-  const group = new Group();
-  const model = MODELS[weapon];
-  if (!model) return group;
-  const parts: [keyof WeaponModel & ("metal" | "wood" | "glow"), Material][] = [["metal", METAL], ["wood", WOOD], ["glow", glow]];
-  for (const [part, material] of parts) {
-    const build = model[part];
-    if (!build) continue;
-    const mesh = new Mesh(geometryOf(`${weapon} ${part}`, build), material);
-    mesh.castShadow = part !== "glow";
-    group.add(mesh);
+  build(weapon: string, glow: Material): Group {
+    const group = new Group();
+    const model = MODELS[weapon];
+    if (!model) return group;
+    for (const [part, material] of [["metal", this.metal], ["wood", this.wood], ["glow", glow]] as const) {
+      const build = model[part];
+      if (!build) continue;
+      const mesh = new Mesh(this.geometryOf(`${weapon} ${part}`, build), material);
+      mesh.castShadow = part !== "glow";
+      group.add(mesh);
+    }
+    return group;
   }
-  return group;
-}
 
-/** Shields and focuses need the shape of a part of a ball in other places too. */
-export { bowl };
+  private geometryOf(key: string, build: () => BufferGeometry): BufferGeometry {
+    let geometry = this.geometries.get(key);
+    if (!geometry) this.geometries.set(key, (geometry = build()));
+    return geometry;
+  }
+}

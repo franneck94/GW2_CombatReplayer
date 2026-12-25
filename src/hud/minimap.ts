@@ -1,4 +1,4 @@
-import { encounters, iconUrl } from "../data/index.ts";
+import { encounters, iconUrl, PROFESSION_COLORS } from "../data/index.ts";
 import { LifeState, type GroundShape, type Replay } from "../replay/model.ts";
 import { indexAt, valueAt } from "../replay/tracks.ts";
 import type { ActorView } from "../scene/actors/actor-view.ts";
@@ -8,10 +8,6 @@ import { element } from "./dom.ts";
 
 const SIZE = 230;
 const MARGIN = 8;
-const COLORS: Record<string, string> = {
-  Guardian: "#72c1d9", Warrior: "#ffd166", Engineer: "#d09c59", Ranger: "#8cdc82", Thief: "#c08f95",
-  Elementalist: "#f68a87", Mesmer: "#b679d5", Necromancer: "#52a76f", Revenant: "#d16e5a",
-};
 
 type Rect = [minX: number, minY: number, maxX: number, maxY: number];
 
@@ -20,26 +16,24 @@ export class Minimap {
   readonly root: HTMLElement;
   private readonly canvas = element("canvas");
   private readonly context: CanvasRenderingContext2D;
-  private readonly picture = new Image();
   private readonly rect: Rect;
   private readonly shapeTimes: Int32Array;
+  private hasPicture = false;
+  /** Where the players are at the moment, for clicks */
+  private places: { actor: number; x: number; y: number }[] = [];
 
   constructor(
     private readonly replay: Replay,
     private readonly arena: Arena,
     onSelect: (actor: number) => void,
   ) {
-    this.root = element(".minimap", this.canvas);
     const scale = Math.min(2, window.devicePixelRatio);
     this.canvas.width = this.canvas.height = SIZE * scale;
     this.context = this.canvas.getContext("2d")!;
     this.context.scale(scale, scale);
     const info = encounters[replay.bossId]?.arena;
     this.rect = info?.rect ?? this.rectOfStages();
-    if (info) {
-      this.picture.referrerPolicy = "no-referrer";
-      this.picture.src = iconUrl(info.image);
-    }
+    this.root = element(".minimap", info && this.buildPicture(iconUrl(info.image)), this.canvas);
     this.shapeTimes = Int32Array.from(replay.shapes, (shape) => shape.start);
     this.canvas.onclick = (event) => {
       const box = this.canvas.getBoundingClientRect();
@@ -48,7 +42,19 @@ export class Minimap {
     };
   }
 
-  private places: { actor: number; x: number; y: number }[] = [];
+  /** It is behind the canvas, so that it does not have to be drawn all the time. */
+  private buildPicture(url: string): HTMLImageElement {
+    const [left, top] = this.toMap(this.rect[0], this.rect[3]);
+    const [right, bottom] = this.toMap(this.rect[2], this.rect[1]);
+    const percent = (value: number) => `${(value / SIZE) * 100}%`;
+    const picture = element("img");
+    Object.assign(picture.style, { left: percent(left), top: percent(top), width: percent(right - left), height: percent(bottom - top) });
+    picture.alt = "";
+    picture.referrerPolicy = "no-referrer";
+    picture.onload = () => (this.hasPicture = true);
+    picture.src = url;
+    return picture;
+  }
 
   private nearestPlayer(x: number, y: number): number {
     const [nearest] = this.places.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
@@ -74,7 +80,7 @@ export class Minimap {
   update(time: number, views: ActorView[], selected: number, bosses: number[]): void {
     const { context } = this;
     context.clearRect(0, 0, SIZE, SIZE);
-    this.drawArena();
+    if (!this.hasPicture) this.drawStages();
     this.drawShapes(time);
     const height = views[selected]?.place.position.y ?? 0;
     this.places = [];
@@ -83,25 +89,15 @@ export class Minimap {
     if (views[selected]?.actor.kind === "player") this.drawPlayer(views[selected], time, height, true);
   }
 
-  private drawArena(): void {
-    const { context, picture } = this;
-    if (!picture.complete || picture.naturalWidth === 0) {
-      context.fillStyle = "#6b685f";
-      for (const { center, radius } of this.arena.stages) {
-        const [x, y] = this.toMap(center.x / METERS, -center.z / METERS);
-        context.beginPath();
-        context.arc(x, y, (radius / METERS) * this.scale, 0, Math.PI * 2);
-        context.fill();
-      }
-      return;
+  private drawStages(): void {
+    const { context } = this;
+    context.fillStyle = "#6b685f";
+    for (const { center, radius } of this.arena.stages) {
+      const [x, y] = this.toMap(center.x / METERS, -center.z / METERS);
+      context.beginPath();
+      context.arc(x, y, (radius / METERS) * this.scale, 0, Math.PI * 2);
+      context.fill();
     }
-    const [left, top] = this.toMap(this.rect[0], this.rect[3]);
-    const [right, bottom] = this.toMap(this.rect[2], this.rect[1]);
-    context.globalAlpha = 0.9;
-    context.filter = "brightness(0.8) sepia(0.3)";
-    context.drawImage(picture, left, top, right - left, bottom - top);
-    context.filter = "none";
-    context.globalAlpha = 1;
   }
 
   private drawShapes(time: number): void {
@@ -157,7 +153,7 @@ export class Minimap {
     context.save();
     context.translate(x, y);
     context.rotate(-view.place.facing);
-    context.fillStyle = life === LifeState.Dead ? "#5a5a5a" : life === LifeState.Down ? "#4a90ff" : COLORS[view.actor.profession] ?? "#ffffff";
+    context.fillStyle = life === LifeState.Dead ? "#5a5a5a" : life === LifeState.Down ? "#4a90ff" : (PROFESSION_COLORS[view.actor.profession] ?? "#ffffff");
     context.strokeStyle = isSelected ? "#ffffff" : "#11100e";
     context.lineWidth = isSelected ? 1.8 : 1.2;
     const size = isSelected ? 8 : 6;

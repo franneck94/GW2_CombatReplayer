@@ -136,10 +136,13 @@ function findKits(events: Events): InstantCast[] {
   for (const [agent, history] of events.histories) {
     if (professionOf(agent) !== "Engineer") continue;
     const { times, values } = history.weaponSet.build();
+    let lastSwap = -1;
     for (const cast of history.casts) {
       const swap = indexAt(times, cast.start);
       const kit = KITS.find(([, skill]) => skill!.bundle!.includes(cast.skill));
-      if (kit && values[swap] === KIT_SET && found.at(-1)?.time !== times[swap]) found.push({ time: times[swap], agent, skill: Number(kit[0]) });
+      if (!kit || values[swap] !== KIT_SET || swap === lastSwap) continue;
+      found.push({ time: times[swap], agent, skill: Number(kit[0]) });
+      lastSwap = swap;
     }
   }
   return found;

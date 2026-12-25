@@ -1,11 +1,11 @@
 import {
-  AnimationMixer, Color, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SkinnedMesh, Vector3,
+  AnimationMixer, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SkinnedMesh, Vector3,
   type AnimationAction, type AnimationClip, type BufferGeometry, type Material,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import type { Finish, Part } from "./armor.ts";
-import { buildWeapon, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
+import { Armory, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
 
 const UPPER_BODY = /^DEF-(?:spine00[123]|neck|head|shoulder|upper_arm|forearm|hand|f_|thumb)/;
 /** The action of the upper body has to win against the one of the whole body. */
@@ -39,8 +39,14 @@ export interface FigureStyle {
   proportions?: Record<string, number>;
 }
 
-/** Loads the mannequin once for all figures. */
+/**
+ * What all figures of a replay share: the mannequin, its animations, clothes, and weapons.
+ * They belong to one replay, as they would keep the memory of its scene in use after it is closed.
+ */
 export class FigureModel {
+  readonly armory = new Armory();
+  private readonly outfits = new Map<Part, BufferGeometry>();
+
   private constructor(
     readonly scene: Group,
     readonly clips: Map<string, AnimationClip>,
@@ -68,9 +74,14 @@ export class FigureModel {
     );
     return new FigureModel(scene, clips, upperClips, boneSpaces);
   }
-}
 
-const outfitGeometries = new WeakMap<Part, BufferGeometry>();
+  /** In the space of its bone */
+  geometryOf(part: Part): BufferGeometry {
+    let geometry = this.outfits.get(part);
+    if (!geometry) this.outfits.set(part, (geometry = part.build().applyMatrix4(this.boneSpaces.get(part.bone)!)));
+    return geometry;
+  }
+}
 
 /** The axes of a weapon in the rest pose, where the arms point to the sides and the thumbs to the front */
 function weaponMatrix(hold: Hold, isRight: boolean): Matrix4 {
@@ -102,9 +113,10 @@ export class Figure {
   private readonly mixer: AnimationMixer;
   private readonly bodyActions = new Map<string, AnimationAction>();
   private readonly upperActions = new Map<string, AnimationAction>();
-  private readonly weapons = new Group();
   private readonly bodyMaterials: MeshStandardMaterial[] = [];
-  private heldWeapons = "";
+  private weapons: Object3D[] = [];
+  /** The names of both weapons */
+  private held = "";
   private legTurn = 0;
 
   constructor(
@@ -134,9 +146,7 @@ export class Figure {
   }
 
   private addPart(part: Part): void {
-    let geometry = outfitGeometries.get(part);
-    if (!geometry) outfitGeometries.set(part, (geometry = part.build().applyMatrix4(this.source.boneSpaces.get(part.bone)!)));
-    const mesh = new Mesh(geometry, this.style.materials[part.finish]);
+    const mesh = new Mesh(this.source.geometryOf(part), this.style.materials[part.finish]);
     mesh.castShadow = part.finish !== "glow";
     this.bones.get(part.bone)?.add(mesh);
   }
@@ -154,20 +164,19 @@ export class Figure {
 
   hold(mainHand: string, offHand: string): void {
     const key = `${mainHand}+${offHand}`;
-    if (key === this.heldWeapons) return;
-    this.heldWeapons = key;
-    for (const weapon of [...this.weapons.children, ...this.held]) weapon.removeFromParent();
-    this.held = [];
+    if (key === this.held) return;
+    this.held = key;
+    for (const weapon of this.weapons) weapon.removeFromParent();
+    this.weapons = [];
     if (mainHand) this.holdWeapon(mainHand, holdOf(mainHand) !== "bow");
     if (offHand && !TWO_HANDED.has(mainHand)) this.holdWeapon(offHand, false);
   }
-  private held: Object3D[] = [];
 
   private holdWeapon(weapon: string, isRight: boolean): void {
-    const model = buildWeapon(weapon, this.style.materials.glow);
+    const model = this.source.armory.build(weapon, this.style.materials.glow);
     const hold = holdOf(weapon);
     this.attach(`${hold === "forearm" ? "forearm" : "hand"}${isRight ? "R" : "L"}`, model, weaponMatrix(hold, isRight));
-    this.held.push(model);
+    this.weapons.push(model);
   }
 
   private action(clips: Map<string, AnimationClip>, actions: Map<string, AnimationAction>, name: string): AnimationAction {
@@ -239,14 +248,6 @@ export class Figure {
     const rootRotation = this.root.getWorldQuaternion(new Quaternion());
     const axis = new Vector3(0, 1, 0).applyQuaternion(rootRotation).applyQuaternion(parentRotation.invert());
     bone.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis.normalize(), angle));
-  }
-
-  /** A color that shines from the body, for example while it is hit or has a special buff */
-  setGlow(color: Color, intensity: number): void {
-    for (const material of this.bodyMaterials) {
-      material.emissive.copy(color);
-      material.emissiveIntensity = intensity;
-    }
   }
 
   setOpacity(opacity: number): void {
