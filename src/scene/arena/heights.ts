@@ -1,5 +1,6 @@
 /* The log only knows where people walked. This makes a floor out of it. */
 import type { Actor } from "../../replay/model.ts";
+import { areaOf, type Blueprint } from "./blueprint.ts";
 
 const CELLS = 48;
 /** Differences below this are only from the size of the steps. */
@@ -10,6 +11,16 @@ const NEIGHBORS = 5;
 /** Platforms that are further apart are separate stages. */
 const STAGE_GAP = 1500;
 const MIN_STAGE_SHARE = 0.02;
+/** With less of the ground, the largest part is only one of several islands. */
+const MAIN_SHARE = 0.6;
+
+/** A platform apart from the others, as a circle around it */
+interface Island {
+  x: number;
+  y: number;
+  radius: number;
+  level: number;
+}
 
 export type Sample = [x: number, y: number, z: number];
 
@@ -28,7 +39,7 @@ export function collectSamples(actors: Actor[]): Sample[] {
   return samples;
 }
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 }
 
@@ -49,17 +60,33 @@ export class Floor {
   readonly lowest: number;
   readonly isFlat: boolean;
   private readonly cells: Float32Array;
+  private readonly rect: Blueprint["rect"];
+  private readonly islands: Island[];
 
-  constructor(
-    samples: Sample[],
-    private readonly rect: [number, number, number, number],
-  ) {
+  constructor(samples: Sample[], { rect, outlines }: Pick<Blueprint, "rect" | "outlines">) {
+    this.rect = rect;
     this.level = median(samples.map((sample) => sample[2]));
+    this.islands = this.findIslands(samples, outlines);
     const heights = this.withoutPeaks(this.collect(samples));
     const known = [...heights.values()];
-    this.isFlat = known.filter((height) => Math.abs(height - this.level) > FLAT).length < known.length * 0.04;
+    this.isFlat = this.islands.length === 0 && known.filter((height) => Math.abs(height - this.level) > FLAT).length <= known.length * 0.04;
     this.cells = this.isFlat ? new Float32Array(CELLS * CELLS).fill(this.level) : this.fill(heights);
     this.lowest = this.cells.reduce((lowest, height) => Math.max(lowest, height), this.level);
+  }
+
+  /** Islands are flat. Between them there is nothing, so the height there does not matter. */
+  private findIslands(samples: Sample[], outlines: Blueprint["outlines"]): Island[] {
+    const parts = outlines.filter((outline) => areaOf(outline) > 0);
+    const total = parts.reduce((sum, outline) => sum + areaOf(outline), 0);
+    if (parts.length < 2 || parts.some((outline) => areaOf(outline) > total * MAIN_SHARE)) return [];
+    return parts.map((outline) => {
+      const [xs, ys] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
+      const [x, y] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+      const radius = Math.max(...outline.map((point) => Math.hypot(point[0] - x, point[1] - y)));
+      const heights = samples.filter((sample) => Math.hypot(sample[0] - x, sample[1] - y) < radius).map((sample) => sample[2]);
+      /* players also glide from one to the next, so the ground is below most of them */
+      return { x, y, radius, level: heights.sort((a, b) => a - b)[Math.floor((heights.length - 1) * 0.85)] ?? this.level };
+    });
   }
 
   /** The lowest usual height in each cell, as jumps only go up */
@@ -123,6 +150,10 @@ export class Floor {
 
   /** The height in the game, which gets smaller higher up */
   at(x: number, y: number): number {
+    if (this.islands.length > 0) {
+      const distanceTo = (island: Island) => Math.hypot(x - island.x, y - island.y) - island.radius;
+      return this.islands.reduce((nearest, island) => (distanceTo(island) < distanceTo(nearest) ? island : nearest)).level;
+    }
     if (this.isFlat) return this.level;
     const [minX, minY, maxX, maxY] = this.rect;
     const column = Math.max(0, Math.min(CELLS - 1.001, ((x - minX) / (maxX - minX)) * CELLS - 0.5));

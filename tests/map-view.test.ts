@@ -47,6 +47,21 @@ describe("the part of the arena on the minimap", () => {
     expect(view.toMap(450, 250)).toEqual([110, 110]);
   });
 
+  it("can be dragged right away when the player is at the edge", () => {
+    view.zoomBy(4);
+    view.follow(1000, 250);
+    view.drag(80, 0);
+    view.follow(1000, 250);
+    expect(view.toMap(775, 250)[0]).toBeCloseTo(110);
+  });
+
+  it("shows everything again after zooming out, also without a player", () => {
+    view.zoomBy(4);
+    view.drag(-200, 0);
+    view.zoomBy(0.01);
+    expect(view.toMap(500, 250)).toEqual([110, 110]);
+  });
+
   it("does not remember how far somebody dragged beyond the edge", () => {
     view.zoomBy(2);
     view.follow(500, 250);

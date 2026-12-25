@@ -47,7 +47,7 @@ These come directly from the log: positions, health, casts, weapon swaps, boons 
 - **Skill bar:** The skills 1 to 5 follow from the weapons, kits and attunements. The heal, utility and elite skills are the ones that the player used. If one was never used, its slot stays empty, and the utility skills can be in another order than in the game.
 - **Cooldowns:** They are the recharge from the GW2 API, faster with alacrity. Traits that change a recharge are not considered.
 - **Instant skills:** arcdps does not log when skills without a cast time are used. Most of them are found by their buffs, hits and effects, with the rules of Elite Insights, but some are missing.
-- **Arena:** The outline and the markings come from the map pictures of Elite Insights, and the heights from where the players walked. The stones and the surroundings are made up to fit the boss. Arenas without a picture are round.
+- **Arena:** The outline and the markings come from the map pictures of Elite Insights, and the heights from where the players walked. The colors and the surroundings follow the look of the place in the game, but they are made of simple shapes. Raids have the most details. The sinking platforms of the Twin Largos follow the heights of the players on them. Arenas without a picture are round.
 - **Characters:** Everybody is a simple figure. Players have the color of their profession and carry the weapons that they used. Only Deimos has a model of his own.
 - **Mechanics:** Areas on the ground have the sizes from Elite Insights. Effects without a known size are only a short glow. Mechanics with special rules, like Mind Crush, are only complete at Deimos.
 

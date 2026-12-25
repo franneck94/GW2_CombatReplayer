@@ -8,6 +8,7 @@ export class MapView {
   private readonly middle: [x: number, y: number];
   private readonly length: number;
   private center: [x: number, y: number];
+  private player: [x: number, y: number];
   /** How far somebody dragged the map away from the player */
   private offset: [x: number, y: number] = [0, 0];
 
@@ -18,7 +19,7 @@ export class MapView {
     private readonly margin: number,
   ) {
     this.middle = [(minX + maxX) / 2, (minY + maxY) / 2];
-    this.center = this.middle;
+    this.center = this.player = this.middle;
     this.length = Math.max(maxX - minX, maxY - minY);
   }
 
@@ -33,13 +34,13 @@ export class MapView {
   zoomBy(factor: number): void {
     this.zoom = Math.min(MAX_ZOOM, Math.max(1, this.zoom * factor));
     if (this.zoom === 1) this.lookAtPlayer();
+    this.center = this.keepInside(this.center);
   }
 
   /** In pixels */
   drag(x: number, y: number): void {
-    const moved = this.keepInside([this.center[0] - x / this.scale, this.center[1] + y / this.scale]);
-    this.offset = [this.offset[0] + moved[0] - this.center[0], this.offset[1] + moved[1] - this.center[1]];
-    this.center = moved;
+    this.center = this.keepInside([this.center[0] - x / this.scale, this.center[1] + y / this.scale]);
+    this.offset = [this.center[0] - this.player[0], this.center[1] - this.player[1]];
   }
 
   /** Forgets where somebody dragged the map. */
@@ -48,6 +49,7 @@ export class MapView {
   }
 
   follow(x: number, y: number): void {
+    this.player = [x, y];
     this.center = this.keepInside([x + this.offset[0], y + this.offset[1]]);
   }
 

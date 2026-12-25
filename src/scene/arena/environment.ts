@@ -1,17 +1,21 @@
 /* Sky, light, fog and floating dust. They change when the camera goes to another stage. */
 import { BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3, type Camera, type Scene, type Texture } from "three";
-import type { Theme } from "./themes.ts";
+import type { Theme } from "./theme.ts";
 
 const SHADOW_SIZE = 34;
 const SHADOW_DISTANCE = 70;
 const SKY_RADIUS = 380;
 const PARTICLES = 420;
 const PARTICLE_BOX = 46;
+/** Up to this distance from what it looks at, the camera is as near as in the game. */
+const NEAR_CAMERA = 18;
 
 const SKY_FRAGMENT = /* glsl */ `
   uniform vec3 top;
   uniform vec3 horizon;
   uniform vec3 bottom;
+  uniform vec3 clouds;
+  uniform float stars;
   uniform sampler2D noise;
   uniform float time;
   varying vec3 vDirection;
@@ -22,7 +26,18 @@ const SKY_FRAGMENT = /* glsl */ `
     if (height > 0.02) {
       vec2 plane = direction.xz / (height + 0.25);
       float cloud = texture2D(noise, plane * 0.09 + time * 0.0012).r * 0.65 + texture2D(noise, plane * 0.23 - time * 0.002).r * 0.35;
-      color = mix(color, horizon * 1.35, smoothstep(0.48, 0.78, cloud) * smoothstep(0.02, 0.3, height) * 0.55);
+      color = mix(color, clouds, smoothstep(0.48, 0.78, cloud) * smoothstep(0.02, 0.3, height) * 0.55);
+    }
+    if (stars > 0.0) {
+      /* one in some of the cells of a grid on each side of a cube */
+      vec3 size = abs(direction);
+      float side = max(size.x, max(size.y, size.z));
+      vec2 plane = (side == size.y ? direction.xz : side == size.x ? direction.yz + 7.0 : direction.xy + 13.0) / side * 34.0;
+      vec2 cell = floor(plane);
+      vec3 dice = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
+      float distance = length(fract(plane) - 0.2 - dice.xy * 0.6);
+      float glow = smoothstep(0.16, 0.0, distance) + smoothstep(0.045, 0.0, distance) * 2.0;
+      color += vec3(0.55, 0.85, 1.0) * glow * step(0.8, dice.z) * (0.5 + 0.5 * sin(time * 1.3 + dice.x * 40.0));
     }
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
@@ -58,6 +73,8 @@ const PARTICLE_FRAGMENT = /* glsl */ `
 export class Environment {
   readonly group = new Group();
   readonly sunDirection = new Vector3();
+  /** How much further away the fog starts in meters, so that it does not hide the arena when the camera is far away */
+  clearView = 0;
   private readonly sun = new DirectionalLight();
   private readonly ambient = new HemisphereLight();
   private readonly sky: ShaderMaterial;
@@ -77,7 +94,7 @@ export class Environment {
     Object.assign(this.sun.shadow.camera, { left: -SHADOW_SIZE, right: SHADOW_SIZE, top: SHADOW_SIZE, bottom: -SHADOW_SIZE, near: 1, far: SHADOW_DISTANCE * 2 });
 
     this.sky = new ShaderMaterial({
-      uniforms: { top: { value: new Color() }, horizon: { value: new Color() }, bottom: { value: new Color() }, noise: { value: noise }, time: { value: 0 } },
+      uniforms: { top: { value: new Color() }, horizon: { value: new Color() }, bottom: { value: new Color() }, clouds: { value: new Color() }, stars: { value: 0 }, noise: { value: noise }, time: { value: 0 } },
       vertexShader: "varying vec3 vDirection; void main() { vDirection = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: SKY_FRAGMENT,
       side: BackSide,
@@ -108,6 +125,9 @@ export class Environment {
     this.theme = theme;
     const { uniforms } = this.sky;
     [uniforms.top, uniforms.horizon, uniforms.bottom].forEach((uniform, index) => uniform.value.set(theme.sky[index]));
+    if (theme.clouds === undefined) uniforms.clouds.value.copy(uniforms.horizon.value).multiplyScalar(1.35);
+    else uniforms.clouds.value.set(theme.clouds);
+    uniforms.stars.value = theme.hasStars ? 1 : 0;
     this.scene.fog = new Fog(theme.fog.color, theme.fog.near, theme.fog.far);
     this.sun.color.set(theme.sun.color);
     this.sun.intensity = theme.sun.intensity;
@@ -124,6 +144,11 @@ export class Environment {
 
   /** The shadows are only near the place that the camera looks at. The time is in seconds. */
   update(time: number, camera: Camera, focus: Vector3): void {
+    this.clearView = Math.max(0, camera.position.distanceTo(focus) - NEAR_CAMERA);
+    if (this.theme && this.scene.fog instanceof Fog) {
+      this.scene.fog.near = this.theme.fog.near + this.clearView;
+      this.scene.fog.far = this.theme.fog.far + this.clearView;
+    }
     this.sun.target.position.copy(focus);
     this.sun.position.copy(focus).addScaledVector(this.sunDirection, SHADOW_DISTANCE);
     this.skyMesh.position.copy(camera.position);

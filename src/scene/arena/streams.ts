@@ -39,7 +39,7 @@ const FRAGMENTS: Record<StreamKind, string> = {
   water: /* glsl */ `
     void main() {
       float strength = smoothstep(0.3, 0.75, flow(vec2(0.9, 0.12), 0.16));
-      finish(color * (0.45 + strength * 1.1), (0.25 + strength * 0.75) * sides(0.3) * smoothstep(1.0, 0.95, vUv.y));
+      finish(color * (0.2 + strength * 0.55), (0.15 + strength * 0.75) * sides(0.45) * smoothstep(1.0, 0.9, vUv.y));
     }`,
   steam: /* glsl */ `
     void main() {

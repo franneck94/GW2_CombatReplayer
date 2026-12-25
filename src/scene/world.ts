@@ -97,7 +97,7 @@ export class World {
     generator.dispose();
 
     this.environment = new Environment(this.scene, arena.noise);
-    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point) => arena.floorAt(point));
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point) => arena.floorAt(point), (...place) => arena.sinksBetween(...place));
     this.markers = new SquadMarkers(replay.squadMarkers);
     this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.lights.mesh, this.selection, this.targetRing, ...this.domes);
 
@@ -157,8 +157,8 @@ export class World {
     this.camera.update(elapsed, followed?.place, targetPlace?.isVisible ? targetPlace : undefined, stage);
     for (const view of this.views) view.keepViewClear(this.camera.camera.position, elapsed);
 
-    this.arena.update(time / 1000);
     this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
+    this.arena.update(time / 1000, this.environment.clearView);
     this.placeDomes(this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills), time);
     this.skillLights.update(time);
     this.markers.update(time);

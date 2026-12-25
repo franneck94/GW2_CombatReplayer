@@ -1,25 +1,7 @@
 /* What an arena looks like. The game has its own art for each raid wing, these colors and shapes are in its style. */
 import type { EncounterInfo } from "../../data/index.ts";
-import type { PlatformLook } from "./platform.ts";
-import type { PropKind } from "./props.ts";
-
-export interface Theme {
-  platform: PlatformLook;
-  /** From the top to the ground */
-  sky: [top: number, horizon: number, bottom: number];
-  /** The distances are in meters. */
-  fog: { color: number; near: number; far: number };
-  sun: { color: number; intensity: number; direction: [number, number, number] };
-  ambient: { sky: number; ground: number; intensity: number };
-  /** What is around and below the platform, and how much lower in inches */
-  below: { kind: "water" | "ground" | "clouds" | "void" | "lava"; color: number; depth: number };
-  props: { kind: PropKind; count: number; color: number }[];
-  particles: { color: number; size: number; rise: number } | undefined;
-}
-
-const stone = (hue: number, saturation: number, lightness: number, extra: Partial<PlatformLook["floor"]> = {}): PlatformLook["floor"] => ({
-  paving: "slabs", color: [hue, saturation, lightness], joint: "#1b1a18", stone: 110, markings: 0.8, ...extra,
-});
+import { RAID_THEMES } from "./raid-themes.ts";
+import { stone, type Theme } from "./theme.ts";
 
 /** The Lockdown: a paved platform in the flooded hall of an overgrown ruin */
 export const LOCKDOWN: Theme = {
@@ -56,14 +38,6 @@ const FOREST: Theme = {
   particles: { color: 0xe8f0b0, size: 0.05, rise: 0.08 },
 };
 
-const SWAMP: Theme = {
-  ...FOREST,
-  platform: { floor: stone(55, 18, 24, { paving: "ground", stone: 100 }), wall: 0x3a372a, depth: 140 },
-  sky: [0x23382f, 0x6d7a4c, 0x1d2418],
-  fog: { color: 0x55633f, near: 35, far: 190 },
-  sun: { color: 0xf3e6a0, intensity: 2.6, direction: [0.3, 1, 0.5] },
-};
-
 const TEMPLE: Theme = {
   platform: { floor: stone(36, 18, 34), wall: 0x5c5347, depth: 420, rim: { width: 36, height: 16, color: 0x776b59 } },
   sky: [0x27445e, 0xa8a89a, 0x2e3a3c],
@@ -75,17 +49,6 @@ const TEMPLE: Theme = {
   particles: { color: 0xfff2d0, size: 0.04, rise: 0.05 },
 };
 
-const NECROPOLIS: Theme = {
-  platform: { floor: stone(40, 26, 34, { paving: "rings", stone: 100 }), wall: 0x3e362a, depth: 700, rim: { width: 40, height: 18, color: 0x8a6c3a } },
-  sky: [0x050b0d, 0x123a34, 0x04100e],
-  fog: { color: 0x0b2723, near: 45, far: 220 },
-  sun: { color: 0xd8ffe6, intensity: 2.5, direction: [0.2, 1, 0.3] },
-  ambient: { sky: 0x5fa592, ground: 0x2c2a1c, intensity: 1.15 },
-  below: { kind: "void", color: 0x062019, depth: 1300 },
-  props: [{ kind: "pillars", count: 18, color: 0x5d4c30 }, { kind: "crystals", count: 12, color: 0x3ce0a0 }],
-  particles: { color: 0x66ffc0, size: 0.07, rise: 0.5 },
-};
-
 const MISTS: Theme = {
   platform: { floor: stone(222, 12, 40, { paving: "rings", stone: 120 }), wall: 0x454c61, depth: 600, rim: { width: 36, height: 14, color: 0x707a96 } },
   sky: [0x0c1230, 0x51609a, 0x161c3a],
@@ -95,15 +58,6 @@ const MISTS: Theme = {
   below: { kind: "clouds", color: 0x6d7cb8, depth: 1300 },
   props: [{ kind: "floatingRocks", count: 30, color: 0x4c546c }, { kind: "crystals", count: 10, color: 0x8fb4ff }],
   particles: { color: 0xc8d8ff, size: 0.05, rise: 0.15 },
-};
-
-const DESERT: Theme = {
-  ...TEMPLE,
-  platform: { floor: stone(34, 32, 38), wall: 0x7a5f40, depth: 520, rim: { width: 34, height: 14, color: 0x9a7a50 } },
-  sky: [0x2b2046, 0xb98a68, 0x3a2a34],
-  fog: { color: 0x7d6058, near: 65, far: 320 },
-  below: { kind: "clouds", color: 0x8a6e66, depth: 1100 },
-  props: [{ kind: "floatingRocks", count: 26, color: 0x7e6148 }, { kind: "pillars", count: 14, color: 0xa48a62 }],
 };
 
 const CANYON: Theme = {
@@ -165,44 +119,22 @@ const COAST: Theme = {
   props: [{ kind: "rocks", count: 40, color: 0x7d7462 }, { kind: "trees", count: 16, color: 0x3f6b35 }],
 };
 
-const TRAINING: Theme = {
-  ...TEMPLE,
-  platform: { floor: stone(205, 12, 40, { paving: "tiles", stone: 130, markings: 0.6 }), wall: 0x4c5560, depth: 380, rim: { width: 30, height: 10, color: 0x6f8290 } },
-  sky: [0x2f6ea8, 0xb4d4e2, 0x3c6a7c],
-  fog: { color: 0x9fc2d0, near: 70, far: 330 },
-  props: [{ kind: "crystals", count: 12, color: 0x6cd8ff }],
-};
-
 const BY_FOLDER: [string, Theme][] = [
-  ["Golem", TRAINING],
-  ["Raids/RaidWings/W1", FOREST],
-  ["Raids/RaidWings/W2", SWAMP],
-  ["Raids/RaidWings/W3", TEMPLE],
-  ["Raids/RaidWings/W4", TEMPLE],
-  ["Raids/RaidWings/W5", NECROPOLIS],
-  ["Raids/RaidWings/W6", MISTS],
-  ["Raids/RaidWings/W7", DESERT],
-  ["Raids/RaidWings/W8", CANYON],
+  ["Raids/RaidWings/W1", RAID_THEMES.ValeGuardian],
+  ["Raids/RaidWings/W2", RAID_THEMES.Slothasor],
+  ["Raids/RaidWings/W3", RAID_THEMES.KeepConstruct],
+  ["Raids/RaidWings/W4", RAID_THEMES.Samarog],
+  ["Raids/RaidWings/W5", RAID_THEMES.River],
+  ["Raids/RaidWings/W6", RAID_THEMES.ConjuredAmalgamate],
+  ["Raids/RaidWings/W7", RAID_THEMES.Sabir],
+  ["Raids/RaidWings/W8", RAID_THEMES.GreerTheBlightbringer],
   ["Raids/RaidEncounters/IcebroodSaga", TUNDRA],
   ["Raids/RaidEncounters/EndOfDragons", CANTHA],
   ["Raids/RaidEncounters/SotO", ASTRAL],
   ["Raids/RaidEncounters", CANYON],
   ["Fractals", MISTS],
 ];
-const BY_ENCOUNTER: Record<string, Theme> = {
-  /* a wooden deck high above the ground */
-  Sabetha: {
-    ...FOREST,
-    platform: { floor: stone(28, 34, 27, { paving: "planks", stone: 95, joint: "#15100b" }), wall: 0x3f2f20, depth: 260, rim: { width: 24, height: 20, color: 0x4d3924 } },
-    below: { kind: "clouds", color: 0x8ea48e, depth: 1500 },
-    props: [{ kind: "floatingRocks", count: 16, color: 0x5d5b51 }],
-  },
-  Qadim: { ...MISTS, below: { kind: "lava", color: 0xff5a1c, depth: 900 }, fog: { color: 0x5a2a20, near: 60, far: 300 }, sky: [0x1a0c14, 0x8a3a24, 0x2a0e0c] },
-  Adina: { ...DESERT, platform: { ...DESERT.platform, floor: stone(18, 34, 33, { paving: "hexagons", stone: 180, markings: 0.35 }), rim: undefined } },
-  OldLionsCourt: COURT,
-  GuardiansGlade: COAST,
-  NexusOfEternity: ASTRAL,
-};
+const BY_ENCOUNTER: Record<string, Theme> = { ...RAID_THEMES, OldLionsCourt: COURT, GuardiansGlade: COAST };
 
 export function themeOf(info: EncounterInfo | undefined): Theme {
   if (!info) return TEMPLE;

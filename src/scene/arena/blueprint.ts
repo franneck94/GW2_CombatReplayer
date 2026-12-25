@@ -4,7 +4,7 @@
  */
 import { iconUrl, type EncounterInfo } from "../../data/index.ts";
 
-type Rect = [minX: number, minY: number, maxX: number, maxY: number];
+export type Rect = [minX: number, minY: number, maxX: number, maxY: number];
 export type Outline = [number, number][];
 
 const MASK_SIZE = 220;
@@ -14,7 +14,7 @@ const MIN_PART = 0.012;
 const ROUND_TOLERANCE = 0.035;
 
 export interface Blueprint {
-  image?: HTMLImageElement;
+  image?: CanvasImageSource;
   rect: Rect;
   /** Whether there is ground at a place in the game */
   isGround(x: number, y: number): boolean;
@@ -131,7 +131,8 @@ function smoothOutline(outline: Outline, passes: number): Outline {
   return points.filter((_, index) => index % 2 === 0);
 }
 
-function areaOf(outline: Outline): number {
+/** Negative for holes */
+export function areaOf(outline: Outline): number {
   return outline.reduce((sum, [x, y], index) => {
     const [nextX, nextY] = outline[(index + 1) % outline.length];
     return sum + (x * nextY - nextX * y) / 2;
@@ -147,6 +148,30 @@ function findCircle(outline: Outline): Blueprint["circle"] {
   const radius = radii.reduce((sum, value) => sum + value, 0) / radii.length;
   const isRound = radii.every((value) => Math.abs(value - radius) < radius * ROUND_TOLERANCE * 2) && Math.abs(Math.abs(areaOf(outline)) / (Math.PI * radius * radius) - 1) < ROUND_TOLERANCE;
   return isRound ? { x, y, radius } : undefined;
+}
+
+function contains(outline: Outline, x: number, y: number): boolean {
+  let isInside = false;
+  outline.forEach(([fromX, fromY], index) => {
+    const [toX, toY] = outline[(index + 1) % outline.length];
+    if (fromY > y !== toY > y && x < ((toX - fromX) * (y - fromY)) / (toY - fromY) + fromX) isInside = !isInside;
+  });
+  return isInside;
+}
+
+/** Only one part of an arena */
+export function outlineBlueprint(outline: Outline, image?: CanvasImageSource): Blueprint {
+  const [xs, ys] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
+  return { image, rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], isGround: (x, y) => contains(outline, x, y), outlines: [outline] };
+}
+
+/** The part of the picture that shows these coordinates */
+export function cutOut({ image, rect }: Blueprint, [minX, minY, maxX, maxY]: Rect): CanvasImageSource | undefined {
+  if (!image || !(image instanceof HTMLImageElement)) return undefined;
+  const [scaleX, scaleY] = [image.naturalWidth / (rect[2] - rect[0]), image.naturalHeight / (rect[3] - rect[1])];
+  const canvas = new OffscreenCanvas((maxX - minX) * scaleX, (maxY - minY) * scaleY);
+  canvas.getContext("2d")!.drawImage(image, (rect[0] - minX) * scaleX, (maxY - rect[3]) * scaleY);
+  return canvas;
 }
 
 /** For arenas without a picture: a round platform that is large enough for everybody */

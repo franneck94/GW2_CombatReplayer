@@ -1,5 +1,5 @@
 /* High walls with arcades around an arena. They can be broken at the top and overgrown, or have windows of colored glass. */
-import { CanvasTexture, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type BufferGeometry, type Texture } from "three";
+import { CanvasTexture, DoubleSide, Group, InstancedMesh, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type BufferGeometry, type Texture } from "three";
 import { box, join, rod } from "../figure/geometry.ts";
 import { addDetail } from "./platform.ts";
 import { createRandom } from "./random.ts";
@@ -164,8 +164,8 @@ export function buildHall(walls: WallPlace[], base: number, look: HallLook, deta
     }
   }
 
-  const add = (geometry: BufferGeometry, look: MeshStandardMaterial, matrices: Matrix4[]) => {
-    const mesh = new InstancedMesh(geometry, look, matrices.length);
+  const add = (geometry: BufferGeometry, surface: MeshStandardMaterial, matrices: Matrix4[]) => {
+    const mesh = new InstancedMesh(geometry, surface, matrices.length);
     matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
     mesh.receiveShadow = true;
     group.add(mesh);

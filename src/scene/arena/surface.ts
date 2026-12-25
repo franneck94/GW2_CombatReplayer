@@ -1,7 +1,7 @@
 /* What is around and below a platform: water, clouds, lava, ground, or nothing but darkness */
 import { CircleGeometry, Color, Mesh, MeshStandardMaterial, RepeatWrapping, ShaderMaterial, Vector3, type Object3D, type Texture } from "three";
 import { addDetail } from "./platform.ts";
-import type { Theme } from "./themes.ts";
+import type { Theme } from "./theme.ts";
 
 const SIZE = 420;
 
@@ -75,8 +75,8 @@ const SHADERS = { water: WATER, lava: LAVA, clouds: CLOUDS, void: VOID };
 
 export interface Surface {
   object: Object3D;
-  /** In seconds */
-  update(time: number): void;
+  /** The time is in seconds, and the clear view is how much further away the fog starts. */
+  update(time: number, clearView: number): void;
 }
 
 export function buildSurface(theme: Theme, noise: Texture): Surface {
@@ -98,5 +98,9 @@ export function buildSurface(theme: Theme, noise: Texture): Surface {
     sunDirection: { value: new Vector3(...theme.sun.direction).normalize() },
   };
   const material = new ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: COMMON + SHADERS[theme.below.kind] });
-  return { object: new Mesh(geometry, material), update: (time) => void (uniforms.time.value = time) };
+  const update = (time: number, clearView: number) => {
+    uniforms.time.value = time;
+    uniforms.fogRange.value = [theme.fog.near + clearView, theme.fog.far + clearView];
+  };
+  return { object: new Mesh(geometry, material), update };
 }

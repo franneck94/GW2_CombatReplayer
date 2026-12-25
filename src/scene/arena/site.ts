@@ -9,6 +9,9 @@ export class Site {
   /** The largest distance from the middle to the edge */
   readonly radius: number;
   readonly center: Vector3;
+  readonly halfWidth: number;
+  readonly halfDepth: number;
+  readonly isRound: boolean;
   private readonly reaches: number[];
 
   /** The surface is the water or ground around the platform. */
@@ -16,9 +19,14 @@ export class Site {
     private readonly blueprint: Blueprint,
     readonly surface: number,
     readonly floor: number,
+    /** The height of the highest platform */
+    readonly top = floor,
   ) {
     const [minX, minY, maxX, maxY] = blueprint.rect;
     this.center = new Vector3(((minX + maxX) / 2) * METERS, floor, (-(minY + maxY) / 2) * METERS);
+    this.halfWidth = ((maxX - minX) / 2) * METERS;
+    this.halfDepth = ((maxY - minY) / 2) * METERS;
+    this.isRound = blueprint.circle !== undefined;
     const farthest = new Array<number>(DIRECTIONS).fill(0);
     for (const [x, y] of blueprint.outlines.flat()) {
       const [east, south] = [x * METERS - this.center.x, -y * METERS - this.center.z];

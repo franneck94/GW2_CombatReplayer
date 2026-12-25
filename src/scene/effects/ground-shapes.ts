@@ -119,6 +119,8 @@ export class GroundShapes {
     noise: Texture,
     /** The height of the floor near a point of the game, in the scene */
     floorAt: (point: [number, number, number]) => number,
+    /** How far the floor there sinks between two times */
+    private readonly sinksBetween: (x: number, y: number, from: number, to: number) => number,
   ) {
     this.times = Int32Array.from(shapes, (shape) => shape.start);
     this.heights = Float32Array.from(shapes, (shape) => (shape.anchor >= 0 ? 0 : floorAt(shape.point)));
@@ -144,7 +146,7 @@ export class GroundShapes {
       const anchor = shape.anchor >= 0 ? anchorOf(shape.anchor) : undefined;
       if (shape.anchor >= 0 && !anchor) continue;
       if (shape.style === "dome") domes.push(shape);
-      this.write(count++, shape, time, anchor, this.heights[index]);
+      this.write(count++, shape, time, anchor, this.heights[index] - this.sinksBetween(shape.point[0], shape.point[1], shape.start, time));
     }
     this.geometry.instanceCount = count;
     for (const attribute of [this.center, this.size, this.tint, this.look, this.fill]) attribute.needsUpdate = true;
