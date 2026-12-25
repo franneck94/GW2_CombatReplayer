@@ -3,9 +3,9 @@
  * it looks along +z, its arms point to the sides, its left side is at +x.
  */
 import { DoubleSide, MeshStandardMaterial, type BufferGeometry } from "three";
-import { ball, bowl, box, cone, join, plate, ring, rod, turned } from "./geometry.ts";
+import { ball, bowl, box, cone, join, mirror, plate, ring, rod, turned } from "./geometry.ts";
 
-export type Bone = "head" | "spine003" | "spine002" | "hips" | "upper_armL" | "upper_armR" | "forearmL" | "forearmR" | "shinL" | "shinR" | "thighL" | "thighR";
+export type Bone = "head" | "spine003" | "spine002" | "hips" | "upper_armL" | "upper_armR" | "forearmL" | "forearmR" | "shinL" | "shinR" | "thighL" | "thighR" | "footL" | "footR";
 export type Finish = "armor" | "cloth" | "accent" | "glow";
 export interface Part {
   bone: Bone;
@@ -13,12 +13,16 @@ export interface Part {
   build: () => BufferGeometry;
 }
 
-interface Palette {
+export interface Palette {
   body: number;
   joints: number;
   armor: number;
   cloth: number;
   accent: number;
+  /** Otherwise it is the accent. */
+  glow?: number;
+  /** How bright the glow is. With 0 it is only one more color. */
+  shine?: number;
 }
 
 /** Colors in the style of the profession, the accent is the color that the interface uses for it. */
@@ -34,25 +38,13 @@ export const PALETTES: Record<string, Palette> = {
   Necromancer: { body: 0x2f3b34, joints: 0x151b18, armor: 0x414f47, cloth: 0x1f3a2c, accent: 0x52a76f },
 };
 
-const mirrored = (build: () => BufferGeometry) => () => {
-  const geometry = build().scale(-1, 1, 1);
-  /* mirroring turns the faces inside out */
-  const position = geometry.index ? geometry.toNonIndexed() : geometry;
-  const { array } = position.attributes.position;
-  for (let index = 0; index < array.length; index += 9) {
-    for (let axis = 0; axis < 3; axis++) [array[index + 3 + axis], array[index + 6 + axis]] = [array[index + 6 + axis], array[index + 3 + axis]];
-  }
-  position.computeVertexNormals();
-  return position;
-};
-
 /** The same on both sides, given for the left one */
-function pair(bone: "upper_arm" | "forearm" | "shin" | "thigh", finish: Finish, build: () => BufferGeometry): Part[] {
-  return [{ bone: `${bone}L`, finish, build }, { bone: `${bone}R`, finish, build: mirrored(build) }];
+export function pair(bone: "upper_arm" | "forearm" | "shin" | "thigh" | "foot", finish: Finish, build: () => BufferGeometry): Part[] {
+  return [{ bone: `${bone}L`, finish, build }, { bone: `${bone}R`, finish, build: () => mirror(build()) }];
 }
 
 /** Each half hangs on one leg, so that it swings with the steps. The halves overlap a little. */
-const skirt = (length: number, width: number): Part[] =>
+export const skirt = (length: number, width: number): Part[] =>
   pair("thigh", "cloth", () => turned([[0.158, 1.02], [0.175, 0.94], [width * 0.78, 0.94 - length * 0.5], [width, 0.94 - length]], 14, -0.16, Math.PI + 0.32).scale(1, 1, 0.94));
 const belt = () => ring(0.158, 0.022).scale(1, 0.82, 1.2).rotateX(Math.PI / 2).translate(0, 1.0, 0.01);
 const hood = () => join(bowl(0.158, Math.PI * 0.62).rotateX(-0.42).scale(0.92, 1.1, 1.08).translate(0, 1.655, -0.015), turned([[0.12, 1.42], [0.16, 1.47], [0.1, 1.56]], 14));
@@ -140,10 +132,11 @@ export function outfitOf(profession: string): Part[] {
 }
 
 export function materialsOf(palette: Palette): Record<Finish, MeshStandardMaterial> {
+  const glow = palette.glow ?? palette.accent;
   return {
     armor: new MeshStandardMaterial({ color: palette.armor, metalness: 0.55, roughness: 0.45, side: DoubleSide }),
     cloth: new MeshStandardMaterial({ color: palette.cloth, metalness: 0, roughness: 0.85, side: DoubleSide }),
     accent: new MeshStandardMaterial({ color: palette.accent, metalness: 0.4, roughness: 0.4, side: DoubleSide }),
-    glow: new MeshStandardMaterial({ color: palette.accent, emissive: palette.accent, emissiveIntensity: 1.6, roughness: 0.4 }),
+    glow: new MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: palette.shine ?? 1.6, roughness: 0.4, side: DoubleSide }),
   };
 }

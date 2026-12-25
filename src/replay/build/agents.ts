@@ -24,7 +24,7 @@ const SOURCE_IS_AGENT = new Set<number>([
   StateChange.Targetable, StateChange.DefianceState, StateChange.DefiancePercent, StateChange.Marker, StateChange.BarrierPercent, StateChange.Effect2,
   StateChange.Glider, StateChange.MissileCreate, StateChange.MissileLaunch, StateChange.MissileRemove, StateChange.EffectGroundCreate,
   StateChange.EffectAgentCreate, StateChange.AnimationStart, StateChange.AnimationStop, StateChange.BuffApply, StateChange.BuffRemoveSingle,
-  StateChange.BuffRemoveAll, StateChange.Stealth, StateChange.Teleport,
+  StateChange.BuffRemoveAll, StateChange.Stealth, StateChange.GadgetAnimation, StateChange.Teleport,
 ]);
 
 /** Finds agents by their address and minions by the id of their owner. */

@@ -1,4 +1,6 @@
-import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from "three";
+import {
+  BoxGeometry, BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
+} from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 /** Small helpers for shapes that are made of a few simple parts. All of them return a new geometry. */
@@ -47,6 +49,43 @@ export function plate(outline: [number, number][], thickness: number, bevel = th
   const shape = new Shape(outline.map(([x, y]) => new Vector2(x, y)));
   const geometry = new ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1 });
   return geometry.translate(0, 0, -thickness / 2);
+}
+
+/** Along a smooth line through points, like a horn, an arm or a tentacle. There is a radius for each point, or any other number of them in equal steps. */
+export function tube(points: [x: number, y: number, z: number][], radii: number[], sides = 7): BufferGeometry {
+  const curve = new CatmullRomCurve3(points.map((point) => new Vector3(...point)));
+  const segments = Math.max((points.length - 1) * 4, radii.length - 1);
+  const geometry = new TubeGeometry(curve, segments, 1, sides);
+  const { position } = geometry.attributes;
+  const corner = new Vector3();
+  for (let segment = 0; segment <= segments; segment++) {
+    const center = curve.getPointAt(segment / segments);
+    const along = (radii.length === points.length ? curve.getUtoTmapping(segment / segments) : segment / segments) * (radii.length - 1);
+    const index = Math.min(radii.length - 2, Math.floor(along));
+    const radius = radii[index] + (radii[index + 1] - radii[index]) * (along - index);
+    for (let side = 0; side <= sides; side++) {
+      const vertex = segment * (sides + 1) + side;
+      corner.fromBufferAttribute(position, vertex).sub(center).multiplyScalar(radius).add(center);
+      position.setXYZ(vertex, corner.x, corner.y, corner.z);
+    }
+  }
+  return geometry;
+}
+/** Pointed at both ends like a crystal, with the middle at the origin */
+export function shard(width: number, height: number, depth = width, sides = 5): BufferGeometry {
+  return join(new ConeGeometry(0.5, 0.62, sides).translate(0, 0.31, 0), new ConeGeometry(0.5, 0.38, sides).rotateX(Math.PI).rotateY(Math.PI).translate(0, -0.19, 0)).scale(width, height, depth);
+}
+/** The same for the other side of a body */
+export function mirror(part: BufferGeometry): BufferGeometry {
+  const geometry = part.index ? part.toNonIndexed() : part.clone();
+  geometry.scale(-1, 1, 1);
+  /* this turns the faces inside out */
+  const { array } = geometry.attributes.position;
+  for (let index = 0; index < array.length; index += 9) {
+    for (let axis = 0; axis < 3; axis++) [array[index + 3 + axis], array[index + 6 + axis]] = [array[index + 6 + axis], array[index + 3 + axis]];
+  }
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 export function join(...parts: BufferGeometry[]): BufferGeometry {

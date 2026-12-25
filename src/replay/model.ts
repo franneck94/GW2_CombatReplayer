@@ -18,6 +18,12 @@ export interface PathTrack {
   jumps: Uint8Array;
 }
 
+/** What a gadget does, by the names of its animations in the game */
+export interface StateTrack {
+  times: number[];
+  names: string[];
+}
+
 export interface BuffTrack {
   buff: number;
   times: Int32Array;
@@ -70,6 +76,13 @@ export type Side = "squad" | "enemy" | "friendly";
 export const LifeState = { Alive: 0, Down: 1, Dead: 2 } as const;
 export const DefianceState = { Active: 0, Recover: 1, Immune: 2, None: 3 } as const;
 
+/** The names of bodies that only their encounter knows */
+export type ActorLook =
+  | "hidden" | "bond" | "deimos-giant" | "cannon" | "spear"
+  | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
+  | "hand-of-erosion" | "hand-of-eruption" | "pylon"
+  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "conduit";
+
 export interface Actor {
   /** The index in the list of actors */
   id: number;
@@ -114,8 +127,28 @@ export interface Actor {
   buffs: BuffTrack[];
   /** Only for players */
   skillBar?: SkillBar;
+  /** Only for gadgets, and only in logs since November 2026 */
+  states?: StateTrack;
   /** The name of a special body, see NAMED_LOOKS in src/scene/actors/looks.ts */
-  look?: "hidden" | "bond" | "deimos-giant";
+  look?: ActorLook;
+}
+
+/** The models are in src/scene/arena/fixtures. */
+export type FixtureKind =
+  | "triangle" | "sinking" | "tile" | "ring"
+  | "barrier" | "beacon" | "cage" | "chain" | "fountain" | "mushroom" | "shroom" | "statue";
+
+/** A part of the arena that moves or changes in the fight, like a platform that falls */
+export interface Fixture {
+  kind: FixtureKind;
+  path: PathTrack;
+  facing: StepTrack;
+  states: StateTrack;
+  /** In inches, for those that come in several sizes */
+  radius?: number;
+  color?: string;
+  /** The other end of a chain */
+  to?: [number, number, number];
 }
 
 export const HitKind = {
@@ -172,6 +205,8 @@ export interface GroundShape {
   kind: ShapeKind;
   /** circle: radius and inner radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
   size: number[];
+  /** Of a circle that gets larger until its end */
+  startRadius?: number;
   start: number;
   end: number;
   color: string;
@@ -179,7 +214,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "hands";
+  style?: "oil" | "dome" | "hands" | "water" | "energy";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -239,6 +274,7 @@ export interface Replay {
   missiles: Missile[];
   messages: Message[];
   squadMarkers: SquadMarker[];
+  fixtures: Fixture[];
   /** Empty for skills without a name */
   skillNames: Record<number, string>;
 }

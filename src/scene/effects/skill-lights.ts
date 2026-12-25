@@ -43,6 +43,8 @@ export class SkillLights {
     private readonly replay: Replay,
     private readonly lights: Lights,
     private readonly placeOf: (actor: number) => ActorPlace | undefined,
+    /** How far the ground below an effect moved down since then, in meters */
+    private readonly sinkAt: (point: [number, number, number], start: number, time: number) => number,
   ) {
     this.missileTimes = Int32Array.from(replay.missiles, (missile) => missile.start);
     this.colors = replay.actors.map((actor) => this.colorOfActor(actor));
@@ -80,7 +82,8 @@ export class SkillLights {
         this.point.x += (scatter(index + 0.3) - 0.5) * place.height * 0.35;
         this.point.z += (scatter(index + 0.6) - 0.5) * place.height * 0.35;
       } else {
-        this.point.set(points[index * 3] * METERS, -points[index * 3 + 2] * METERS + 0.25, -points[index * 3 + 1] * METERS);
+        const [x, y, z] = [points[index * 3], points[index * 3 + 1], points[index * 3 + 2]];
+        this.point.set(x * METERS, -z * METERS + 0.25 - this.sinkAt([x, y, z], times[index], time), -y * METERS);
       }
       /* bright at the start, then it slowly fades */
       const strength = Math.min(1, age * 12) * (1 - age) ** 1.6;

@@ -100,7 +100,7 @@ export class CameraRig {
   private place({ yaw, pitch, distance }: View, stage: Stage): void {
     const offset = new Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(distance);
     this.camera.position.copy(this.focus).add(offset);
-    this.camera.position.y = Math.max(this.camera.position.y, stage.center.y + CLEARANCE);
+    this.camera.position.y = Math.max(this.camera.position.y, stage.bottom + CLEARANCE);
     this.camera.up.set(0, 1, 0);
     if (this.mode === "top") this.camera.up.set(Math.sin(yaw), 0, Math.cos(yaw));
     this.camera.lookAt(this.focus);

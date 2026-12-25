@@ -7,6 +7,8 @@ const RUN_SPEED = 1.9;
 const SPRINT_SPEED = 7;
 const DEATH_SECONDS = 1.6;
 const MANNEQUIN_HEIGHT = 1.83;
+/** For those without legs, in meters at the scale 1 */
+const FLOAT_MOVE = 0.05;
 
 /** The interesting part of each animation, as the start and end of its progress */
 const ACTIONS: Record<ActionKind, { animation: UpperAnimation; from: number; to: number }> = {
@@ -23,14 +25,17 @@ export class Humanoid implements Body {
   readonly root: Group;
   readonly height: number;
   private weapon = "";
+  private time = 0;
 
   constructor(
     readonly figure: Figure,
     scale: number,
+    /** How high it hangs in the air, if it has no legs */
+    private readonly floats?: number,
   ) {
     this.root = figure.root;
     this.root.scale.setScalar(scale);
-    this.height = MANNEQUIN_HEIGHT * scale;
+    this.height = (MANNEQUIN_HEIGHT + (floats ?? 0)) * scale;
   }
 
   hold(mainHand: string, offHand: string): void {
@@ -40,6 +45,10 @@ export class Humanoid implements Body {
 
   update(pose: ActorPose, elapsed: number): void {
     this.figure.update(this.toFigurePose(pose), elapsed);
+    if (this.floats === undefined) return;
+    this.time += elapsed;
+    const isUp = pose.life !== "dead";
+    this.figure.lift(isUp ? this.floats + Math.sin(this.time * 1.4) * FLOAT_MOVE : 0, isUp ? Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06) : 0);
   }
 
   setOpacity(opacity: number): void {
@@ -54,6 +63,7 @@ export class Humanoid implements Body {
     if (life === "down") return { ...base, body: pace > 0.3 ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", ...this.upperOf(action) };
     if (action?.kind === "roll") return { ...base, body: "Roll", bodyProgress: 0.05 + action.progress * 0.8 };
     if (action?.kind === "revive") return { ...base, body: "Fixing_Kneeling" };
+    if (this.floats !== undefined) return { ...base, speed: 0, body: "Idle_Loop", ...this.upperOf(action) };
     if (isGliding) return { ...base, body: "Jump_Loop" };
     const body = pace > SPRINT_SPEED ? "Sprint_Loop" : pace > RUN_SPEED ? "Jog_Fwd_Loop" : pace > 0.35 ? "Walk_Loop" : "Idle_Loop";
     const upper = this.upperOf(action) ?? (isFighting && pace < RUN_SPEED ? this.readyPose() : undefined);

@@ -49,6 +49,8 @@ export const StateChange = {
   BuffRemoveSingle: 71,
   BuffRemoveAll: 72,
   Stealth: 76,
+  /** Since build 20261115 */
+  GadgetAnimation: 77,
   Teleport: 85,
 } as const;
 

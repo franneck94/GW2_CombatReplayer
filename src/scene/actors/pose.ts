@@ -1,6 +1,6 @@
 /* Finds out from the log what an actor does at a moment. */
 import { LifeState, Slot, type Actor, type Cast } from "../../replay/model.ts";
-import { angleBetween, facingAt, indexAt, positionAt, valueAt, type Point } from "../../replay/tracks.ts";
+import { angleBetween, facingAt, indexAt, positionAt, stateAt, valueAt, type Point } from "../../replay/tracks.ts";
 import { METERS } from "../space.ts";
 import type { ActionKind, ActorPose } from "./body.ts";
 
@@ -91,6 +91,7 @@ export class PoseReader {
       life: life === LifeState.Dead ? "dead" : life === LifeState.Down ? "down" : "alive",
       lifeTime: lifeIndex < 0 ? 0 : (time - actor.life.times[lifeIndex]) / 1000,
       action: this.actionAt(time),
+      state: actor.states && stateAt(actor.states, time),
       isFighting: this.isFighting(time),
       isGliding: !isTeleport && (Math.abs(z) * METERS) / seconds > FALL_SPEED,
     };

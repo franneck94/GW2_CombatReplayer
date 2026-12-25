@@ -83,7 +83,7 @@ export class ActorView {
   private hide(): void {
     if (this.body?.root.visible) this.body.setOpacity(0);
     if (this.body) this.body.root.visible = false;
-    if (this.built?.loose) this.built.loose.visible = false;
+    if (this.body?.loose) this.body.loose.visible = false;
   }
 
   private build(): BuiltBody["body"] | undefined {
@@ -92,11 +92,11 @@ export class ActorView {
       this.built = this.actor.kind === "player" ? { body: buildPlayer(this.actor, this.model), opacity: 1 } : buildBody(this.actor, this.model);
       if (this.built) {
         this.scene.add(this.built.body.root);
-        if (this.built.loose) this.scene.add(this.built.loose);
+        if (this.built.body.loose) this.scene.add(this.built.body.loose);
         this.place.height = this.built.body.height;
       }
     }
-    if (this.built?.loose) this.built.loose.visible = true;
+    if (this.body?.loose) this.body.loose.visible = true;
     return this.built?.body;
   }
 

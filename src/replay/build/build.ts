@@ -86,7 +86,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     end: agent.end - events.origin,
     presence: presenceTrack(agent, events.origin),
     maxHealth: history.maxHealth,
-    path: { times: Int32Array.from(history.pathTimes), points: Float32Array.from(history.pathPoints), jumps: Uint8Array.from(history.pathJumps) },
+    path: history.buildPath(),
     facing: history.facing.build(),
     health: history.health.build(),
     barrier: history.barrier.build(),
@@ -95,6 +95,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     life: history.life.build(),
     targetable: history.targetable.build(),
     weaponSet: history.weaponSet.build(),
+    states: history.states.times.length > 0 ? history.states : undefined,
     buffs: [...history.buffs.values()].map((stacks) => stacks.build()).filter((track) => track.times.length > 0),
   };
 }
@@ -179,6 +180,12 @@ function findMessages(replay: Replay): Message[] {
   return messages.sort((a, b) => a.time - b.time);
 }
 
+/** Many gadgets have the name of the boss, but they only make its effects and are not visible. */
+function hideHelpers(actors: Actor[], bosses: number[]): void {
+  const names = new Set(bosses.map((id) => actors[id].name));
+  for (const actor of actors) if (actor.kind === "gadget" && names.has(actor.name) && !bosses.includes(actor.id)) actor.look = "hidden";
+}
+
 function isKill(events: Events, bosses: Actor[]): boolean {
   const [boss] = bosses;
   return events.hasReward || (boss !== undefined && (valueAt(boss.life, events.end, LifeState.Alive) === LifeState.Dead || valueAt(boss.health, events.end, 100) < 1));
@@ -210,6 +217,7 @@ export function buildReplay(log: RawLog): Replay {
   const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects);
   const hits = buildHits(events, idOf);
   const bosses = findBosses(actors, hits, info, log.bossId);
+  hideHelpers(actors, bosses);
   const usedSkills = new Set([...actors.flatMap((actor) => actor.casts.map((cast) => cast.skill)), ...events.hits.map((hit) => hit.skill), ...actors.flatMap((actor) => actor.buffs.map((buff) => buff.buff))]);
 
   const replay: Replay = {
@@ -232,6 +240,7 @@ export function buildReplay(log: RawLog): Replay {
     missiles: buildMissiles(events.missiles, idOf),
     messages: [],
     squadMarkers: events.squadMarkers.map((marker) => ({ ...marker, end: Math.min(marker.end, events.end) })),
+    fixtures: [],
     skillNames: Object.fromEntries([...usedSkills].map((id) => [id, nameOf(id, log)])),
   };
   encounterModule?.adjust?.({ events, replay, guidOf, actorOf: (agent) => actors[idOf(agent)] });

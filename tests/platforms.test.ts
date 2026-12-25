@@ -42,7 +42,7 @@ describe("sinking platforms", () => {
   }
 
   it("start with the first player and go on at the same speed", () => {
-    const [platform, ...others] = findSinkingPlatforms([player(60_000, 100_000)], pictureOf(large, jet));
+    const [platform, ...others] = findSinkingPlatforms({ actors: [player(60_000, 100_000)], fixtures: [] }, pictureOf(large, jet));
     expect(others).toEqual([]);
     expect(platform.depthAt(0)).toBe(0);
     expect(platform.depthAt(80_000)).toBeCloseTo(220, -1);
@@ -51,7 +51,7 @@ describe("sinking platforms", () => {
   });
 
   it("stay at the top if nobody was there", () => {
-    expect(findSinkingPlatforms([], pictureOf(large))[0].depthAt(100_000)).toBe(0);
+    expect(findSinkingPlatforms({ actors: [], fixtures: [] }, pictureOf(large))[0].depthAt(100_000)).toBe(0);
   });
 
   it("have water jets between them", () => {

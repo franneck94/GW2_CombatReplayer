@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type Texture } from "three";
 import { METERS } from "../space.ts";
-import type { Blueprint, Outline } from "./blueprint.ts";
+import { walkOutline, type Blueprint, type Outline } from "./blueprint.ts";
 import { paintFloor, type FloorLook } from "./floor-texture.ts";
 import type { Floor } from "./heights.ts";
 
@@ -9,6 +9,8 @@ const DETAIL_SIZE = 2.4;
 
 export interface PlatformLook {
   floor: FloorLook;
+  /** For floors that somebody built. Otherwise the ground is as uneven as the way of the players. */
+  isFlat?: boolean;
   /** Of the walls below the edge */
   wall: number;
   /** How far they go down, in inches */
@@ -17,15 +19,18 @@ export interface PlatformLook {
   rim?: { width: number; height: number; color: number };
 }
 
-/** Adds fine structures that are too small for the texture of the whole floor. */
-export function addDetail(material: MeshStandardMaterial, detail: Texture, strength = 0.55): MeshStandardMaterial {
+/** Adds fine structures that are too small for the texture of the whole floor. They move with the surface only if it is a body. */
+export function addDetail(material: MeshStandardMaterial, detail: Texture, strength = 0.55, isBody = false): MeshStandardMaterial {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.detailMap = { value: detail };
+    /* not a part of the code, as materials with the same code share it */
+    shader.uniforms.detailStrength = { value: strength * 2 };
+    shader.uniforms.detailOnBody = { value: Number(isBody) };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vDetailPosition;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvDetailPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      .replace("#include <common>", "#include <common>\nvarying vec3 vDetailPosition;\nuniform float detailOnBody;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvDetailPosition = mix((modelMatrix * vec4(transformed, 1.0)).xyz, transformed * length(modelMatrix[0].xyz), detailOnBody);");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vDetailPosition;\nuniform sampler2D detailMap;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vDetailPosition;\nuniform sampler2D detailMap;\nuniform float detailStrength;")
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
@@ -35,10 +40,21 @@ export function addDetail(material: MeshStandardMaterial, detail: Texture, stren
         float detail = texture2D(detailMap, detailUv / ${DETAIL_SIZE.toFixed(1)}).r * 0.4 + texture2D(detailMap, detailUv / 0.7).r * 0.25
           + texture2D(detailMap, detailUv.yx / 13.7).r * 0.35;
         float detailFade = 1.0 - 0.75 * smoothstep(12.0, 65.0, length(vViewPosition));
-        diffuseColor.rgb *= 1.0 + (detail - 0.5) * detailFade * ${(strength * 2).toFixed(2)};`,
+        diffuseColor.rgb *= 1.0 + (detail - 0.5) * detailFade * detailStrength;`,
       );
   };
   return material;
+}
+
+export function createFloorMaterial(blueprint: Blueprint, look: FloorLook, detail: Texture): MeshStandardMaterial {
+  const textures = paintFloor(blueprint, look);
+  const material = new MeshStandardMaterial({ map: textures.color, bumpMap: textures.bump, bumpScale: 2.2, roughness: 0.88, metalness: 0.02, alphaTest: 0.5 });
+  if (textures.glow) {
+    material.emissiveMap = textures.glow;
+    material.emissive.set(0xffffff);
+    material.emissiveIntensity = 1.8;
+  }
+  return addDetail(material, detail);
 }
 
 function buildTop(blueprint: Blueprint, floor: Floor, look: FloorLook, detail: Texture): Mesh {
@@ -49,34 +65,13 @@ function buildTop(blueprint: Blueprint, floor: Floor, look: FloorLook, detail: T
   const { array } = geometry.attributes.position;
   for (let index = 0; index < array.length; index += 3) array[index + 1] = -floor.at(array[index] / METERS, -array[index + 2] / METERS) * METERS;
   geometry.computeVertexNormals();
-
-  const textures = paintFloor(blueprint, look);
-  const material = new MeshStandardMaterial({ map: textures.color, bumpMap: textures.bump, bumpScale: 2.2, roughness: 0.88, metalness: 0.02, alphaTest: 0.5 });
-  if (textures.glow) {
-    material.emissiveMap = textures.glow;
-    material.emissive.set(0xffffff);
-    material.emissiveIntensity = 1.8;
-  }
-  const mesh = new Mesh(geometry, addDetail(material, detail));
+  const mesh = new Mesh(geometry, createFloorMaterial(blueprint, look, detail));
   mesh.receiveShadow = true;
   return mesh;
 }
 
-/** Points along an outline with the direction that leads away from the ground */
-function walkOutline(outline: Outline): { x: number; y: number; outX: number; outY: number; distance: number }[] {
-  let distance = 0;
-  return [...outline, outline[0]].map(([x, y], index) => {
-    /* the direction over a few points, so that small corners do not fold the wall */
-    const [previousX, previousY] = outline.at((index % outline.length) - 3)!;
-    const [nextX, nextY] = outline[(index + 3) % outline.length];
-    const length = Math.hypot(nextX - previousX, nextY - previousY) || 1;
-    if (index > 0) distance += Math.hypot(x - outline[index - 1][0], y - outline[index - 1][1]);
-    return { x, y, outX: (nextY - previousY) / length, outY: -(nextX - previousX) / length, distance };
-  });
-}
-
 /** A band along the outline, from points given by the distance to the edge and the height above the floor */
-function sweep(outline: Outline, floor: Floor, profile: [out: number, up: number][]): BufferGeometry {
+export function sweep(outline: Outline, floor: Floor, profile: [out: number, up: number][]): BufferGeometry {
   const points = walkOutline(outline);
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -92,7 +87,7 @@ function sweep(outline: Outline, floor: Floor, profile: [out: number, up: number
   for (let point = 0; point < points.length - 1; point++) {
     for (let side = 0; side < size - 1; side++) {
       const start = point * size + side;
-      indices.push(start, start + size, start + 1, start + 1, start + size, start + size + 1);
+      indices.push(start, start + 1, start + size, start + 1, start + size + 1, start + size);
     }
   }
   const geometry = new BufferGeometry();

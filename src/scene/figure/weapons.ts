@@ -66,6 +66,19 @@ const MODELS: Record<string, WeaponModel> = {
     wood: () => handle(0.46, 0.12),
     glow: () => ball(0.05, 1).translate(0, 0.48, 0),
   },
+  /* only for bosses */
+  Scythe: {
+    hold: "grip",
+    metal: () => join(plate([[-0.06, 1.12], [0.05, 1.3], [0.34, 1.36], [0.66, 1.2], [0.9, 0.86], [0.98, 0.5], [0.76, 0.84], [0.5, 1.04], [0.2, 1.1]], 0.02), ...[0, 1, 2].map((index) => cone(0.035, 0.22, 4).rotateZ(0.5 - index * 0.5).translate(0.02 + index * 0.13, 1.42, 0)), cone(0.03, 0.2, 5).rotateX(Math.PI).translate(0, -0.98, 0)),
+    wood: () => rod(0.024, 0.028, 2.2).translate(0, 0.14, 0),
+    glow: () => join(ball(0.09, 1).translate(0.06, 1.2, 0), plate([[0.2, 1.13], [0.5, 1.07], [0.76, 0.87], [0.95, 0.56], [0.72, 0.8], [0.48, 0.98], [0.2, 1.05]], 0.008)),
+  },
+  Blade: {
+    hold: "grip",
+    metal: () => join(plate([[-0.05, 0.16], [0.06, 0.14], [0.12, 0.5], [0.16, 0.95], [0.04, 1.36], [-0.02, 1.0], [-0.06, 0.55]], 0.016), plate([[0.12, 0.5], [0.22, 0.62], [0.15, 0.72]], 0.012)),
+    wood: () => handle(0.34),
+    glow: () => join(ring(0.075, 0.018).translate(0, 0.12, 0), ball(0.035).translate(0, -0.18, 0)),
+  },
   Spear: {
     hold: "grip",
     metal: () => join(plate([[-0.03, 0.95], [0.03, 0.95], [0.055, 1.08], [0, 1.4], [-0.055, 1.08]], 0.01), cone(0.022, 0.12).rotateX(Math.PI).translate(0, -0.86, 0)),
@@ -121,7 +134,7 @@ MODELS.Trident = MODELS.Spear;
 MODELS.Speargun = MODELS.Rifle;
 
 /** The weapons where both hands are used */
-export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun"]);
+export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe"]);
 
 export function holdOf(weapon: string): Hold {
   return MODELS[weapon]?.hold ?? "grip";

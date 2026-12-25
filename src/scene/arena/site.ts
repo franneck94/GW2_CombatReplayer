@@ -1,8 +1,16 @@
 import { Vector3 } from "three";
 import { METERS } from "../space.ts";
-import type { Blueprint } from "./blueprint.ts";
+import { areaOf, walkOutline, type Blueprint } from "./blueprint.ts";
 
 const DIRECTIONS = 72;
+
+/** On the edge of the ground, in the scene */
+export interface EdgePlace {
+  x: number;
+  z: number;
+  /** Turns the +z axis to the ground */
+  angle: number;
+}
 
 /** The surroundings of a platform: tells how far its ground goes in each direction. All lengths are in meters. */
 export class Site {
@@ -52,6 +60,25 @@ export class Site {
   at(angle: number, distance: number, height: number): Vector3 {
     const radius = this.reach(angle) + distance;
     return new Vector3(this.center.x + Math.cos(angle) * radius, height, this.center.z + Math.sin(angle) * radius);
+  }
+
+  /** Places on the edges with the same distance between them, for each of the platforms */
+  edges(step: number): EdgePlace[][] {
+    return this.blueprint.outlines
+      .filter((outline) => areaOf(outline) > 0)
+      .map((outline) => {
+        const points = walkOutline(outline);
+        const length = points.at(-1)!.distance * METERS;
+        const count = Math.max(3, Math.round(length / step));
+        let index = 0;
+        return Array.from({ length: count }, (_, place) => {
+          const distance = (place / count) * (length / METERS);
+          while (points[index + 1].distance < distance) index++;
+          const [from, to] = [points[index], points[index + 1]];
+          const part = (distance - from.distance) / (to.distance - from.distance || 1);
+          return { x: (from.x + (to.x - from.x) * part) * METERS, z: -(from.y + (to.y - from.y) * part) * METERS, angle: Math.atan2(-from.outX, from.outY) };
+        });
+      });
   }
 
   isGround({ x, z }: Vector3): boolean {

@@ -12,6 +12,8 @@ export interface ActorPose {
   /** The seconds since it is so */
   lifeTime: number;
   action?: { kind: ActionKind; progress: number };
+  /** The recorded animation of a gadget, and since how many seconds it is played */
+  state?: { name: string; since: number };
   /** In combat they hold their weapon ready. */
   isFighting: boolean;
   isGliding: boolean;
@@ -20,6 +22,8 @@ export interface ActorPose {
 /** The visible part of an actor, standing on the origin of its root and looking along +z */
 export interface Body {
   readonly root: Object3D;
+  /** Parts that move on their own, so they are not in the root */
+  readonly loose?: Object3D;
   /** In meters */
   readonly height: number;
   /** The seconds that passed in the replay */

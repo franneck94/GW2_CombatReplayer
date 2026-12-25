@@ -4,7 +4,7 @@
  */
 import type { EventCursor, RawLog } from "../../evtc/reader.ts";
 import { AnimationEnd, ArcBuild, ContentType, Result, StateChange } from "../../evtc/statechange.ts";
-import { DefianceState, HitKind, LifeState, type Cast, type SquadMarker } from "../model.ts";
+import { DefianceState, HitKind, LifeState, type Cast, type PathTrack, type SquadMarker, type StateTrack } from "../model.ts";
 import { StepTrackBuilder } from "../tracks.ts";
 import { AgentTable, type Agent } from "./agents.ts";
 import { BuffStacks } from "./buff-stacks.ts";
@@ -16,6 +16,16 @@ const INTENSITY_TYPES = new Set([0, 2, 4]);
 const LONG_AGO = -1_000_000;
 
 type Vector = [number, number, number];
+
+const LETTERS = (1n << 60n) - 1n;
+
+/** The name of an animation is packed into one number: 5 bits for each letter, and the number of a part in the highest ones. */
+export function animationName(packed: bigint): string {
+  let name = "";
+  for (let letters = packed & LETTERS; letters > 0n; letters >>= 5n) name += letters & 31n ? String.fromCharCode(96 + Number(letters & 31n)) : " ";
+  const part = Number(packed >> 60n);
+  return part > 0 ? name + String(part).padStart(2, "0") : name;
+}
 
 export type RawCast = Omit<Cast, "target"> & { target: Agent | undefined };
 
@@ -33,6 +43,8 @@ export class AgentHistory {
   readonly weaponSet = new StepTrackBuilder();
   readonly casts: RawCast[] = [];
   readonly buffs = new Map<number, BuffStacks>();
+  /** What a gadget does, by the names of its animations */
+  readonly states: StateTrack = { times: [], names: [] };
   maxHealth = 0;
   isCommander = false;
 
@@ -46,6 +58,10 @@ export class AgentHistory {
     this.pathTimes.push(time);
     this.pathPoints.push(...point);
     this.pathJumps.push(isJump ? 1 : 0);
+  }
+
+  buildPath(): PathTrack {
+    return { times: Int32Array.from(this.pathTimes), points: Float32Array.from(this.pathPoints), jumps: Uint8Array.from(this.pathJumps) };
   }
 }
 
@@ -319,6 +335,12 @@ class EventCollector implements Events {
       case StateChange.Marker:
         if (event.value !== 0 && event.buff !== 0) this.history(agent).isCommander = true;
         break;
+      case StateChange.GadgetAnimation: {
+        const { states } = this.history(agent);
+        states.times.push(this.timeOf(event));
+        states.names.push(animationName(event.target));
+        break;
+      }
       case StateChange.AttackTarget: {
         const gadget = this.agents.find(event.target);
         if (gadget) this.attackTargets.set(agent, gadget);

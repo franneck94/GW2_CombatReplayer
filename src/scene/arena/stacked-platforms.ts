@@ -2,7 +2,7 @@
  * The platforms of Cardinal Sabir are above each other, but the picture shows all of them from above.
  * This finds out which of them are used and how high they are.
  */
-import { cutOut, outlineBlueprint, roundBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
+import { cutOut, outlineBlueprint, polygonBlueprint, roundBlueprint, type Blueprint } from "./blueprint.ts";
 import { median, type Sample } from "./heights.ts";
 
 const LAYER = 60;
@@ -21,14 +21,9 @@ export interface StackedPlatform {
   samples: Sample[];
 }
 
-function square(x: number, y: number): Outline {
+function square(x: number, y: number, image?: CanvasImageSource): Blueprint {
   const half = LARGE_SIZE / 2;
-  const corners: Outline = [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]];
-  /* the walls need more points than the corners */
-  return corners.flatMap(([fromX, fromY], index) => {
-    const [toX, toY] = corners[(index + 1) % 4];
-    return Array.from({ length: 12 }, (_, step): [number, number] => [fromX + ((toX - fromX) * step) / 12, fromY + ((toY - fromY) * step) / 12]);
-  });
+  return polygonBlueprint([[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]], image);
 }
 
 /** Groups of samples at about the same height */
@@ -54,9 +49,9 @@ export function findStackedPlatforms(samples: Sample[], picture: Blueprint): { l
     layers[layer] = layers[layer].filter(([x, y]) => x < rect[0] - SMALL_RADIUS || y < rect[1] - SMALL_RADIUS || x > rect[2] + SMALL_RADIUS || y > rect[3] + SMALL_RADIUS);
   };
 
-  const detail = cutOut(picture, outlineBlueprint(square(...LARGE.at(-1)!)).rect);
+  const detail = cutOut(picture, square(...LARGE.at(-1)!).rect);
   for (const [x, y] of LARGE) {
-    const blueprint = outlineBlueprint(square(x, y), detail);
+    const blueprint = square(x, y, detail);
     const counts = layers.map((_, layer) => inside(blueprint, layer).length);
     const most = Math.max(0, ...counts);
     if (most >= MIN_SAMPLES) add(large, blueprint, counts.indexOf(most));

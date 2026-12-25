@@ -63,13 +63,13 @@ export class Floor {
   private readonly rect: Blueprint["rect"];
   private readonly islands: Island[];
 
-  constructor(samples: Sample[], { rect, outlines }: Pick<Blueprint, "rect" | "outlines">) {
+  constructor(samples: Sample[], { rect, outlines }: Pick<Blueprint, "rect" | "outlines">, isFlat = false) {
     this.rect = rect;
     this.level = median(samples.map((sample) => sample[2]));
     this.islands = this.findIslands(samples, outlines);
     const heights = this.withoutPeaks(this.collect(samples));
     const known = [...heights.values()];
-    this.isFlat = this.islands.length === 0 && known.filter((height) => Math.abs(height - this.level) > FLAT).length <= known.length * 0.04;
+    this.isFlat = this.islands.length === 0 && (isFlat || known.filter((height) => Math.abs(height - this.level) > FLAT).length <= known.length * 0.04);
     this.cells = this.isFlat ? new Float32Array(CELLS * CELLS).fill(this.level) : this.fill(heights);
     this.lowest = this.cells.reduce((lowest, height) => Math.max(lowest, height), this.level);
   }

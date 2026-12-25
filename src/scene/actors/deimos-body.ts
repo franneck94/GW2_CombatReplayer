@@ -1,10 +1,10 @@
 /* Deimos: hunched under a shell of spikes, with burning arms and two balls on chains */
-import { MeshStandardMaterial, Vector3 } from "three";
+import { Group, MeshStandardMaterial, Vector3 } from "three";
 import type { Part } from "../figure/armor.ts";
 import { Figure, type FigureModel } from "../figure/figure.ts";
 import { ball, bowl, box, cone, join, plate, ring, rod } from "../figure/geometry.ts";
-import { createDetailTexture } from "../arena/floor-texture.ts";
 import type { ActorPose, Body } from "./body.ts";
+import { burning } from "./creature.ts";
 import { Flail } from "./flail.ts";
 import { Humanoid } from "./humanoid.ts";
 
@@ -48,27 +48,11 @@ const OUTFIT: Part[] = [
   ...both((side) => join(rod(0.062, 0.085, 0.34, 8).translate(side * 0.098, 0.3, 0), cone(0.035, 0.18, 5).rotateX(0.5).translate(side * 0.098, 0.52, 0.09), cone(0.03, 0.15, 5).rotateZ(-side * 0.9).translate(side * 0.19, 0.42, 0)), "shin", "armor"),
 ];
 
-/** Skin that burns from the inside, with dark crusts on the fire */
-function burning(material: MeshStandardMaterial): MeshStandardMaterial {
-  const noise = createDetailTexture();
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.noiseMap = { value: noise };
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSkin;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkin = position;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vSkin;\nuniform sampler2D noiseMap;")
-      .replace(
-        "#include <emissivemap_fragment>",
-        `float crust = texture2D(noiseMap, vSkin.xy * 1.9 + vSkin.z).r * 0.6 + texture2D(noiseMap, vSkin.yz * 4.3).r * 0.4;
-        totalEmissiveRadiance *= 0.04 + smoothstep(0.4, 0.62, crust) * 1.5;`,
-      );
-  };
-  return material;
-}
-
 export class DeimosBody implements Body {
   readonly root;
   readonly height: number;
-  readonly flails: Flail[];
+  readonly loose = new Group();
+  private readonly flails: Flail[];
   private readonly humanoid: Humanoid;
 
   /** The ground is higher than the feet of the giant, who stands next to the platform. */
@@ -78,7 +62,7 @@ export class DeimosBody implements Body {
     private readonly sunk = 0,
   ) {
     const armor = new MeshStandardMaterial({ color: SHELL, roughness: 0.7, metalness: 0.25, flatShading: true });
-    const glow = burning(new MeshStandardMaterial({ color: 0x2c0d07, emissive: FIRE, emissiveIntensity: 1.5, roughness: 0.8 }));
+    const glow = burning(FIRE);
     const figure = new Figure(model, {
       body: 0x4d3a35,
       joints: 0x241817,
@@ -90,6 +74,7 @@ export class DeimosBody implements Body {
     this.root = this.humanoid.root;
     this.height = 1.95 * scale;
     this.flails = ["handR", "handL"].map((hand) => new Flail(figure.bone(hand)!, 0.62 * scale, 0.17 * scale, armor, glow));
+    this.loose.add(...this.flails.map((flail) => flail.group));
   }
 
   update(pose: ActorPose, elapsed: number): void {

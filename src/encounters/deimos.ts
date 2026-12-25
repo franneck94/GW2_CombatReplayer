@@ -1,5 +1,6 @@
-import { buffAt, valueAt } from "../replay/tracks.ts";
-import type { Actor, GroundShape, Phase } from "../replay/model.ts";
+import type { Actor, Phase } from "../replay/model.ts";
+import { valueAt } from "../replay/tracks.ts";
+import { area, placeFixtures, timesWith, type Place } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const SAUL = 17126;
@@ -51,17 +52,9 @@ const DEMONIC_CENTER = { x: -8092.6, y: 4177 };
 /** So that his arms do not cover the players */
 const GIANT_DISTANCE = 300;
 
-const area = (shape: Partial<GroundShape> & Pick<GroundShape, "size" | "start" | "end" | "color">): GroundShape => ({
-  kind: "circle",
-  opacity: 0.3,
-  isOutline: false,
-  isGrowing: false,
-  anchor: -1,
-  point: [0, 0, 0],
-  rotation: 0,
-  isPlayerSkill: false,
-  ...shape,
-});
+/** At first the prisoner hangs in a cage above the platform, held by a chain for each of the bonds. */
+const CAGE: [number, number, number] = [-8412, 3089, -4110];
+const CHAINS: Place[] = [{ point: [-8368, 4256, -4011] }, { point: [-8447, 1882, -4010] }, { point: [-7237, 3035, -4011] }, { point: [-9611, 3119, -4011] }];
 
 /** The giant is there all the time, but only awakes in the last phase. */
 function awakeTime(giant: Actor): number | undefined {
@@ -89,13 +82,17 @@ function addMindCrush({ replay }: EncounterContext, boss: Actor): void {
 
 function addGreenTeleports({ replay }: EncounterContext): void {
   for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
-    const track = player.buffs.find((buff) => buff.buff === CHOSEN_BY_GREEN);
-    track?.times.forEach((time, index) => {
-      if (track.stacks[index] === 0 || (index > 0 && track.stacks[index - 1] > 0)) return;
-      const end = track.times[index + 1] ?? time + (buffAt(track, time)?.remaining ?? 0);
-      replay.shapes.push(area({ size: [GREEN_RADIUS], start: time, end, color: "#2fd45a", opacity: 0.35, isGrowing: true, anchor: player.id }));
-    });
+    for (const span of timesWith(player, CHOSEN_BY_GREEN)) replay.shapes.push(area({ ...span, size: [GREEN_RADIUS], color: "#2fd45a", opacity: 0.35, isGrowing: true, anchor: player.id }));
   }
+}
+
+function addCage({ events, replay }: EncounterContext, boss: Actor | undefined): void {
+  const chains = placeFixtures(events, "chain", CHAINS).map((chain) => ({ ...chain, to: CAGE }));
+  /* without the states of the chains, all of them break when the boss appears */
+  const start = boss?.health.times[0] ?? 0;
+  for (const chain of chains) if (chain.states.times.length === 0) chain.states = { times: [start], names: ["off"] };
+  const [cage] = placeFixtures(events, "cage", [{ point: CAGE }]);
+  replay.fixtures.push(...chains, { ...cage, states: { times: [Math.max(...chains.map((chain) => chain.states.times[0]))], names: ["off"] } });
 }
 
 function addEffects({ events, replay, guidOf }: EncounterContext): void {
@@ -180,6 +177,7 @@ export const deimos: EncounterModule = {
     const bonds = replay.actors.filter((actor) => actor.look === "bond");
     replay.bosses = [boss, giant, ...adds, ...bonds].filter((actor) => actor !== undefined).map((actor) => actor.id);
     replay.phases = findPhases(boss, lastPhase, adds, end);
+    addCage(context, boss);
     if (boss) addMindCrush(context, boss);
     addGreenTeleports(context);
     addEffects(context);

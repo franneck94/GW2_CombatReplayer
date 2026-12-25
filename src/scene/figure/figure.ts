@@ -158,6 +158,12 @@ export class Figure {
     this.bones.get(bone)?.add(object);
   }
 
+  /** Moves the body up within its root and bends it to the front. */
+  lift(height: number, lean: number): void {
+    this.model.position.y = height;
+    this.model.rotation.x = lean;
+  }
+
   bone(name: string): Object3D | undefined {
     return this.bones.get(name);
   }
@@ -255,7 +261,7 @@ export class Figure {
       if (!(object instanceof Mesh)) return;
       object.visible = opacity > 0.02;
     });
-    for (const material of this.bodyMaterials) {
+    for (const material of [...this.bodyMaterials, ...Object.values(this.style.materials)]) {
       material.transparent = opacity < 1;
       material.opacity = opacity;
     }

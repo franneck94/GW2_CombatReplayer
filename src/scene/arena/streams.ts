@@ -52,12 +52,14 @@ const FRAGMENTS: Record<StreamKind, string> = {
       float wide = 0.42 * (1.0 - vUv.y * 0.75);
       float shape = smoothstep(wide, wide * 0.2, abs(vUv.x - 0.5)) * (1.0 - vUv.y);
       float heat = smoothstep(0.12, 0.55, shape * (0.35 + flow(vec2(0.5, 0.35), -0.3)));
-      finish(mix(color, vec3(1.0, 0.85, 0.45), heat * heat) * 1.7, heat);
+      /* the middle of the flame is brighter, but keeps some of its color */
+      finish(mix(color, mix(color, vec3(1.0, 0.95, 0.75), 0.7), heat * heat) * 1.7, heat);
     }`,
 };
 
 export interface Stream {
   mesh: InstancedMesh;
+  color: Color;
   /** In seconds */
   update(time: number): void;
 }
@@ -72,5 +74,5 @@ export function buildStream(kind: StreamKind, color: number, places: Matrix4[], 
   const mesh = new InstancedMesh(new PlaneGeometry(1, 1).translate(0, 0.5, 0), material, places.length);
   places.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
   mesh.renderOrder = 1;
-  return { mesh, update: (time) => void (uniforms.time.value = time) };
+  return { mesh, color: uniforms.color.value, update: (time) => void (uniforms.time.value = time) };
 }

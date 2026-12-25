@@ -1,0 +1,93 @@
+/* Keep Construct, Xera, and the White Mantle */
+import { pair, skirt } from "../../figure/armor.ts";
+import { ball, boulder, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
+import { glowing, rough } from "../creature.ts";
+import { colors, type Costume, type Look, type LookTable } from "../look.ts";
+import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, type Limb } from "../sculpture.ts";
+import { belt, boots, cap, top, trousers } from "./clothes.ts";
+
+/** Pieces of broken statues that hang in the air around a core of crimson magic */
+function keepConstruct(scale: number): Sculpture {
+  const [stone, shade, core] = [rough(0x8a93b4), rough(0x4a4358), glowing(0xff2d74, 2)];
+  const dish = () => turned([[0.05, -0.34], [0.12, -0.3], [0.08, -0.16], [0.2, -0.06], [0.36, 0], [0.38, 0.09], [0.3, 0.09], [0.1, 0]], 12);
+  const arms = both((side): Limb => ({
+    at: [side * 0.74, 1.98, 0], motion: striking(side, 1.3), shapes: [],
+    limbs: [
+      { motion: floating(side), shapes: [[stone, dish().rotateZ(-side * (side > 0 ? 0.3 : 0)), boulder(0.4, 0.34, 0.36, 41 + side).translate(side * 0.12, -0.36, 0)], ...(side < 0 ? [[core, cone(0.17, 0.62, 6).translate(0, 0.4, 0), ball(0.16, 1).translate(0, 0.14, 0)] as Limb["shapes"][number]] : [])] },
+      { at: [side * 0.24, -0.72, 0.04], motion: floating(side + 1), shapes: [[stone, rod(0.17, 0.21, 0.36, 8).rotateZ(side * 0.3), box(0.3, 0.09, 0.34).rotateZ(side * 0.3).translate(-side * 0.05, 0.19, 0)], [core, ball(0.07).translate(side * 0.02, -0.3, 0)]] },
+      { at: [side * 0.34, -1.24, 0.12], motion: floating(side + 2), shapes: [[stone, box(0.34, 0.44, 0.34).rotateZ(-side * 0.2), rod(0.21, 0.24, 0.12, 8).translate(side * 0.05, -0.28, 0)], [shade, box(0.2, 0.3, 0.03).rotateZ(-side * 0.2).translate(0, 0, 0.18)]] },
+      { at: [side * 0.36, -1.7, 0.2], motion: floating(side + 3), shapes: [[stone, boulder(0.3, 0.26, 0.28, 45 + side), ...[-0.14, 0, 0.14].map((x) => box(0.09, 0.26, 0.11).rotateX(-0.3).translate(x, -0.24, 0.08)), box(0.1, 0.22, 0.1).rotateZ(side * 0.8).translate(-side * 0.2, -0.04, 0.05)]] },
+    ],
+  }));
+  const legs = both((side): Limb => ({
+    at: [side * 0.24, 1.02, 0], motion: stepping(side > 0 ? 0 : 1, 0.3), shapes: [],
+    limbs: [
+      { motion: floating(side + 0.5, 0.025), shapes: [[stone, box(0.3, 0.4, 0.3).rotateZ(side * 0.15).translate(0, -0.12, 0)], [core, ball(0.06).translate(0, -0.38, 0)]] },
+      { at: [side * 0.04, -0.62, 0], motion: floating(side + 1.7, 0.025), shapes: [[stone, rod(0.09, 0.19, 0.6, 7), rod(0.22, 0.22, 0.08, 7).translate(0, 0.32, 0)], [shade, cone(0.09, 0.2, 7).rotateX(Math.PI).translate(0, -0.38, 0)]] },
+    ],
+  }));
+  const debris = Array.from({ length: 12 }, (_, index) => boulder(0.08 + (index % 4) * 0.035, 0.09 + (index % 3) * 0.03, 0.09, 60 + index).translate(Math.cos(index * 2.4) * (0.62 + (index % 3) * 0.16), 0.75 + ((index * 0.37) % 1.5), Math.sin(index * 2.4) * (0.5 + (index % 3) * 0.14)));
+  return new Sculpture({
+    height: 2.95,
+    limbs: [
+      ...legs,
+      { motion: floating(4, 0.03), shapes: [
+        [stone, plate([[0.04, 2.1], [0.42, 2.06], [0.5, 1.72], [0.3, 1.42], [0.12, 1.5]], 0.36, 0.05).rotateZ(-0.05), plate([[-0.06, 2.08], [-0.46, 2.1], [-0.5, 1.78], [-0.24, 1.36], [-0.1, 1.62]], 0.34, 0.05).rotateZ(0.06), box(0.44, 0.24, 0.32).rotateZ(0.08).translate(0, 1.14, 0)],
+        [shade, boulder(0.34, 0.5, 0.26, 71).translate(0, 1.72, -0.12), ...[-1, 1].map((side) => box(0.05, 0.4, 0.04).rotateZ(side * 0.35).translate(side * 0.24, 1.78, 0.22))],
+        [core, tube([[0, 2.28, 0.02], [0.04, 1.9, 0.1], [-0.04, 1.52, 0.08], [0.02, 1.2, 0.02], [0, 0.9, 0]], [0.05, 0.11, 0.13, 0.08, 0.02], 6)],
+      ], limbs: arms },
+      { at: [0, 2.32, 0.08], motion: all(floating(6), nodding(0.15)), shapes: [
+        [stone, bowl(0.2, Math.PI * 0.56).scale(0.9, 1.15, 1).translate(0, 0.16, -0.02), plate([[-0.13, 0.16], [0.13, 0.16], [0.11, -0.06], [0, -0.2], [-0.11, -0.06]], 0.12, 0.03).translate(0, 0.02, 0.08), ...[-1, 1].map((side) => plate([[0, 0], [side * 0.03, 0.42], [side * 0.15, 0.2], [side * 0.13, -0.04]], 0.05).translate(side * 0.1, 0.2, 0)), rod(0.09, 0.12, 0.16, 8).translate(0, -0.22, 0)],
+        [shade, plate([[-0.03, 0.12], [0.03, 0.12], [0.02, -0.1], [-0.02, -0.1]], 0.02).translate(0, 0.08, 0.2)],
+        [core, ...[-1, 1].map((side) => box(0.07, 0.022, 0.02).rotateZ(side * 0.2).translate(side * 0.065, 0.1, 0.18))],
+      ] },
+      { motion: turning(0.12), shapes: [[stone, ...debris]] },
+    ],
+  }, scale);
+}
+
+/** The robe of a priestess in white, red and gold, with a high pointed hat */
+const XERA: Costume = {
+  colors: { body: 0xd6b8a6, joints: 0x33202a, armor: 0xb98d3e, cloth: 0xe2ddd6, accent: 0x9c1a30, glow: 0xff62d6 },
+  parts: [
+    { bone: "head", finish: "cloth", build: () => join(turned([[0.142, 1.71], [0.15, 1.78], [0.125, 1.95], [0.06, 2.12], [0.004, 2.24]], 14).scale(0.96, 1, 1.02), plate([[-0.05, 0.02], [0.05, 0.02], [0.07, 0.2], [0, 0.44], [-0.07, 0.2]], 0.014).rotateX(-0.12).translate(0, 1.76, 0.142)) },
+    { bone: "head", finish: "accent", build: () => join(cap(0.002)(), plate([[-0.02, 0.05], [0.02, 0.05], [0.03, 0.19], [0, 0.34], [-0.03, 0.19]], 0.02).rotateX(-0.12).translate(0, 1.77, 0.15), ...[-0.08, 0, 0.08].map((x) => tube([[x, 1.76, -0.1], [x * 1.4, 1.56, -0.19], [x * 1.8, 1.24, -0.2], [x * 2, 1.0, -0.17]], [0.07, 0.075, 0.06, 0.01], 6))) },
+    { bone: "head", finish: "armor", build: () => join(ring(0.144, 0.014).scale(0.96, 1.02, 1).rotateX(Math.PI / 2).translate(0, 1.735, 0), ...both((side) => tube([[side * 0.13, 1.74, 0.04], [side * 0.19, 1.86, 0], [side * 0.17, 1.98, -0.02]], [0.018, 0.018, 0.003], 5))) },
+    { bone: "head", finish: "glow", build: () => ball(0.022, 1).translate(0, 1.79, 0.16) },
+    ...top("accent"),
+    { bone: "spine003", finish: "cloth", build: () => join(...[1.14, 1.22, 1.3].map((y) => plate([[-0.1, 0.03], [0, 0], [0.1, 0.03], [0.1, 0.06], [0, 0.03], [-0.1, 0.06]], 0.012).translate(0, y, 0.15))) },
+    { bone: "spine003", finish: "armor", build: () => join(plate([[-0.17, 1.47], [0.17, 1.47], [0.1, 1.39], [0, 1.34], [-0.1, 1.39]], 0.018).translate(0, 0, 0.142), turned([[0.09, 1.48], [0.1, 1.55], [0.13, 1.58]], 13)) },
+    ...pair("upper_arm", "armor", () => join(...[0, 1, 2].map((row) => plate([[-0.09, 0], [0, 0.05], [0.09, 0], [0.06, -0.08], [-0.06, -0.08]], 0.014).rotateX(-0.85 + row * 0.2).rotateY(Math.PI / 2).translate(0.21 + row * 0.045, 1.55 - row * 0.022, -0.01)), plate([[0, 0], [0.1, 0.16], [0.14, 0.02]], 0.016).translate(0.2, 1.54, -0.01))),
+    ...pair("forearm", "cloth", () => turned([[0.05, 0], [0.07, 0.1], [0.16, 0.32]], 12).rotateZ(-Math.PI / 2).translate(0.48, 1.44, -0.02)),
+    ...pair("forearm", "armor", () => ring(0.058, 0.012).rotateY(Math.PI / 2).translate(0.5, 1.45, -0.02)),
+    /* the long skirt is only on one side */
+    ...skirt(0.94, 0.3).slice(0, 1), ...skirt(0.4, 0.22).slice(1),
+    ...trousers("accent"), ...boots("cloth"),
+    ...pair("shin", "armor", () => join(...[0.18, 0.32, 0.46].map((y) => ring(0.072, 0.01).rotateX(Math.PI / 2).translate(0.098, y, 0)))),
+    belt("armor", 0.03),
+    { bone: "hips", finish: "accent", build: () => plate([[-0.06, 0], [0.06, 0], [0.09, -0.74], [0, -0.84], [-0.09, -0.74]], 0.008).rotateX(-0.18).translate(0, 1.0, 0.17) },
+  ],
+};
+
+const WHITE_MANTLE: Look = { outfit: "Guardian", ...colors(0xb9b2a0, 0x4a443a, 0xffd27a), weapons: ["Sword", "Shield"] };
+
+/** A crystal of red magic that grows out of the ground */
+export function bloodstone(scale: number): Sculpture {
+  const [rock, light] = [rough(0x3c2630), glowing(0xff2a5c, 1.3)];
+  return new Sculpture({
+    height: 1.7,
+    limbs: [{ shapes: [
+      [light, cone(0.24, 1.5, 5).translate(0, 0.85, 0), ...around(5, (angle, index) => cone(0.13, 0.7 + (index % 3) * 0.2, 5).translate(0, 0.35, 0).rotateZ(-0.5).translate(0.16, 0.08, 0).rotateY(angle))],
+      [rock, boulder(0.95, 0.4, 0.9, 77).translate(0, 0.08, 0)],
+    ] }],
+  }, scale);
+}
+
+export const STRONGHOLD: LookTable = [
+  [[16235, 16261], { build: keepConstruct, scale: 2.9 }],
+  [[16246, 16286], { costume: XERA, weapons: ["Scepter", ""], scale: 1.6 }],
+  [[16253, 16241, 16234], { ...WHITE_MANTLE, weapons: ["Hammer", ""], scale: 1.4 }],
+  [[16220, 16265, 16281, 16272, 16288, 16240], WHITE_MANTLE],
+  [[16222], { kind: "beast", ...colors(0x4a4038, 0x201b17, 0xff9a4a), scale: 1.2 }],
+  [[16247], { kind: "ghost", ...colors(0x8a8478, 0x3a3630, 0xff6aa0) }],
+];

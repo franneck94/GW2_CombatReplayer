@@ -1,7 +1,32 @@
+import { adina, qadimThePeerless } from "./ahdashim.ts";
+import { decima, ura } from "./balrior.ts";
+import { mursaatOverseer, samarog } from "./bastion.ts";
 import { deimos } from "./deimos.ts";
+import { dhuum, soullessHorror } from "./hall-of-chains.ts";
+import { conjuredAmalgamate, qadim, twinLargos } from "./mythwright.ts";
+import { matthias, slothasor } from "./salvation-pass.ts";
+import { gorseval, sabetha, valeGuardian } from "./spirit-vale.ts";
+import { keepConstruct } from "./stronghold.ts";
 import type { EncounterModule } from "./types.ts";
 
 /** By the names in src/data/encounters.json */
 export const encounterModules: Record<string, EncounterModule | undefined> = {
+  ValeGuardian: valeGuardian,
+  Gorseval: gorseval,
+  Sabetha: sabetha,
+  Slothasor: slothasor,
+  Matthias: matthias,
+  KeepConstruct: keepConstruct,
+  MursaatOverseer: mursaatOverseer,
+  Samarog: samarog,
   Deimos: deimos,
+  SoullessHorror: soullessHorror,
+  Dhuum: dhuum,
+  ConjuredAmalgamate: conjuredAmalgamate,
+  TwinLargos: twinLargos,
+  Qadim: qadim,
+  Adina: adina,
+  QadimThePeerless: qadimThePeerless,
+  DecimaTheStormsinger: decima,
+  UraTheSteamshrieker: ura,
 };

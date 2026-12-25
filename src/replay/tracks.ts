@@ -1,4 +1,4 @@
-import type { BuffTrack, PathTrack, StepTrack } from "./model.ts";
+import type { BuffTrack, PathTrack, StateTrack, StepTrack } from "./model.ts";
 
 /** Positions are logged every 300 ms while somebody moves. After a longer time without any, they stood still. */
 const MAX_POSITION_INTERVAL = 700;
@@ -19,6 +19,12 @@ export function indexAt(times: ArrayLike<number>, time: number): number {
 export function valueAt(track: StepTrack, time: number, fallback: number): number {
   const index = indexAt(track.times, time);
   return index < 0 ? fallback : track.values[index];
+}
+
+/** What a gadget does, and for how long in seconds. Undefined before its first animation */
+export function stateAt({ times, names }: StateTrack, time: number): { name: string; since: number } | undefined {
+  const index = indexAt(times, time);
+  return index < 0 ? undefined : { name: names[index], since: (time - times[index]) / 1000 };
 }
 
 /** For values that change continuously, like health */

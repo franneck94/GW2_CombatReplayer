@@ -21,7 +21,10 @@ import { METERS } from "./space.ts";
 const MODEL_URL = "models/mannequin.glb";
 /** A larger step in time is a jump, so nothing moves in between. */
 const JUMP = 1500;
-const DOMES = 3;
+/** There can be one around each player. */
+const DOMES = 10;
+/** Above the ground, in meters */
+const BODY_MIDDLE = 0.9;
 
 export interface Quality {
   /** Shining lights */
@@ -41,7 +44,7 @@ function createDome(): Mesh {
     side: DoubleSide,
     blending: AdditiveBlending,
   });
-  return new Mesh(new SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), material);
+  return new Mesh(new SphereGeometry(1, 40, 24), material);
 }
 
 function createRing(color: number): Mesh {
@@ -97,7 +100,7 @@ export class World {
     generator.dispose();
 
     this.environment = new Environment(this.scene, arena.noise);
-    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point) => arena.floorAt(point), (...place) => arena.sinksBetween(...place));
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start));
     this.markers = new SquadMarkers(replay.squadMarkers);
     this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.lights.mesh, this.selection, this.targetRing, ...this.domes);
 
@@ -106,7 +109,7 @@ export class World {
       const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side === "friendly" || actor.maxHealth > 0;
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
     });
-    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place);
+    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place, (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
@@ -191,7 +194,9 @@ export class World {
       const shape = shapes[index];
       dome.visible = shape !== undefined;
       if (!shape) return;
-      dome.position.set(shape.point[0] * METERS, -shape.point[2] * METERS, -shape.point[1] * METERS);
+      const anchor = shape.anchor >= 0 ? this.anchorOf(shape.anchor) : undefined;
+      if (anchor) dome.position.copy(anchor.position).y += BODY_MIDDLE;
+      else dome.position.set(shape.point[0] * METERS, -shape.point[2] * METERS, -shape.point[1] * METERS);
       dome.scale.setScalar(shape.size[0] * METERS);
       const { uniforms } = dome.material as ShaderMaterial;
       uniforms.color.value.set(shape.color);

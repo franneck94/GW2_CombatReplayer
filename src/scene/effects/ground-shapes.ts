@@ -10,7 +10,7 @@ const LIFT = 0.035;
 const FADE = 180;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -83,6 +83,17 @@ const FRAGMENT = /* glsl */ `
     } else if (vLook.y > 1.5 && vLook.y < 2.5) {
       color = mix(color, vec3(1.0, 0.25, 0.12), border);
       alpha = (0.35 + clouds * 0.4) * glow + border * 0.5;
+    } else if (vLook.y > 3.5 && vLook.y < 4.5) {
+      /* water: bright rings that run outward over a dark puddle */
+      float radius = length(vPlace);
+      float waves = pow(0.5 + 0.5 * sin(radius * 5.0 - time * 3.5 + clouds * 5.0), 6.0);
+      color = mix(color * 0.35, color * 1.25, clouds) + vec3(0.6, 0.85, 0.9) * (waves * 0.35 + border * 0.6);
+      alpha = 0.62 + clouds * 0.2 + border * 0.3;
+    } else if (vLook.y > 4.5) {
+      /* energy: the whole area shines, with bright veins in it */
+      float veins = 1.0 - smoothstep(0.0, 0.07, abs(clouds - 0.5));
+      color = mix(color, vec3(1.0), veins * 0.55 + border * 0.3);
+      alpha = vFill * (0.75 + clouds * 0.7) + veins * 0.3 + border * 0.9;
     } else {
       alpha = vFill * (0.35 + 0.65 * glow) * (0.65 + clouds * 0.7) + border * 0.95;
       if (vLook.z >= 0.0) {
@@ -111,19 +122,17 @@ export class GroundShapes {
   private readonly fill = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES), 1);
   private readonly material: ShaderMaterial;
   private readonly colors = new Map<string, Color>();
-  /** The height of each shape in the scene */
-  private readonly heights: Float32Array;
+  /** The height of the ground below each shape at a time, in the scene */
+  private readonly heights: ((time: number) => number)[];
 
   constructor(
     private readonly shapes: GroundShape[],
     noise: Texture,
-    /** The height of the floor near a point of the game, in the scene */
-    floorAt: (point: [number, number, number]) => number,
-    /** How far the floor there sinks between two times */
-    private readonly sinksBetween: (x: number, y: number, from: number, to: number) => number,
+    /** For something at a point of the game that starts at a time */
+    groundAt: (point: [number, number, number], start: number) => (time: number) => number,
   ) {
     this.times = Int32Array.from(shapes, (shape) => shape.start);
-    this.heights = Float32Array.from(shapes, (shape) => (shape.anchor >= 0 ? 0 : floorAt(shape.point)));
+    this.heights = shapes.map((shape) => (shape.anchor >= 0 ? () => 0 : groundAt(shape.point, shape.start)));
     this.maxDuration = shapes.reduce((longest, shape) => Math.max(longest, shape.end - shape.start), 0);
     const plane = new PlaneGeometry(2, 2);
     this.geometry.index = plane.index;
@@ -146,7 +155,7 @@ export class GroundShapes {
       const anchor = shape.anchor >= 0 ? anchorOf(shape.anchor) : undefined;
       if (shape.anchor >= 0 && !anchor) continue;
       if (shape.style === "dome") domes.push(shape);
-      this.write(count++, shape, time, anchor, this.heights[index] - this.sinksBetween(shape.point[0], shape.point[1], shape.start, time));
+      this.write(count++, shape, time, anchor, this.heights[index](time));
     }
     this.geometry.instanceCount = count;
     for (const attribute of [this.center, this.size, this.tint, this.look, this.fill]) attribute.needsUpdate = true;
@@ -166,7 +175,9 @@ export class GroundShapes {
     else this.center.setXYZ(index, shape.point[0] * METERS, height + lift, -shape.point[1] * METERS);
 
     const isRound = shape.kind === "circle" || shape.kind === "pie";
-    const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? first : second) * METERS;
+    const progress = (time - shape.start) / Math.max(1, shape.end - shape.start);
+    const radius = shape.startRadius === undefined ? first : shape.startRadius + (first - shape.startRadius) * Math.min(1, progress);
+    const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? radius : second) * METERS;
     const halfHeight = shape.kind === "rectangle" ? (second / 2) * METERS : outer;
     const inner = shape.kind === "doughnut" ? first * METERS : shape.kind === "circle" ? second * METERS : 0;
     this.size.setXYZW(index, outer, halfHeight, inner, shape.kind === "pie" ? (second * Math.PI) / 360 : 0);
@@ -174,9 +185,8 @@ export class GroundShapes {
     const color = this.colorOf(shape.color);
     const fade = Math.min(1, (time - shape.start) / FADE + 0.15, (shape.end - time) / FADE);
     this.tint.setXYZW(index, color.r, color.g, color.b, Math.max(0, fade));
-    const progress = shape.isGrowing ? (time - shape.start) / Math.max(1, shape.end - shape.start) : -1;
     const rotation = shape.rotation === "facing" ? (anchor?.facing ?? 0) : shape.rotation;
-    this.look.setXYZW(index, KINDS[shape.kind], STYLES[shape.style ?? "default"], progress, rotation);
+    this.look.setXYZW(index, KINDS[shape.kind], STYLES[shape.style ?? "default"], shape.isGrowing ? progress : -1, rotation);
     this.fill.setX(index, shape.isOutline ? 0.07 : 0.07 + shape.opacity * 0.42);
   }
 }

@@ -12,6 +12,7 @@ const SOLID = 128;
 /** Smaller parts are only symbols in the picture. */
 const MIN_PART = 0.012;
 const ROUND_TOLERANCE = 0.035;
+const SIDE_POINTS = 12;
 
 export interface Blueprint {
   image?: CanvasImageSource;
@@ -42,14 +43,16 @@ class Mask {
     private readonly cells: Uint8Array,
   ) {}
 
-  static fromImage(image: HTMLImageElement): Mask {
+  /** Darker parts than the brightness are no ground. */
+  static fromImage(image: HTMLImageElement, brightness: number): Mask {
     const scale = MASK_SIZE / Math.max(image.naturalWidth, image.naturalHeight);
     const columns = Math.max(2, Math.round(image.naturalWidth * scale));
     const rows = Math.max(2, Math.round(image.naturalHeight * scale));
     const context = new OffscreenCanvas(columns, rows).getContext("2d", { willReadFrequently: true })!;
     context.drawImage(image, 0, 0, columns, rows);
     const { data } = context.getImageData(0, 0, columns, rows);
-    return new Mask(columns, rows, Uint8Array.from({ length: columns * rows }, (_, index) => (data[index * 4 + 3] >= SOLID ? 1 : 0)));
+    const isGround = (start: number) => data[start + 3] >= SOLID && Math.max(data[start], data[start + 1], data[start + 2]) >= brightness;
+    return new Mask(columns, rows, Uint8Array.from({ length: columns * rows }, (_, index) => (isGround(index * 4) ? 1 : 0)));
   }
 
   has(column: number, row: number): boolean {
@@ -139,6 +142,19 @@ export function areaOf(outline: Outline): number {
   }, 0);
 }
 
+/** Points along an outline with the direction that leads away from the ground */
+export function walkOutline(outline: Outline): { x: number; y: number; outX: number; outY: number; distance: number }[] {
+  let distance = 0;
+  return [...outline, outline[0]].map(([x, y], index) => {
+    /* the direction over a few points, so that small corners do not fold the wall */
+    const [previousX, previousY] = outline.at((index % outline.length) - 3)!;
+    const [nextX, nextY] = outline[(index + 3) % outline.length];
+    const length = Math.hypot(nextX - previousX, nextY - previousY) || 1;
+    if (index > 0) distance += Math.hypot(x - outline[index - 1][0], y - outline[index - 1][1]);
+    return { x, y, outX: (nextY - previousY) / length, outY: -(nextX - previousX) / length, distance };
+  });
+}
+
 function findCircle(outline: Outline): Blueprint["circle"] {
   const xs = outline.map(([x]) => x);
   const ys = outline.map(([, y]) => y);
@@ -165,6 +181,15 @@ export function outlineBlueprint(outline: Outline, image?: CanvasImageSource): B
   return { image, rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], isGround: (x, y) => contains(outline, x, y), outlines: [outline] };
 }
 
+/** From a few corners. The straight sides get more points, as the walls below them need those. */
+export function polygonBlueprint(corners: Outline, image?: CanvasImageSource): Blueprint {
+  const outline = corners.flatMap(([fromX, fromY], index) => {
+    const [toX, toY] = corners[(index + 1) % corners.length];
+    return Array.from({ length: SIDE_POINTS }, (_, step): [number, number] => [fromX + ((toX - fromX) * step) / SIDE_POINTS, fromY + ((toY - fromY) * step) / SIDE_POINTS]);
+  });
+  return outlineBlueprint(outline, image);
+}
+
 /** The part of the picture that shows these coordinates */
 export function cutOut({ image, rect }: Blueprint, [minX, minY, maxX, maxY]: Rect): CanvasImageSource | undefined {
   if (!image || !(image instanceof HTMLImageElement)) return undefined;
@@ -174,13 +199,14 @@ export function cutOut({ image, rect }: Blueprint, [minX, minY, maxX, maxY]: Rec
   return canvas;
 }
 
-/** For arenas without a picture: a round platform that is large enough for everybody */
-export function roundBlueprint(x: number, y: number, radius: number): Blueprint {
+/** For arenas without a picture, or where it shows more than the platform */
+export function roundBlueprint(x: number, y: number, radius: number, image?: CanvasImageSource): Blueprint {
   const outline: Outline = Array.from({ length: 96 }, (_, index) => {
     const angle = (index / 96) * Math.PI * 2;
     return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
   });
   return {
+    image,
     rect: [x - radius, y - radius, x + radius, y + radius],
     isGround: (pointX, pointY) => Math.hypot(pointX - x, pointY - y) <= radius,
     outlines: [outline],
@@ -188,11 +214,23 @@ export function roundBlueprint(x: number, y: number, radius: number): Blueprint 
   };
 }
 
-export async function loadBlueprint(arena: NonNullable<EncounterInfo["arena"]>, positions: [number, number][]): Promise<Blueprint | undefined> {
+/** Several platforms next to each other */
+export function combineBlueprints(parts: Blueprint[], image?: CanvasImageSource): Blueprint {
+  const rects = parts.map((part) => part.rect);
+  return {
+    image,
+    rect: [Math.min(...rects.map((rect) => rect[0])), Math.min(...rects.map((rect) => rect[1])), Math.max(...rects.map((rect) => rect[2])), Math.max(...rects.map((rect) => rect[3]))],
+    isGround: (x, y) => parts.some((part) => part.isGround(x, y)),
+    outlines: parts.flatMap((part) => part.outlines),
+  };
+}
+
+/** The brightness is that of the ground in pictures that also show what is around it. */
+export async function loadBlueprint(arena: NonNullable<EncounterInfo["arena"]>, positions: [number, number][], brightness = 0): Promise<Blueprint | undefined> {
   const image = await loadImage(iconUrl(arena.image));
   if (!image) return undefined;
   const [minX, minY, maxX, maxY] = arena.rect;
-  const mask = Mask.fromImage(image);
+  const mask = Mask.fromImage(image, brightness);
   const cellWidth = (maxX - minX) / mask.columns;
   const cellHeight = (maxY - minY) / mask.rows;
   const toCell = (x: number, y: number): [number, number] => [Math.floor((x - minX) / cellWidth), Math.floor((maxY - y) / cellHeight)];
