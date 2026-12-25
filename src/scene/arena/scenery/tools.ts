@@ -10,7 +10,9 @@ export function facingCenter(angle: number): Quaternion {
 
 /** Something that never changes */
 export function still(...objects: Object3D[]): Parts {
-  return { object: objects.length === 1 ? objects[0] : new Group().add(...objects), update: () => {} };
+  const object = new Group();
+  for (const part of objects) object.add(part);
+  return { object, update: () => {} };
 }
 
 export function repeat(geometry: BufferGeometry, material: Material, places: Matrix4[], castsShadow = false): InstancedMesh {
@@ -19,6 +21,43 @@ export function repeat(geometry: BufferGeometry, material: Material, places: Mat
   mesh.castShadow = castsShadow;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** A wall disappears while the camera is behind it, so that it never covers the arena. The +z axis of each piece leads to the arena. */
+export function hideFromBehind<Kind extends Material>(material: Kind): Kind {
+  const { onBeforeCompile } = material;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <fog_vertex>",
+      `#include <fog_vertex>
+      mat4 piece = modelMatrix * instanceMatrix;
+      if (dot(cameraPosition - piece[3].xyz, piece[2].xyz) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`,
+    );
+  };
+  material.customProgramCacheKey = () => `from behind ${key}`;
+  return material;
+}
+
+/** The same for things without pieces: removes what the camera looks through on its way to the middle of the arena. */
+export function clearView<Kind extends Material>(material: Kind, { x, z }: Vector3): Kind {
+  const { onBeforeCompile } = material;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    shader.uniforms.arenaCenter = { value: [x, z] };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vGroundPlace;")
+      .replace("#include <fog_vertex>", "#include <fog_vertex>\nvGroundPlace = (modelMatrix * vec4(position, 1.0)).xz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vGroundPlace;\nuniform vec2 arenaCenter;")
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+      vec2 fromCenter = vGroundPlace - arenaCenter;
+      if (dot(cameraPosition.xz - arenaCenter, normalize(fromCenter)) > length(fromCenter)) discard;`);
+  };
+  material.customProgramCacheKey = () => `clear view ${key}`;
+  return material;
 }
 
 export function placed(position: Vector3, turn: Quaternion, size = 1, height = size): Matrix4 {

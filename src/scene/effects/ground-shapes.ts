@@ -1,6 +1,7 @@
 /* The areas on the ground: warnings before an attack, puddles, and the wells and symbols of players */
 import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3, type Texture } from "three";
 import type { GroundShape } from "../../replay/model.ts";
+import { radiusAt } from "../../replay/shapes.ts";
 import { indexAt } from "../../replay/tracks.ts";
 import { METERS } from "../space.ts";
 
@@ -176,10 +177,9 @@ export class GroundShapes {
 
     const isRound = shape.kind === "circle" || shape.kind === "pie";
     const progress = (time - shape.start) / Math.max(1, shape.end - shape.start);
-    const radius = shape.startRadius === undefined ? first : shape.startRadius + (first - shape.startRadius) * Math.min(1, progress);
-    const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? radius : second) * METERS;
+    const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? radiusAt(shape, time) : second) * METERS;
     const halfHeight = shape.kind === "rectangle" ? (second / 2) * METERS : outer;
-    const inner = shape.kind === "doughnut" ? first * METERS : shape.kind === "circle" ? second * METERS : 0;
+    const inner = shape.kind === "doughnut" ? first * METERS : 0;
     this.size.setXYZW(index, outer, halfHeight, inner, shape.kind === "pie" ? (second * Math.PI) / 360 : 0);
 
     const color = this.colorOf(shape.color);

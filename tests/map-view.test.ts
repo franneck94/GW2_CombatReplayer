@@ -55,6 +55,14 @@ describe("the part of the arena on the minimap", () => {
     expect(view.toMap(775, 250)[0]).toBeCloseTo(110);
   });
 
+  it("tells which area of the game is visible", () => {
+    expect(view.area.length).toBeCloseTo(1100);
+    view.zoomBy(4);
+    view.follow(400, 300);
+    expect(view.area).toMatchObject({ x: 400, y: 300 });
+    expect(view.area.length).toBeCloseTo(275);
+  });
+
   it("shows everything again after zooming out, also without a player", () => {
     view.zoomBy(4);
     view.drag(-200, 0);

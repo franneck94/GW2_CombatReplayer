@@ -16,8 +16,8 @@ const FALL = 34;
 const CENTER = [14_909, -1472];
 const CENTER_RADIUS = 130;
 
-const BASALT = new Color(0x7a4a36);
-const MOSS = new Color(0x5f7440);
+const BASALT = new Color(0x553226);
+const MOSS = new Color(0x4a5e32);
 const UP = new Vector3(0, 1, 0);
 
 /** How far it is above its usual place in meters, and how bright it is */
@@ -47,7 +47,7 @@ function poseOf(fixture: Fixture, time: number): { rise: number; light: number }
 
 export function buildTiles(fixtures: Fixture[], { detail }: FixtureStyle): Parts {
   const [radius, height] = [RADIUS * METERS, HEIGHT * METERS];
-  const column = turned([[0, height], [radius * 0.9, height], [radius * 0.985, height - 0.12], [radius * 0.985, 0]], 6, Math.PI / 6);
+  const column = turned([[radius * 0.985, 0], [radius * 0.985, height - 0.12], [radius * 0.9, height], [0, height]], 6, Math.PI / 6);
   const material = addDetail(new MeshStandardMaterial({ roughness: 0.92, flatShading: true }), detail, 0.85);
   const random = createRandom(29);
   const tiles = fixtures.map((fixture) => {

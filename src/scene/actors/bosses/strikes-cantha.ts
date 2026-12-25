@@ -2,7 +2,7 @@
 import { Color, type MeshStandardMaterial } from "three";
 import { pair, skirt, type Part } from "../../figure/armor.ts";
 import { ball, boulder, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
-import { burning, glowing, metal, rough, smooth } from "../creature.ts";
+import { burning, cracked, glowing, metal, rough, smooth } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
 import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, largeEars, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
@@ -104,7 +104,7 @@ function jadeMech(scale: number): Sculpture {
 }
 
 /** Black, with cracks where the colors of the dragons shine through */
-const voidOf = (light: number): [MeshStandardMaterial, MeshStandardMaterial] => [burning(light, 0x100e17, 1.6, 0.28), glowing(light, 1.8)];
+const voidOf = (light: number): [MeshStandardMaterial, MeshStandardMaterial] => [burning(new Color(light).multiplyScalar(0.45).getHex(), 0x100e17, 1.6, 0.14), glowing(light, 1.8)];
 
 /** A heap of black matter with arms that reach for the players */
 const voidHeap = (light: number) => (scale: number): Sculpture => {
@@ -147,12 +147,16 @@ const voidArmor = (light: number): Costume => ({
 /** How the Dragonvoid shines in the shape of each of the dragons */
 const DRAGONS: Record<string, number> = { jormag: 0x5ab8ff, primordus: 0xff7a24, kralkatorrik: 0xb45cff, mordremoth: 0x6be03a, zhaitan: 0xa8d84a, "soo-won": 0x3ce0d8 };
 
+/** How far the dragons are behind the edge of the platform, for a scale of 1 */
+const BEHIND = 1;
+const WHITE = new Color(0xffffff);
+
 /** The head and the claws of a dragon that looks over the edge of the platform */
 export class DragonHead extends Sculpture {
-  private readonly surfaces: [surface: MeshStandardMaterial, part: number][];
+  private readonly surfaces: [surface: MeshStandardMaterial, part: number, white: number][];
 
   constructor(scale: number) {
-    const [skin, light, horn] = [burning(DRAGONS.jormag, 0x12131f, 3, 0.36), glowing(DRAGONS.jormag, 2), rough(0x20202e)];
+    const [skin, light, horn] = [cracked(DRAGONS.jormag, 0x12131f, 3), glowing(DRAGONS.jormag, 2), rough(0x20202e)];
     const spine = [[0, -1.6, -1.1], [0, -0.4, -1], [0, 0.6, -0.5], [0, 1.4, 0]] as [number, number, number][];
     super({
       height: 2.6,
@@ -162,7 +166,7 @@ export class DragonHead extends Sculpture {
         part.position.y = (isUp ? progress - 1 : -progress) * 4 + Math.sin(time * 0.8) * 0.05;
         part.visible = part.position.y > -3.95;
       },
-      limbs: [
+      limbs: [{ at: [0, 0, -BEHIND], shapes: [], limbs: [
         { motion: waving("z", 0.05, 0.7), shapes: [[skin, tube(spine, [0.75, 0.66, 0.5, 0.36], 9)], [horn, ...[0, 1, 2, 3].map((index) => tube([[0, -0.1 + index * 0.42, -1.2 + index * 0.24], [0, 0.3 + index * 0.42, -1.6 + index * 0.24], [0, 0.6 + index * 0.4, -1.66 + index * 0.26]], [0.16, 0.1, 0.006], 5))]] },
         {
           at: [0, 1.5, 0.1], motion: nodding(0.4),
@@ -173,14 +177,14 @@ export class DragonHead extends Sculpture {
           ],
         },
         ...both((side): Limb => ({ at: [side * 1.25, -0.1, 0.1], motion: (part, { time, strike }) => void (part.rotation.x = Math.sin(time * 0.9 + side) * 0.05 - strike * 0.7), shapes: [[skin, tube([[side * -0.5, -0.9, -0.6], [side * 0.06, 0.16, -0.2], [0, 0.14, 0.44], [side * -0.04, -0.2, 0.72]], [0.36, 0.28, 0.2, 0.22], 8)], [horn, ...[-0.5, -0.17, 0.17, 0.5].map((angle) => tube([[0, 0, 0], [0, 0.1, 0.3], [0, -0.2, 0.56]], [0.1, 0.085, 0.008], 5).rotateY(angle).translate(side * -0.04, -0.22, 0.8))], [light, box(0.05, 0.4, 0.06).rotateX(1.4).translate(side * 0.02, 0.34, 0.1)]] })),
-      ],
+      ] }],
     }, scale);
-    this.surfaces = [[skin, 1], [light, 1]];
+    this.surfaces = [[skin, 0.6, 0], [light, 0.85, 0.35]];
   }
 
   override update(...[pose, elapsed]: Parameters<Sculpture["update"]>): void {
     const color = new Color(DRAGONS[pose.state?.name ?? ""] ?? DRAGONS.jormag);
-    if (pose.state?.name !== "gone") for (const [surface, part] of this.surfaces) surface.emissive.copy(color).multiplyScalar(part);
+    if (pose.state?.name !== "gone") for (const [surface, part, white] of this.surfaces) surface.emissive.copy(color).lerp(WHITE, white).multiplyScalar(part);
     super.update(pose, elapsed);
   }
 }

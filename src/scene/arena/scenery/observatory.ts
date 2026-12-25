@@ -5,7 +5,7 @@ import type { Parts } from "../fixtures/parts.ts";
 import { addDetail } from "../platform.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
-import { facingCenter, placed, repeat, still } from "./tools.ts";
+import { facingCenter, hideFromBehind, placed, repeat, still, UP } from "./tools.ts";
 
 export interface Observatory {
   kind: "observatory";
@@ -95,12 +95,12 @@ export function buildObservatory({ stone, count, gap }: Observatory, site: Site,
     const angle = ((index + shift) / count) * Math.PI * 2;
     return placed(new Vector3(site.center.x + Math.cos(angle) * distance, base + up, site.center.z + Math.sin(angle) * distance), facingCenter(angle));
   });
-  const wall = addDetail(new MeshStandardMaterial({ color: stone, roughness: 0.95 }), detail, 0.9);
-  const bronze = new MeshStandardMaterial({ map: paintGlobe(), roughness: 0.55, metalness: 0.35 });
-  const gold = new MeshStandardMaterial({ color: GOLD, roughness: 0.5, metalness: 0.45 });
+  const wall = hideFromBehind(addDetail(new MeshStandardMaterial({ color: stone, roughness: 0.95 }), detail, 0.9));
+  const bronze = hideFromBehind(new MeshStandardMaterial({ map: paintGlobe(), roughness: 0.55, metalness: 0.35 }));
+  const gold = hideFromBehind(new MeshStandardMaterial({ color: GOLD, roughness: 0.5, metalness: 0.45 }));
   const size = opening * 0.96;
-  /* each one is turned in another way */
-  const globes = around(radius + THICKNESS / 2 + size * 0.92, size * 0.8, 0).map((place, index) => place.multiply(new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), index * 1.7))));
+  /* each one is turned in another way, but still looks to the middle */
+  const globes = around(radius + THICKNESS / 2 + size * 0.92, size * 0.8, 0).map((place, index) => place.multiply(new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromAxisAngle(UP, (((index * 0.37) % 1) - 0.5) * 1.6))));
   return still(
     repeat(arch(width, opening, middle, height), wall, around(radius, 0, 0)),
     repeat(pier(height), wall, around(radius / Math.cos(Math.PI / count) - 0.8, 0, 0.5)),

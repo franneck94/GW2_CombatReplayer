@@ -78,7 +78,8 @@ interface Building {
 }
 
 function addPagoda(building: Building, { x, z, top, turn, width, depth, storeys, hasFlatRoof }: PagodaPlace, random: () => number): void {
-  const place = new Matrix4().makeRotationY(turn).setPosition(x, top, z);
+  /* the floor of a terrace lies on its roof */
+  const place = new Matrix4().makeRotationY(turn).setPosition(x, hasFlatRoof ? top - 0.3 : top, z);
   const add = (list: BufferGeometry[], geometry: BufferGeometry) => list.push(geometry.applyMatrix4(place));
   for (let storey = 0; storey < storeys; storey++) {
     const level = -(storey + 1) * STOREY;

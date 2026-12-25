@@ -14,6 +14,12 @@ const MARGIN = 350;
 /** How bright the ground is in pictures that also show what is around it */
 const GROUND_BRIGHTNESS: Record<string, number> = { XunlaiJadeJunkyard: 130 };
 
+export interface Disc {
+  x: number;
+  y: number;
+  radius: number;
+}
+
 export interface StagePlan {
   blueprint: Blueprint;
   theme: Theme;
@@ -28,10 +34,12 @@ export interface StagePlan {
   decorate?: (style: FixtureStyle, surface: number) => Parts;
   /** The lowest height in the game where somebody stands, if it is not that of the floor */
   lowest?: number;
+  /** The parts of a large platform, each one with an overview of its own. Usually it shows where the players were most of the time. */
+  rooms?: Disc[];
 }
 
 /** The circle where the players were almost all of the time */
-export function areaOf(samples: Sample[]): { x: number; y: number; radius: number } {
+export function areaOf(samples: Sample[]): Disc {
   const range = (values: number[]) => {
     const sorted = values.sort((a, b) => a - b);
     const last = sorted.length - 1;

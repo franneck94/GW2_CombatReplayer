@@ -6,6 +6,6 @@ export default defineConfig({
   base: "./",
   plugins: [localLogs()],
   worker: { format: "es" },
-  build: { target: "es2023", chunkSizeWarningLimit: 2000 },
+  build: { target: "es2023", chunkSizeWarningLimit: 2500 },
   test: { include: ["tests/**/*.test.ts"] },
 });

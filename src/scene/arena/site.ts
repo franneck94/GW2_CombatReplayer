@@ -87,6 +87,13 @@ export class Site {
     return this.blueprint.isGround(x / METERS, -z / METERS);
   }
 
+  /** How far it is from a place to the next edge, or 0 on the ground */
+  distanceTo(place: { x: number; z: number }): number {
+    if (this.isGround(place)) return 0;
+    const [x, y] = [place.x / METERS, -place.z / METERS];
+    return this.blueprint.outlines.reduce((nearest, outline) => outline.reduce((best, point) => Math.min(best, Math.hypot(point[0] - x, point[1] - y)), nearest), Infinity) * METERS;
+  }
+
   /** Whether there is a platform within this distance */
   isNearGround({ x, z }: { x: number; z: number }, distance: number): boolean {
     return [0, 1, 2, 3, 4, 5, 6, 7].some((step) => this.isGround({ x: x + Math.cos((step * Math.PI) / 4) * distance, z: z + Math.sin((step * Math.PI) / 4) * distance }));

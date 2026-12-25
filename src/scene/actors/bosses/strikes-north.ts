@@ -120,9 +120,9 @@ const FRAENIR: Costume = {
 const COLD = 0x9fe4ff;
 const wisp = colors(0x9fc3da, 0x4a6a82, 0xbfeaff);
 
-/** Hangs in the air where it is caught in ice */
-export const iceBlock = (scale: number): Sculpture => {
-  const ice = smooth(0x8fc6ea, { emissive: 0x3a86c8, emissiveIntensity: 0.3, roughness: 0.2, opacity: 0.72 });
+/** A cluster of crystals around somebody who is caught in it */
+export const prison = (color: number, light: number) => (scale: number): Sculpture => {
+  const ice = smooth(color, { emissive: light, emissiveIntensity: 0.3, roughness: 0.2, opacity: 0.72 });
   return new Sculpture({ height: 1.8, limbs: [{ motion: all(floating(0, 0)), shapes: [[ice, ...around(6, (angle, index) => shard(0.5, 1.5 + (index % 3) * 0.4, 0.4, 5).rotateX(0.24).translate(0, 0.5, 0.28).rotateY(angle)), boulder(0.9, 0.8, 0.8, 441, 0.4).translate(0, 0.36, 0)]] }] }, scale);
 };
 /** Two legs are too few for some creatures of ice. */

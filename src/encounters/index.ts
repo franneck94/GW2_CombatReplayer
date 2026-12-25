@@ -1,6 +1,7 @@
 import { adina, qadimThePeerless } from "./ahdashim.ts";
 import { decima, ura } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
+import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard } from "./cantha.ts";
 import { deimos } from "./deimos.ts";
 import { dhuum, soullessHorror } from "./hall-of-chains.ts";
 import { conjuredAmalgamate, qadim, twinLargos } from "./mythwright.ts";
@@ -29,4 +30,8 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   QadimThePeerless: qadimThePeerless,
   DecimaTheStormsinger: decima,
   UraTheSteamshrieker: ura,
+  AetherbladeHideout: aetherbladeHideout,
+  XunlaiJadeJunkyard: xunlaiJadeJunkyard,
+  KainengOverlook: kainengOverlook,
+  HarvestTemple: harvestTemple,
 };

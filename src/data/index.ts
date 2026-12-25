@@ -72,6 +72,7 @@ export interface SpecInfo {
 
 export interface EffectShape {
   shape: "circle" | "doughnut" | "pie" | "rectangle";
+  /** See GroundShape, but circles that get larger also have the radius at their start. */
   size: number[];
   color?: string;
   opacity?: number;

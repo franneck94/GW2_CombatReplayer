@@ -2,7 +2,7 @@ import { Group, Mesh, Vector3, type Material } from "three";
 import type { Replay } from "../../replay/model.ts";
 import { METERS, toScene } from "../space.ts";
 import { buildFixtures } from "./fixtures/index.ts";
-import type { MovingGround, Parts } from "./fixtures/parts.ts";
+import { ease, type MovingGround, type Parts } from "./fixtures/parts.ts";
 import { createDetailTexture } from "./floor-texture.ts";
 import { Floor } from "./heights.ts";
 import { areaOf, planStages, type StagePlan } from "./plans.ts";
@@ -17,8 +17,19 @@ import type { Theme } from "./theme.ts";
 const FLOOR_TOLERANCE = 1;
 /** In inches */
 const GROUND_TOLERANCE = 45;
-/** In meters. This far away the ground around an arena does not have its hills anymore. */
-const HILLS_END = 70;
+/** Effects can be logged in the air, also in inches. On a platform that sinks this gets more over time. */
+const MAX_FALL = 1200;
+/** In meters. Platforms that are further above are not a part of the same floor. */
+const SAME_FLOOR = 15;
+/** What happens a bit next to a platform still belongs to it. Also in inches */
+const EDGE = 150;
+const AROUND = [[0, 0], [EDGE, 0], [-EDGE, 0], [0, EDGE], [0, -EDGE]];
+/** In meters from the edge. Further away the ground around an arena does not follow its floor anymore. */
+const [HILLS_START, HILLS_END] = [30, 100];
+/** The same for ground that gets higher around the arena */
+const [RISE_START, RISE_END] = [2, 34];
+/** How much deeper the ground is below a floor, so that it never comes through */
+const HIDDEN = 1.1;
 
 type Point = [x: number, y: number, z: number];
 
@@ -30,8 +41,10 @@ export interface Stage {
   /** In meters */
   radius: number;
   floor: Floor;
-  /** The lowest height of the ground, in the scene */
-  bottom: number;
+  /** Whether there is a floor at a place in the game */
+  isGround(x: number, y: number): boolean;
+  /** The height of the ground at a place in the scene */
+  bottomAt(x: number, z: number): number;
 }
 
 export class Arena {
@@ -45,8 +58,8 @@ export class Arena {
   static async build(replay: Replay): Promise<Arena> {
     const arena = new Arena();
     const plans = await planStages(replay);
-    for (const plan of plans) arena.addStage(plan);
-    plans.forEach((plan, index) => arena.addSurroundings(plan, arena.stages[index], index === 0));
+    const stages = plans.map((plan) => arena.addStage(plan));
+    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], index === 0));
     for (const parts of buildFixtures(replay.fixtures, { theme: plans[0].theme, detail: arena.noise })) arena.addParts(parts);
     arena.update(0, 0);
     return arena;
@@ -59,7 +72,8 @@ export class Arena {
     this.grounds.push(...(parts.grounds ?? []));
   }
 
-  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest }: StagePlan): void {
+  /** Returns the first part of the platform. */
+  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms }: StagePlan): Stage {
     const { noise: detail } = this;
     const floor = new Floor(samples, blueprint, theme.platform.isFlat);
     const [minX, minY, maxX, maxY] = blueprint.rect;
@@ -68,17 +82,21 @@ export class Arena {
     for (const platform of further) this.group.add(buildPlatform(platform.blueprint, new Floor(platform.samples, platform.blueprint, true), theme.platform, detail));
     /* players can fall, or start somewhere else */
     const onGround = samples.filter(([x, y]) => blueprint.isGround(x, y));
-    const area = areaOf(onGround.length > 0 ? onGround : samples);
-    const center = toScene([area.x, area.y, floor.level]);
-    const radius = Math.min(area.radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS;
-    this.stages.push({ theme, center, radius, floor, bottom: lowest === undefined ? center.y : -lowest * METERS });
+    const areas = rooms ?? [areaOf(onGround.length > 0 ? onGround : samples)];
+    const stages = areas.map(({ x, y, radius }): Stage => ({
+      theme, floor, isGround: blueprint.isGround, center: toScene([x, y, rooms ? floor.at(x, y) : floor.level]), radius: Math.min(radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS,
+      bottomAt: (sceneX, sceneZ) => -(lowest ?? floor.at(sceneX / METERS, -sceneZ / METERS)) * METERS,
+    }));
+    this.stages.push(...stages);
+    return stages[0];
   }
 
   private addSurroundings({ surroundings, decorate }: StagePlan, { theme, floor, center }: Stage, isMain: boolean): void {
     if (!surroundings) return;
     const level = -(floor.level + theme.below.depth) * METERS;
     const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
-    const site: Site = new Site(surroundings, level, center.y, top, theme.below.kind === "ground" && !floor.isFlat ? (x, z) => this.hillAt(site, floor, theme.below.depth, x, z) : undefined);
+    const hasHills = theme.below.kind === "ground" && (!floor.isFlat || theme.below.rise !== undefined);
+    const site: Site = new Site(surroundings, level, center.y, top, hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined);
     const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
     this.group.add(surface.object, buildProps(theme.props, site, this.noise));
@@ -89,10 +107,12 @@ export class Arena {
   }
 
   /** The ground around an uneven floor goes up and down together with it. */
-  private hillAt({ center, surface }: Site, floor: Floor, depth: number, x: number, z: number): number {
-    const away = Math.min(1, Math.max(0, Math.hypot(x - center.x, z - center.z) - HILLS_END) / HILLS_END);
+  private hillAt(site: Site, floor: Floor, { depth, rise }: Theme["below"], x: number, z: number): number {
     const near = -(floor.at(x / METERS, -z / METERS) + depth) * METERS;
-    return near + (surface - near) * away * away * (3 - 2 * away);
+    if (site.isGround({ x, z })) return near - HIDDEN;
+    const away = Math.hypot(x - site.center.x, z - site.center.z) - site.radius;
+    const height = near + (site.surface - near) * ease((away - HILLS_START) / (HILLS_END - HILLS_START));
+    return rise === undefined ? height : height + rise * ease((site.distanceTo({ x, z }) - RISE_START) / (RISE_END - RISE_START));
   }
 
   /** The moving ground below something that happened there. The times are in milliseconds. */
@@ -100,14 +120,24 @@ export class Arena {
     return this.grounds.find((ground) => (Math.abs(ground.level - z) < GROUND_TOLERANCE || Math.abs(ground.heightAt(start) - z) < GROUND_TOLERANCE) && ground.contains(x, y, start));
   }
 
+  /** The first moving ground on the way down from a place in the air */
+  private movingGroundBelow([x, y, z]: Point, start: number): MovingGround | undefined {
+    const below = this.grounds
+      .map((ground) => ({ ground, fall: ground.heightAt(start) - z }))
+      .filter(({ ground, fall }) => fall > 0 && fall < MAX_FALL && AROUND.some(([right, up]) => ground.contains(x + right, y + up, start)));
+    return below.sort((a, b) => a.fall - b.fall)[0]?.ground;
+  }
+
   /** The height of the ground below something that started at this time, in the scene. It can change, as some platforms move. */
   groundAt(point: Point, start: number): (time: number) => number {
-    const ground = this.movingGround(point, start);
+    const ground = this.movingGround(point, start) ?? this.movingGroundBelow(point, start);
     if (ground) return (time) => -ground.heightAt(time) * METERS;
-    /* the logs round the place of effects, so they can be slightly below the floor */
     const height = -point[2] * METERS;
-    const floor = -this.stageAt(height).floor.at(point[0], point[1]) * METERS;
-    const fixed = Math.abs(height - floor) < FLOOR_TOLERANCE ? floor : height;
+    const { floor, isGround } = this.stageAt(height);
+    const level = -floor.at(point[0], point[1]) * METERS;
+    /* the logs round the place of effects, so they can also be slightly below the floor */
+    const isAbove = height > level && height - level < MAX_FALL * METERS && isGround(point[0], point[1]);
+    const fixed = isAbove || Math.abs(height - level) < FLOOR_TOLERANCE ? level : height;
     return () => fixed;
   }
 
@@ -115,6 +145,12 @@ export class Arena {
   sinkAt(point: Point, start: number, time: number): number {
     const ground = this.grounds.length > 0 ? this.movingGround(point, start) : undefined;
     return ground ? (ground.heightAt(time) - point[2]) * METERS : 0;
+  }
+
+  /** The highest ground around somebody who is at this height in the scene. The time is in milliseconds. */
+  topAt(height: number, time: number): number {
+    const grounds = this.grounds.map((ground) => -ground.heightAt(time) * METERS).filter((level) => level - height < SAME_FLOOR);
+    return Math.max(height, this.stageAt(height).center.y, ...grounds);
   }
 
   /** The one at this height in the scene */

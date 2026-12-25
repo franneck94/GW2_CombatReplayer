@@ -81,7 +81,8 @@ export type ActorLook =
   | "hidden" | "bond" | "deimos-giant" | "cannon" | "spear"
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
-  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "conduit";
+  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "conduit"
+  | "dragon";
 
 export interface Actor {
   /** The index in the list of actors */
@@ -136,7 +137,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "fountain" | "mushroom" | "shroom" | "statue";
+  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "fountain" | "mushroom" | "shroom" | "statue";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -203,7 +204,7 @@ export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle";
 /** An area on the ground, with the sizes in the order that is usual for its kind */
 export interface GroundShape {
   kind: ShapeKind;
-  /** circle: radius and inner radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
+  /** circle: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
   size: number[];
   /** Of a circle that gets larger until its end */
   startRadius?: number;

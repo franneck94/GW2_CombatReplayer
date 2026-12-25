@@ -70,18 +70,18 @@ const XUNLAI_JADE_JUNKYARD: Theme = {
   fog: { color: 0x103f39, near: 26, far: 165 },
   sun: { color: 0xa8f7e0, intensity: 2.2, direction: [0.3, 1, 0.4] },
   ambient: { sky: 0x55b3a0, ground: 0x203020, intensity: 1.2 },
-  below: { kind: "ground", color: 0x14261e, depth: 12 },
+  below: { kind: "ground", color: 0x1b3327, depth: 8, rise: 8 },
   props: [
-    { kind: "ferns", count: 260, color: 0x2f6a34, distance: [-60, 10] },
-    { kind: "deadTrees", count: 60, color: 0x25302a, distance: [-55, 14] },
-    { kind: "trees", count: 34, color: 0x1d4a30, distance: [-50, 16] },
-    { kind: "crystals", count: 34, color: 0x35ff9a, distance: [-55, 9] },
-    { kind: "rocks", count: 70, color: 0x2c3b36, distance: [-60, 14] },
+    { kind: "ferns", count: 320, color: 0x2f6a34, distance: [-60, 14] },
+    { kind: "deadTrees", count: 70, color: 0x25302a, distance: [-55, 30] },
+    { kind: "trees", count: 60, color: 0x1d4a30, distance: [-50, 45] },
+    { kind: "crystals", count: 40, color: 0x35ff9a, distance: [-55, 16] },
+    { kind: "rocks", count: 90, color: 0x2c3b36, distance: [-60, 30] },
   ],
   scenery: [
     { kind: "ruins", style: "windows", color: 0x3f5550, count: 22, gap: [2.5, 7], glow: 0x2fe0c0 },
     { kind: "ruins", style: "walls", color: 0x32443f, count: 18, gap: [5, 14] },
-    { kind: "cliffs", color: 0x22362f, moss: 0x1f4a2a, gap: 19, height: 34 },
+    { kind: "trunks", color: 0x33443f, glow: 0x18a07a, count: 56, gap: [-60, 45], height: 30, isBroken: true },
   ],
   particles: { color: 0x5affc0, size: 0.06, rise: 0.2 },
 };
@@ -106,13 +106,13 @@ const KAINENG_OVERLOOK: Theme = {
 /* A tower that stands alone in the void of the dragons */
 const HARVEST_TEMPLE: Theme = {
   platform: { floor: stone(214, 13, 40, { paving: "rings", stone: 130, markings: 0.85, joint: "#141b28" }), isFlat: true, wall: 0x33415c, depth: 1000, rim: { width: 46, height: 12, color: 0x5d6b84 } },
-  sky: [0x0a0618, 0x3c2ea4, 0x0b1440],
-  clouds: 0xa850e8,
+  sky: [0x040309, 0x231a4e, 0x0a1030],
+  clouds: 0x6a3cb0,
   hasStars: true,
-  fog: { color: 0x2a2674, near: 60, far: 300 },
+  fog: { color: 0x191a3e, near: 60, far: 300 },
   sun: { color: 0xdfe8ff, intensity: 2.5, direction: [0.35, 1, 0.3] },
-  ambient: { sky: 0x9298f4, ground: 0x2c2c66, intensity: 1.25 },
-  below: { kind: "clouds", color: 0x4040c4, depth: 1500 },
+  ambient: { sky: 0xa4a8dc, ground: 0x2c2f56, intensity: 1.25 },
+  below: { kind: "clouds", color: 0x343d5e, depth: 1500 },
   props: [{ kind: "floatingRocks", count: 16, color: 0x282a44 }],
   scenery: [{ kind: "wisps", colors: [0xc8b060, 0xb84a98, 0x4ab0c8, 0x58c060], count: 30, gap: [5, 75], height: [-16, 45] }],
   particles: { color: 0xb48cff, size: 0.07, rise: 0.4 },
@@ -141,7 +141,7 @@ const OLD_LIONS_COURT: Theme = {
 
 /* Secrets of the Obscure: a hall of the astral ward with globes of bronze */
 const COSMIC_OBSERVATORY: Theme = {
-  platform: { floor: stone(50, 48, 25, { paving: "lattice", stone: 330, joint: "#1f5233", markings: 0.4, moss: "#3f8a4a", dirt: 1.1 }), isFlat: true, wall: 0x5c6650, depth: 40, rim: { width: 40, height: 9, color: 0x7d8866 } },
+  platform: { floor: stone(52, 38, 21, { paving: "lattice", stone: 330, joint: "#2a4a2a", markings: 0.4, moss: "#5c7a3c", dirt: 0.9 }), isFlat: true, wall: 0x5c6650, depth: 40, rim: { width: 40, height: 9, color: 0x7d8866 } },
   sky: [0x7a5a3c, 0xf2a552, 0x7a6a40],
   clouds: 0xffdca6,
   fog: { color: 0xa3a26c, near: 48, far: 270 },
@@ -178,7 +178,7 @@ const TEMPLE_OF_FEBE: Theme = {
 
 /* A pale disc between the stars */
 const NEXUS_OF_ETERNITY: Theme = {
-  platform: { floor: stone(212, 7, 46, { paving: "ground", stone: 150, markings: 0.8, swirls: "#eef4ff", dirt: 0.9 }), isFlat: true, wall: 0x2a2e36, depth: 300, rim: { width: 34, height: 10, color: 0x3a3f4a } },
+  platform: { floor: stone(212, 7, 46, { paving: "ground", stone: 150, markings: 0.8, swirls: "#eef4ff", dirt: 0.4 }), isFlat: true, wall: 0x2a2e36, depth: 300, rim: { width: 34, height: 10, color: 0x3a3f4a } },
   sky: [0x020508, 0x0c1a22, 0x04080c],
   clouds: 0x1b2f45,
   hasStars: true,

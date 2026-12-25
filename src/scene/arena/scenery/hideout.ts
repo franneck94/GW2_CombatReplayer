@@ -100,6 +100,7 @@ export function buildHideout({ wood, metal, light, towers, pipes, lamps, gap }: 
     return [0, Math.PI / 3, (Math.PI * 2) / 3].map((angle) => new Matrix4().compose(position, new Quaternion().setFromAxisAngle(UP, angle), new Vector3(8, LAMP_HEIGHT, 1)));
   });
   const shine = buildStream("light", light, beams, detail);
+  shine.color.multiplyScalar(0.6);
   const walls = around(pipes, 0, () => gap * 0.86, 0.3);
   return {
     object: new Group().add(

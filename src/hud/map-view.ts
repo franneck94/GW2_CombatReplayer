@@ -27,6 +27,11 @@ export class MapView {
     return ((this.size - this.margin * 2) / this.length) * this.zoom;
   }
 
+  /** What is visible on the whole map */
+  get area(): { x: number; y: number; length: number } {
+    return { x: this.center[0], y: this.center[1], length: this.size / this.scale };
+  }
+
   get canZoomIn(): boolean {
     return this.zoom < MAX_ZOOM;
   }

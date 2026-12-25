@@ -77,7 +77,7 @@ export class ReplayScreen {
     this.skillBar = new SkillBarView(skillName);
     this.targetFrame = new TargetFrame(skillName);
     this.squad = new SquadPanel(replay, select);
-    this.minimap = new Minimap(replay, world.arena, select);
+    this.minimap = new Minimap(replay, world.arena, world.map, select);
     this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), seek);
     this.labels = new Labels(world, replay.bosses);
     this.combatText = new CombatText(replay, world);

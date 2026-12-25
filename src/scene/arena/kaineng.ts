@@ -21,8 +21,8 @@ interface Roof {
   degrees: number;
 }
 
-const LOWER: Roof = { x: -21480, y: -14637, z: -10473, width: 1462, depth: 1788, degrees: 36.5 };
-const UPPER: Roof = { x: -23143, y: -15877, z: -10877, width: 954, depth: 954, degrees: 36.5 };
+const LOWER: Roof = { x: -21480, y: -14637, z: -10480, width: 1462, depth: 1788, degrees: 36.5 };
+const UPPER: Roof = { x: -23143, y: -15877, z: -10810, width: 954, depth: 954, degrees: 36.5 };
 const LOOKOUTS: Roof[] = [
   { x: -24141, y: -14031, z: -11510, width: 641, depth: 525, degrees: 39.5 },
   { x: -18821, y: -15376, z: -11489, width: 641, depth: 525, degrees: 39.5 },

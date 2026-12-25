@@ -3,7 +3,7 @@ import type { Parts } from "../fixtures/parts.ts";
 import { addDetail } from "../platform.ts";
 import { createCloudNoise, createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
-import { still } from "./tools.ts";
+import { clearView, still } from "./tools.ts";
 
 /** A wall of rock all around. With peaks it looks like mountains. */
 export interface Cliffs {
@@ -74,5 +74,5 @@ export function buildCliffs({ color, moss, gap, height, peaks = 0 }: Cliffs, sit
     for (let corner = 0; corner < 3; corner++) colors.push(tint.r, tint.g, tint.b);
   }
   geometry.setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
-  return still(new Mesh(geometry, addDetail(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), detail, 0.8)));
+  return still(new Mesh(geometry, clearView(addDetail(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), detail, 0.8), site.center)));
 }

@@ -41,14 +41,7 @@ function openWindow(): void {
 
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
-if (app.requestSingleInstanceLock()) {
-  app.on("second-instance", () => {
-    const [window] = BrowserWindow.getAllWindows();
-    if (window?.isMinimized()) window.restore();
-    window?.focus();
-  });
-  app.on("window-all-closed", () => app.quit());
-  await app.whenReady();
+function start(): void {
   Menu.setApplicationMenu(null);
   const setting = new FolderSetting(join(app.getPath("userData"), SETTINGS_FILE), defaultLogFolder(app.getPath("documents")));
   protocol.handle(SCHEME, (request) => {
@@ -57,6 +50,17 @@ if (app.requestSingleInstanceLock()) {
     return isLogs ? answerLogs(request, path.slice(ROUTE.length), setting) : answerPage(path);
   });
   openWindow();
+}
+
+if (app.requestSingleInstanceLock()) {
+  app.on("second-instance", () => {
+    const [window] = BrowserWindow.getAllWindows();
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
+  });
+  app.on("window-all-closed", () => app.quit());
+  /* Not with await, because Electron only gets ready after this file has run to its end. */
+  void app.whenReady().then(start);
 } else {
   app.quit();
 }

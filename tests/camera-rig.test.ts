@@ -5,7 +5,7 @@ import { CameraRig } from "../src/scene/camera-rig.ts";
 type Update = Parameters<CameraRig["update"]>;
 
 const place = (x: number, z: number) => ({ position: new Vector3(x, 0, z), facing: 0 }) as Update[1];
-const stage = { center: new Vector3(), radius: 30, bottom: 0 } as Update[3];
+const stage = { center: new Vector3(), radius: 30, bottomAt: () => 0 } as unknown as Update[3];
 let element: EventTarget;
 let rig: CameraRig;
 

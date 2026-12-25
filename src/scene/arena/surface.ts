@@ -7,7 +7,7 @@ import type { Theme } from "./theme.ts";
 
 const SIZE = 420;
 /** Of a ground with hills */
-const [RINGS, DIRECTIONS] = [56, 150];
+const [RINGS, DIRECTIONS] = [72, 180];
 /** In meters */
 const BUMP = 1.3;
 const BUMP_DISTANCE = 14;
@@ -71,7 +71,7 @@ const WHIRL = /* glsl */ `
     float broad = textureLod(noise, vec2(turn * 3.0, radius * 0.021), 0.0).r;
     float fine = textureLod(noise, vec2(turn * 5.0 + 0.4, radius * 0.083), 0.0).r;
     float streaks = smoothstep(0.42, 0.78, broad * 0.45 + fine * 0.55);
-    vec3 surface = mix(color * 0.22, color * 1.25, broad) + vec3(0.35, 0.8, 1.0) * streaks * streaks * 0.75;
+    vec3 surface = mix(color * 0.22, color * 1.25, broad) + vec3(0.35, 0.8, 1.0) * streaks * streaks * 0.4;
     finish(surface, 1.0);
   }`;
 

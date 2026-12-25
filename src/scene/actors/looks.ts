@@ -8,13 +8,13 @@ import { amalgamate, AmalgamateArm, scepter } from "./bosses/amalgamate.ts";
 import { BALRIOR, conduit, geyser } from "./bosses/balrior.ts";
 import { BASTION, bond, deimos, spear } from "./bosses/bastion.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
-import { MYTHWRIGHT } from "./bosses/mythwright.ts";
+import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
 import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
 import { cannon, SPIRIT_VALE } from "./bosses/spirit-vale.ts";
-import { STRONGHOLD } from "./bosses/stronghold.ts";
-import { STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
+import { bloodstone, STRONGHOLD } from "./bosses/stronghold.ts";
+import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
-import { STRIKES_NORTH } from "./bosses/strikes-north.ts";
+import { prison, STRIKES_NORTH } from "./bosses/strikes-north.ts";
 import type { CreatureColors } from "./creature.ts";
 import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
 import { dress } from "./costume.ts";
@@ -42,6 +42,8 @@ const LOOKS: LookTable = [
   [[17021], { kind: "golem", ...colors(0x7a7f86, 0x33373c, 0x54e36a), scale: 4 }],
   [[17028, 16948], { kind: "ghost", ...colors(0x2a4a34, 0x101f16, 0x8aff5a), scale: 3 }],
   [[17632, 17949, 17759], { outfit: "Revenant", ...colors(0x5a5a8a, 0x1e1e34, 0xffd884), weapons: ["Staff", ""], scale: 2.6 }],
+  /* Helpers of a boss that nobody can see */
+  [[22468, 22224, 21341], { kind: "none" }],
   /* Training area */
   [[16199, 19645, 19676, 16202, 16177, 16198, 16178, 16169, 16176, 16174], { kind: "golem", ...colors(0x9aa4b2, 0x3f4650, 0x6cd8ff) }],
 ];
@@ -63,6 +65,24 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "sulfuric-geyser": { build: geyser(0xf0c83a), scale: 2.6 },
   "titanspawn-geyser": { build: geyser(0xff7a3a), scale: 2.4 },
   conduit: { build: conduit, scale: 1.7 },
+  dragon: { build: (scale) => new DragonHead(scale), scale: 7 },
+};
+const ICE = prison(0x8fc6ea, 0x3a86c8);
+/** Gadgets have no number that stays the same, so this only works with the English game. Without an entry they are stones. */
+const GADGETS: Record<string, Look | undefined> = {
+  Tablet: { kind: "stone", ...colors(0x5a564d, 0x2c2a26, 0x8a8468), scale: 0.55 },
+  "Spectral Darkness": { kind: "orb", ...colors(0x1c1026, 0x0b0612, 0x9a4cff), scale: 1.7 },
+  "Spectral Prison": { build: prison(0x7fd8d0, 0x1f9a90), scale: 1.2 },
+  "Bloodstone Shard": { build: bloodstone, scale: 2.2 },
+  "Bloodstone Fragment": { build: bloodstone, scale: 1.2 },
+  "Charged Bloodstone": { build: bloodstone, scale: 2.8 },
+  "Volatile Soul": { kind: "orb", ...SOUL, scale: 1.3 },
+  "Pure Oblivion": { kind: "none" },
+  "Qadim's Lamp": { build: lamp, scale: 2.4 },
+  "Ice Block": { build: ICE, scale: 1.3 },
+  "Bound Ice Elemental": { build: ICE, scale: 1.8 },
+  "Branded Prison": { build: prison(0xa060e0, 0x7a2ae0), scale: 1.3 },
+  "Gravity Ball": { kind: "orb", ...colors(0x2a1840, 0x120a1e, 0xb46cff), scale: 2.2 },
 };
 const looksById = new Map(LOOKS.flatMap(([ids, look]) => ids.map((id) => [id, look] as const)));
 
@@ -76,7 +96,8 @@ function lookOfMinion(actor: Actor): Look {
   if (/Illusion|Phantas|Clone/i.test(name)) return { outfit: "Mesmer", weapons: ["Sword", ""], opacity: 0.55 };
   if (/Elemental/i.test(name)) return { kind: "ghost", ...colors(0x8a4a2a, 0x361c10, 0xff9a4a), scale: 0.9 };
   if (/\bMech\b/i.test(name)) return { kind: "golem", ...colors(0x3f7a72, 0x1a3430, 0x6affd8), scale: 1.25 };
-  if (/Tablet|Turret|Spirit|Banner|Gyro/i.test(name)) return { kind: "stone", ...colors(0x5a564d, 0x2c2a26, 0x8a8468), scale: 0.55 };
+  if (/Spirit/i.test(name)) return { kind: "ghost", ...colors(0x3f7a78, 0x173433, 0x7af0dc), scale: 0.75, opacity: 0.6 };
+  if (/Tablet|Turret|Banner|Gyro/i.test(name)) return { kind: "stone", ...colors(0x5a564d, 0x2c2a26, 0x8a8468), scale: 0.55 };
   if (/Fiend|Horror|Bone|Flesh|Jagged/i.test(name)) return { kind: "beast", ...SOUL, scale: 0.6 };
   if (name === "") return { kind: "orb", ...NEUTRAL, scale: 0.6 };
   return { kind: "beast", ...colors(0x7a6248, 0x33291e, 0xffd884), scale: 0.65 };
@@ -85,9 +106,9 @@ function lookOfMinion(actor: Actor): Look {
 function lookOf(actor: Actor): Look {
   if (actor.look) return NAMED_LOOKS[actor.look];
   if (actor.master >= 0) return lookOfMinion(actor);
+  if (actor.kind === "gadget") return GADGETS[actor.name] ?? { kind: "stone", ...(actor.side === "enemy" ? HOSTILE : NEUTRAL) };
   const known = looksById.get(actor.speciesId);
-  if (known && actor.kind === "npc") return known;
-  if (actor.kind === "gadget") return known && actor.maxHealth > 1e6 ? known : { kind: "stone", ...(actor.side === "enemy" ? HOSTILE : NEUTRAL) };
+  if (known) return known;
   return actor.side === "enemy" ? { outfit: "Revenant", ...HOSTILE, weapons: ["Sword", ""] } : { outfit: "Ranger", ...NEUTRAL, weapons: ["Sword", ""] };
 }
 

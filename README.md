@@ -6,6 +6,17 @@ Watch [arcdps](https://www.deltaconnected.com/arcdps/) logs of Guild Wars 2 as a
 
 ## Getting started
 
+### Desktop app for Windows
+
+Nothing else has to be installed. There are two versions:
+
+- `GW2-Combat-Replayer-Setup-….exe` installs the app and starts quickly.
+- `GW2-Combat-Replayer-Portable-….exe` runs without an installation, but unpacks itself at every start, which takes some seconds.
+
+The files are not signed, so Windows may warn about an unknown publisher. Click on **More info** and then **Run anyway**.
+
+### In the browser
+
 You need [Node.js](https://nodejs.org) 22.12 or newer and a current browser.
 
 ```sh
@@ -15,7 +26,7 @@ npm run dev
 
 The page opens in your browser and lists the logs of this computer. You can also open any `.zevtc` or `.evtc` file with the button, or drop it onto the page.
 
-The logs are expected in `Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs`. If yours are somewhere else, click on **Change** next to the folder on the start page and paste the path of your folder. It is saved in `settings.local.json`.
+The logs are expected in `Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs`. If yours are somewhere else, click on **Change** next to the folder on the start page and paste the path of your folder. It is saved in `settings.local.json`, which the desktop app keeps in `%APPDATA%\gw2-combat-replayer`.
 
 You can also change the default with the environment variable `ARCDPS_LOGS`. It is used as long as no folder is chosen on the page.
 
@@ -47,15 +58,16 @@ These come directly from the log: positions, health, casts, weapon swaps, boons 
 - **Skill bar:** The skills 1 to 5 follow from the weapons, kits and attunements. The heal, utility and elite skills are the ones that the player used. If one was never used, its slot stays empty, and the utility skills can be in another order than in the game.
 - **Cooldowns:** They are the recharge from the GW2 API, faster with alacrity. Traits that change a recharge are not considered.
 - **Instant skills:** arcdps does not log when skills without a cast time are used. Most of them are found by their buffs, hits and effects, with the rules of Elite Insights, but some are missing.
-- **Arena:** The outline and the markings come from the map pictures of Elite Insights, and the heights from where the players walked. The colors and the surroundings follow the look of the place in the game, but they are made of simple shapes. Raids have the most details. The sinking platforms of the Twin Largos follow the heights of the players on them. Arenas without a picture are round.
-- **Characters:** Everybody is a simple figure. Players have the color of their profession and carry the weapons that they used. Only Deimos has a model of his own.
+- **Arena:** The outline and the markings come from the map pictures of Elite Insights, and the heights from where the players walked. The colors and the surroundings follow the look of the place in the game, but they are made of simple shapes. Platforms, pillars and gates that move or break follow the log. Older logs do not contain all of them, so there they stay as they are at the start, and the platforms of the Twin Largos follow the heights of the players on them. Arenas without a picture are round.
+- **Minimap:** It shows this arena from above, without roofs and trees.
+- **Characters:** Everybody is a simple figure. Players have the color of their profession and carry the weapons that they used. The bosses and many of their helpers have models of their own, which are made of simple shapes and only resemble those of the game.
 - **Mechanics:** Areas on the ground have the sizes from Elite Insights. Effects without a known size are only a short glow. Mechanics with special rules, like Mind Crush, are only complete at Deimos.
 
 ![Mind Crush, with some of the squad under the protective dome](docs/mind-crush.webp)
 
 ## Privacy
 
-Logs are read in your browser and are not uploaded. The list of local logs is only available on this computer.
+Logs are read on your computer and are not uploaded. The list of local logs is only available on this computer.
 
 The page loads icons, map pictures and descriptions of skills from the internet: from the servers of Guild Wars 2 and its wiki, from Imgur, and a few icons from i.postimg.cc and assets.gw2dat.com. They can see which pictures and skills are requested, but no names from the log.
 
@@ -69,6 +81,8 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `npm run check` | Checks the types |
 | `npm run build` | Builds the page into `dist`. It works on any web server, but there only opened or dropped files can be watched. |
 | `npm run preview` | Shows the built page together with the local logs |
+| `npm run desktop` | Builds the desktop app and starts it |
+| `npm run package` | Builds the two `.exe` files of the desktop app into `release` |
 | `npm run update-data` | Updates `src/data` from the GW2 API and the source of Elite Insights, after a balance patch or for new bosses. It needs git. |
 
 | Folder | |
@@ -80,6 +94,7 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `src/hud` | Interface |
 | `src/app` | Start page, player and settings |
 | `server` | Lists the local logs for the page |
+| `desktop` | Window of the desktop app, with Electron |
 
 To add the mechanics of another boss, write an `EncounterModule` in `src/encounters` and register it in `src/encounters/index.ts` with the name of the boss in `src/data/encounters.json`. `deimos.ts` is an example.
 

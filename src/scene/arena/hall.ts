@@ -3,6 +3,7 @@ import { CanvasTexture, DoubleSide, Group, InstancedMesh, Matrix4, MeshStandardM
 import { box, join, rod } from "../figure/geometry.ts";
 import { addDetail } from "./platform.ts";
 import { createRandom } from "./random.ts";
+import { hideFromBehind } from "./scenery/tools.ts";
 
 const BAY = 9;
 const STOREY = 12;
@@ -135,7 +136,7 @@ export function buildHall(walls: WallPlace[], base: number, look: HallLook, deta
   const random = createRandom(23);
   const stretch = look.stretch ?? 1;
   const storeyHeight = STOREY * stretch;
-  const material = addDetail(new MeshStandardMaterial({ color: look.stone, roughness: 0.95 }), detail, 0.5);
+  const material = hideFromBehind(addDetail(new MeshStandardMaterial({ color: look.stone, roughness: 0.95 }), detail, 0.5));
   const up = new Vector3(0, 1, 0);
 
   const bays: Matrix4[] = [];
@@ -173,10 +174,10 @@ export function buildHall(walls: WallPlace[], base: number, look: HallLook, deta
   add(bay(), material, bays);
   add(pilaster(), material, pilasters);
   add(railing(), material, railings);
-  if (look.leaf !== undefined) add(leaves(), new MeshStandardMaterial({ color: look.leaf, roughness: 0.9, side: DoubleSide }), plants);
+  if (look.leaf !== undefined) add(leaves(), hideFromBehind(new MeshStandardMaterial({ color: look.leaf, roughness: 0.9, side: DoubleSide })), plants);
   if (look.windows) {
     const glass = paintWindow(look.windows);
-    add(new PlaneGeometry(OPENING * 2, 9.6).translate(0, 4.8, 0), new MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: glass, emissiveIntensity: 1.1 }), openings);
-  } else add(new PlaneGeometry(BAY + 1, STOREY).translate(0, STOREY / 2, 0), new MeshStandardMaterial({ color: look.dark, roughness: 1 }), openings);
+    add(new PlaneGeometry(OPENING * 2, 9.6).translate(0, 4.8, 0), hideFromBehind(new MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: glass, emissiveIntensity: 1.1 })), openings);
+  } else add(new PlaneGeometry(BAY + 1, STOREY).translate(0, STOREY / 2, 0), hideFromBehind(new MeshStandardMaterial({ color: look.dark, roughness: 1 })), openings);
   return group;
 }

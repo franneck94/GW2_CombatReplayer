@@ -77,11 +77,13 @@ export class Environment {
   clearView = 0;
   private readonly sun = new DirectionalLight();
   private readonly ambient = new HemisphereLight();
+  readonly lights = [this.sun, this.ambient];
   private readonly sky: ShaderMaterial;
   private readonly skyMesh: Mesh;
   private readonly particles: ShaderMaterial;
   private readonly particlePoints: Points;
   private theme: Theme | undefined;
+  private readonly clearAir = new Fog(0, 1e5, 2e5);
 
   constructor(
     private readonly scene: Scene,
@@ -140,6 +142,16 @@ export class Environment {
     this.particles.uniforms.color.value.set(theme.particles.color);
     this.particles.uniforms.size.value = theme.particles.size;
     this.particles.uniforms.rise.value = theme.particles.rise;
+  }
+
+  /** For a picture without fog and shadows, as both only fit to the usual camera */
+  withClearAir(draw: () => void): void {
+    const { fog } = this.scene;
+    this.scene.fog = this.clearAir;
+    this.sun.shadow.intensity = 0;
+    draw();
+    this.sun.shadow.intensity = 1;
+    this.scene.fog = fog;
   }
 
   /** The shadows are only near the place that the camera looks at. The time is in seconds. */

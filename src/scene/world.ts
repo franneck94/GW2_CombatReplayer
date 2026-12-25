@@ -8,6 +8,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import type { GroundShape, Replay } from "../replay/model.ts";
 import { ActorView } from "./actors/actor-view.ts";
+import { ArenaMap } from "./arena-map.ts";
 import { Arena } from "./arena/arena.ts";
 import { Environment } from "./arena/environment.ts";
 import { CameraRig } from "./camera-rig.ts";
@@ -57,6 +58,7 @@ export class World {
   readonly canvas: HTMLCanvasElement;
   readonly camera: CameraRig;
   readonly views: ActorView[];
+  readonly map: ArenaMap;
   showsPlayerSkills = true;
   private readonly renderer: WebGLRenderer;
   private readonly composer: EffectComposer;
@@ -100,6 +102,7 @@ export class World {
     generator.dispose();
 
     this.environment = new Environment(this.scene, arena.noise);
+    this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
     this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start));
     this.markers = new SquadMarkers(replay.squadMarkers);
     this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.lights.mesh, this.selection, this.targetRing, ...this.domes);
@@ -154,7 +157,8 @@ export class World {
     for (const view of this.views) view.update(time, isJump ? 0 : step / 1000, isJump);
 
     const followed = this.views[selected];
-    const stage = this.arena.stageAt(this.stageHeight(followed));
+    const height = this.stageHeight(followed);
+    const stage = this.arena.stageAt(height);
     this.environment.apply(stage.theme);
     const targetPlace = this.views[target]?.place;
     this.camera.update(elapsed, followed?.place, targetPlace?.isVisible ? targetPlace : undefined, stage);
@@ -167,6 +171,7 @@ export class World {
     this.markers.update(time);
     this.placeRing(this.selection, followed?.place, 0.75);
     this.placeRing(this.targetRing, target >= 0 ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
+    this.map.update(time, stage, height);
     this.composer.render();
   }
 

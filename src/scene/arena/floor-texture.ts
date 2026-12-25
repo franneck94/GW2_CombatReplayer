@@ -181,7 +181,7 @@ class FloorPainter {
         this.paintGrates(size, gap / 2, color);
         break;
       case "lattice":
-        this.paintLattice(size, gap, color);
+        this.paintLattice(size, gap * 0.4, color);
         break;
       default:
         this.paintRows(size, gap, paving, color);
@@ -252,7 +252,7 @@ class FloorPainter {
 
   private paintLattice(size: number, gap: number, color: Pattern["color"]): void {
     const [hue, saturation, lightness] = color;
-    const bright: Pattern["color"] = [hue - 3, saturation, lightness * 1.75];
+    const bright: Pattern["color"] = [hue - 4, saturation * 0.85, lightness * 2.1];
     const band = size * 0.22;
     const [middleX, middleY] = [this.width / 2, this.height / 2];
     const count = Math.ceil(Math.hypot(this.width, this.height) / size / 2) + 1;
@@ -367,11 +367,11 @@ class FloorPainter {
     this.color.strokeStyle = color;
     this.color.lineCap = "round";
     for (const [x, y, reach] of centers) {
-      for (let line = 0; line < 150 * Math.sqrt(reach); line++) {
+      for (let line = 0; line < 260 * Math.sqrt(reach); line++) {
         const [start, length] = [this.random() * Math.PI * 2, 0.5 + this.random() * 2.2];
         const radius = (0.05 + this.random() * 0.95) * reach * size;
-        this.color.globalAlpha = 0.05 + this.random() ** 2 * 0.4;
-        this.color.lineWidth = Math.max(1, (0.6 + this.random() * 5) * this.scale);
+        this.color.globalAlpha = 0.08 + this.random() ** 2 * 0.5;
+        this.color.lineWidth = Math.max(1, (0.8 + this.random() ** 2 * 11) * this.scale);
         this.color.beginPath();
         /* they get wider, like the arms of a spiral */
         for (let step = 0; step <= 24; step++) {

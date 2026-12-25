@@ -23,26 +23,35 @@ export const metal = (color: number, extra: Extra = {}) => addDetail(smooth(colo
 /** Most of its light is its own, so that it keeps its color. */
 export const glowing = (color: number, intensity = 1.4) => smooth(new Color(color).multiplyScalar(0.25).getHex(), { emissive: color, emissiveIntensity: intensity * 0.62 });
 
-/** Fire inside of something, with dark crusts on it. Large bodies need a larger pattern. */
-export function burning(color: number, crust = 0x2c0d07, size = 1, /* how much of it burns, from 0 to 1 */ share = 0.5): MeshStandardMaterial {
+/** Light from the inside. The strength is a formula for the noise of a place, which is mostly between 0.3 and 0.7. */
+function shiningThrough(color: number, crust: number, size: number, strength: string): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ color: crust, emissive: color, emissiveIntensity: 1.5, roughness: 0.8, side: DoubleSide });
   const noise = createDetailTexture();
   material.onBeforeCompile = (shader) => {
     shader.uniforms.noiseMap = { value: noise };
     shader.uniforms.patternSize = { value: size };
-    shader.uniforms.firstFire = { value: 0.62 - share * 0.44 };
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSkin;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkin = position;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vSkin;\nuniform sampler2D noiseMap;\nuniform float patternSize;\nuniform float firstFire;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vSkin;\nuniform sampler2D noiseMap;\nuniform float patternSize;")
       .replace(
         "#include <emissivemap_fragment>",
         `vec3 skin = vSkin / patternSize;
-        float crust = texture2D(noiseMap, skin.xy * 1.9 + skin.z).r * 0.6 + texture2D(noiseMap, skin.yz * 4.3).r * 0.4;
-        totalEmissiveRadiance *= 0.04 + smoothstep(firstFire, firstFire + 0.22, crust) * 1.5;`,
+        float place = texture2D(noiseMap, skin.xy * 1.9 + skin.z).r * 0.6 + texture2D(noiseMap, skin.yz * 4.3).r * 0.4;
+        totalEmissiveRadiance *= 0.04 + (${strength}) * 1.5;`,
       );
   };
+  material.customProgramCacheKey = () => strength;
   return material;
 }
+
+/** Fire inside of something, with dark crusts on it. Large bodies need a larger pattern. */
+export function burning(color: number, crust = 0x2c0d07, size = 1, /* how much of it burns, from 0 to 1 */ share = 0.5): MeshStandardMaterial {
+  const first = 0.62 - share * 0.44;
+  return shiningThrough(color, crust, size, `smoothstep(${first.toFixed(3)}, ${(first + 0.22).toFixed(3)}, place)`);
+}
+
+/** Thin lines of light in something dark */
+export const cracked = (color: number, crust: number, size = 1): MeshStandardMaterial => shiningThrough(color, crust, size, "1.0 - smoothstep(0.0, 0.03, abs(place - 0.5))");
 
 export function add(parent: Object3D, geometry: BufferGeometry, surface: Material): Mesh {
   const mesh = new Mesh(geometry, surface);

@@ -3,6 +3,7 @@ import type { Fixture, FixtureKind } from "../../../replay/model.ts";
 import { buildBarriers } from "./barriers.ts";
 import { buildBeacons } from "./beacons.ts";
 import { buildCage, buildChains } from "./cage.ts";
+import { buildFences } from "./fences.ts";
 import { buildFountains } from "./fountains.ts";
 import { buildMushrooms, buildShrooms } from "./mushrooms.ts";
 import type { FixtureBuilder, FixtureStyle, Parts } from "./parts.ts";
@@ -17,6 +18,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   beacon: buildBeacons,
   cage: buildCage,
   chain: buildChains,
+  fence: buildFences,
   fountain: buildFountains,
   mushroom: buildMushrooms,
   shroom: buildShrooms,

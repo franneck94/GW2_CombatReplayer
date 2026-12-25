@@ -30,9 +30,10 @@ function toShape(effect: RawEffect, look: EffectShape, end: number, color: strin
   const rotation = effect.rotation + ((look.turn ?? 0) * Math.PI) / 180;
   const [x, y, z] = effect.point;
   const [forward, side] = look.offset ?? [0, 0];
+  const [radius, startRadius] = look.size;
   return {
     kind: look.shape,
-    size: look.size,
+    ...(look.shape === "circle" ? { size: [radius], startRadius } : { size: look.size }),
     start: effect.time,
     end,
     color: look.color ?? color,

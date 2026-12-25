@@ -7,18 +7,12 @@ import { buildRings } from "./fixtures/rings.ts";
 import { buildHall, rectangle, type HallLook } from "./hall.ts";
 import type { Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
-import type { StagePlan } from "./plans.ts";
+import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
 import { buildStream } from "./streams.ts";
 import type { Theme } from "./theme.ts";
 import { DEMONIC_REALM, LOCKDOWN } from "./themes.ts";
-
-interface Disc {
-  x: number;
-  y: number;
-  radius: number;
-}
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
@@ -28,6 +22,8 @@ const DISCS: Record<string, Disc> = {
   Qadim: { x: -7418, y: 12078, radius: 3300 },
   CosmicObservatory: { x: 302, y: 916, radius: 1478 },
 };
+/** The three places where Ankka fights, with ramps between them */
+const JUNKYARD_ROOMS: Disc[] = [{ x: -3980, y: -60, radius: 1750 }, { x: 1950, y: 1200, radius: 1750 }, { x: -2150, y: 4870, radius: 1350 }];
 const DEIMOS_PLATFORM: Disc = { x: -8411.7, y: 3089, radius: 1138 };
 const DEMONIC_PLATFORM: Disc = { x: -8092.6, y: 4177, radius: 1088 };
 /** From the map in the game */
@@ -119,6 +115,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       return only(disc(false), { samples, lowest: Math.max(...heightsOf(replay.fixtures)), buildGround: () => undefined });
     case "Adina":
       return picture && has("tile") ? only(picture, { buildGround: () => undefined }) : undefined;
+    case "XunlaiJadeJunkyard":
+      return picture && only(picture, { rooms: JUNKYARD_ROOMS });
     case "KainengOverlook":
       return [planKaineng(theme, samples, picture)];
     default:

@@ -1,4 +1,4 @@
-/* Pale pillars that look as if they had grown, with roots at the ground. They are so high that nobody sees their top. */
+/* Pillars that look as if they had grown, with roots at the ground. Most of them are so high that nobody sees their top. */
 import { LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector2, Color, type BufferGeometry, type Texture } from "three";
 import { join, tube } from "../../figure/geometry.ts";
 import type { Parts } from "../fixtures/parts.ts";
@@ -15,26 +15,30 @@ export interface Trunks {
   count: number;
   gap: [from: number, to: number];
   height: number;
+  /** They end in a point at different heights. */
+  isBroken?: boolean;
 }
 
 const ROWS = 18;
 const SIDES = 15;
 const VARIANTS = 3;
+/** In meters, for the roots */
+const CLEARANCE = 3.5;
 
 /** The radius at a height from 0 to 1 */
-function radiusAt(part: number, angle: number, seed: number): number {
-  const plain = 1.25 + 2.3 * Math.exp(-part * 13) + 2.6 * part ** 4;
+function radiusAt(part: number, angle: number, seed: number, isBroken: boolean): number {
+  const plain = isBroken ? (1.25 + 2.3 * Math.exp(-part * 13)) * (1 - part ** 1.5 * 0.94) : 1.25 + 2.3 * Math.exp(-part * 13) + 2.6 * part ** 4;
   return plain * (1 + 0.17 * Math.sin(angle * 5 + seed + part * 3) + 0.09 * Math.sin(angle * 8 - part * 9 + seed * 2));
 }
 
-function trunk(seed: number, height: number): BufferGeometry {
+function trunk(seed: number, height: number, isBroken: boolean): BufferGeometry {
   const geometry = new LatheGeometry(Array.from({ length: ROWS + 1 }, (_, row) => new Vector2(1, row / ROWS)), SIDES);
   const { position } = geometry.attributes;
   const bend = (part: number) => Math.sin(part * 4 + seed) * height * 0.018;
   for (let index = 0; index < position.count; index++) {
     const angle = Math.atan2(position.getZ(index), position.getX(index));
     const part = position.getY(index);
-    const radius = radiusAt(part, angle, seed);
+    const radius = radiusAt(part, angle, seed, isBroken);
     position.setXYZ(index, Math.cos(angle) * radius + bend(part), part * height, Math.sin(angle) * radius);
   }
   const random = createRandom(seed);
@@ -45,36 +49,37 @@ function trunk(seed: number, height: number): BufferGeometry {
   return join(geometry, ...roots);
 }
 
-function veins(seed: number, height: number): BufferGeometry {
+function veins(seed: number, height: number, isBroken: boolean): BufferGeometry {
   const random = createRandom(seed + 50);
   return join(...Array.from({ length: 4 }, (_, index) => {
     const start = (index / 4) * Math.PI * 2 + random();
     const points = Array.from({ length: 9 }, (_, step): [number, number, number] => {
       const part = 0.01 + (step / 8) * 0.55;
       const angle = start + Math.sin(step * 1.3 + index) * 0.35;
-      const radius = radiusAt(part, angle, seed) * 1.01;
+      const radius = radiusAt(part, angle, seed, isBroken) * 1.01;
       return [Math.cos(angle) * radius + Math.sin(part * 4 + seed) * height * 0.018, part * height, Math.sin(angle) * radius];
     });
     return tube(points, [0.14, 0.02], 4);
   }));
 }
 
-export function buildTrunks({ color, glow, count, gap, height }: Trunks, site: Site, detail: Texture): Parts {
+export function buildTrunks({ color, glow, count, gap, height, isBroken = false }: Trunks, site: Site, detail: Texture): Parts {
   const random = createRandom(71);
   const bark = addDetail(new MeshStandardMaterial({ color, roughness: 0.9 }), detail, 1);
   const light = glow === undefined ? undefined : new MeshBasicMaterial({ color: new Color(glow).multiplyScalar(1.6) });
-  const places = Array.from({ length: count }, (_, index) => {
+  const places = Array.from({ length: count }, (_, index) => index).flatMap((index) => {
     const angle = ((index + random() * 0.6) / count) * Math.PI * 2;
     /* every other one is near the edge */
     const distance = gap[0] + (index % 2 === 0 ? random() * 0.25 : 0.3 + random() * 0.7) * (gap[1] - gap[0]);
     const size = 0.8 + random() * 0.7;
     const place = site.at(angle, distance, 0);
+    if (site.isNearGround(place, CLEARANCE)) return [];
     place.y = site.groundAt(place.x, place.z) - 0.5;
-    return placed(place, new Quaternion().setFromAxisAngle(UP, random() * 6), size, 1);
+    return [placed(place, new Quaternion().setFromAxisAngle(UP, random() * 6), size, isBroken ? 0.35 + random() * 0.65 : 1)];
   });
   const meshes = Array.from({ length: VARIANTS }, (_, variant) => {
     const own = places.filter((_, index) => index % VARIANTS === variant);
-    return [repeat(trunk(variant * 4 + 1, height), bark, own), ...(light ? [repeat(veins(variant * 4 + 1, height), light, own)] : [])];
+    return [repeat(trunk(variant * 4 + 1, height, isBroken), bark, own), ...(light ? [repeat(veins(variant * 4 + 1, height, isBroken), light, own)] : [])];
   });
   return still(...meshes.flat());
 }

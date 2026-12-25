@@ -8,6 +8,8 @@ const FLAT = 40;
 /** Players can float for a while, for example at Dhuum. The ground does not rise that much from one place to the next. */
 const MAX_STEP = 90;
 const NEIGHBORS = 5;
+/** With more of it, the cells next to each other count almost as much as the own one. */
+const SMOOTHNESS = 0.7;
 /** Platforms that are further apart are separate stages. */
 const STAGE_GAP = 1500;
 const MIN_STAGE_SHARE = 0.02;
@@ -56,8 +58,6 @@ export function splitStages(samples: Sample[]): Sample[][] {
 
 export class Floor {
   readonly level: number;
-  /** The deepest place */
-  readonly lowest: number;
   readonly isFlat: boolean;
   private readonly cells: Float32Array;
   private readonly rect: Blueprint["rect"];
@@ -70,8 +70,7 @@ export class Floor {
     const heights = this.withoutPeaks(this.collect(samples));
     const known = [...heights.values()];
     this.isFlat = this.islands.length === 0 && (isFlat || known.filter((height) => Math.abs(height - this.level) > FLAT).length <= known.length * 0.04);
-    this.cells = this.isFlat ? new Float32Array(CELLS * CELLS).fill(this.level) : this.fill(heights);
-    this.lowest = this.cells.reduce((lowest, height) => Math.max(lowest, height), this.level);
+    this.cells = this.isFlat ? new Float32Array() : this.fill(heights);
   }
 
   /** Islands are flat. Between them there is nothing, so the height there does not matter. */
@@ -122,30 +121,18 @@ export class Floor {
     return column >= 0 && row >= 0 && column < CELLS && row < CELLS ? row * CELLS + column : undefined;
   }
 
-  /** Spreads the known heights to the cells where nobody was. */
+  /** Spreads the known heights to the cells where nobody was. The nearest ones count most. */
   private fill(known: Map<number, number>): Float32Array {
-    let cells = new Float32Array(CELLS * CELLS).fill(this.level);
-    for (const size of [16, 8, 4, 2, 1, 1]) {
-      const next = cells.slice();
-      for (let row = 0; row < CELLS; row++) {
-        for (let column = 0; column < CELLS; column++) {
-          let [sum, weights] = [0, 0];
-          for (let y = -size; y <= size; y += Math.max(1, size >> 1)) {
-            for (let x = -size; x <= size; x += Math.max(1, size >> 1)) {
-              const [otherColumn, otherRow] = [column + x, row + y];
-              if (otherColumn < 0 || otherRow < 0 || otherColumn >= CELLS || otherRow >= CELLS) continue;
-              const cell = otherRow * CELLS + otherColumn;
-              const weight = known.has(cell) ? 6 : 1;
-              sum += (known.get(cell) ?? cells[cell]) * weight;
-              weights += weight;
-            }
-          }
-          next[row * CELLS + column] = sum / weights;
-        }
+    const places = [...known].map(([cell, height]) => ({ column: cell % CELLS, row: Math.floor(cell / CELLS), height }));
+    return Float32Array.from({ length: CELLS * CELLS }, (_, cell) => {
+      let [sum, weights] = [0, 0];
+      for (const { column, row, height } of places) {
+        const weight = ((column - (cell % CELLS)) ** 2 + (row - Math.floor(cell / CELLS)) ** 2 + SMOOTHNESS) ** -2;
+        sum += height * weight;
+        weights += weight;
       }
-      cells = next;
-    }
-    return cells;
+      return sum / weights;
+    });
   }
 
   /** The height in the game, which gets smaller higher up */

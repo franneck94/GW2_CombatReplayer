@@ -23,13 +23,13 @@ const VALE_GUARDIAN: Theme = {
 };
 
 const GORSEVAL: Theme = {
-  platform: { floor: stone(88, 18, 17, { paving: "ground", stone: 100, markings: 0.25, moss: "#39501f" }), isFlat: true, wall: 0x2a2c20, depth: 640 },
+  platform: { floor: stone(88, 18, 17, { paving: "ground", stone: 100, markings: 0.25, moss: "#39501f" }), isFlat: true, wall: 0x4a4636, depth: 640 },
   sky: [0x071318, 0x1f4d58, 0x08110f],
   clouds: 0x2f7583,
   fog: { color: 0x14343b, near: 28, far: 170 },
   sun: { color: 0xb6e6ea, intensity: 2, direction: [0.3, 1, 0.45] },
   ambient: { sky: 0x62a5b0, ground: 0x26331e, intensity: 1.15 },
-  below: { kind: "whirl", color: 0x14609a, depth: 560 },
+  below: { kind: "whirl", color: 0x0e3f66, depth: 560 },
   props: [{ kind: "rocks", count: 30, color: 0x2f3b3a, distance: [6, 30] }],
   scenery: [
     { kind: "cliffs", color: 0x26393c, moss: 0x233a22, gap: 32, height: 44 },
@@ -109,9 +109,8 @@ const KEEP_CONSTRUCT: Theme = {
   below: { kind: "ground", color: 0x45424e, depth: 14 },
   props: [
     { kind: "rocks", count: 24, color: 0x5a6388, distance: [0.5, 5] },
-    { kind: "crystals", count: 8, color: 0xff2f6d, distance: [1, 5] },
   ],
-  scenery: [{ kind: "hall", look: { stone: 0x5e668c, dark: 0x100e1a, windows: ["#a01420", "#e08a18", "#7c1020", "#f0c040", "#3a2a80"], storeys: [2, 2], stretch: 1.35 }, gap: 7.5, isRound: true }],
+  scenery: [{ kind: "hall", look: { stone: 0x5e668c, dark: 0x100e1a, windows: ["#a01420", "#e08a18", "#7c1020", "#f0c040", "#c8400f"], storeys: [2, 2], stretch: 1.35 }, gap: 7.5, isRound: true }],
   particles: { color: 0xff6fa8, size: 0.06, rise: 0.35 },
 };
 
@@ -168,7 +167,7 @@ const MURSAAT_OVERSEER: Theme = {
 };
 
 const SAMAROG: Theme = {
-  platform: { floor: stone(212, 9, 27, { paving: "slabs", stone: 330, markings: 0, joint: "#1f262b", moss: "#3c5628", dirt: 1.3 }), wall: 0x2c3136, depth: 60 },
+  platform: { floor: stone(212, 9, 27, { paving: "slabs", stone: 330, markings: 0, joint: "#1f262b", moss: "#3c5628", dirt: 0.8 }), wall: 0x2c3136, depth: 60 },
   sky: [0x060a12, 0x26384a, 0x0b0f12],
   clouds: 0x395066,
   fog: { color: 0x1a2631, near: 30, far: 175 },
@@ -306,7 +305,7 @@ const ADINA: Theme = {
   fog: { color: 0xa97c62, near: 45, far: 230 },
   sun: { color: 0xffdfba, intensity: 3.1, direction: [0.5, 1, 0.2] },
   ambient: { sky: 0xc0a8bc, ground: 0x7a5038, intensity: 1.05 },
-  below: { kind: "ground", color: 0xb07a58, depth: 330 },
+  below: { kind: "ground", color: 0x6e4630, depth: 330 },
   props: [
     { kind: "rocks", count: 40, color: 0x7a4c38, distance: [6, 26] },
     { kind: "deadTrees", count: 9, color: 0x5a4030, distance: [8, 24] },

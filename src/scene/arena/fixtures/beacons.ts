@@ -28,7 +28,7 @@ export function buildBeacons(fixtures: Fixture[], { detail }: FixtureStyle): Par
     const flames = [0, 1, 2].map((turn) => new Matrix4().compose(new Vector3(0, HEIGHT - 0.3, 0), new Quaternion().setFromAxisAngle(UP, (turn * Math.PI) / 3), new Vector3(3.4, 7.5, 1)));
     const fire = buildStream("fire", color.getHex(), flames, detail);
     /* otherwise the light of several flames adds up to white */
-    fire.color.multiplyScalar(0.32);
+    fire.color.multiplyScalar(0.6);
     const light = new PointLight(color, 90, 26, 1.8);
     light.position.y = HEIGHT + 1.2;
     const [stand, lines] = [new Mesh(body, stone), new Mesh(bands, glow)];

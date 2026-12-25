@@ -1,5 +1,5 @@
 /* Large things around an arena, in the style of the places in the game */
-import { Group, Matrix4, Vector3, type Texture } from "three";
+import { Matrix4, Vector3, type Texture } from "three";
 import type { Parts } from "./fixtures/parts.ts";
 import { buildHall, circle, rectangle, type HallLook } from "./hall.ts";
 import { createRandom } from "./random.ts";
@@ -83,5 +83,5 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
 
 export function buildScenery(plans: Scenery[], site: Site, detail: Texture): Parts {
   const parts = plans.map((plan) => (BUILDERS[plan.kind] as Builder<Scenery>)(plan, site, detail));
-  return { object: new Group().add(...parts.map(({ object }) => object)), update: (time) => parts.forEach((part) => part.update(time)) };
+  return { ...still(...parts.map(({ object }) => object)), update: (time) => parts.forEach((part) => part.update(time)) };
 }

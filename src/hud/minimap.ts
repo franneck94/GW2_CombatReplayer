@@ -1,10 +1,12 @@
-import { encounters, iconUrl, PROFESSION_COLORS } from "../data/index.ts";
+import { encounters, PROFESSION_COLORS } from "../data/index.ts";
 import { LifeState, type GroundShape, type Replay } from "../replay/model.ts";
 import { indexAt, valueAt } from "../replay/tracks.ts";
 import type { ActorView } from "../scene/actors/actor-view.ts";
 import type { Arena } from "../scene/arena/arena.ts";
+import type { ArenaMap } from "../scene/arena-map.ts";
 import { METERS } from "../scene/space.ts";
-import { element, setStyle } from "./dom.ts";
+import { element } from "./dom.ts";
+import { radiusAt } from "../replay/shapes.ts";
 import { MapView, type Rect } from "./map-view.ts";
 
 const SIZE = 230;
@@ -12,41 +14,46 @@ const MARGIN = 8;
 const ZOOM_STEP = 1.5;
 /** With less movement it is a click. */
 const DRAG_DISTANCE = 4;
+/** In meters. What is further above or below is on another platform. */
+const SAME_LEVEL = 30;
+/** Smaller areas would only be dots. */
+const MIN_SHAPE = 120;
 
-/** The arena from above. North is up, as in the game. The mouse wheel zooms, and then the map can be dragged. */
+/** For arenas without known borders */
+function rectOf({ stages }: Arena): Rect {
+  const bounds = stages.map(({ center, radius }) => [center.x - radius, -center.z - radius, center.x + radius, -center.z + radius].map((value) => value / METERS));
+  return [Math.min(...bounds.map((b) => b[0])), Math.min(...bounds.map((b) => b[1])), Math.max(...bounds.map((b) => b[2])), Math.max(...bounds.map((b) => b[3]))];
+}
+
+/** The arena on the screen from above. North is up, as in the game. The mouse wheel zooms, and then the map can be dragged. */
 export class Minimap {
   readonly root: HTMLElement;
   private readonly canvas = element("canvas");
   private readonly context: CanvasRenderingContext2D;
-  private readonly rect: Rect;
   private readonly view: MapView;
-  private readonly picture: HTMLImageElement | undefined;
   private readonly zoomIn = element("button", "+");
   private readonly zoomOut = element("button", "−");
   private selected = -1;
   private readonly shapeTimes: Int32Array;
-  private hasPicture = false;
   /** Where the players are at the moment, for clicks */
   private places: { actor: number; x: number; y: number }[] = [];
 
   constructor(
     private readonly replay: Replay,
-    private readonly arena: Arena,
+    arena: Arena,
+    private readonly map: ArenaMap,
     private readonly onSelect: (actor: number) => void,
   ) {
     const scale = Math.min(2, window.devicePixelRatio);
     this.canvas.width = this.canvas.height = SIZE * scale;
     this.context = this.canvas.getContext("2d")!;
     this.context.scale(scale, scale);
-    const info = encounters[replay.bossId]?.arena;
-    this.rect = info?.rect ?? this.rectOfStages();
-    this.view = new MapView(this.rect, SIZE, MARGIN);
-    this.picture = info && this.buildPicture(iconUrl(info.image));
+    this.view = new MapView(encounters[replay.bossId]?.arena?.rect ?? rectOf(arena), SIZE, MARGIN);
     this.zoomIn.title = "Zoom in (mouse wheel)";
     this.zoomOut.title = "Zoom out (mouse wheel)";
     this.zoomIn.onclick = () => this.zoomBy(ZOOM_STEP);
     this.zoomOut.onclick = () => this.zoomBy(1 / ZOOM_STEP);
-    this.root = element(".minimap", this.picture, this.canvas, element(".zoom", this.zoomIn, this.zoomOut));
+    this.root = element(".minimap", this.canvas, element(".zoom", this.zoomIn, this.zoomOut));
     this.shapeTimes = Int32Array.from(replay.shapes, (shape) => shape.start);
     this.zoomBy(1);
     this.listen();
@@ -98,30 +105,9 @@ export class Minimap {
     if (nearest >= 0) this.onSelect(nearest);
   }
 
-  /** It is behind the canvas, so that it does not have to be drawn all the time. */
-  private buildPicture(url: string): HTMLImageElement {
-    const picture = element("img");
-    picture.alt = "";
-    picture.referrerPolicy = "no-referrer";
-    picture.onload = () => (this.hasPicture = true);
-    picture.src = url;
-    return picture;
-  }
-
-  private placePicture(picture: HTMLImageElement): void {
-    const [left, top] = this.view.toMap(this.rect[0], this.rect[3]);
-    const [right, bottom] = this.view.toMap(this.rect[2], this.rect[1]);
-    for (const [name, value] of Object.entries({ left, top, width: right - left, height: bottom - top })) setStyle(picture, name, `${((value / SIZE) * 100).toFixed(2)}%`);
-  }
-
   private nearestPlayer(x: number, y: number): number {
     const [nearest] = this.places.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
     return nearest && Math.hypot(nearest.x - x, nearest.y - y) < 24 ? nearest.actor : -1;
-  }
-
-  private rectOfStages(): Rect {
-    const bounds = this.arena.stages.map(({ center, radius }) => [center.x - radius, -center.z - radius, center.x + radius, -center.z + radius].map((value) => value / METERS));
-    return [Math.min(...bounds.map((b) => b[0])), Math.min(...bounds.map((b) => b[1])), Math.max(...bounds.map((b) => b[2])), Math.max(...bounds.map((b) => b[3]))];
   }
 
   update(time: number, views: ActorView[], selected: number, bosses: number[]): void {
@@ -130,47 +116,59 @@ export class Minimap {
     this.selected = selected;
     const followed = views[selected]?.place.position;
     if (followed) this.view.follow(followed.x / METERS, -followed.z / METERS);
-    if (this.picture) this.placePicture(this.picture);
+    this.map.wanted = this.view.area;
     context.clearRect(0, 0, SIZE, SIZE);
-    if (!this.hasPicture) this.drawStages();
-    this.drawShapes(time);
+    this.drawArena();
     const height = views[selected]?.place.position.y ?? 0;
+    this.drawShapes(time, height);
     this.places = [];
     for (const id of bosses) this.drawEnemy(views[id], height);
     for (const view of views) if (view.actor.kind === "player" && view.actor.id !== selected) this.drawPlayer(view, time, height, false);
     if (views[selected]?.actor.kind === "player") this.drawPlayer(views[selected], time, height, true);
   }
 
-  private drawStages(): void {
-    const { context } = this;
-    context.fillStyle = "#6b685f";
-    for (const { center, radius } of this.arena.stages) {
-      const [x, y] = this.view.toMap(center.x / METERS, -center.z / METERS);
-      context.beginPath();
-      context.arc(x, y, (radius / METERS) * this.view.scale, 0, Math.PI * 2);
-      context.fill();
-    }
+  /** The picture can be a bit older than the view, so it has its own place. */
+  private drawArena(): void {
+    const { picture, shown } = this.map;
+    if (!shown) return;
+    const [left, top] = this.view.toMap(shown.x - shown.length / 2, shown.y + shown.length / 2);
+    const size = shown.length * this.view.scale;
+    this.context.drawImage(picture, left, top, size, size);
   }
 
-  private drawShapes(time: number): void {
+  private drawShapes(time: number, height: number): void {
     const { context } = this;
     const { shapes } = this.replay;
-    const isLarge = (shape: GroundShape) => !shape.isPlayerSkill && shape.anchor < 0 && shape.size[0] > 120 && shape.kind !== "rectangle";
+    const isLarge = (shape: GroundShape) => !shape.isPlayerSkill && shape.anchor < 0 && Math.max(...shape.size.slice(0, shape.kind === "pie" ? 1 : 2)) > MIN_SHAPE;
     for (let index = indexAt(this.shapeTimes, time), seen = 0; index >= 0 && seen < 400; index--, seen++) {
       const shape = shapes[index];
       if (time > shape.end || !isLarge(shape)) continue;
-      const [x, y] = this.view.toMap(shape.point[0], shape.point[1]);
-      context.globalAlpha = 0.45;
+      context.globalAlpha = Math.abs(-shape.point[2] * METERS - height) > SAME_LEVEL ? 0.15 : 0.45;
       context.fillStyle = shape.color;
-      context.beginPath();
-      if (shape.kind === "pie") {
-        const half = (shape.size[1] * Math.PI) / 360;
-        context.moveTo(x, y);
-        context.arc(x, y, shape.size[0] * this.view.scale, -(shape.rotation as number) - half, -(shape.rotation as number) + half);
-      } else context.arc(x, y, (shape.kind === "doughnut" ? shape.size[1] : shape.size[0]) * this.view.scale, 0, Math.PI * 2);
-      context.fill();
+      this.drawShape(shape, time);
     }
     context.globalAlpha = 1;
+  }
+
+  private drawShape(shape: GroundShape, time: number): void {
+    const { context } = this;
+    const [first, second = 0] = shape.size.map((size) => size * this.view.scale);
+    context.save();
+    context.translate(...this.view.toMap(shape.point[0], shape.point[1]));
+    if (shape.rotation !== "facing") context.rotate(-shape.rotation);
+    context.beginPath();
+    if (shape.kind === "rectangle") context.rect(-first / 2, -second / 2, first, second);
+    else if (shape.kind === "pie") {
+      const half = (shape.size[1] * Math.PI) / 360;
+      context.moveTo(0, 0);
+      context.arc(0, 0, first, -half, half);
+    } else if (shape.kind === "doughnut") {
+      context.arc(0, 0, second, 0, Math.PI * 2);
+      context.moveTo(first, 0);
+      context.arc(0, 0, first, 0, Math.PI * 2, true);
+    } else context.arc(0, 0, radiusAt(shape, time) * this.view.scale, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
   }
 
   private place(view: ActorView): [number, number] {
@@ -182,7 +180,7 @@ export class Minimap {
     if (!view?.place.isVisible) return;
     const { context } = this;
     const [x, y] = this.place(view);
-    context.globalAlpha = Math.abs(view.place.position.y - height) > 30 ? 0.3 : view.isPresent ? 1 : 0.5;
+    context.globalAlpha = Math.abs(view.place.position.y - height) > SAME_LEVEL ? 0.3 : view.isPresent ? 1 : 0.5;
     context.fillStyle = "#e0301e";
     context.strokeStyle = "#2a0705";
     context.lineWidth = 1.5;
@@ -201,7 +199,7 @@ export class Minimap {
     this.places.push({ actor: view.actor.id, x, y });
     const life = valueAt(view.actor.life, time, LifeState.Alive);
     /* on another platform */
-    context.globalAlpha = Math.abs(view.place.position.y - height) > 30 ? 0.28 : 1;
+    context.globalAlpha = Math.abs(view.place.position.y - height) > SAME_LEVEL ? 0.28 : 1;
     context.save();
     context.translate(x, y);
     context.rotate(-view.place.facing);
