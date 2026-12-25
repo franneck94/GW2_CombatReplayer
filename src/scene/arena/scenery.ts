@@ -3,6 +3,7 @@ import { Group, Matrix4, Vector3, type Texture } from "three";
 import type { Parts } from "./fixtures/parts.ts";
 import { buildHall, circle, rectangle, type HallLook } from "./hall.ts";
 import { createRandom } from "./random.ts";
+import { buildBraziers, type Braziers } from "./scenery/braziers.ts";
 import { buildChains, type Chains } from "./scenery/chains.ts";
 import { buildCliffs, type Cliffs } from "./scenery/cliffs.ts";
 import { buildHideout, type Hideout } from "./scenery/hideout.ts";
@@ -38,7 +39,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Chains | Cliffs | Hall | Hideout | Observatory | Pagodas | Ruins | Scaffolds | Spears | Streams | Trunks | Wisps;
+export type Scenery = Braziers | Chains | Cliffs | Hall | Hideout | Observatory | Pagodas | Ruins | Scaffolds | Spears | Streams | Trunks | Wisps;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site, detail: Texture): Parts {
   const { x, z } = site.center;
@@ -65,6 +66,7 @@ function buildStreams({ stream: kind, color, count, gap, width, height, start }:
 type Builder<Plan> = (plan: Plan, site: Site, detail: Texture) => Parts;
 
 const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Kind }>> } = {
+  braziers: buildBraziers,
   chains: buildChains,
   cliffs: buildCliffs,
   hall: buildWalls,

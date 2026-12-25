@@ -1,11 +1,12 @@
 /* What an arena looks like. The game has its own art for each raid wing, these colors and shapes are in its style. */
 import type { EncounterInfo } from "../../data/index.ts";
 import { RAID_THEMES } from "./raid-themes.ts";
+import { STRIKE_THEMES } from "./strike-themes.ts";
 import { stone, type Theme } from "./theme.ts";
 
 /** The Lockdown: a paved platform in the flooded hall of an overgrown ruin */
 export const LOCKDOWN: Theme = {
-  platform: { floor: stone(32, 20, 33, { paving: "rings", stone: 105, markings: 0, joint: "#241d17" }), wall: 0x4d4a45, depth: 420, rim: { width: 42, height: 9, color: 0x6e675c } },
+  platform: { floor: stone(32, 20, 33, { paving: "rings", stone: 105, markings: 0, joint: "#241d17" }), isFlat: true, wall: 0x4d4a45, depth: 420, rim: { width: 42, height: 9, color: 0x6e675c } },
   sky: [0x0b1a22, 0x2a5a63, 0x0c1c22],
   fog: { color: 0x1f474e, near: 24, far: 175 },
   sun: { color: 0xffe2b8, intensity: 2.7, direction: [0.45, 1, 0.35] },
@@ -17,7 +18,7 @@ export const LOCKDOWN: Theme = {
 
 /** The demonic realm, where the prisoner and his aspects are held */
 export const DEMONIC_REALM: Theme = {
-  platform: { floor: stone(352, 26, 17, { paving: "rings", stone: 120, markings: 0, joint: "#0b0406", glow: "#ff2a12" }), wall: 0x2a1518, depth: 600, rim: { width: 46, height: 14, color: 0x3a1b1e } },
+  platform: { floor: stone(352, 26, 17, { paving: "rings", stone: 120, markings: 0, joint: "#0b0406", glow: "#ff2a12" }), isFlat: true, wall: 0x2a1518, depth: 600, rim: { width: 46, height: 14, color: 0x3a1b1e } },
   sky: [0x080206, 0x4a0d14, 0x120308],
   fog: { color: 0x2c080e, near: 35, far: 190 },
   sun: { color: 0xff8a6a, intensity: 2.4, direction: [-0.4, 1, -0.5] },
@@ -100,16 +101,6 @@ const ASTRAL: Theme = {
   particles: { color: 0xe0b0ff, size: 0.06, rise: 0.3 },
 };
 
-const COURT: Theme = {
-  ...TEMPLE,
-  platform: { floor: stone(28, 26, 38, { paving: "rings", stone: 110 }), wall: 0x55483a, depth: 120, rim: undefined },
-  sky: [0x2a2430, 0xb06a4a, 0x2a2020],
-  fog: { color: 0x6a4438, near: 50, far: 240 },
-  below: { kind: "ground", color: 0x4a3b2e, depth: 20 },
-  props: [{ kind: "pillars", count: 20, color: 0x6e5f4e }, { kind: "rocks", count: 40, color: 0x5a4c40 }],
-  particles: { color: 0xff9a5a, size: 0.05, rise: 0.5 },
-};
-
 const COAST: Theme = {
   ...FOREST,
   platform: { floor: stone(42, 30, 50, { paving: "ground", stone: 100, markings: 0.5 }), wall: 0x8a7a5a, depth: 90 },
@@ -134,7 +125,7 @@ const BY_FOLDER: [string, Theme][] = [
   ["Raids/RaidEncounters", CANYON],
   ["Fractals", MISTS],
 ];
-const BY_ENCOUNTER: Record<string, Theme> = { ...RAID_THEMES, OldLionsCourt: COURT, GuardiansGlade: COAST };
+const BY_ENCOUNTER: Record<string, Theme> = { ...RAID_THEMES, ...STRIKE_THEMES, GuardiansGlade: COAST };
 
 export function themeOf(info: EncounterInfo | undefined): Theme {
   if (!info) return TEMPLE;

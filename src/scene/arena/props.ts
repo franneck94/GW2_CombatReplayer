@@ -235,9 +235,10 @@ export function buildProps(kinds: Prop[], site: Site, detail: Texture): Group {
     for (let index = 0; index < count; index++) {
       const angle = ((index + random() * 0.8) / count) * Math.PI * 2;
       const size = sizeOf(kind, random);
-      const height = FLOATING.includes(kind) ? site.floor - 10 + (random() - 0.4) * 26 + random() * (site.top - site.floor) : site.surface - 0.15 * size;
+      const height = site.floor - 10 + (random() - 0.4) * 26 + random() * (site.top - site.floor);
       const place = site.at(angle, from + random() ** 1.6 * (to - from), height);
       if (site.isGround(place)) continue;
+      if (!FLOATING.includes(kind)) place.y = site.groundAt(place.x, place.z) - 0.15 * size;
       const rotation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), random() * Math.PI * 2);
       places[Math.floor(random() * variants.length)].push(new Matrix4().compose(place, rotation, new Vector3(size, size, size)));
     }

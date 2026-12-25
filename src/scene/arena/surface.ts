@@ -1,13 +1,22 @@
 /* What is around and below a platform: water, clouds, lava, ground, or nothing but darkness */
-import { CircleGeometry, Color, Mesh, MeshStandardMaterial, RepeatWrapping, ShaderMaterial, Vector3, type Object3D, type Texture } from "three";
+import { CircleGeometry, Color, Mesh, MeshStandardMaterial, RepeatWrapping, RingGeometry, ShaderMaterial, Vector3, type BufferGeometry, type Object3D, type Texture } from "three";
 import { addDetail } from "./platform.ts";
+import { createCloudNoise } from "./random.ts";
+import type { Site } from "./site.ts";
 import type { Theme } from "./theme.ts";
 
 const SIZE = 420;
+/** Of a ground with hills */
+const [RINGS, DIRECTIONS] = [56, 150];
+/** In meters */
+const BUMP = 1.3;
+const BUMP_DISTANCE = 14;
 
 const VERTEX = /* glsl */ `
   varying vec3 vPosition;
+  varying vec2 vCenter;
   void main() {
+    vCenter = modelMatrix[3].xz;
     vec4 position = modelMatrix * vec4(position, 1.0);
     vPosition = position.xyz;
     gl_Position = projectionMatrix * viewMatrix * position;
@@ -23,6 +32,7 @@ const COMMON = /* glsl */ `
   uniform vec3 sunColor;
   uniform vec3 sunDirection;
   varying vec3 vPosition;
+  varying vec2 vCenter;
   float wave(vec2 p) {
     return texture2D(noise, p * 0.021 + time * vec2(0.006, 0.004)).r * 0.55
       + texture2D(noise, p * 0.057 - time * vec2(0.009, -0.007)).r * 0.3
@@ -52,6 +62,19 @@ const WATER = /* glsl */ `
     finish(surface, 1.0);
   }`;
 
+/** Long streaks around the middle. Reading the texture without smaller versions of it avoids a line where the angle starts again. */
+const WHIRL = /* glsl */ `
+  void main() {
+    vec2 p = vPosition.xz - vCenter;
+    float radius = length(p);
+    float turn = atan(p.y, p.x) / 6.283185 + radius * 0.0035 + time * 0.011;
+    float broad = textureLod(noise, vec2(turn * 3.0, radius * 0.021), 0.0).r;
+    float fine = textureLod(noise, vec2(turn * 5.0 + 0.4, radius * 0.083), 0.0).r;
+    float streaks = smoothstep(0.42, 0.78, broad * 0.45 + fine * 0.55);
+    vec3 surface = mix(color * 0.22, color * 1.25, broad) + vec3(0.35, 0.8, 1.0) * streaks * streaks * 0.75;
+    finish(surface, 1.0);
+  }`;
+
 const LAVA = /* glsl */ `
   void main() {
     float height = wave(vPosition.xz * 1.4);
@@ -71,7 +94,7 @@ const VOID = /* glsl */ `
     finish(mix(color * 0.15, color * 2.2, smoothstep(0.45, 0.8, height)), 1.0);
   }`;
 
-const SHADERS = { water: WATER, lava: LAVA, clouds: CLOUDS, void: VOID };
+const SHADERS = { water: WATER, whirl: WHIRL, lava: LAVA, clouds: CLOUDS, void: VOID };
 
 export interface Surface {
   object: Object3D;
@@ -79,15 +102,33 @@ export interface Surface {
   update(time: number, clearView: number): void;
 }
 
-export function buildSurface(theme: Theme, noise: Texture): Surface {
+/** The hills are higher further away from the platform, so that nothing covers its edge. */
+function buildHills(site: Site): BufferGeometry {
+  const geometry = new RingGeometry(0.1, 1, DIRECTIONS, RINGS).rotateX(-Math.PI / 2);
+  const noise = createCloudNoise(12, 8, 4);
+  const { position } = geometry.attributes;
+  for (let index = 0; index < position.count; index++) {
+    const [x, z] = [position.getX(index), position.getZ(index)];
+    /* the parts are smaller in the middle */
+    const distance = ((Math.hypot(x, z) - 0.1) / 0.9) ** 2 * SIZE;
+    const angle = Math.atan2(z, x);
+    const [sceneX, sceneZ] = [site.center.x + Math.cos(angle) * distance, site.center.z + Math.sin(angle) * distance];
+    const bump = Math.min(1, Math.max(0, distance - site.reach(angle)) / BUMP_DISTANCE) * BUMP;
+    position.setXYZ(index, sceneX - site.center.x, site.groundAt(sceneX, sceneZ) - site.surface + (noise(sceneX / 260, sceneZ / 260) - 0.6) * bump, sceneZ - site.center.z);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export function buildSurface(theme: Theme, site: Site, noise: Texture): Surface {
   noise.wrapS = noise.wrapT = RepeatWrapping;
-  const geometry = new CircleGeometry(SIZE, 48).rotateX(-Math.PI / 2);
   if (theme.below.kind === "ground") {
     const material = addDetail(new MeshStandardMaterial({ color: theme.below.color, roughness: 1 }), noise, 0.9);
-    const object = new Mesh(geometry, material);
+    const object = new Mesh(buildHills(site), material);
     object.receiveShadow = true;
     return { object, update: () => {} };
   }
+  const geometry = new CircleGeometry(SIZE, 48).rotateX(-Math.PI / 2);
   const uniforms = {
     noise: { value: noise },
     time: { value: 0 },

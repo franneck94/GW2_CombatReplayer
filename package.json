@@ -5,6 +5,8 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "author": "Franneck94",
+  "main": "dist-desktop/main.js",
   "engines": {
     "node": ">=22.12"
   },
@@ -14,7 +16,10 @@
     "preview": "vite preview --open",
     "test": "vitest run",
     "check": "tsc --noEmit",
-    "update-data": "node scripts/update-game-data.mjs"
+    "update-data": "node scripts/update-game-data.mjs",
+    "build:desktop": "npm run build && vite build --config desktop/vite.config.ts",
+    "desktop": "npm run build:desktop && electron .",
+    "package": "npm run build:desktop && electron-builder --win --publish never"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
@@ -25,6 +30,8 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

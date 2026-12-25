@@ -37,6 +37,8 @@ const STOREY = 4.6;
 const OVERHANG = 2.3;
 /** They stand far below in the city. */
 const BASE = 45;
+/** Between a building and the arena, in meters */
+const CLEARANCE = 15;
 
 /** From an inner rectangle down to the eaves, with corners that are bent upward */
 function roof(width: number, depth: number, inner: number, overhang: number, rise: number): BufferGeometry {
@@ -113,14 +115,15 @@ export function placePagodas(places: PagodaPlace[], { wall, roof: tiles, lights 
 
 export function buildPagodas({ count, gap, ...look }: Pagodas, site: Site, detail: Texture): Parts {
   const random = createRandom(13);
-  const places = Array.from({ length: count }, (_, index): PagodaPlace => {
+  const places = Array.from({ length: count }, (_, index): PagodaPlace[] => {
     const angle = ((index + random() * 0.7) / count) * Math.PI * 2;
     const far = random();
     const { x, z } = site.at(angle, gap[0] + far * (gap[1] - gap[0]), 0);
     const width = 3 + random() * 3.5;
-    return { x, z, top: site.floor - 12 + random() * 16 + far * 14, turn: Math.floor(random() * 4) * 0.4 - angle, width, depth: width * (0.8 + random() * 0.9), storeys: 2 + Math.floor(random() * 3) };
+    if (site.isNearGround({ x, z }, CLEARANCE)) return [];
+    return [{ x, z, top: site.floor - 12 + random() * 16 + far * 14, turn: Math.floor(random() * 4) * 0.4 - angle, width, depth: width * (0.8 + random() * 0.9), storeys: 2 + Math.floor(random() * 3) }];
   });
-  return still(placePagodas(places, look, detail));
+  return still(placePagodas(places.flat(), look, detail));
 }
 
 const RAIL_WIDTH = 2.2;

@@ -81,8 +81,10 @@ export function buildRuins({ style, color, count, gap, fire, glow }: Ruins, site
   const [flames, lights]: Matrix4[][] = [[], []];
   for (let index = 0; index < count; index++) {
     const angle = ((index + random() * 0.55) / count) * Math.PI * 2;
-    const place = site.at(angle, gap[0] + random() * (gap[1] - gap[0]), site.surface - 0.2);
-    if (site.isGround(place)) continue;
+    const place = site.at(angle, gap[0] + random() * (gap[1] - gap[0]), site.floor - 0.1);
+    /* those with a negative gap stand on the edge of the platform */
+    if (gap[0] >= 0 && site.isGround(place)) continue;
+    if (gap[0] >= 0) place.y = site.groundAt(place.x, place.z) - 0.2;
     const turn = facingCenter(angle).multiply(new Quaternion().setFromAxisAngle(UP, (random() - 0.5) * 0.7));
     const matrix = placed(place, turn, 0.85 + random() * 0.45);
     places[index % variants.length].push(matrix);

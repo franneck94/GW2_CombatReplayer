@@ -17,6 +17,8 @@ import type { Theme } from "./theme.ts";
 const FLOOR_TOLERANCE = 1;
 /** In inches */
 const GROUND_TOLERANCE = 45;
+/** In meters. This far away the ground around an arena does not have its hills anymore. */
+const HILLS_END = 70;
 
 type Point = [x: number, y: number, z: number];
 
@@ -74,15 +76,23 @@ export class Arena {
 
   private addSurroundings({ surroundings, decorate }: StagePlan, { theme, floor, center }: Stage, isMain: boolean): void {
     if (!surroundings) return;
-    const surface = buildSurface(theme, this.noise);
-    const level = -((theme.below.kind === "ground" ? floor.lowest : floor.level) + theme.below.depth) * METERS;
-    const site = new Site(surroundings, level, center.y, Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y)));
+    const level = -(floor.level + theme.below.depth) * METERS;
+    const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
+    const site: Site = new Site(surroundings, level, center.y, top, theme.below.kind === "ground" && !floor.isFlat ? (x, z) => this.hillAt(site, floor, theme.below.depth, x, z) : undefined);
+    const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
     this.group.add(surface.object, buildProps(theme.props, site, this.noise));
     this.surfaces.push(surface);
     /* the other stages are smaller parts of the same place */
     if (isMain) this.addParts(buildScenery(theme.scenery ?? [], site, this.noise));
     this.addParts(decorate?.({ theme, detail: this.noise }, level));
+  }
+
+  /** The ground around an uneven floor goes up and down together with it. */
+  private hillAt({ center, surface }: Site, floor: Floor, depth: number, x: number, z: number): number {
+    const away = Math.min(1, Math.max(0, Math.hypot(x - center.x, z - center.z) - HILLS_END) / HILLS_END);
+    const near = -(floor.at(x / METERS, -z / METERS) + depth) * METERS;
+    return near + (surface - near) * away * away * (3 - 2 * away);
   }
 
   /** The moving ground below something that happened there. The times are in milliseconds. */

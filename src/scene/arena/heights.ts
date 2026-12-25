@@ -63,10 +63,10 @@ export class Floor {
   private readonly rect: Blueprint["rect"];
   private readonly islands: Island[];
 
-  constructor(samples: Sample[], { rect, outlines }: Pick<Blueprint, "rect" | "outlines">, isFlat = false) {
+  constructor(samples: Sample[], { rect, outlines, hasIslands = false }: Pick<Blueprint, "rect" | "outlines" | "hasIslands">, isFlat = false) {
     this.rect = rect;
     this.level = median(samples.map((sample) => sample[2]));
-    this.islands = this.findIslands(samples, outlines);
+    this.islands = this.findIslands(samples, outlines, hasIslands);
     const heights = this.withoutPeaks(this.collect(samples));
     const known = [...heights.values()];
     this.isFlat = this.islands.length === 0 && (isFlat || known.filter((height) => Math.abs(height - this.level) > FLAT).length <= known.length * 0.04);
@@ -75,10 +75,10 @@ export class Floor {
   }
 
   /** Islands are flat. Between them there is nothing, so the height there does not matter. */
-  private findIslands(samples: Sample[], outlines: Blueprint["outlines"]): Island[] {
+  private findIslands(samples: Sample[], outlines: Blueprint["outlines"], hasIslands: boolean): Island[] {
     const parts = outlines.filter((outline) => areaOf(outline) > 0);
     const total = parts.reduce((sum, outline) => sum + areaOf(outline), 0);
-    if (parts.length < 2 || parts.some((outline) => areaOf(outline) > total * MAIN_SHARE)) return [];
+    if (parts.length < 2 || (!hasIslands && parts.some((outline) => areaOf(outline) > total * MAIN_SHARE))) return [];
     return parts.map((outline) => {
       const [xs, ys] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
       const [x, y] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];

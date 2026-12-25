@@ -82,7 +82,9 @@ export function buildHideout({ wood, metal, light, towers, pipes, lamps, gap }: 
   /** Places all around, each one looking to the middle */
   const around = (count: number, shift: number, distance: () => number, turn = 0.4, size = () => 1): Matrix4[] => Array.from({ length: count }, (_, index) => {
     const angle = ((index + shift + (random() - 0.5) * 0.5) / count) * Math.PI * 2;
-    return placed(site.at(angle, distance(), site.surface - 0.1), facingCenter(angle).multiply(new Quaternion().setFromAxisAngle(UP, (random() - 0.5) * turn)), size());
+    const place = site.at(angle, distance(), 0);
+    place.y = site.groundAt(place.x, place.z) - 0.1;
+    return placed(place, facingCenter(angle).multiply(new Quaternion().setFromAxisAngle(UP, (random() - 0.5) * turn)), size());
   });
   const stands = around(towers, 0.2, () => gap * (0.45 + random() * 0.25), 0.7, () => 0.9 + random() * 0.35);
   const huts = stands.filter((_, index) => index % 4 !== 3);

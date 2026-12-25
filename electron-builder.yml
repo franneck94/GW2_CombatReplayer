@@ -1,0 +1,33 @@
+appId: io.github.franneck94.gw2-combat-replayer
+productName: GW2 Combat Replayer
+directories:
+  output: release
+  buildResources: desktop
+# Everything from node_modules is already bundled into the page.
+files:
+  - dist/**
+  - dist-desktop/**
+  - package.json
+  - "!node_modules"
+extraFiles:
+  - from: LICENSE
+    to: licenses/LICENSE.txt
+  - THIRD_PARTY_NOTICES.md
+  - from: node_modules/three/LICENSE
+    to: licenses/three.txt
+  - from: node_modules/fflate/LICENSE
+    to: licenses/fflate.txt
+  - from: node_modules/@fontsource/alegreya-sans/LICENSE
+    to: licenses/alegreya-sans.txt
+  - from: node_modules/@fontsource/cormorant-sc/LICENSE
+    to: licenses/cormorant-sc.txt
+electronLanguages: en-US
+win:
+  icon: desktop/icon.png
+  target:
+    - nsis
+    - portable
+nsis:
+  artifactName: GW2-Combat-Replayer-Setup-${version}.${ext}
+portable:
+  artifactName: GW2-Combat-Replayer-Portable-${version}.${ext}

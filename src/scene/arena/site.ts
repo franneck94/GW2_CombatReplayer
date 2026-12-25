@@ -29,6 +29,8 @@ export class Site {
     readonly floor: number,
     /** The height of the highest platform */
     readonly top = floor,
+    /** The height of the ground around the platform at a place in the scene */
+    readonly groundAt: (x: number, z: number) => number = () => surface,
   ) {
     const [minX, minY, maxX, maxY] = blueprint.rect;
     this.center = new Vector3(((minX + maxX) / 2) * METERS, floor, (-(minY + maxY) / 2) * METERS);
@@ -81,7 +83,12 @@ export class Site {
       });
   }
 
-  isGround({ x, z }: Vector3): boolean {
+  isGround({ x, z }: { x: number; z: number }): boolean {
     return this.blueprint.isGround(x / METERS, -z / METERS);
+  }
+
+  /** Whether there is a platform within this distance */
+  isNearGround({ x, z }: { x: number; z: number }, distance: number): boolean {
+    return [0, 1, 2, 3, 4, 5, 6, 7].some((step) => this.isGround({ x: x + Math.cos((step * Math.PI) / 4) * distance, z: z + Math.sin((step * Math.PI) / 4) * distance }));
   }
 }

@@ -1,7 +1,8 @@
-/* Falling water, rising steam and flames: upright planes with a moving noise */
+/* Falling water, rising steam, flames and beams of light: upright planes with a moving noise */
 import { AdditiveBlending, Color, DoubleSide, InstancedMesh, NormalBlending, PlaneGeometry, ShaderMaterial, UniformsLib, UniformsUtils, type Matrix4, type Texture } from "three";
 
-export type StreamKind = "water" | "steam" | "fire";
+/** Light shines down from the top. */
+export type StreamKind = "water" | "steam" | "fire" | "light";
 
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -55,6 +56,12 @@ const FRAGMENTS: Record<StreamKind, string> = {
       /* the middle of the flame is brighter, but keeps some of its color */
       finish(mix(color, mix(color, vec3(1.0, 0.95, 0.75), 0.7), heat * heat) * 1.7, heat);
     }`,
+  light: /* glsl */ `
+    void main() {
+      float wide = 0.5 - vUv.y * 0.36;
+      float shape = smoothstep(wide, 0.0, abs(vUv.x - 0.5));
+      finish(color, shape * (0.12 + 0.3 * vUv.y * vUv.y) * (0.6 + flow(vec2(0.3, 0.1), -0.03) * 0.8));
+    }`,
 };
 
 export interface Stream {
@@ -69,7 +76,7 @@ export function buildStream(kind: StreamKind, color: number, places: Matrix4[], 
   const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: noise }, color: { value: new Color(color) }, time: { value: 0 } };
   const material = new ShaderMaterial({
     uniforms, vertexShader: VERTEX.replace("varying vec2 vUv;", "#include <common>\nvarying vec2 vUv;"), fragmentShader: `#include <common>\n${COMMON}\n${FRAGMENTS[kind]}`,
-    fog: true, transparent: true, depthWrite: false, side: DoubleSide, blending: kind === "fire" ? AdditiveBlending : NormalBlending,
+    fog: true, transparent: true, depthWrite: false, side: DoubleSide, blending: kind === "fire" || kind === "light" ? AdditiveBlending : NormalBlending,
   });
   const mesh = new InstancedMesh(new PlaneGeometry(1, 1).translate(0, 0.5, 0), material, places.length);
   places.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));

@@ -68,7 +68,9 @@ export function buildTrunks({ color, glow, count, gap, height }: Trunks, site: S
     /* every other one is near the edge */
     const distance = gap[0] + (index % 2 === 0 ? random() * 0.25 : 0.3 + random() * 0.7) * (gap[1] - gap[0]);
     const size = 0.8 + random() * 0.7;
-    return placed(site.at(angle, distance, Math.min(site.surface, site.floor) - 0.5), new Quaternion().setFromAxisAngle(UP, random() * 6), size, 1);
+    const place = site.at(angle, distance, 0);
+    place.y = site.groundAt(place.x, place.z) - 0.5;
+    return placed(place, new Quaternion().setFromAxisAngle(UP, random() * 6), size, 1);
   });
   const meshes = Array.from({ length: VARIANTS }, (_, variant) => {
     const own = places.filter((_, index) => index % VARIANTS === variant);

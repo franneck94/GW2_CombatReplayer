@@ -48,7 +48,8 @@ export function buildSpears({ color, rows, depth }: Spears, site: Site): Parts {
   const random = createRandom(83);
   /** Somewhere behind a place on the edge, leaning a bit */
   const behind = ({ x, z, angle }: EdgePlace, distance: number, turn: number, lean: number, size: number) => {
-    const place = new Vector3(x - Math.sin(angle) * distance, site.surface - 0.1, z - Math.cos(angle) * distance);
+    const place = new Vector3(x - Math.sin(angle) * distance, 0, z - Math.cos(angle) * distance);
+    place.y = site.groundAt(place.x, place.z) - 0.1;
     const rotation = new Quaternion().setFromEuler(new Euler((random() - 0.4) * lean, turn, (random() - 0.5) * lean, "YXZ"));
     return { place, matrix: new Matrix4().compose(place, rotation, new Vector3(size, size, size)) };
   };

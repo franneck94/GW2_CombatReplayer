@@ -9,8 +9,8 @@ const MAX_SCALE = 0.8;
 const NOISE_SIZE = 256;
 const DARK_GROUND = 110;
 
-/** Grates are plates of metal with holes. */
-export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates";
+/** Grates are plates of metal with holes. A lattice has bright bands around dark fields that stand on their corners. */
+export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice";
 
 interface Pattern {
   paving: Paving;
@@ -31,6 +31,8 @@ export interface FloorLook extends Pattern {
   dirt?: number;
   /** Grows in patches on the stones */
   moss?: string;
+  /** Curved streaks in this color, as if somebody had stirred the ground */
+  swirls?: string;
   /** Another floor along the edge, with a line between them. The width is in inches. */
   border?: Pattern & { width: number; line: string };
 }
@@ -101,11 +103,12 @@ class FloorPainter {
   }
 
   paint(): FloorTextures {
-    const { glow, markings, moss } = this.look;
+    const { glow, markings, moss, swirls } = this.look;
     this.paintStones(this.look);
     this.paintBorder();
     this.addDirt();
     if (moss) this.addMoss(moss);
+    if (swirls) this.addSwirls(swirls);
     if (this.blueprint.image && markings > 0) this.addMarkings(this.blueprint.image, markings);
     this.cutOut(this.color);
     const texture = (context: Context) => {
@@ -177,6 +180,9 @@ class FloorPainter {
       case "grates":
         this.paintGrates(size, gap / 2, color);
         break;
+      case "lattice":
+        this.paintLattice(size, gap, color);
+        break;
       default:
         this.paintRows(size, gap, paving, color);
     }
@@ -239,6 +245,40 @@ class FloorPainter {
             context.fill();
           }
           if (isLit) this.holes.push([x, y, size * 0.017]);
+        }
+      }
+    }
+  }
+
+  private paintLattice(size: number, gap: number, color: Pattern["color"]): void {
+    const [hue, saturation, lightness] = color;
+    const bright: Pattern["color"] = [hue - 3, saturation, lightness * 1.75];
+    const band = size * 0.22;
+    const [middleX, middleY] = [this.width / 2, this.height / 2];
+    const count = Math.ceil(Math.hypot(this.width, this.height) / size / 2) + 1;
+    /** From two corners in the turned grid */
+    const block = (left: number, top: number, right: number, bottom: number, tint: Pattern["color"]) =>
+      this.stone((context) => {
+        for (const [x, y] of [[left + gap, top + gap], [right - gap, top + gap], [right - gap, bottom - gap], [left + gap, bottom - gap]]) context.lineTo(middleX + (x - y) * Math.SQRT1_2, middleY + (x + y) * Math.SQRT1_2);
+      }, tint);
+    for (let row = -count; row <= count; row++) {
+      for (let column = -count; column <= count; column++) {
+        const [x, y] = [column * size - size / 2, row * size - size / 2];
+        const [near, far] = [band / 2, size - band / 2];
+        block(x - near, y - near, x + near, y + near, bright);
+        /* the bands consist of two stones each, and the fields of a few with different sizes */
+        const cut = near + (far - near) * (0.35 + this.random() * 0.3);
+        block(x + near, y - near, x + cut, y + near, bright);
+        block(x + cut, y - near, x + far, y + near, bright);
+        block(x - near, y + near, x + near, y + cut, bright);
+        block(x - near, y + cut, x + near, y + far, bright);
+        const [splitX, splitY] = [near + (far - near) * (0.3 + this.random() * 0.4), near + (far - near) * (0.3 + this.random() * 0.4)];
+        block(x + near, y + near, x + splitX, y + splitY, color);
+        block(x + splitX, y + near, x + far, y + splitY, color);
+        if (this.random() < 0.5) block(x + near, y + splitY, x + far, y + far, color);
+        else {
+          block(x + near, y + splitY, x + splitX, y + far, color);
+          block(x + splitX, y + splitY, x + far, y + far, color);
         }
       }
     }
@@ -315,6 +355,33 @@ class FloorPainter {
     context.drawImage(shape, 0, 0);
     this.color.imageSmoothingEnabled = true;
     this.color.drawImage(context.canvas, 0, 0, this.width, this.height);
+  }
+
+  /** Around the middle of the floor, and around a few other places in smaller circles */
+  private addSwirls(color: string): void {
+    const size = Math.min(this.width, this.height) / 2;
+    const centers = [[0, 0, 1], ...Array.from({ length: 6 }, (_, index) => {
+      const [angle, distance] = [((index + this.random() * 0.6) / 6) * Math.PI * 2, 0.45 + this.random() * 0.3];
+      return [Math.cos(angle) * distance, Math.sin(angle) * distance, 0.2 + this.random() * 0.16];
+    })];
+    this.color.strokeStyle = color;
+    this.color.lineCap = "round";
+    for (const [x, y, reach] of centers) {
+      for (let line = 0; line < 150 * Math.sqrt(reach); line++) {
+        const [start, length] = [this.random() * Math.PI * 2, 0.5 + this.random() * 2.2];
+        const radius = (0.05 + this.random() * 0.95) * reach * size;
+        this.color.globalAlpha = 0.05 + this.random() ** 2 * 0.4;
+        this.color.lineWidth = Math.max(1, (0.6 + this.random() * 5) * this.scale);
+        this.color.beginPath();
+        /* they get wider, like the arms of a spiral */
+        for (let step = 0; step <= 24; step++) {
+          const [angle, own] = [start + (step / 24) * length, radius * (1 + (step / 24) * 0.12)];
+          this.color.lineTo(this.width / 2 + x * size + Math.cos(angle) * own, this.height / 2 + y * size + Math.sin(angle) * own);
+        }
+        this.color.stroke();
+      }
+    }
+    this.color.globalAlpha = 1;
   }
 
   /** The most frequent color of the blueprint is its ground. Everything else is a marking. */

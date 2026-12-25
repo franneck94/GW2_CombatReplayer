@@ -35,6 +35,9 @@ export function buildCliffs({ color, moss, gap, height, peaks = 0 }: Cliffs, sit
     const angle = part * Math.PI * 2;
     const jagged = crest(part, 0.3);
     const pillar = pillars(part, 0.5) - 0.5;
+    /* the rock stands on the hills around the arena */
+    const foot = site.at(angle, gap, 0);
+    const rise = site.groundAt(foot.x, foot.z) - site.surface;
     const top = site.floor + height * (0.7 + (jagged - 0.5) * 1.1 + pillar * 0.35) * (1 - peaks) + height * peaks * Math.max(0.12, (jagged - 0.28) * 2.2);
     for (let row = 0; row <= rows; row++) {
       /* the last row leads away, so that the top is not a thin edge */
@@ -45,7 +48,7 @@ export function buildCliffs({ color, moss, gap, height, peaks = 0 }: Cliffs, sit
       const isInside = row > 0 && row < rows && column % columns > 0;
       const [shiftOut, shiftUp] = isInside ? [(random() - 0.5) * 1.5, (random() - 0.5) * 0.7] : [0, 0];
       const away = row === rows ? height * 0.35 : 0;
-      const point = site.at(angle, gap + Math.max(0, ledge + rough + slope + shiftOut) + away, base + (top - base) * Math.max(0, up + shiftUp / rows) - away * (0.15 + peaks * 0.5));
+      const point = site.at(angle, gap + Math.max(0, ledge + rough + slope + shiftOut) + away, rise + base + (top - base) * Math.max(0, up + shiftUp / rows) - away * (0.15 + peaks * 0.5));
       positions.push(point.x, point.y, point.z);
     }
   }

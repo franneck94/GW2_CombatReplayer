@@ -23,6 +23,8 @@ export interface Blueprint {
   outlines: Outline[];
   /** If the largest part is round */
   circle?: { x: number; y: number; radius: number };
+  /** Whether each part has its own height, no matter how large it is */
+  hasIslands?: boolean;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement | undefined> {
@@ -222,6 +224,7 @@ export function combineBlueprints(parts: Blueprint[], image?: CanvasImageSource)
     rect: [Math.min(...rects.map((rect) => rect[0])), Math.min(...rects.map((rect) => rect[1])), Math.max(...rects.map((rect) => rect[2])), Math.max(...rects.map((rect) => rect[3]))],
     isGround: (x, y) => parts.some((part) => part.isGround(x, y)),
     outlines: parts.flatMap((part) => part.outlines),
+    hasIslands: true,
   };
 }
 
