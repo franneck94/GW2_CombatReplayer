@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, request, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { localLogs } from "../server/local-logs.ts";
 
 type Handler = (request: IncomingMessage, response: ServerResponse) => void;
@@ -17,10 +17,12 @@ beforeAll(async () => {
   await writeFile(join(folder, "logs", "Deimos (17154)", "20261225-002826.zevtc"), "a log");
   await writeFile(join(folder, "logs", "notes.txt"), "private");
   await writeFile(join(folder, "other.zevtc"), "private");
+  await mkdir(join(folder, "moved"));
+  await writeFile(join(folder, "moved", "20261224-235900.zevtc"), "moved");
 
   let handler: Handler | undefined;
   const middlewares = { use: (_route: string, added: Handler) => (handler = added) };
-  (localLogs(join(folder, "logs")).configureServer as (server: unknown) => void)({ middlewares });
+  (localLogs(join(folder, "logs")).configureServer as (server: unknown) => void)({ middlewares, config: { root: folder } });
   server = createServer((incoming, response) => handler!(incoming, response)).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
 });
@@ -31,23 +33,26 @@ afterAll(async () => {
 });
 
 /** Without fetch, as it would clean up the paths. */
-function get(path: string, headers: Record<string, string> = {}): Promise<{ status: number; text: string }> {
+function send(method: string, path: string, headers: Record<string, string> = {}, body = ""): Promise<{ status: number; text: string }> {
   return new Promise((resolve, reject) => {
-    request({ host: "127.0.0.1", port: (server.address() as AddressInfo).port, path, headers }, (response) => {
+    request({ host: "127.0.0.1", port: (server.address() as AddressInfo).port, method, path, headers }, (response) => {
       let text = "";
       response.on("data", (part) => (text += part));
       response.on("end", () => resolve({ status: response.statusCode!, text }));
     })
       .on("error", reject)
-      .end();
+      .end(body);
   });
 }
+
+const get = (path: string, headers?: Record<string, string>) => send("GET", path, headers);
+const choose = (chosen: unknown, headers?: Record<string, string>) => send("PUT", "/", headers, JSON.stringify({ folder: chosen }));
 
 describe("the logs of this computer", () => {
   it("are listed", async () => {
     const { status, text } = await get("/");
     expect(status).toBe(200);
-    expect(JSON.parse(text)).toMatchObject([{ path: "Deimos (17154)/20261225-002826.zevtc", size: 5 }]);
+    expect(JSON.parse(text)).toMatchObject({ folder: join(folder, "logs"), logs: [{ path: "Deimos (17154)/20261225-002826.zevtc", size: 5 }] });
   });
 
   it("can be opened", async () => {
@@ -62,5 +67,49 @@ describe("the logs of this computer", () => {
     const paths = ["/notes.txt", "/../other.zevtc", "/..%2Fother.zevtc", "/%E0%A4%A", "/missing.zevtc"];
     const answers = await Promise.all(paths.map((path) => get(path)));
     expect(answers.map((answer) => answer.status)).toEqual([400, 400, 400, 404, 404]);
+  });
+});
+
+describe("the folder of the logs", () => {
+  afterEach(async () => void (await choose("")));
+
+  it("can be changed and is remembered", async () => {
+    const moved = join(folder, "moved");
+    const { status, text } = await choose(moved);
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toMatchObject({ folder: moved, defaultFolder: join(folder, "logs"), logs: [{ path: "20261224-235900.zevtc" }] });
+    expect(JSON.parse(await readFile(join(folder, "settings.local.json"), "utf8"))).toEqual({ logFolder: moved });
+    expect(await get("/20261224-235900.zevtc")).toEqual({ status: 200, text: "moved" });
+    expect((await get("/Deimos%20(17154)/20261225-002826.zevtc")).status).toBe(404);
+  });
+
+  it("can have the quotes of the Explorer", async () => {
+    expect(JSON.parse((await choose(` "${join(folder, "moved")}" `)).text).folder).toBe(join(folder, "moved"));
+  });
+
+  it("goes back to the default", async () => {
+    await choose(join(folder, "moved"));
+    expect(JSON.parse((await choose("")).text).folder).toBe(join(folder, "logs"));
+  });
+
+  it("stays the same if the new one is not a folder", async () => {
+    const answers = await Promise.all([join(folder, "missing"), join(folder, "other.zevtc"), "logs", 5].map((chosen) => choose(chosen)));
+    expect(answers.map((answer) => answer.status)).toEqual([400, 400, 400, 400]);
+    expect(JSON.parse((await get("/")).text).folder).toBe(join(folder, "logs"));
+  });
+
+  it("is still known when it is gone", async () => {
+    const gone = join(folder, "gone");
+    await mkdir(gone);
+    await choose(gone);
+    await rm(gone, { recursive: true });
+    const { status, text } = await get("/");
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toEqual({ folder: gone, defaultFolder: join(folder, "logs") });
+  });
+
+  it("can only be changed by this page", async () => {
+    expect((await choose(join(folder, "moved"), { "sec-fetch-site": "cross-site" })).status).toBe(403);
+    expect(JSON.parse((await get("/")).text).folder).toBe(join(folder, "logs"));
   });
 });

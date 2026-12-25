@@ -80,6 +80,72 @@ button.primary:hover {
   color: #ffd9c9;
 }
 
+.folder {
+  margin: 12px 2px 0;
+}
+
+.folder-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.folder-row .path {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.folder button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.folder button:hover {
+  text-decoration: underline;
+}
+
+.folder-form {
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: rgba(255, 240, 210, 0.035);
+}
+
+.folder-form label {
+  display: block;
+  color: var(--muted);
+}
+
+.folder-form input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 6px 0 12px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.folder-form .error {
+  margin: 0 0 12px;
+  color: #ffb49c;
+}
+
+.folder-form .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+
+.folder-form button[type="submit"] {
+  font-weight: 700;
+}
+
 .log-list h2 {
   margin: 26px 2px 8px;
   color: var(--gold);

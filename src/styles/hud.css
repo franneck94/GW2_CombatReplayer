@@ -452,6 +452,36 @@
   cursor: pointer;
 }
 
+.minimap.zoomed canvas {
+  cursor: grab;
+}
+
+.minimap.zoomed canvas:active {
+  cursor: grabbing;
+}
+
+.minimap .zoom {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.minimap .zoom button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.minimap .zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .bottom-left {
   bottom: 70px;
   left: 12px;
@@ -528,6 +558,13 @@
 .hud .camera.selected {
   border-color: #ffd884;
   background: rgba(104, 74, 30, 0.9);
+}
+
+/* The camera is already there */
+.hud .behind:disabled {
+  background: var(--panel);
+  opacity: 0.45;
+  cursor: default;
 }
 
 .track {

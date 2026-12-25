@@ -1,0 +1,76 @@
+/* Falling water, rising steam and flames: upright planes with a moving noise */
+import { AdditiveBlending, Color, DoubleSide, InstancedMesh, NormalBlending, PlaneGeometry, ShaderMaterial, UniformsLib, UniformsUtils, type Matrix4, type Texture } from "three";
+
+export type StreamKind = "water" | "steam" | "fire";
+
+const VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying float vSeed;
+  #include <fog_pars_vertex>
+  void main() {
+    vUv = uv;
+    vSeed = fract(dot(instanceMatrix[3].xz, vec2(0.137, 0.271)));
+    vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }`;
+
+const COMMON = /* glsl */ `
+  uniform sampler2D noise;
+  uniform vec3 color;
+  uniform float time;
+  varying vec2 vUv;
+  varying float vSeed;
+  #include <fog_pars_fragment>
+  float flow(vec2 scale, float speed) {
+    return texture2D(noise, vUv * scale + vec2(vSeed, time * speed + vSeed * 3.0)).r * 0.6 + texture2D(noise, vUv * scale * vec2(2.3, 1.7) + vec2(-vSeed, time * speed * 1.7)).r * 0.4;
+  }
+  float sides(float width) {
+    return smoothstep(0.5, 0.5 - width, abs(vUv.x - 0.5));
+  }
+  void finish(vec3 surface, float alpha) {
+    gl_FragColor = vec4(surface, alpha);
+    #include <fog_fragment>
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+const FRAGMENTS: Record<StreamKind, string> = {
+  water: /* glsl */ `
+    void main() {
+      float strength = smoothstep(0.3, 0.75, flow(vec2(0.9, 0.12), 0.16));
+      finish(color * (0.45 + strength * 1.1), (0.25 + strength * 0.75) * sides(0.3) * smoothstep(1.0, 0.95, vUv.y));
+    }`,
+  steam: /* glsl */ `
+    void main() {
+      float wide = 0.12 + vUv.y * 0.38;
+      float shape = smoothstep(wide, wide * 0.3, abs(vUv.x - 0.5));
+      finish(color, smoothstep(0.32, 0.8, flow(vec2(0.35, 0.25), -0.05)) * shape * smoothstep(1.0, 0.35, vUv.y) * 0.75);
+    }`,
+  fire: /* glsl */ `
+    void main() {
+      float wide = 0.42 * (1.0 - vUv.y * 0.75);
+      float shape = smoothstep(wide, wide * 0.2, abs(vUv.x - 0.5)) * (1.0 - vUv.y);
+      float heat = smoothstep(0.12, 0.55, shape * (0.35 + flow(vec2(0.5, 0.35), -0.3)));
+      finish(mix(color, vec3(1.0, 0.85, 0.45), heat * heat) * 1.7, heat);
+    }`,
+};
+
+export interface Stream {
+  mesh: InstancedMesh;
+  /** In seconds */
+  update(time: number): void;
+}
+
+/** Each place is a plane of the size 1, standing on the ground. */
+export function buildStream(kind: StreamKind, color: number, places: Matrix4[], noise: Texture): Stream {
+  const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: noise }, color: { value: new Color(color) }, time: { value: 0 } };
+  const material = new ShaderMaterial({
+    uniforms, vertexShader: VERTEX.replace("varying vec2 vUv;", "#include <common>\nvarying vec2 vUv;"), fragmentShader: `#include <common>\n${COMMON}\n${FRAGMENTS[kind]}`,
+    fog: true, transparent: true, depthWrite: false, side: DoubleSide, blending: kind === "fire" ? AdditiveBlending : NormalBlending,
+  });
+  const mesh = new InstancedMesh(new PlaneGeometry(1, 1).translate(0, 0.5, 0), material, places.length);
+  places.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+  mesh.renderOrder = 1;
+  return { mesh, update: (time) => void (uniforms.time.value = time) };
+}

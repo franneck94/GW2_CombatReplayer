@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .cache/
+settings.local.json
 
 # Logs contain the names of other players
 *.evtc

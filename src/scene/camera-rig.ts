@@ -9,6 +9,8 @@ const FIELD_OF_VIEW = 58;
 const EYE_HEIGHT = 1.55;
 const FOLLOW_SMOOTHING = 11;
 const TURN_SMOOTHING = 2.2;
+const TILT_SMOOTHING = 5;
+const FOLLOW_PITCH = 0.36;
 /** A larger distance is a teleport, the camera cuts instead of flying there. */
 const CUT_DISTANCE = 25;
 const MIN_DISTANCE = 2;
@@ -29,11 +31,13 @@ export class CameraRig {
   readonly focus = new Vector3();
   /** Turns by itself so that the target of the player is in front. It ends when somebody moves the camera. */
   isAutomatic = true;
+  /** On the way back to the normal tilt */
+  private isLeveling = false;
   private mode: CameraMode = "follow";
   private stage: Stage | undefined;
   private readonly pan = new Vector3();
   private readonly views: Record<CameraMode, View> = {
-    follow: { yaw: 0, pitch: 0.36, distance: 9 },
+    follow: { yaw: 0, pitch: FOLLOW_PITCH, distance: 9 },
     free: { yaw: 0.6, pitch: 0.62, distance: 60 },
     top: { yaw: 0, pitch: MAX_PITCH, distance: 70 },
   };
@@ -46,6 +50,17 @@ export class CameraRig {
 
   get currentMode(): CameraMode {
     return this.mode;
+  }
+
+  /** Whether lookFromBehind would change nothing */
+  get isBehind(): boolean {
+    return this.isAutomatic && (this.isLeveling || this.views.follow.pitch === FOLLOW_PITCH);
+  }
+
+  /** Goes back behind the player after somebody turned or tilted the camera. The zoom stays. */
+  lookFromBehind(): void {
+    this.isAutomatic = true;
+    this.isLeveling = true;
   }
 
   setMode(mode: CameraMode): void {
@@ -71,6 +86,7 @@ export class CameraRig {
     if (this.mode === "follow" && followed) {
       goal.copy(followed.position).y += EYE_HEIGHT;
       if (this.isAutomatic) this.turnTo(view, followed, target, elapsed);
+      if (this.isLeveling) this.level(view, elapsed);
     } else {
       this.movePan(elapsed, view);
       goal.copy(stage.center).add(this.pan);
@@ -96,6 +112,13 @@ export class CameraRig {
     const isFar = Math.hypot(x, z) > 1.6;
     const heading = isFar ? Math.atan2(x, z) : followed.facing + Math.PI / 2;
     view.yaw += angleBetween(view.yaw, heading) * (1 - Math.exp(-TURN_SMOOTHING * elapsed));
+  }
+
+  private level(view: View, elapsed: number): void {
+    view.pitch += (FOLLOW_PITCH - view.pitch) * (1 - Math.exp(-TILT_SMOOTHING * elapsed));
+    if (Math.abs(view.pitch - FOLLOW_PITCH) > 0.002) return;
+    view.pitch = FOLLOW_PITCH;
+    this.isLeveling = false;
   }
 
   private fitStage(stage: Stage): void {
@@ -130,6 +153,7 @@ export class CameraRig {
       if (pointer.isPan && this.mode !== "follow") this.panBy(x * view.distance * 0.0013, y * view.distance * 0.0013);
       else {
         this.isAutomatic = false;
+        this.isLeveling = false;
         view.yaw -= x * 0.0055;
         if (this.mode !== "top") view.pitch = MathUtils.clamp(view.pitch + y * 0.0045, MIN_PITCH, MAX_PITCH);
       }

@@ -4,19 +4,26 @@ import { indexAt, valueAt } from "../replay/tracks.ts";
 import type { ActorView } from "../scene/actors/actor-view.ts";
 import type { Arena } from "../scene/arena/arena.ts";
 import { METERS } from "../scene/space.ts";
-import { element } from "./dom.ts";
+import { element, setStyle } from "./dom.ts";
+import { MapView, type Rect } from "./map-view.ts";
 
 const SIZE = 230;
 const MARGIN = 8;
+const ZOOM_STEP = 1.5;
+/** With less movement it is a click. */
+const DRAG_DISTANCE = 4;
 
-type Rect = [minX: number, minY: number, maxX: number, maxY: number];
-
-/** The arena from above. North is up, as in the game. */
+/** The arena from above. North is up, as in the game. The mouse wheel zooms, and then the map can be dragged. */
 export class Minimap {
   readonly root: HTMLElement;
   private readonly canvas = element("canvas");
   private readonly context: CanvasRenderingContext2D;
   private readonly rect: Rect;
+  private readonly view: MapView;
+  private readonly picture: HTMLImageElement | undefined;
+  private readonly zoomIn = element("button", "+");
+  private readonly zoomOut = element("button", "−");
+  private selected = -1;
   private readonly shapeTimes: Int32Array;
   private hasPicture = false;
   /** Where the players are at the moment, for clicks */
@@ -25,7 +32,7 @@ export class Minimap {
   constructor(
     private readonly replay: Replay,
     private readonly arena: Arena,
-    onSelect: (actor: number) => void,
+    private readonly onSelect: (actor: number) => void,
   ) {
     const scale = Math.min(2, window.devicePixelRatio);
     this.canvas.width = this.canvas.height = SIZE * scale;
@@ -33,27 +40,78 @@ export class Minimap {
     this.context.scale(scale, scale);
     const info = encounters[replay.bossId]?.arena;
     this.rect = info?.rect ?? this.rectOfStages();
-    this.root = element(".minimap", info && this.buildPicture(iconUrl(info.image)), this.canvas);
+    this.view = new MapView(this.rect, SIZE, MARGIN);
+    this.picture = info && this.buildPicture(iconUrl(info.image));
+    this.zoomIn.title = "Zoom in (mouse wheel)";
+    this.zoomOut.title = "Zoom out (mouse wheel)";
+    this.zoomIn.onclick = () => this.zoomBy(ZOOM_STEP);
+    this.zoomOut.onclick = () => this.zoomBy(1 / ZOOM_STEP);
+    this.root = element(".minimap", this.picture, this.canvas, element(".zoom", this.zoomIn, this.zoomOut));
     this.shapeTimes = Int32Array.from(replay.shapes, (shape) => shape.start);
-    this.canvas.onclick = (event) => {
-      const box = this.canvas.getBoundingClientRect();
-      const nearest = this.nearestPlayer(((event.clientX - box.left) / box.width) * SIZE, ((event.clientY - box.top) / box.height) * SIZE);
-      if (nearest >= 0) onSelect(nearest);
+    this.zoomBy(1);
+    this.listen();
+  }
+
+  private listen(): void {
+    const { canvas } = this;
+    let last: { x: number; y: number } | undefined;
+    let distance = 0;
+    canvas.onpointerdown = (event) => {
+      last = { x: event.clientX, y: event.clientY };
+      distance = 0;
+      canvas.setPointerCapture(event.pointerId);
     };
+    canvas.onpointermove = (event) => {
+      if (!last) return;
+      const [x, y] = [event.clientX - last.x, event.clientY - last.y];
+      last = { x: event.clientX, y: event.clientY };
+      distance += Math.hypot(x, y);
+      if (distance < DRAG_DISTANCE) return;
+      /* the interface can have another size than the canvas */
+      const pixels = SIZE / canvas.getBoundingClientRect().width;
+      this.view.drag(x * pixels, y * pixels);
+    };
+    canvas.onpointerup = (event) => {
+      if (last && distance < DRAG_DISTANCE) this.selectNear(event);
+      last = undefined;
+    };
+    canvas.onpointercancel = () => (last = undefined);
+    this.root.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      this.zoomBy(Math.exp(-event.deltaY * 0.002));
+    }, { passive: false });
+  }
+
+  private zoomBy(factor: number): void {
+    this.view.zoomBy(factor);
+    this.root.classList.toggle("zoomed", this.view.zoom > 1);
+    this.zoomIn.disabled = !this.view.canZoomIn;
+    this.zoomOut.disabled = this.view.zoom === 1;
+    /* a disabled button would keep the keys to itself */
+    this.zoomIn.blur();
+    this.zoomOut.blur();
+  }
+
+  private selectNear(event: PointerEvent): void {
+    const box = this.canvas.getBoundingClientRect();
+    const nearest = this.nearestPlayer(((event.clientX - box.left) / box.width) * SIZE, ((event.clientY - box.top) / box.height) * SIZE);
+    if (nearest >= 0) this.onSelect(nearest);
   }
 
   /** It is behind the canvas, so that it does not have to be drawn all the time. */
   private buildPicture(url: string): HTMLImageElement {
-    const [left, top] = this.toMap(this.rect[0], this.rect[3]);
-    const [right, bottom] = this.toMap(this.rect[2], this.rect[1]);
-    const percent = (value: number) => `${(value / SIZE) * 100}%`;
     const picture = element("img");
-    Object.assign(picture.style, { left: percent(left), top: percent(top), width: percent(right - left), height: percent(bottom - top) });
     picture.alt = "";
     picture.referrerPolicy = "no-referrer";
     picture.onload = () => (this.hasPicture = true);
     picture.src = url;
     return picture;
+  }
+
+  private placePicture(picture: HTMLImageElement): void {
+    const [left, top] = this.view.toMap(this.rect[0], this.rect[3]);
+    const [right, bottom] = this.view.toMap(this.rect[2], this.rect[1]);
+    for (const [name, value] of Object.entries({ left, top, width: right - left, height: bottom - top })) setStyle(picture, name, `${((value / SIZE) * 100).toFixed(2)}%`);
   }
 
   private nearestPlayer(x: number, y: number): number {
@@ -66,19 +124,13 @@ export class Minimap {
     return [Math.min(...bounds.map((b) => b[0])), Math.min(...bounds.map((b) => b[1])), Math.max(...bounds.map((b) => b[2])), Math.max(...bounds.map((b) => b[3]))];
   }
 
-  private get scale(): number {
-    const [minX, minY, maxX, maxY] = this.rect;
-    return (SIZE - MARGIN * 2) / Math.max(maxX - minX, maxY - minY);
-  }
-
-  /** From the game to the map */
-  private toMap(x: number, y: number): [number, number] {
-    const [minX, minY, maxX, maxY] = this.rect;
-    return [SIZE / 2 + (x - (minX + maxX) / 2) * this.scale, SIZE / 2 - (y - (minY + maxY) / 2) * this.scale];
-  }
-
   update(time: number, views: ActorView[], selected: number, bosses: number[]): void {
     const { context } = this;
+    if (selected !== this.selected) this.view.lookAtPlayer();
+    this.selected = selected;
+    const followed = views[selected]?.place.position;
+    if (followed) this.view.follow(followed.x / METERS, -followed.z / METERS);
+    if (this.picture) this.placePicture(this.picture);
     context.clearRect(0, 0, SIZE, SIZE);
     if (!this.hasPicture) this.drawStages();
     this.drawShapes(time);
@@ -93,9 +145,9 @@ export class Minimap {
     const { context } = this;
     context.fillStyle = "#6b685f";
     for (const { center, radius } of this.arena.stages) {
-      const [x, y] = this.toMap(center.x / METERS, -center.z / METERS);
+      const [x, y] = this.view.toMap(center.x / METERS, -center.z / METERS);
       context.beginPath();
-      context.arc(x, y, (radius / METERS) * this.scale, 0, Math.PI * 2);
+      context.arc(x, y, (radius / METERS) * this.view.scale, 0, Math.PI * 2);
       context.fill();
     }
   }
@@ -107,15 +159,15 @@ export class Minimap {
     for (let index = indexAt(this.shapeTimes, time), seen = 0; index >= 0 && seen < 400; index--, seen++) {
       const shape = shapes[index];
       if (time > shape.end || !isLarge(shape)) continue;
-      const [x, y] = this.toMap(shape.point[0], shape.point[1]);
+      const [x, y] = this.view.toMap(shape.point[0], shape.point[1]);
       context.globalAlpha = 0.45;
       context.fillStyle = shape.color;
       context.beginPath();
       if (shape.kind === "pie") {
         const half = (shape.size[1] * Math.PI) / 360;
         context.moveTo(x, y);
-        context.arc(x, y, shape.size[0] * this.scale, -(shape.rotation as number) - half, -(shape.rotation as number) + half);
-      } else context.arc(x, y, (shape.kind === "doughnut" ? shape.size[1] : shape.size[0]) * this.scale, 0, Math.PI * 2);
+        context.arc(x, y, shape.size[0] * this.view.scale, -(shape.rotation as number) - half, -(shape.rotation as number) + half);
+      } else context.arc(x, y, (shape.kind === "doughnut" ? shape.size[1] : shape.size[0]) * this.view.scale, 0, Math.PI * 2);
       context.fill();
     }
     context.globalAlpha = 1;
@@ -123,7 +175,7 @@ export class Minimap {
 
   private place(view: ActorView): [number, number] {
     const { position } = view.place;
-    return this.toMap(position.x / METERS, -position.z / METERS);
+    return this.view.toMap(position.x / METERS, -position.z / METERS);
   }
 
   private drawEnemy(view: ActorView | undefined, height: number): void {

@@ -15,12 +15,9 @@ npm run dev
 
 The page opens in your browser and lists the logs of this computer. You can also open any `.zevtc` or `.evtc` file with the button, or drop it onto the page.
 
-The logs are expected in `Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs`. If yours are somewhere else, set `ARCDPS_LOGS` before you start it, for example in PowerShell:
+The logs are expected in `Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs`. If yours are somewhere else, click on **Change** next to the folder on the start page and paste the path of your folder. It is saved in `settings.local.json`.
 
-```powershell
-$env:ARCDPS_LOGS = "D:\arcdps.cbtlogs"
-npm run dev
-```
+You can also change the default with the environment variable `ARCDPS_LOGS`. It is used as long as no folder is chosen on the page.
 
 If you paste a link from Wingman or dps.report into the search, you get the same log from your computer. It does not work for logs of others, because these websites do not offer the original file for download.
 
@@ -34,7 +31,8 @@ If you paste a link from Wingman or dps.report into the search, you get the same
 | `←` `→` | 5 seconds back or forward, with `Shift` 1 second |
 | `↑` `↓` | Speed |
 | Drag, mouse wheel | Turn the camera, zoom |
-| `C` | Look at the target again |
+| Mouse wheel or drag on the minimap | Zoom, look around |
+| `C` | Back behind the player, after you turned the camera |
 | `V` | Switch between the views Player, Arena and Map |
 | `W` `A` `S` `D`, `Shift` and drag | Move the camera in the views Arena and Map |
 | `H` | Hide the interface |

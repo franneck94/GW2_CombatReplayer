@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      /* Not "npm run dev", because that opens a second browser window without the debugger.
+         The port is strict, so that the address in launch.json is always the right one. */
+      "label": "dev server",
+      "type": "process",
+      "command": "node",
+      "args": ["node_modules/vite/bin/vite.js", "--strictPort"],
+      "isBackground": true,
+      "problemMatcher": {
+        /* Only for its pattern, which a matcher must have. The background part tells when the page can be opened. */
+        "base": "$tsc-watch",
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "restarting server",
+          "endsPattern": "ready in|server restarted"
+        }
+      }
+    }
+  ]
+}

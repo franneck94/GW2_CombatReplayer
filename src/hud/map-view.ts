@@ -1,0 +1,63 @@
+export type Rect = [minX: number, minY: number, maxX: number, maxY: number];
+
+const MAX_ZOOM = 8;
+
+/** Which part of the arena the minimap shows. When it is zoomed in, it follows the selected player, but never leaves the arena. */
+export class MapView {
+  zoom = 1;
+  private readonly middle: [x: number, y: number];
+  private readonly length: number;
+  private center: [x: number, y: number];
+  /** How far somebody dragged the map away from the player */
+  private offset: [x: number, y: number] = [0, 0];
+
+  /** The size and the margin are in pixels. */
+  constructor(
+    [minX, minY, maxX, maxY]: Rect,
+    private readonly size: number,
+    private readonly margin: number,
+  ) {
+    this.middle = [(minX + maxX) / 2, (minY + maxY) / 2];
+    this.center = this.middle;
+    this.length = Math.max(maxX - minX, maxY - minY);
+  }
+
+  get scale(): number {
+    return ((this.size - this.margin * 2) / this.length) * this.zoom;
+  }
+
+  get canZoomIn(): boolean {
+    return this.zoom < MAX_ZOOM;
+  }
+
+  zoomBy(factor: number): void {
+    this.zoom = Math.min(MAX_ZOOM, Math.max(1, this.zoom * factor));
+    if (this.zoom === 1) this.lookAtPlayer();
+  }
+
+  /** In pixels */
+  drag(x: number, y: number): void {
+    const moved = this.keepInside([this.center[0] - x / this.scale, this.center[1] + y / this.scale]);
+    this.offset = [this.offset[0] + moved[0] - this.center[0], this.offset[1] + moved[1] - this.center[1]];
+    this.center = moved;
+  }
+
+  /** Forgets where somebody dragged the map. */
+  lookAtPlayer(): void {
+    this.offset = [0, 0];
+  }
+
+  follow(x: number, y: number): void {
+    this.center = this.keepInside([x + this.offset[0], y + this.offset[1]]);
+  }
+
+  /** From the game to the map */
+  toMap(x: number, y: number): [number, number] {
+    return [this.size / 2 + (x - this.center[0]) * this.scale, this.size / 2 - (y - this.center[1]) * this.scale];
+  }
+
+  private keepInside(center: [number, number]): [number, number] {
+    const reach = (this.length / 2) * (1 - 1 / this.zoom);
+    return [0, 1].map((axis) => Math.min(this.middle[axis] + reach, Math.max(this.middle[axis] - reach, center[axis]))) as [number, number];
+  }
+}

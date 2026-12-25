@@ -1,0 +1,26 @@
+import type { PlatformLook } from "./platform.ts";
+import type { Prop } from "./props.ts";
+import type { Scenery } from "./scenery.ts";
+
+/** What an arena looks like */
+export interface Theme {
+  platform: PlatformLook;
+  /** From the top to the ground */
+  sky: [top: number, horizon: number, bottom: number];
+  /** Otherwise they are a bit brighter than the horizon. */
+  clouds?: number;
+  hasStars?: boolean;
+  /** The distances are in meters. */
+  fog: { color: number; near: number; far: number };
+  sun: { color: number; intensity: number; direction: [number, number, number] };
+  ambient: { sky: number; ground: number; intensity: number };
+  /** What is around and below the platform, and how much lower in inches */
+  below: { kind: "water" | "ground" | "clouds" | "void" | "lava"; color: number; depth: number };
+  props: Prop[];
+  scenery?: Scenery[];
+  particles: { color: number; size: number; rise: number } | undefined;
+}
+
+export const stone = (hue: number, saturation: number, lightness: number, extra: Partial<PlatformLook["floor"]> = {}): PlatformLook["floor"] => ({
+  paving: "slabs", color: [hue, saturation, lightness], joint: "#1b1a18", stone: 110, markings: 0.8, ...extra,
+});

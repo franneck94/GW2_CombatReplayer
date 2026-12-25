@@ -155,8 +155,12 @@ export class ReplayScreen {
   }
 
   private buildCameraButtons(): HTMLElement[] {
-    this.behindButton.title = "Look at the target again (C)";
-    this.behindButton.onclick = () => (this.world.camera.isAutomatic = true);
+    this.behindButton.title = "Back behind the player, after you turned the camera (C)";
+    this.behindButton.onclick = () => {
+      this.world.camera.lookFromBehind();
+      /* it gets disabled, and then it must not keep the keys to itself */
+      this.behindButton.blur();
+    };
     const buttons = CAMERAS.map(([mode, label, title]) => {
       const button = element("button.camera", label);
       button.title = `${title} (V)`;
@@ -192,7 +196,7 @@ export class ReplayScreen {
       ArrowUp: () => player.changeSpeed(1),
       ArrowDown: () => player.changeSpeed(-1),
       Tab: () => this.selectNext(event.shiftKey ? -1 : 1),
-      KeyC: () => (this.world.camera.isAutomatic = true),
+      KeyC: () => this.world.camera.lookFromBehind(),
       KeyV: () => this.setNextCamera(),
       KeyH: () => this.root.classList.toggle("without-hud"),
       KeyF: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
@@ -249,6 +253,8 @@ export class ReplayScreen {
     this.minimap.update(time, this.world.views, this.selected, this.replay.bosses);
     this.feed.update(time);
     this.timeline.update();
+    const { isBehind } = this.world.camera;
+    if (this.behindButton.disabled !== isBehind) this.behindButton.disabled = isBehind;
     this.labels.update(time, this.selected);
     this.combatText.update(time, this.selected);
   }

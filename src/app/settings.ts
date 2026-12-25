@@ -54,7 +54,7 @@ const KEYS: [key: string, action: string][] = [
   ["← →", "5 seconds, with shift 1 second"],
   ["↑ ↓", "Speed"],
   ["1 to 0, Tab", "Select a player"],
-  ["C", "Look at the target again"],
+  ["C", "Back behind the player"],
   ["V", "Next camera"],
   ["H", "Hide the interface"],
   ["F", "Full screen"],

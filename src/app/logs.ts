@@ -7,6 +7,13 @@ export interface LocalLog {
   modified: number;
 }
 
+export interface LogFolder {
+  folder: string;
+  defaultFolder: string;
+  /** Undefined if the folder cannot be read */
+  logs?: LocalLog[];
+}
+
 /** The names of logs are the time when they ended, like 20261225-002826. Links to dps.report and Wingman also have it. */
 const LOG_TIME = /\d{8}-\d{6}/;
 
@@ -20,14 +27,22 @@ export function parseLog(buffer: ArrayBuffer): Promise<Replay> {
 }
 
 /** Undefined if the page does not run on the computer with the logs */
-export async function listLocalLogs(): Promise<LocalLog[] | undefined> {
+export async function loadLogFolder(): Promise<LogFolder | undefined> {
   try {
     const response = await fetch("api/logs");
     if (!response.ok || !response.headers.get("content-type")?.includes("json")) return undefined;
-    return (await response.json()) as LocalLog[];
+    return (await response.json()) as LogFolder;
   } catch {
     return undefined;
   }
+}
+
+/** The server remembers the folder. An empty text goes back to the default. */
+export async function changeLogFolder(folder: string): Promise<LogFolder> {
+  const response = await fetch("api/logs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder }) });
+  const answer = (await response.json()) as LogFolder & { error?: string };
+  if (!response.ok) throw new Error(answer.error);
+  return answer;
 }
 
 export async function downloadLocalLog(path: string): Promise<ArrayBuffer> {

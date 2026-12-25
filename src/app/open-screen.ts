@@ -1,6 +1,7 @@
 import { encounters, iconUrl, speciesIcons } from "../data/index.ts";
 import { element, icon, setText } from "../hud/dom.ts";
-import { findByLink, listLocalLogs, timeOfLink, type LocalLog } from "./logs.ts";
+import { FolderChooser } from "./folder-chooser.ts";
+import { findByLink, loadLogFolder, timeOfLink, type LocalLog, type LogFolder } from "./logs.ts";
 
 const SHOWN_LOGS = 150;
 const FOLDER = /^(.*?)\s*\((\d+)\)$/;
@@ -15,7 +16,9 @@ interface ListedLog extends LocalLog {
 }
 
 function describe(log: LocalLog): ListedLog {
-  const folder = log.path.split("/")[0];
+  /* the chosen folder can also be one above the folders of the bosses */
+  const parts = log.path.split("/");
+  const folder = parts.find((part) => FOLDER.test(part)) ?? parts[0];
   const [, boss = folder, id = "0"] = FOLDER.exec(folder) ?? [];
   const time = LOG_NAME.exec(log.path);
   const date = time ? new Date(+time[1], +time[2] - 1, +time[3], +time[4], +time[5], +time[6]) : new Date(log.modified);
@@ -38,6 +41,7 @@ export class OpenScreen {
   private readonly note = element("p.note");
   private readonly status = element("p.status");
   private readonly search = element("input.search");
+  private readonly folder = new FolderChooser((folder) => this.showFolder(folder));
   private logs: ListedLog[] = [];
 
   constructor(private readonly actions: OpenActions) {
@@ -57,6 +61,7 @@ export class OpenScreen {
       element("header", element("h1", "Combat Replayer"), element("p", "Watch arcdps logs of Guild Wars 2 from the point of view of any player.")),
       element(".open-row", this.search, button, file),
       this.status,
+      this.folder.root,
       this.note,
       this.list,
       element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser and are not uploaded."),
@@ -64,10 +69,18 @@ export class OpenScreen {
   }
 
   async load(): Promise<void> {
-    const logs = await listLocalLogs();
-    this.logs = (logs ?? []).map(describe);
+    const folder = await loadLogFolder();
+    if (folder) this.showFolder(folder);
+    else this.search.hidden = true;
+  }
+
+  private showFolder(folder: LogFolder): void {
+    this.folder.show(folder);
+    this.logs = (folder.logs ?? []).map(describe);
     this.search.hidden = this.logs.length === 0;
+    this.search.value = "";
     this.showLogs();
+    if (folder.logs?.length === 0) setText(this.note, "There are no logs in this folder.");
   }
 
   setStatus(text: string, isError = false): void {
