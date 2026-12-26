@@ -51,7 +51,7 @@ In meters (1 inch of the game is 0.0254 m).
 - **Slothasor:** brown round back, red glow at neck and shoulders, yellow limbs, dark thorns, small face with fangs low between long thick arms.
 - **Keep Construct:** gray-green old stone pieces, split double face with two pointed miters, red crystal seam through the chest, red crystal in a bowl on one shoulder, columns as legs, many loose pieces.
 - **Cairn:** floating black-red shards, hooded head with orange eyes, spikes on the shoulders, claws.
-- **Samarog:** hunched demon with a wide plate of horn over the head, brown-red skin, dark plates, shackles and chains at the legs. His spears have large rough gray stone tips and shafts with rope.
+- **Samarog:** demon on four legs with two more arms, horns of a ram, long tail, brown-red skin, dark plates, shackles and chains at the legs. His spears have large rough gray stone tips and shafts with rope.
 - **Deimos:** wide headdress with horns and lanterns, bare chest with a red rune, dark spiky skirt, spiked mace on a chain.
 - **Dhuum:** black plate armor, two horns that point inwards, violet glow in chest and elbows, green eyes, huge scythe with a green spiral. **Reapers:** beige ragged hood and shoulder cape, dark crown with horns and green lines, black skull with cyan light in eyes and mouth, thin dark arms with claws, two long dark sashes, body of light blue ghostly cloth. **Tormented Dead:** dark red-brown demon, pale face with teeth at the top of a thick neck, second mouth on the belly, orange claws, hoofs. **Deathling:** dark violet spider whose pointed abdomen stands up. **Enforcer, Spirit Horde:** dark brown skeleton with bright green eyes and joints.
 - **Nikare and Kenut:** golden armor and mask, white-blue hair, blue fins at the ears, shining fins at the arms, gray skin.
@@ -124,15 +124,45 @@ _No notes yet._
 
 #### Keep Construct
 
-_No notes yet._
+**Done:** own body (`stronghold.ts`: two half faces with half miters, column with a crystal and a bowl as shoulders, broken columns as legs), spirits that come out of the statues, statues that shine, break and get rebuilt, green circles of the phantasms with their beams, Overhead Smash, Xera's Fury, Tower Drop, turning blades, white and red orbs, the core with its rifts and retrievers.
+
+**Found out**
+- Spirits 16228, 16236, 16244, 16248, 16264, 16274, 16278, 16282: the first two come at 11 s. Their statue has the state `brightlight` for 10 s before it breaks.
+- The statues are 12 gadgets around the arena that look to its middle.
+- Green phantasm 16237: r 210, 8 s. The beams meet high above the middle.
+- Overhead Smash 34902: r 400. Xera's Fury 35103: r 550 on a player. Tower Drop 35086: r 400.
+- Phantasmal Blades: 35064 has one beam, 35137 two and 34971 three. They turn by an eighth per second.
+- Orbs are buffs on the boss: 34914 white, 34972 red.
+
+**Missing:** the signs above players (fixation, colors of the orbs) and the jump of Tower Drop.
 
 #### Xera
 
-_No notes yet._
+**Done:** ribbons around the towers only while they are there (`fixtures/ribbons.ts`), towers that break and whose pieces rise again (`fixtures/chunks.ts`), giant Xeras and phantoms (`actors/bosses/xera.ts`), gravity wells on one half of the tower, shards with their pink shield, rifts, plates, red orbs of Temporal Shred.
+
+**Found out**
+- The ribbons are gadgets: they come with the state `warmupc` and are gone with `zeropose`. Older logs have no states, so there are no ribbons in them.
+- The pieces of the main tower rise while the squad glides (state `windstorm`). Their heights, up to 9.9 m, come from the positions of players in 3 logs.
+- Six giants at z -18812 and four phantoms at z -19075 are there from their first attack until the state `invis`. The phantom that casts reaches over its half of the tower: r 1150, 180°, 7 s.
+- Bloodstone shards are only dangerous while their state is `on`. The shield (r 230) ends when the rifts (r 75) are closed or the three plates (r 100) are pressed.
+- Summon Fragments 34887: r 180. Temporal Shred 35128: red orbs.
+- She has no model of her own in the game files because she is a dressed person. Her clothes come from pictures.
+
+**Missing:** the dark red sky while the squad glides, the bubble of Intervention, the large circle around the fragments. The size of the giants is estimated from pictures.
 
 #### Cairn
 
-_No notes yet._
+**Done:** own body (`actors/bosses/cairn.ts`), green circles of Spatial Manipulation with the time until they trigger, dashes with their warning, green circles and crystals, Shared Agony, Meteor Swarm, Orbital Sweep and Gravity Wave.
+
+**Found out**
+- The green circles have no effects in the log, but they are always at the same places. The places are those of gadgets with a hitbox of 73 at z -1436 whose state ends with `zeropose`. They are identical in 183 logs. All places are in `src/encounters/cairn.ts`.
+- They trigger 6.3 s after 37611, 37642, 37673 and 38074, and 3.3 s after 37629 and 38302.
+- Their sizes (r 80, 120 or 180) are estimated from where players stood. The places of 37611 are the five that no other skill uses.
+- Green circle at the end of a dash `D2E6D55C…`: r 120. Crystals of the dash `BC98ABB2…`.
+- Shared Agony is the buff 38049: r 200.
+- Orbital Sweep 37631 and Gravity Wave 37910 follow Elite Insights. They were in none of the logs that were checked, so nobody has seen them in the replay yet.
+
+**Missing:** a check of Orbital Sweep and Gravity Wave with a long fight.
 
 #### Mursaat Overseer
 
@@ -140,11 +170,29 @@ _No notes yet._
 
 #### Samarog
 
-_No notes yet._
+**Done:** own body (`actors/bosses/samarog.ts`: four legs, two arms with spears, horns of a ram, long tail), spears with their warning, circle, pulse and shockwave, his own shockwave, both green circles, the jump and the fast stomping while the defiance bar is up. Towers and walls of the prison (`scenery/bastion.ts`), field of spears at the edge.
+
+**Found out**
+- Spears: red warning `DB716FE8…` for 3.6 s, then a circle with r 300. Elite Insights says 240, but players were hit up to 331 from the spear, and the first misses are at 327. All spears pulse every 3 s (37901, 0.9 s).
+- Shockwave `CCC4AB4F…`: grows by about 490 per second, up to r 1030. Spears that it reaches send out one of their own.
+- Brutalize: jump 38136, then he stomps for as long as he has Fanatical Resilience (38226), then he recovers until 38013 ends.
+- Inevitable Betrayal: 37966 r 300 and 38247 r 80, 6 s.
+- The log only has one cast per second for the stomping. The three stomps per second in the replay are an estimate.
+
+**Missing:** lines of the fixation, areas of Bludgeon and Prisoner Sweep, Anguished Bolt of Guldhem.
 
 #### Deimos
 
-_No notes yet._
+**Done:** own body (`actors/bosses/deimos.ts`: hood of quills, horns with lanterns, pale arms that hold him, maces on chains), chains between the bonds and the demon at the start, green beams and circles where players leave for the demonic realm and where they arrive, time in the realm as a phase of its own. The realm is an arena of its own above the platform.
+
+**Found out**
+- Teleport: buff 38169, 1.5 s before they leave and again before they come back. Chosen by the green circle: 37730.
+- The realm is at z -14083, its middle at (-8092.6, 4177).
+- A chain breaks with the state `off` of its bond. Other states do not count: in one log a gadget at the same place has some. Without states all chains break when the boss appears.
+- Shock wave 37982, Mind Crush 37613.
+- In the last phase a gadget takes the place of the boss. arcdps does not log its attacks, but its effects show when it strikes.
+
+**Missing:** nothing known.
 
 #### Soulless Horror
 
