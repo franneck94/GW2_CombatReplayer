@@ -66,20 +66,25 @@ const SABETHA: Theme = {
 };
 
 /* Salvation Pass: the swamp of the sloth, and the ruined temple of Matthias */
+/* A cave of pale rock full of round holes, with moss, toadstools and a dusty path */
 const SLOTHASOR: Theme = {
-  platform: { floor: stone(70, 24, 17, { paving: "ground", stone: 100, markings: 0.35, moss: "#4f6a16" }), wall: 0x2c2b1d, depth: 120 },
-  sky: [0x0d1408, 0x3f4d1c, 0x10150a],
-  clouds: 0x6b7a2a,
-  fog: { color: 0x2b3614, near: 24, far: 140 },
-  sun: { color: 0xe6e79a, intensity: 2.1, direction: [0.3, 1, 0.5] },
-  ambient: { sky: 0x93a65a, ground: 0x2f3a18, intensity: 1.1 },
-  below: { kind: "ground", color: 0x1f2a10, depth: 24 },
+  platform: { floor: stone(58, 20, 24, { paving: "swamp", markings: 0, dirt: 0 }), wall: 0x4a4434, depth: 60 },
+  sky: [0x0c1713, 0x4d6b58, 0x141a0e],
+  clouds: 0x6d8a70,
+  fog: { color: 0x40594a, near: 26, far: 150 },
+  sun: { color: 0xf0ecb0, intensity: 2.3, direction: [0.3, 1, 0.5] },
+  ambient: { sky: 0xa2b88a, ground: 0x3a3c20, intensity: 1.15 },
+  below: { kind: "ground", color: 0x454a22, depth: 24, patches: { color: 0x5a4c38, amount: 0.4 } },
   props: [
-    { kind: "mushrooms", count: 34, color: 0x8fb52a, distance: [1, 9] },
-    { kind: "ferns", count: 80, color: 0x51751f, distance: [1, 10] },
-    { kind: "deadTrees", count: 20, color: 0x33301f, distance: [2, 10] },
+    { kind: "ferns", count: 110, color: 0x4a6424, distance: [0.5, 10] },
+    { kind: "grass", count: 160, color: 0x5d7c22, distance: [0.3, 9] },
+    { kind: "rocks", count: 26, color: 0x6e6650, distance: [2, 9] },
+    { kind: "deadTrees", count: 12, color: 0x2a231b, distance: [3, 10] },
   ],
-  scenery: [{ kind: "cliffs", color: 0x3b3a27, moss: 0x3f5a18, gap: 13, height: 30 }],
+  scenery: [
+    { kind: "toadstools", color: 0xb3241c, count: 34, gap: [0.6, 7], giants: { count: 11, gap: [5, 10] } },
+    { kind: "cliffs", color: 0x8d8468, moss: 0x55682a, growth: 0.34, holes: 2.6, gap: 13, height: 32, stretch: 1, vines: { color: 0x43521f, count: 46 } },
+  ],
   particles: { color: 0xd0f060, size: 0.07, rise: 0.15 },
 };
 

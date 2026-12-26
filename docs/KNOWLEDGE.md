@@ -116,7 +116,18 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Slothasor
 
-_No notes yet._
+**Done:** circles around all mushrooms that can be eaten, and a filled one while they spit; the blue mushrooms that turn a player into a slubling; tantrum with its circles below the players; fire breath with its warning; spores; volatile poison and its growing puddle; fixation. New bodies for the boss and the slublings after the models 1376614 and 1376599, dark red mushrooms, and the cave: pale rock with round holes (`scenery/holes.ts`), toadstools and giant mushrooms (`scenery/toadstools.ts`), moss with a dusty path (paving "swamp").
+
+**Found out**
+- The poisonous mushrooms are gadgets with 14940 health and a box of 73. State "launch" is Toxic Cloud 34565 with a sharp radius of 360, about once a second. "demolish" is eaten, "rebuild" is back.
+- The four blue mushrooms have the states "on" and "off", at (8856, -528), (7596, -1416), (6883, -357) and (8226, 1006).
+- Tantrum: cast 34547, circles are effect `CAF62AE3…`, r 100, 2 s.
+- Halitosis 34516: cone of 60°, r 600, 1 s of warning and 2 s of fire. Spore Release 34482: r 700, impacts `E1853AD6…` r 100.
+- Volatile poison: buff 34387 (r 180, 8 s), then `49D370B6…` grows from 180 to 900.
+- Buffs: slubling 34362, fixation 34508, narcolepsy 34467 on the boss.
+- The floor is uneven. Flat circles were hidden in it, so `drape.ts` lays them on the floor.
+
+**Missing:** the boss does not lie down while he sleeps (34467), and the dark branches above the cave, as they would cover the view from above.
 
 #### Matthias
 
