@@ -176,7 +176,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "hands" | "leyline" | "light-column" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "pillar" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "hands" | "leyline" | "light-column" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "pillar" | "ribbons" | "sand-wall" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {

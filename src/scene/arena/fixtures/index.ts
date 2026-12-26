@@ -19,6 +19,7 @@ import { buildPassages } from "./passages.ts";
 import { buildPillars } from "./pillar.ts";
 import type { FixtureBuilder, FixtureStyle, Parts } from "./parts.ts";
 import { buildRibbons } from "./ribbons.ts";
+import { buildSandWalls } from "./sand-walls.ts";
 import { buildSplashes } from "./splashes.ts";
 import { buildStatues } from "./statues.ts";
 import { buildThorns } from "./thorns.ts";
@@ -49,6 +50,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   passage: buildPassages,
   pillar: buildPillars,
   ribbons: buildRibbons,
+  "sand-wall": buildSandWalls,
   shroom: buildShrooms,
   spikes: buildSpikes,
   splash: buildSplashes,
