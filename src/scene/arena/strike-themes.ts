@@ -178,7 +178,7 @@ const TEMPLE_OF_FEBE: Theme = {
 
 /* A basin of raked sand in the void, with broken shelves of rock around it */
 const NEXUS_OF_ETERNITY: Theme = {
-  platform: { floor: stone(38, 9, 24, { paving: "ground", stone: 150, markings: 0, stains: [{ on: 210, color: "#5f6066", strength: 0.75 }], whorl: "#aaa495", dirt: 0.5 }), isFlat: true, wall: 0x2c323c, depth: 260 },
+  platform: { floor: stone(40, 4, 31, { paving: "ground", stone: 150, markings: 0, layers: [{ colors: ["#4a463f", "#6e675c"], amount: 0.45, size: 8, soft: 0.8, strength: 0.6, grain: 1.2 }], stains: [{ on: 130, color: "#66635d", strength: 0.6 }], whorl: "#918d84", dirt: 0.5 }), isFlat: true, wall: 0x2c323c, depth: 260 },
   sky: [0x050b0b, 0x0e1a19, 0x060a0b],
   clouds: 0x14292a,
   cloudiness: 0.3,
@@ -190,7 +190,8 @@ const NEXUS_OF_ETERNITY: Theme = {
   below: { kind: "void", color: 0x0b2322, depth: 1500 },
   props: [{ kind: "floatingRocks", count: 40, color: 0x272d37, distance: [12, 60] }],
   scenery: [
-    { kind: "shelves", color: 0x3f4652, cover: { color: 0x4a505b, amount: 0.3 }, layers: { color: 0x323844, size: 1.6 }, count: 24, gap: [2, 14], height: [0.4, 7] },
+    { kind: "shelves", color: 0x75726c, cover: { color: 0x85827a, amount: 0.3 }, layers: { color: 0x54524e, size: 1.6 }, count: 22, gap: [1, 9], height: [0.4, 3.5], paths: [-3.01, -1.57, -0.76, 0.03, 1.57, 2.36] },
+    { kind: "islets" },
     { kind: "comets", color: 0x2fc9b4, count: 26, gap: [40, 190], length: 15 },
   ],
   particles: { color: 0x8fe4ff, size: 0.06, rise: 0.15 },

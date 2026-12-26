@@ -14,6 +14,7 @@ import { buildEye, type Eye } from "./scenery/eye.ts";
 import { buildGargoyles, type Gargoyles } from "./scenery/gargoyles.ts";
 import { buildHideout, type Hideout } from "./scenery/hideout.ts";
 import { buildHoard, type Hoard } from "./scenery/hoard.ts";
+import { buildIslets, type Islets } from "./scenery/islets.ts";
 import { buildObservatory, type Observatory } from "./scenery/observatory.ts";
 import { buildPagodas, type Pagodas } from "./scenery/pagodas.ts";
 import { buildPalace, type Palace } from "./scenery/palace.ts";
@@ -53,7 +54,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Observatory | Pagodas | Palace | Ribbons | Roots | Rotunda | Ruins | Scaffolds | Shelves | Spears | Streams | Torrents | Trunks | Veil | Wisps;
+export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Islets | Observatory | Pagodas | Palace | Ribbons | Roots | Rotunda | Ruins | Scaffolds | Shelves | Spears | Streams | Torrents | Trunks | Veil | Wisps;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -92,6 +93,7 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   hall: buildWalls,
   hideout: buildHideout,
   hoard: buildHoard,
+  islets: buildIslets,
   observatory: buildObservatory,
   pagodas: buildPagodas,
   palace: buildPalace,
