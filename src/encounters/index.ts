@@ -7,8 +7,9 @@ import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard 
 import { deimos } from "./deimos.ts";
 import { dhuum, soullessHorror } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
-import { conjuredAmalgamate, qadim, twinLargos } from "./mythwright.ts";
+import { conjuredAmalgamate, twinLargos } from "./mythwright.ts";
 import { qadimThePeerless } from "./peerless.ts";
+import { qadim } from "./qadim.ts";
 import { sabir } from "./sabir.ts";
 import { matthias, slothasor } from "./salvation-pass.ts";
 import { gorseval, sabetha, valeGuardian } from "./spirit-vale.ts";

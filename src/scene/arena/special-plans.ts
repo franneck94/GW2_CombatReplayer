@@ -10,6 +10,7 @@ import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import type { Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
+import { planLamp } from "./lamp.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
@@ -41,6 +42,8 @@ const SAMAROG_CORNERS: Outline = [[-5022, 1604], [-2857, 1525], [-2724, 4760], [
 const SAMAROG_ENTRANCE = { x: -5867, y: 3050, radius: 630 };
 
 const SABETHA_MIDDLE = { x: -5090, y: 3319 };
+/** Everything below this height is in the lamp. */
+const QADIM_LAMP = -2500;
 /** The size of the round plates at the sides, in meters */
 const PLATE = 4.3;
 
@@ -148,7 +151,10 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       });
     }
     case "Qadim":
-      return only(disc(false), { samples, lowest: Math.max(...heightsOf(replay.fixtures)), buildGround: () => undefined });
+      return [
+        ...only(disc(false), { samples: samples.filter(([, , z]) => z < QADIM_LAMP), lowest: Math.max(...heightsOf(replay.fixtures.filter(({ kind }) => kind === "triangle"))), buildGround: () => undefined }),
+        ...(has("passage") ? [planLamp()] : []),
+      ];
     case "Adina":
       return picture && has("tile") ? only(picture, { buildGround: () => undefined }) : undefined;
     case "XunlaiJadeJunkyard":
