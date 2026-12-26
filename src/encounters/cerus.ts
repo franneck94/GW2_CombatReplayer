@@ -105,7 +105,11 @@ function effectsOf(events: Events, guid: string | undefined): (species: number, 
 
 export const cerus: EncounterModule = {
   effects: ["EparchRedCircle"],
+  /* from him to whoever leaves a shadow behind */
+  links: [{ buffs: [70245, 70675], kind: "lightning", color: "#ff4a78", width: 30 }],
   looks: {
+    TempleOfFebeCerusGreen: { style: "energy", color: "#35e86a", opacity: 0.55 },
+    TempleOfFebeWailOfDespair: { color: "#ff7a2a", opacity: 0.45 },
     TempleOfFebePoolOfDespair: { style: "petals", color: "#d8543c", opacity: 0.9 },
     TempleOfFebePoolOfDespairEmpowered: { style: "petals", color: "#ff5a30", opacity: 0.9 },
   },
