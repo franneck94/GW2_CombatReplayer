@@ -20,13 +20,14 @@ function paintSign(carver: Carver, count: number, radius: number): void {
 }
 
 function paintPlate(carver: Carver): void {
-  const [gold, cream] = ["#c8a64c", "#e2d3a0"];
+  const [gold, cream] = ["#947a42", "#8d8468"];
   carver.raise(circle(4.4), cream, 0.24);
   for (const radius of [4.1, 3.8, 3.4]) carver.groove(circle(radius), 0.07, "#6f5c2a", 0.8);
   carver.around(3, () => carver.line(lines([[3.2, 0], [4.4, 0]]), 0.4, "#5b3a1a", 60), 0.5);
   carver.fill(circle(3.2), "#23201a", 50);
+  carver.line(circle(3.32), 0.09, "#4f9c92");
   carver.raise(circle(2.9), gold, 0.1);
-  carver.patches({ colors: ["#8f3f16", "#d98a4c"], amount: (x, y) => (Math.hypot(x, y) < 2.8 ? 0.55 : 0), size: 0.5, soft: 0.5, strength: 0.75, grain: 0.2 });
+  carver.patches({ colors: ["#6b3216", "#a86a3c"], amount: (x, y) => (Math.hypot(x, y) < 2.8 ? 0.55 : 0), size: 0.5, soft: 0.5, strength: 0.75, grain: 0.2 });
   for (const [inner, outer, count] of [[0.6, 1.6, 7], [1.75, 2.75, 5]]) {
     carver.around(count, () => carver.strip(lines([[inner, 0], [outer, 0]]), 0.16, gold, 0.04), 0.3);
     carver.strip(circle(outer), 0.17, gold, 0.04);
@@ -37,9 +38,9 @@ function paintPlate(carver: Carver): void {
 export function paintGuardian(ground: Ground): void {
   const carver = new Carver(ground);
   const { radius } = carver;
-  carver.cover("#54575b", 160);
-  carver.patches({ colors: ["#3a3d42", "#7b7e84"], amount: 0.72, size: 2.6, soft: 0.8, strength: 0.75, grain: 0.5 });
-  carver.patches({ colors: ["#86888f", "#a9abb3"], amount: 0.12, size: 1.2, soft: 0.5, strength: 0.5, grain: 0.3 });
+  carver.cover("#494b4b", 160);
+  carver.patches({ colors: ["#303334", "#6b6d6e"], amount: 0.72, size: 2.6, soft: 0.8, strength: 0.75, grain: 0.5 });
+  carver.patches({ colors: ["#74767a", "#94969c"], amount: 0.1, size: 1.2, soft: 0.5, strength: 0.5, grain: 0.3 });
   carver.cracks({ count: 1300, length: [0.6, 4.5], width: 0.1, color: "#4f2024" });
   carver.cracks({ count: 260, length: [0.6, 4], width: 0.08, color: "#1b1c1f" });
   for (let sector = 0; sector < 3; sector++) {
@@ -51,7 +52,7 @@ export function paintGuardian(ground: Ground): void {
       carver.faint(0.5, () => carver.line(lines([polar(radius * 0.3, SECTOR / 2), polar(radius * 0.8, SECTOR / 2)]), 0.12, "#8d9a2c"));
     });
   }
-  carver.patches({ colors: ["#4c5420", "#939a45"], amount: 0.32, size: 3, soft: 0.6, strength: 0.75, grain: 0.3 });
+  carver.patches({ colors: ["#3c4a18", "#7f8c34"], amount: 0.46, size: 3.4, soft: 0.65, strength: 0.8, grain: 0.3 });
   carver.fill(band(radius * 0.975, radius * 1.1), "#3b3e42", 170);
   carver.groove(circle(radius * 0.975), 0.22, LINE);
   carver.scaled(1.1, () => paintPlate(carver));
