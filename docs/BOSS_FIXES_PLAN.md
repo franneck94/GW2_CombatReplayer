@@ -83,3 +83,30 @@ Feedback from 2026-12-26, split into work packages. Each package is for one agen
 ## Screenshots
 
 `shot.mjs` takes pictures with headless Edge; its path is in the task of each agent. Start your own dev server in your worktree (`npx vite --port <your port> --strictPort`), use your own ports, and stop the server afterwards. Use your own output folder.
+
+## Second round
+
+Same rules as above. In addition:
+
+- A server may already listen on your port. Then take another free one, and leave that server alone.
+- `shot.mjs` needs an absolute output folder. It pauses about 2.5 s after `t`; copy it to your output folder and change it if you need the exact moment.
+- Other packages are merged one after the other. Put new tests in their own file (`tests/<topic>.test.ts`).
+
+### J. Conjured Amalgamate
+
+- The **hands** still look very awkward. Compare their shape, pose and movement with the real ones.
+- The **swords thrown at the boss or its hands** are not shown, the animation is missing.
+- The **throw of the pile of gold** is only a white stripe. It should look like gold coins flying.
+
+### K. Cardinal Adina
+
+- In the phase where she turns by 360 degrees with her **stripe of sand and rock**, there is only something flat on the ground. In the game it also stands up vertically, like a wall of sand and stone.
+
+### L. Portals of the mesmer
+
+- The portals that players place (entry and exit) are not shown on the ground. In the game each is a **purple circle** with the portal in it. Show them while they exist, for every log.
+
+### M. Interface: damage meter and hiding players
+
+- A **damage meter like the arcdps add-on**: for the current moment of the replay, the damage and DPS of each player since the start of the fight, sorted, with bars and shares of the total. Like arcdps it can show the damage on the boss or on everything, counts the damage of minions for their owner, and can be switched off. The selection is remembered.
+- A **click on the icon of a player** in the squad list at the top left hides that player from the replay (figure, name, minimap, own areas, projectiles and minions). Another click brings them back. The list shows who is hidden. A click on the rest of the row does what it did before. The damage meter still counts hidden players.
