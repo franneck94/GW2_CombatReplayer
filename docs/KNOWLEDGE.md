@@ -1,0 +1,247 @@
+# Knowledge about the bosses and arenas
+
+Notes for everybody who works on the bosses: what the real models and arenas look like, where the numbers come from, and what is done and what is missing. All of it was measured or written down by hand. **No models, textures or maps of the game are in this project**, they belong to ArenaNet.
+
+## Where the information comes from
+
+| Source | Good for |
+| --- | --- |
+| The log itself | Positions, hits, casts, buffs, effects with their GUID, gadgets with their states |
+| [Elite Insights](https://github.com/baaron4/GW2-Elite-Insights-Parser), folder `GW2EIEvtcParser/LogLogic` | What an effect or a buff means, sizes and durations of areas |
+| `Gw2.dat` of an installed game, only read | Shape and colors of the real models and arenas, their exact sizes |
+| Videos and their still pictures | Colors, light and mood in the fight. The maps in the game files are brighter than the fight. |
+| [Wiki](https://wiki.guildwars2.com) | Names and rules of the mechanics |
+
+Rule of thumb: shapes and patterns from the game files, colors and mood from the videos.
+
+### Reading Gw2.dat
+
+- It is an archive with numbered files. The header tells where the table of entries is, and the second and third entry are the index from file numbers to entries. Most files are compressed with the Huffman method of the game.
+- Models and maps are "PF" pack files with named chunks: `GEOM` meshes, `MODL` materials, `SKEL` bones, and in maps `area`, `trni` (ground), `prp2` (things that stand there), `env` (light and haze), `havk` (collision).
+- The layout of the fields changes with the versions of the chunks. The tables that describe them are inside of `Gw2-64.exe`, so they can be found there instead of being guessed.
+- The file with the content (`cntc`) connects a species with its model. Model 104256 is an empty dummy: such a helper is not visible in the game, so it must not get a figure (`kind: "none"` in `looks.ts`).
+- Further reading: [T3D](https://github.com/njibhu/t3d), [gw2DatTools](https://github.com/ahom/gw2dattools), [gw2formats](https://github.com/rhoot/gw2formats), [Gw2.dat on the wiki](https://wiki.guildwars2.com/wiki/Gw2.dat).
+
+**Map files:** Spirit Vale 1151420, Salvation Pass 1383309, Stronghold of the Faithful 1454070, Bastion of the Penitent 1645215, Hall of Chains 1906329, Mythwright Gambit 2045250, Key of Ahdashim 2157962, Icebrood Construct 2203371, Voice and Claw 2224355, Fraenir 2224381, Boneskinner 2224406, Whisper 2251486, Cold War 2299088, Old Lion's Court 2771205, Aetherblade Hideout 2649141, Xunlai Jade Junkyard 2642769, Kaineng Overlook 2646104, Harvest Temple 2702043, Cosmic Observatory 3134778, Temple of Febe 3135805, Mount Balrior 3559095, Guardian's Glade 3748908, Nexus of Eternity 3813077.
+
+**Models of species (species → file):** Vale Guardian 15438 and its split guardians → 1108518, Gorseval 15429 → 1108834, Sabetha 15375 → 1299888, Slothasor 16123 → 1376614 (Slubling 1376599), Keep Construct 16235 → 1450735, Cairn 17194 → 1464703, Samarog 17188 → 1629793, Deimos 17154 → 1629195, Dhuum 19450 and Ender's Echo 19628 → 1891759, reaper 19831 → 1725347, Tormented Dead 19422 and Messenger 19807 → 1891777, Deathling 19759 → 1893911, Enforcer 19681 → 1893747, Statues of Ice 19691 → 1891819, of Death 19536 → 1893757, of Darkness 19651 → 1893907, Nikare 21105 → 2037536, Kenut 21089 → 2037526, Qadim 20934 → 2037567, Zommoros → 2037586, Ancient Invoked Hydra 21285 → 1759848, Iceborn Hydra 21163 → 1759835, Pyre Guardian 21050 → 2038994, Adina 22006 → 1750152, Sabir 21964 → 1750143, Qadim the Peerless 22000 → 2155517, Greer, Gree and Reeg → 3373429, Decima → 3373705 (26856 → 3373747), Ura 26712 → 3422174 (26744, 26797 → 3441280, 26766, 26795, 26799 → 3441348), Cerus and his embodiments → 3119937, Dagda 25705 → 3120224 (25829, 26000 → 3119861), Nexus of Eternity 28106 → 3800174 (28017 → 3804830, 28033 → 3804824, 28107 → 3819490, 27929, 27958 → 3804251, 28065, 27934 → 3804168, 27933 → 3800110), Old Lion's Court 25413 → 2758633, 25415 → 2758626, 25419 → 2758619, Ankka 23957 → 2586679, Jade mech 24660 → 2589327, 23793 → 2588890, Icebrood Construct 22154 → 2197945, Fraenir 22492 → 2219759, Icebrood elemental 22576 → 19106, Boneskinner 22521 → 2218783, Whisper 22711 → 2245559, Freezie 21333 → 2075195, kodans 22343, 22481 → 18861, Kela 27124 → 3699300, golem 16199 → 515284.
+
+Without a model of their own, because they are dressed people: Matthias, Xera, Mursaat Overseer, Soulless Horror, bandits, White Mantle, prisoners, the statues' people of Keep Construct.
+
+## Sizes of the arenas
+
+In meters (1 inch of the game is 0.0254 m).
+
+- **Vale Guardian** r 39.5, plate r 4.8, signs at 0.575 r, borders of the sectors at N, 30° and 150°
+- **Gorseval** island r 36, ring of pale water 8 to 10 m wide around it, land bridge in the west
+- **Sabetha** steel octagon 19.85 to its sides, wood 28.05, cannon discs r 4.3
+- **Matthias** r 35 with 12 sectors, rows of 6.87, plate r 2.25, 4 fountains r 3.7 at the diagonals, 32.5 from the middle
+- **Keep Construct** r 32, 12 windows, statues at r 36.8 every 30° from 15°
+- **Xera** main tower r 28.2, six towers r 17.8
+- **Cairn** r 34.2
+- **Conjured Amalgamate** ring from r 18.9 to 44.9
+- **Dhuum** star with 7 tips at 33
+- **Qadim** triangles with a side of 49, circle r 14 to 15.5, inner circle r 6.8
+
+## What the real models look like
+
+- **Vale Guardian:** slim, smooth, gray-white humanoid. Pointed head like an onion with a dark round hole as its face. Thorns at shoulders, forearms, hips and knees. The split guardians are the same in glowing red, green and blue.
+- **Gorseval:** dark body like bark, pale skull with a crest like a fan, purple tongues below it, very long thin arms with claws, 4 or 5 long bony spines on the back, short legs.
+- **Sabetha:** long black hair, dark red and black leather with orange-gold trims, large plate on one shoulder, long split coat.
+- **Slothasor:** brown round back, red glow at neck and shoulders, yellow limbs, dark thorns, small face with fangs low between long thick arms.
+- **Keep Construct:** gray-green old stone pieces, split double face with two pointed miters, red crystal seam through the chest, red crystal in a bowl on one shoulder, columns as legs, many loose pieces.
+- **Cairn:** floating black-red shards, hooded head with orange eyes, spikes on the shoulders, claws.
+- **Samarog:** hunched demon with a wide plate of horn over the head, brown-red skin, dark plates, shackles and chains at the legs. His spears have large rough gray stone tips and shafts with rope.
+- **Deimos:** wide headdress with horns and lanterns, bare chest with a red rune, dark spiky skirt, spiked mace on a chain.
+- **Dhuum:** black plate armor, two horns that point inwards, violet glow in chest and elbows, green eyes, huge scythe with a green spiral. **Reapers:** beige ragged hood and shoulder cape, dark crown with horns and green lines, black skull with cyan light in eyes and mouth, thin dark arms with claws, two long dark sashes, body of light blue ghostly cloth. **Tormented Dead:** dark red-brown demon, pale face with teeth at the top of a thick neck, second mouth on the belly, orange claws, hoofs. **Deathling:** dark violet spider whose pointed abdomen stands up. **Enforcer, Spirit Horde:** dark brown skeleton with bright green eyes and joints.
+- **Nikare and Kenut:** golden armor and mask, white-blue hair, blue fins at the ears, shining fins at the arms, gray skin.
+- **Qadim:** four black arms with cracks of lava, golden skull with four tall horns, golden shoulder plates, long dark cloth with a golden pattern. **Zommoros:** blue djinn with four arms, golden-brown crown with blue gems, dark gray robe. **Hydras:** three heads, dark blue with a turquoise hood, or red-orange, gray and yellow-green. **Pyre Guardian:** whirls of pure flame. **Wyverns:** Matriarch dark gray, Patriarch brown.
+- **Adina and Sabir:** four arms with cuffs and broken chains, mask like a skull with purple eyes, bony shoulder plates like leaves, torn gray-green robe, beige sashes.
+- **Qadim the Peerless:** four arms, golden crown like antlers, golden plates, dark violet skin with stars, long cloth with golden blades. Entropic Distortion: smooth white ghost.
+- **Greer:** brown splintered wood, green shining eye, yellow shining belly, pink ribs, twigs. **Decima:** dark gray rock with pale veins, colored joints (yellow, orange, green, purple), blocks of sandstone on head and arm, one long horn. **Ura:** orange-brown lumps of rock, craters with green water on the back and the left arm, spikes, yellow shining joints, legs like shells.
+- **Cerus:** collar of dark horns, copper chest, arms of floating pieces, dark leg armor with spikes. **Dagda:** norn woman with blue skin, black mohawk, violet shining dress with dark metal. **Nexus of Eternity:** 28106 is a blue drop with a bubble and a small dark winged figure, 28017 a staff with a dark disc with a teal star, 28107 a blade of white-blue light.
+- **Strikes:** Ankka is an asura with a dark hood, red eyes and black leather. The Jade mech is white-gray with green horns and a round core. Old Lion's Court has slender red-black mechs with four curved wings. Icebrood Construct: gray rock with horns and one giant arm. Fraenir: norn with a horned helmet and an arm of cyan ice. Kodans: polar bears in dark gray armor with red straps. Kela: giant violet-red crab with golden tips.
+
+## Ids that are useful
+
+Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 48042 (yellow), messenger 47702. Keep Construct statues 34912, 34925. Samarog fixation 37868. Temple of Febe Malicious Intent 70245, 70675. Whisper chains 59120 (warning), 59100. Ankka lich 66075, fixation 66140. Old Lion's Court noxious blade 68401. Freezie Icy Barrier 53510.
+
+## State of each boss
+
+Each section says what is done, what was found out (GUIDs, ids, sizes, times), and what is still missing.
+
+### Raids
+
+#### Vale Guardian
+
+_No notes yet._
+
+#### Gorseval
+
+_No notes yet._
+
+#### Sabetha
+
+_No notes yet._
+
+#### Slothasor
+
+_No notes yet._
+
+#### Matthias
+
+_No notes yet._
+
+#### Keep Construct
+
+_No notes yet._
+
+#### Xera
+
+_No notes yet._
+
+#### Cairn
+
+_No notes yet._
+
+#### Mursaat Overseer
+
+_No notes yet._
+
+#### Samarog
+
+_No notes yet._
+
+#### Deimos
+
+_No notes yet._
+
+#### Soulless Horror
+
+_No notes yet._
+
+#### River of Souls
+
+_No notes yet._
+
+#### Dhuum
+
+_No notes yet._
+
+#### Conjured Amalgamate
+
+_No notes yet._
+
+#### Twin Largos
+
+_No notes yet._
+
+#### Qadim
+
+_No notes yet._
+
+#### Adina
+
+_No notes yet._
+
+#### Sabir
+
+_No notes yet._
+
+#### Qadim the Peerless
+
+_No notes yet._
+
+#### Greer
+
+_No notes yet._
+
+#### Decima
+
+_No notes yet._
+
+#### Ura
+
+_No notes yet._
+
+#### Temple of Febe (Cerus)
+
+_No notes yet._
+
+#### Nexus of Eternity (Vloxx)
+
+_No notes yet._
+
+### Other raid encounters
+
+#### Bandit Trio
+
+_No notes yet._
+
+#### Escort
+
+_No notes yet._
+
+#### Twisted Castle
+
+_No notes yet._
+
+#### Statues of Grenth
+
+_No notes yet._
+
+### Strikes
+
+#### Aetherblade Hideout
+
+_No notes yet._
+
+#### Xunlai Jade Junkyard
+
+_No notes yet._
+
+#### Kaineng Overlook
+
+_No notes yet._
+
+#### Harvest Temple
+
+_No notes yet._
+
+#### Old Lion's Court
+
+_No notes yet._
+
+#### Cosmic Observatory
+
+_No notes yet._
+
+#### Guardian's Glade
+
+_No notes yet._
+
+### Icebrood Saga
+
+#### Icebrood Construct
+
+_No notes yet._
+
+#### Voice and Claw of the Fallen
+
+_No notes yet._
+
+#### Fraenir of Jormag
+
+_No notes yet._
+
+#### Boneskinner
+
+_No notes yet._
+
+#### Whisper of Jormag
+
+_No notes yet._
+
+#### Freezie
+
+_No notes yet._
