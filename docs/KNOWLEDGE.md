@@ -202,21 +202,25 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Plates like in the game: nine fields of 4 × 4 holes, a triangle of leaves on each side, a border of stone. Holes below the triangles are left out, and so are their spears (`src/scene/arena/grates.ts`).
 - Shockwave of the boss (`MursaarOverseerShockwave`, 0F62A131…): every 3 s from 2.7 s on, 1.6 s long, on the boss. Skill 37952 hits everybody with it. It is drawn up to 1800.
 - Jade scouts (17181): a yellow dome of 100 while they have the shield (buff 38155), and a red circle of 1200 for their explosion (skill 37788).
+- Protect: the circle of 180 and a bubble that unfolds out of it, also when the skills of players are hidden.
 
 **Found out**
 - Corporal Punishment of the scouts (38006) hits up to about 310 away, Soldier's Aura (37677) up to about 400.
 - `creatures.json` of the reader has no model for 17172 and 17181, so the bodies come from pictures only.
+- Protect is the effect `17BC358A…` of a player (4.3 or 7.5 s in the log, Elite Insights caps it at 5 s). Players inside get buff 56227 (Invulnerability, 1 s) again and again, up to about 190 away, already in the first quarter of a second. So the bubble has its full size at once; the 0.45 s in which it unfolds are a guess.
 
 **Missing**
 - The two attacks of the scouts above have no area, as no effect in the log shows their shape.
 
 #### Samarog
 
-**Done:** own body (`actors/bosses/samarog.ts`: four legs, two arms with spears, horns of a ram, long tail), spears with their warning, circle, pulse and shockwave, his own shockwave, both green circles, the jump and the fast stomping while the defiance bar is up. Towers and walls of the prison (`scenery/bastion.ts`), field of spears at the edge.
+**Done:** own body (`actors/bosses/samarog.ts`: four legs, two arms with spears, horns of a ram, long tail), spears with their warning, circle, pulse and shockwave, the front of his own shockwave, the spears that close the western recess while he stands in it (`fixtures/palisade.ts`), both green circles, the jump and the fast stomping while the defiance bar is up. Towers and walls of the prison (`scenery/bastion.ts`), field of spears at the edge.
 
 **Found out**
 - Spears: red warning `DB716FE8…` for 3.6 s, then a circle with r 300. Elite Insights says 240, but players were hit up to 331 from the spear, and the first misses are at 327. All spears pulse every 3 s (37901, 0.9 s).
-- Shockwave `CCC4AB4F…`: grows by about 490 per second, up to r 1030. Spears that it reaches send out one of their own.
+- Shockwave `CCC4AB4F…`: 3.6 s after the start of Claw (37843), grows by about 490 per second, up to r 1030. It hits (37996) also while he stomps. Spears that it reaches send out one of their own.
+- No effect or buff of the boss shows an area that belongs to the jump of Brutalize. The only one of his that grows at about that time is now and then the shockwave, so it is only drawn as a thin ring. Growing circles of players, mostly the wells of chronomancers, are there when they break his bar.
+- The western recess: while he is in it (x below -5250, in the two split phases), players get Soul Swarm (37892) where they pass x -5000. After he has left, they walk into it without harm. So the spears are only there as long as he is. Where each one stands, how they look and the second it takes to rise are guesses: no effect shows them.
 - Brutalize: jump 38136, then he stomps for as long as he has Fanatical Resilience (38226), then he recovers until 38013 ends.
 - Inevitable Betrayal: 37966 r 300 and 38247 r 80, 6 s.
 - The log only has one cast per second for the stomping. The three stomps per second in the replay are an estimate.

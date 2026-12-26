@@ -1,7 +1,7 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
 import type { Actor } from "../replay/model.ts";
 import { areaAt, castsOf, npcsOf } from "./casts.ts";
-import { area, findGadgets, standing, timesIn, timesWith } from "./tools.ts";
+import { area, findGadgets, standing, timesIn, timesWith, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const TILE = 628;
@@ -17,6 +17,8 @@ const FIRST_LIGHT = 5000;
 
 /** From him over the whole arena, every three seconds */
 const SHOCKWAVE = { effect: "MursaarOverseerShockwave", radius: 1800, width: 90 };
+/** A player calls it with the special action key. Whoever is inside of its circle cannot be hurt. */
+const PROTECT = { effect: "MursaarOverseerProtectBubble", radius: 180, duration: 5000, unfolding: 450 };
 /** Jade scouts have a shield until it is dispelled, and explode at the end. */
 const SCOUT = { species: 17181, shield: 38155, shieldRadius: 100, explosion: 37788, explosionRadius: 1200, delay: 1350 };
 
@@ -37,6 +39,19 @@ const PULSE_DURATION = 900;
 const WAVE_EFFECT = "CCC4AB4F";
 const WAVE_DURATION = 2100;
 const WAVE_RADIUS = 1030;
+const WAVE_WIDTH = 60;
+
+/** The recess in the west, where he stands while his two helpers fight. While he is there, spears close it, and those beyond them die. */
+const ALCOVE = {
+  /** He is in it when he is farther west than this. */
+  edge: -5250,
+  /** The line of the spears, from the south to the north */
+  from: [-5005, 2420, -5100] as [number, number, number],
+  to: [-4940, 3680, -5100] as [number, number, number],
+  /** Of the area behind them, on the map */
+  middle: [-5700, 3050, -5100] as [number, number, number],
+  size: [1400, 1260],
+};
 
 /** He jumps on the one whom he follows, and stomps on them until his bar is broken. */
 const BRUTALIZE_JUMP = 38136;
@@ -50,8 +65,17 @@ const BETRAYAL_DURATION = 6000;
 /** The tiles that belong to the boss hurt everybody without protection. */
 export const mursaatOverseer: EncounterModule = {
   effects: [SHOCKWAVE.effect],
+  /* a player calls it, but it belongs to the fight and not to their skills */
+  looks: { [PROTECT.effect]: { isPlayerSkill: false, color: "#4ab4ff", opacity: 0.3 } },
 
   adjust({ events, replay, actorOf, guidOf }) {
+    const protect = guidOf(PROTECT.effect);
+    for (const { guid, time, end, point } of events.effects) {
+      if (guid !== protect) continue;
+      /* besides the circle on the ground, which comes with the effect */
+      const until = end > time ? Math.min(end, time + PROTECT.duration) : time + PROTECT.duration;
+      replay.shapes.push(area({ size: [PROTECT.radius], startRadius: 0, growsFor: PROTECT.unfolding, start: time, end: until, color: "#4ab4ff", opacity: 0.22, style: "dome", point }));
+    }
     const shockwave = guidOf(SHOCKWAVE.effect);
     for (const { guid, time, end, anchor, source } of events.effects) {
       const boss = guid === shockwave && actorOf(anchor ?? source);
@@ -85,6 +109,37 @@ function addSpears({ events, replay }: EncounterContext): void {
   }
 }
 
+/** When he stands in the recess */
+function alcoveStays({ path: { times, points } }: Actor, end: number): TimeSpan[] {
+  const spans: TimeSpan[] = [];
+  let since: number | undefined;
+  times.forEach((time, index) => {
+    const isThere = points[index * 3] < ALCOVE.edge;
+    if (isThere) since ??= time;
+    else if (since !== undefined) {
+      spans.push({ start: since, end: time });
+      since = undefined;
+    }
+  });
+  if (since !== undefined) spans.push({ start: since, end });
+  return spans;
+}
+
+function addAlcoveSpears({ replay }: EncounterContext, boss: Actor): void {
+  const stays = alcoveStays(boss, replay.end);
+  if (stays.length === 0) return;
+  const states = { times: stays.flatMap(({ start, end }) => [start, end]), names: stays.flatMap(() => ["on", "off"]) };
+  replay.fixtures.push({ kind: "palisade", ...standing(ALCOVE.from), to: ALCOVE.to, states });
+  const [fromX, fromY] = ALCOVE.from;
+  const [toX, toY] = ALCOVE.to;
+  for (const span of stays) {
+    replay.shapes.push(
+      area({ ...span, kind: "rectangle", size: [Math.hypot(toX - fromX, toY - fromY), 30], rotation: Math.atan2(toY - fromY, toX - fromX), color: "#ff2a1a", opacity: 0.5, point: [(fromX + toX) / 2, (fromY + toY) / 2, ALCOVE.from[2]] }),
+      area({ ...span, kind: "rectangle", size: ALCOVE.size, color: "#ff2a1a", opacity: 0.2, point: ALCOVE.middle, isOnlyOnMap: true }),
+    );
+  }
+}
+
 /** The jump, the stomping while the bar is there, and how he recovers after it */
 function brutalizeStates(boss: Actor): NonNullable<Actor["states"]> {
   const states: NonNullable<Actor["states"]> = { times: [], names: [] };
@@ -109,11 +164,14 @@ export const samarog: EncounterModule = {
     const { replay } = context;
     for (const actor of replay.actors) if (actor.kind === "gadget") Object.assign(actor, actor.maxHealth === SPEAR_HEALTH ? { look: "spear", role: "friend" } : { look: "hidden" });
     addSpears(context);
-    for (const boss of replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === SAMAROG)) boss.states = brutalizeStates(boss);
+    for (const boss of replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === SAMAROG)) {
+      boss.states = brutalizeStates(boss);
+      addAlcoveSpears(context, boss);
+    }
     for (const effect of context.events.effects) {
       if (!effect.guid.startsWith(WAVE_EFFECT)) continue;
-      const wave = { start: effect.time, end: effect.time + WAVE_DURATION, size: [WAVE_RADIUS], startRadius: 0, point: effect.point };
-      replay.shapes.push(area({ ...wave, color: "#ff9a1e", opacity: 0.16 }), area({ ...wave, color: "#ffa020", opacity: 0.2, style: "dome" }));
+      /* only its front, as a filled area or a dome would cover the whole fight */
+      replay.shapes.push(area({ kind: "doughnut", size: [WAVE_RADIUS - WAVE_WIDTH, WAVE_RADIUS], startRadius: WAVE_WIDTH, start: effect.time, end: effect.time + WAVE_DURATION, color: "#ffc890", opacity: 0.2, point: effect.point }));
     }
     for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
       for (const { buff, radius, color } of BETRAYALS) {

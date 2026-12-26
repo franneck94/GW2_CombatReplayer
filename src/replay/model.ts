@@ -161,7 +161,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "leyline" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "leyline" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -249,6 +249,8 @@ export interface GroundShape {
   size: number[];
   /** Of a circle that gets larger until its end. A doughnut keeps its width, so this is its outer radius at the start. */
   startRadius?: number;
+  /** In milliseconds, for a circle that reaches its size before its end */
+  growsFor?: number;
   start: number;
   end: number;
   color: string;
