@@ -423,16 +423,20 @@ const GREER: Theme = {
 /* Wet slate in the rain of a storm, between brown cliffs */
 const DECIMA: Theme = {
   platform: {
-    floor: stone(28, 14, 17, { paving: "ground", stone: 130, dirt: 0.6, stains: [{ on: 380, color: "#3a3a28", strength: 0.8 }], swirls: "#2b3238" }),
+    floor: stone(23, 40, 19, { paving: "ground", stone: 130, dirt: 0.7, stains: [{ on: 380, color: "#4a4a1e", strength: 0.8 }], layers: [
+      { colors: ["#2c1c12", "#4e3320"], amount: 0.6, size: 9, soft: 0.5, grain: 0.3, height: 140 },
+      { colors: ["#1f292b", "#35454a"], amount: 0.42, size: 14, soft: 0.45, strength: 0.88, grain: 0.8, height: 110 },
+      { colors: ["#12181a", "#232e31"], amount: 0.24, size: 7, soft: 0.3, strength: 0.8, grain: 0.5 },
+    ] }),
     wall: 0x2c2a28, depth: 60,
   },
   sky: [0x1c2c38, 0x5a7278, 0x1c2024],
   clouds: 0x7d9096,
   cloudiness: 0.95,
   far: [{ color: 0x4a3c30, height: 0.2 }, { color: 0x4a5860, height: 0.34 }],
-  fog: { color: 0x3f5258, near: 38, far: 220 },
+  fog: { color: 0x3a5a62, near: 34, far: 210 },
   sun: { color: 0xdce8f0, intensity: 2.2, direction: [0.4, 1, 0.3] },
-  ambient: { sky: 0x9ab4c0, ground: 0x4a4238, intensity: 1.3 },
+  ambient: { sky: 0x8cb8c0, ground: 0x4a4238, intensity: 1.3 },
   below: { kind: "ground", color: 0x3a3a26, depth: 10 },
   props: [
     { kind: "grass", count: 420, color: 0x6a6a34, distance: [0.3, 12] },
@@ -448,17 +452,17 @@ const DECIMA: Theme = {
 /* Sulfur sand with dark mud, next to cliffs with yellow flowstone and an open plain */
 const URA: Theme = {
   platform: {
-    floor: stone(47, 54, 28, { paving: "ground", stone: 120, dirt: 0.32, stains: [{ on: "#ccc4b4", color: "#38200f", strength: 0.95 }, { on: "#dcd2c0", color: "#54340f", strength: 0.8 }, { on: "#ded2ba", color: "#7a5c12", strength: 0.75 }, { on: "#b9e2e0", color: "#2f8a78" }] }),
+    floor: stone(44, 26, 29, { paving: "ground", stone: 120, dirt: 0.32, layers: [{ colors: ["#6a5a1c", "#a38a26"], amount: 0.2, size: 9, soft: 0.7, strength: 0.6 }], stains: [{ on: "#ccc4b4", color: "#2c1f1a", strength: 0.95 }, { on: "#dcd2c0", color: "#3b2a22", strength: 0.9 }, { on: "#ded2ba", color: "#7a6428", strength: 0.75 }, { on: "#b9e2e0", color: "#2f8a78" }] }),
     wall: 0x6e4a1c, depth: 60,
   },
   sky: [0x3e5f7a, 0xa9b3a4, 0x6a4a1e],
   clouds: 0xd9d6cc,
   cloudiness: 0.72,
   far: [{ color: 0x8a6a1c, height: 0.07 }, { color: 0x573f1e, height: 0.19, isFlat: true }],
-  fog: { color: 0x9a8440, near: 45, far: 260 },
+  fog: { color: 0x958658, near: 45, far: 260 },
   sun: { color: 0xfff0c8, intensity: 3.1, direction: [0.55, 1, 0.3] },
   ambient: { sky: 0xb9c2b4, ground: 0x7a4a18, intensity: 1.05 },
-  below: { kind: "ground", color: 0xa8741a, depth: 12 },
+  below: { kind: "ground", color: 0x86682c, depth: 12 },
   props: [{ kind: "rocks", count: 46, color: 0x8f7a2c, distance: [1, 16] }],
   scenery: [
     { kind: "cliffs", color: 0x7c6a34, moss: 0xb59a24, growth: 0.3, layers: { color: 0x5b5a34, size: 9 }, gap: 12, height: 46, stretch: 1.3, open: [[0.02, 0.4]] },
