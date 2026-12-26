@@ -1,4 +1,4 @@
-import type { BuffTrack, PathTrack, StateTrack, StepTrack } from "./model.ts";
+import type { BuffTrack, Leap, PathTrack, StateTrack, StepTrack } from "./model.ts";
 
 /** Positions are logged every 300 ms while somebody moves. After a longer time without any, they stood still. */
 const MAX_POSITION_INTERVAL = 700;
@@ -87,6 +87,26 @@ export function positionAt(track: PathTrack, time: number, result: Point): boole
   /* without a curve, as it would dip into the ground */
   result.z = at(index, 2) + (at(next, 2) - at(index, 2)) * t;
   return true;
+}
+
+export interface LeapState {
+  /** In inches */
+  height: number;
+  /** From 0 to 1 in the air. Before and after it, it is up to 1 less or more. */
+  progress: number;
+}
+
+/** How long somebody bends the knees before and after a jump */
+const CROUCH = 450;
+
+/** Undefined for somebody who does not jump at this time */
+export function leapAt(leaps: Leap[], time: number): LeapState | undefined {
+  const leap = leaps.find(({ start, end }) => time > start - CROUCH && time < end + CROUCH);
+  if (!leap) return undefined;
+  if (time < leap.start) return { height: 0, progress: (time - leap.start) / CROUCH };
+  if (time > leap.end) return { height: 0, progress: 1 + (time - leap.end) / CROUCH };
+  const progress = (time - leap.start) / (leap.end - leap.start);
+  return { height: leap.height * 4 * progress * (1 - progress), progress };
 }
 
 export interface BuffState {

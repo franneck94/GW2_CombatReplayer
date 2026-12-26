@@ -113,7 +113,17 @@ export abstract class Creature implements Body {
       return;
     }
     this.body.rotation.x = 0;
+    this.body.scale.set(1, 1, 1);
+    if (pose.leap) this.jump(pose.leap.progress);
     this.animate(this.time, this.stride, pose);
+  }
+
+  /** It bends its knees before and after it, and becomes longer in the air. */
+  private jump(progress: number): void {
+    const bend = progress < 0 ? Math.sin((1 + progress) * Math.PI) * 0.8 : progress > 1 ? Math.sin((2 - progress) * Math.PI * 0.5) : 0;
+    const stretch = progress > 0 && progress < 1 ? Math.sin(progress * Math.PI * 2) * 0.06 : 0;
+    const height = 1 - bend * 0.2 + stretch;
+    this.body.scale.set(1 / Math.sqrt(height), height, 1 / Math.sqrt(height));
   }
 
   setOpacity(opacity: number): void {

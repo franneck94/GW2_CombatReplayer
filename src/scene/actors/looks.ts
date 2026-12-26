@@ -61,9 +61,10 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "hand-of-erosion": { build: earthHand(0x3cdcff, true), scale: 5 },
   "hand-of-eruption": { build: earthHand(0x8fe8ff, false), scale: 5 },
   pylon: { build: pylon, scale: 2.4 },
-  "toxic-geyser": { build: geyser(0x7ae04a), scale: 2 },
-  "sulfuric-geyser": { build: geyser(0xf0c83a), scale: 2.6 },
-  "titanspawn-geyser": { build: geyser(0xff7a3a), scale: 2.4 },
+  "toxic-geyser": { build: geyser(0x6fe03a), scale: 1.7 },
+  "sulfuric-geyser": { build: geyser(0xf2d21e), scale: 2 },
+  "titanspawn-geyser": { build: geyser(0xff9a1e), scale: 2 },
+  "bloodstone-shard": { build: bloodstone, scale: 1 },
   dragon: { build: (scale) => new DragonHead(scale), scale: 7 },
 };
 const ICE = prison(0x8fc6ea, 0x3a86c8);

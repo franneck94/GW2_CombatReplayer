@@ -6,7 +6,7 @@ import type { Arena } from "../scene/arena/arena.ts";
 import type { ArenaMap } from "../scene/arena-map.ts";
 import { METERS } from "../scene/space.ts";
 import { element } from "./dom.ts";
-import { radiusAt, turnAt } from "../replay/shapes.ts";
+import { doughnutAt, radiusAt, turnAt } from "../replay/shapes.ts";
 import { MapView, type Rect } from "./map-view.ts";
 
 const SIZE = 230;
@@ -165,9 +165,10 @@ export class Minimap {
       context.moveTo(0, 0);
       context.arc(0, 0, first, -half, half);
     } else if (shape.kind === "doughnut") {
-      context.arc(0, 0, second, 0, Math.PI * 2);
-      context.moveTo(first, 0);
-      context.arc(0, 0, first, 0, Math.PI * 2, true);
+      const [inner, outer] = doughnutAt(shape, time).map((radius) => radius * this.view.scale);
+      context.arc(0, 0, outer, 0, Math.PI * 2);
+      context.moveTo(inner, 0);
+      context.arc(0, 0, inner, 0, Math.PI * 2, true);
     } else context.arc(0, 0, radiusAt(shape, time) * this.view.scale, 0, Math.PI * 2);
     context.fill();
     context.restore();

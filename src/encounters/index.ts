@@ -1,5 +1,5 @@
 import { adina } from "./adina.ts";
-import { decima, ura } from "./balrior.ts";
+import { decima } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
 import { fraenirOfJormag } from "./bjora.ts";
 import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard } from "./cantha.ts";
@@ -13,6 +13,7 @@ import { matthias, slothasor } from "./salvation-pass.ts";
 import { gorseval, sabetha, valeGuardian } from "./spirit-vale.ts";
 import { keepConstruct, xera } from "./stronghold.ts";
 import type { EncounterModule } from "./types.ts";
+import { ura } from "./ura.ts";
 
 /** By the names in src/data/encounters.json */
 export const encounterModules: Record<string, EncounterModule | undefined> = {

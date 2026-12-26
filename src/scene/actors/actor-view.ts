@@ -3,7 +3,7 @@ import { valueAt } from "../../replay/tracks.ts";
 import type { Actor } from "../../replay/model.ts";
 import type { ActorPlace } from "../effects/skill-lights.ts";
 import type { FigureModel } from "../figure/figure.ts";
-import { toHeading, toScene } from "../space.ts";
+import { METERS, toHeading, toScene } from "../space.ts";
 import type { ActorPose } from "./body.ts";
 import { Humanoid } from "./humanoid.ts";
 import { buildBody, buildPlayer, type BuiltBody } from "./looks.ts";
@@ -65,6 +65,8 @@ export class ActorView {
     if (!body) return;
     body.root.visible = true;
     body.root.position.copy(this.place.position);
+    /* only the body, as its place on the ground is what others have to avoid */
+    body.root.position.y += (this.pose.leap?.height ?? 0) * METERS;
     body.root.rotation.y = toHeading(this.reader.facing);
     if (body instanceof Humanoid && this.actor.kind === "player") {
       const { mainHand, offHand } = heldAt(this.actor, time);

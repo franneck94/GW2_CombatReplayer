@@ -1,5 +1,5 @@
 /* Mount Balrior: the three titans, and what they bring with them */
-import type { BufferGeometry } from "three";
+import { Color, type BufferGeometry } from "three";
 import { createRandom } from "../../arena/random.ts";
 import { ball, boulder, box, cone, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { burning, glowing, rough, smooth } from "../creature.ts";
@@ -15,16 +15,32 @@ const COLUMNS: [x: number, height: number, z: number][] = [[0.1, 0.5, 0.1], [0.2
 
 /** A crater with a jet of hot water */
 export const geyser = (color: number) => (scale: number): Sculpture => {
-  const [stone, light] = [rough(0x7d6146), glowing(color, 1.2)];
-  const jet = smooth(color, { emissive: color, emissiveIntensity: 0.5, roughness: 0.3, opacity: 0.42, depthWrite: false });
+  const [stone, light, crystal] = [rough(0x4a3a2c), glowing(color, 1.2), rough(0xb06a34, { roughness: 0.6 })];
+  const water = new Color(color);
+  const [deep, bright] = [water.clone().multiplyScalar(0.55).getHex(), water.clone().lerp(new Color(0xffffff), 0.45).getHex()];
   return new Sculpture({
     height: 1.7,
     limbs: [
-      { shapes: [[stone, turned([[0.98, 0], [0.8, 0.16], [0.52, 0.3], [0.36, 0.3], [0.3, 0.16]], 13), ...around(9, (angle, index) => boulder(0.26, 0.2 + (index % 3) * 0.07, 0.22, 340 + index).translate(0, 0.24, 0.5 + (index % 2) * 0.1).rotateY(angle))], [light, rod(0.36, 0.36, 0.03, 14).translate(0, 0.22, 0)]] },
-      ...[0, 1, 2].map((index): Limb => ({
-        at: [0, 0.2, 0], motion: all(turning(1.5 - index), (part, { time }) => void (part.scale.y = 0.72 + 0.28 * Math.sin(time * (3.1 + index) + index * 2))),
-        shapes: [[jet, turned([[0.1 + index * 0.05, 0], [0.12 + index * 0.05, 0.7 - index * 0.12], [0.24 + index * 0.13, 1.25 - index * 0.3], [0.42 + index * 0.16, 1.4 - index * 0.42]], 11)]],
-      })),
+      { shapes: [
+        [stone, turned([[1.05, 0], [0.84, 0.14], [0.56, 0.34], [0.4, 0.36], [0.32, 0.16]], 15), ...around(11, (angle, index) => boulder(0.3, 0.2 + (index % 3) * 0.12, 0.24, 340 + index).translate(0, 0.2, 0.58 + (index % 2) * 0.16).rotateY(angle))],
+        [crystal, ...around(5, (angle, index) => shard(0.17, 0.5 + (index % 2) * 0.2, 0.14, 5).rotateX(0.5).translate(0, 0.34, 0.66).rotateY(angle + 0.3))],
+        [light, rod(0.37, 0.37, 0.03, 16).translate(0, 0.24, 0)],
+      ] },
+      {
+        /* it only comes out while the geyser is active */
+        motion: (part, { time, pose }) => {
+          const { name, since } = pose.state ?? { name: "active", since: 9 };
+          const strength = name === "active" ? Math.min(1, since / 0.8) : Math.max(0, 1 - since / 0.8);
+          part.visible = strength > 0.01;
+          part.scale.set(0.6 + strength * 0.4, strength * (0.93 + 0.07 * Math.sin(time * 5.3)), 0.6 + strength * 0.4);
+        },
+        shapes: [],
+        flames: [
+          { at: [0, 0.2, 0], width: 0.95, height: 6.4, colors: [bright, color], opacity: 0.95, speed: 3.6 },
+          { at: [0, 0.2, 0], width: 1.2, height: 4.2, colors: [color, deep], opacity: 0.6, speed: 2.6 },
+          { at: [0, 0.1, 0], width: 2.6, height: 1.5, colors: [bright, color], opacity: 0.55, speed: 1.8 },
+        ],
+      },
     ],
   }, scale);
 };
@@ -107,4 +123,6 @@ export const BALRIOR: LookTable = [
   [[26744, 26797, 26766, 26795, 26799], { build: fumaroller, scale: 1.6 }],
   /* the ends of beams */
   [[26708, 26793, 26858, 26845], { kind: "none" }],
+  /* it is where the gadget of the titanspawn geyser is */
+  [[26741], { kind: "none" }],
 ];

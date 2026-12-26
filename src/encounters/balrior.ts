@@ -1,4 +1,4 @@
-/* Mount Balrior: Decima and Ura */
+/* Decima, a titan with lightning */
 import type { Actor, StateTrack } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
 import { area, timesWith } from "./tools.ts";
@@ -18,11 +18,6 @@ const GREENS = [{ species: [26798, 26884], radius: 90 }, { species: [26783, 2681
 const EARTHREND = { effect: "DecimaEarthrendDoughnutSlice", radius: [1200, 3000] };
 /** The ball above Decima, 800 inches over the ground */
 const CHARGE_BALL = { guid: "F8BEBAA1D2B67548856914173DC52441", radius: 190 };
-const SULFURIC_HEALTH = 4_482_000;
-const GEYSER_HEALTH = 448_200;
-/** The other small geysers are toxic. */
-const TITANSPAWN_WIDTH = 50;
-const HELPER_HEALTH = 14_940;
 
 export const decima: EncounterModule = {
   isRelevant: (agent, events) => agent.kind === "gadget" && agent.hitboxWidth === CONDUIT.width && events.histories.get(agent)?.maxHealth === CONDUIT.health,
@@ -67,17 +62,6 @@ export const decima: EncounterModule = {
     for (const { time, end, point } of events.effects.filter(({ guid }) => guid === CHARGE_BALL.guid)) {
       const states: StateTrack = { times: [time, end], names: ["on", "off"] };
       replay.fixtures.push({ kind: "orb", path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) }, facing: { times: Int32Array.of(0), values: Float32Array.of(0) }, states, radius: CHARGE_BALL.radius, color: "#c02cff", secondColor: "#ffe21e" });
-    }
-  },
-};
-
-export const ura: EncounterModule = {
-  adjust({ replay }) {
-    for (const actor of replay.actors) {
-      if (actor.kind !== "gadget") continue;
-      if (actor.maxHealth === SULFURIC_HEALTH) actor.look = "sulfuric-geyser";
-      else if (actor.maxHealth === GEYSER_HEALTH) actor.look = actor.hitboxWidth === TITANSPAWN_WIDTH ? "titanspawn-geyser" : "toxic-geyser";
-      else if (actor.maxHealth <= HELPER_HEALTH) actor.look = "hidden";
     }
   },
 };
