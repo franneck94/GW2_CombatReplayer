@@ -26,7 +26,8 @@ const cast = (skill: number, from: number, to: number) => [
 ];
 const gain = (target: number, skill: number, time: number, duration: number) => ({ time: START + time, source: target, target, skill, buff: 1, value: duration, id: skill });
 const lose = (target: number, skill: number, time: number) => ({ time: START + time, source: target, target, skill, buff: 1, buffRemove: 1, value: 1000 });
-const ofBoss = (shapes: GroundShape[]) => shapes.filter((shape) => !shape.isPlayerSkill);
+/** What his attacks draw, without the border of his hitbox */
+const ofBoss = (shapes: GroundShape[]) => shapes.filter((shape) => !shape.isPlayerSkill && shape.style !== "border");
 
 describe("Cairn", () => {
   it("has green circles at the places of his skill until it hits", () => {
