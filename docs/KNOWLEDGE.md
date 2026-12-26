@@ -117,7 +117,17 @@ _No notes yet._
 
 #### Mursaat Overseer
 
-_No notes yet._
+**Done**
+- Plates like in the game: nine fields of 4 × 4 holes, a triangle of leaves on each side, a border of stone. Holes below the triangles are left out, and so are their spears (`src/scene/arena/grates.ts`).
+- Shockwave of the boss (`MursaarOverseerShockwave`, 0F62A131…): every 3 s from 2.7 s on, 1.6 s long, on the boss. Skill 37952 hits everybody with it. It is drawn up to 1800.
+- Jade scouts (17181): a yellow dome of 100 while they have the shield (buff 38155), and a red circle of 1200 for their explosion (skill 37788).
+
+**Found out**
+- Corporal Punishment of the scouts (38006) hits up to about 310 away, Soldier's Aura (37677) up to about 400.
+- `creatures.json` of the reader has no model for 17172 and 17181, so the bodies come from pictures only.
+
+**Missing**
+- The two attacks of the scouts above have no area, as no effect in the log shows their shape.
 
 #### Samarog
 
@@ -165,15 +175,51 @@ _No notes yet._
 
 #### Greer
 
-_No notes yet._
+**Done** (`src/encounters/greer.ts`)
+- Sweeps (effect 051F8F16…): a cone of 120° in front, its radius depends on the skill: 74804 → 790, 75036 → 750, 75070 → 990, 75195 → 950, 75210 → 590, 75286 → 550.
+- Stomps (effect BA8654BD…): 74710 → 800, 75069 → 600, 75248 → 1000. The effect comes up to 3 s after the start of the skill.
+- Wave of Corruption (effect C8D276FD…): a ring that grows to 1500 in 3 s.
+- Infectious Rot (buffs 74900 and 74883): a red circle of 200 around the player.
+- Bodies for the Empowering Beast (26776, nine per log): splintered bark, a hole instead of a face, and four loose legs.
+- Arena: white rock from the west to the north, an orange slope with dead trunks in the east and south, gray gravel with orange sand.
+
+**Found out**
+- Aura of Corruption hits up to about 306 around Greer (75199) and up to about 242 around Reeg and Gree (74915).
+- All titans of Mount Balrior share one skeleton. The model in the game files is in its neutral pose, in the fight they are bent far forward. The bodies follow the videos for the pose and the files for the shapes.
+
+**Missing**
+- The aura is not drawn, as nothing in the log says when it is active.
+- The model of the game has thicker limbs, more like broad planks.
 
 #### Decima
 
-_No notes yet._
+**Done**
+- Ground: brown soil with patches of dark slate, for the Godsquall version too.
+- Surroundings: white rock with heaps of red boulders and dark trees. The black towers are gone, there are none in the game.
+- The cones of Mainshock and Foreshock have the right direction since the directions in `effects.json` are read correctly.
+
+**Found out**
+- In the files a white plateau covers the east of the arena. No video shows it, so it probably belongs to another state of the map and is left out.
+- The model 26774 in the files is nearly black with white veins. In videos of the fight Decima has pale rock with golden crystal, so the body stays like that.
 
 #### Ura
 
-_No notes yet._
+**Done** (`src/encounters/ura.ts`)
+- Propel (74669) is a leap from 1.5 to 3.64 s after the start of the skill, with the landing effect 0E5D1FC6… and a radius of about 600. For a Titanspawn Geyser (75077) Ura jumps in place from 1.3 to 3.04 s, radius 800.
+- Teleport (74759): Ura dives into a whirlpool, a gadget with 448,200 health at the old place. That Ura sinks into it is a conclusion from the log.
+- All geysers with their fields: toxic 480 (larger in the challenge mode, by the scale of effect 2FCF…), sulfuric 580, titanspawn. The water only rises while they are active.
+- Aura 300, shockwave (CC50996D…) up to 3400 in 8 s, steam prison 400 to 500, slam 1000 with 60°, impacts of 160 and 300, final ones of 200 and 350, pressure blast 180 with a bubble.
+- Fumarollers and Ventshots: Mantle Grinder, Full Steam, Rock Smash (350, 90°), Stone Slam (90°), pressure release, and their snipe (200).
+- Bloodstone shards are gadgets with their own look, and the tether is skill 74707.
+- Bodies for the Fumaroller (26744, the smaller 26797 and others) and the Ventshot (26824) after the models of the game. Ura has large rear legs now.
+- Arena: khaki ground with dark stripes, white terraces and golden knobs.
+
+**Found out**
+- Fields of geysers must stay at the point of their effect. If they are anchored, they can be below uneven ground.
+- The effects 929B4F8D…, D5C6761C… and 74D24FC5… appear at all bosses, so they belong to players.
+
+**Missing**
+- It is not clear what the effects 8181E21A… and BC0C4CCA… are. They are only a glow.
 
 #### Temple of Febe (Cerus)
 
@@ -181,7 +227,18 @@ _No notes yet._
 
 #### Nexus of Eternity (Vloxx)
 
-_No notes yet._
+**Done**
+- The platform where the fight starts and the stepping stones from there to the arena, and five more of them around it (`src/scene/arena/scenery/islets.ts`).
+- The ground is neutral gray with pale lines and pale rocks along the edge.
+- 28056 is not drawn, as its model is an invisible dummy in the game too.
+
+**Found out**
+- The middle of the arena is at (12218, 15326) and its radius is 63.5 m. The islets, in meters from the middle to the east and south, with their radius: west (−142, 1.5) 37, north (0, −113) 37, north-east (121, −117) 40, east (121, −2) 35, south (1, 157) 30, south-west (−77, 73) 27.
+- Players start on the western one, at x 7500 to 7900.
+- The reader finds only a dummy with a sphere for 28106, so the body of Vloxx comes from pictures and official art.
+
+**Missing**
+- The heights of the islets are estimated from pictures.
 
 ### Other raid encounters
 
