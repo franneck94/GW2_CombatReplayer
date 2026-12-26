@@ -128,6 +128,8 @@ export interface Actor {
   targetable: StepTrack;
   /** 4 and 5 are the weapon sets on land, 2 is a kit or bundle, 3 is a transformation, 0 and 1 are under water. */
   weaponSet: StepTrack;
+  /** 1 while it glides. Only for those who did */
+  gliding?: StepTrack;
   casts: Cast[];
   buffs: BuffTrack[];
   /** Only for players */
@@ -141,7 +143,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "ribbons" | "shroom" | "spikes" | "statue" | "thorns";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "statue" | "thorns";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -228,7 +230,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "burst" | "petals" | "shockwave";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -244,8 +246,8 @@ export interface GroundShape {
   isOnlyOnMap?: boolean;
 }
 
-/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain stands on the ground. Its width is its height. */
-export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain";
+/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */
+export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain" | "thorns";
 
 /** An actor, or a place that does not move */
 export type LinkEnd = number | [number, number, number];
@@ -260,6 +262,8 @@ export interface Link {
   color: string;
   /** In inches */
   width: number;
+  /** It turns around its start instead of leading to its end: the length in inches, the direction at the start in radians, and radians in a second */
+  sweep?: { length: number; rotation: number; spin: number };
 }
 
 export interface Phase {

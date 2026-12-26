@@ -24,6 +24,8 @@ import { buildScaffolds, type Scaffolds } from "./scenery/scaffolds.ts";
 import { buildShelves, type Shelves } from "./scenery/shelves.ts";
 import { buildSpears, type Spears } from "./scenery/spears.ts";
 import { facingCenter, still } from "./scenery/tools.ts";
+import { buildTemple, type Temple } from "./scenery/temple.ts";
+import { buildToadstools, type Toadstools } from "./scenery/toadstools.ts";
 import { buildTorrents, type Torrents } from "./scenery/torrents.ts";
 import { buildTrunks, type Trunks } from "./scenery/trunks.ts";
 import { buildVeil, type Veil } from "./scenery/veil.ts";
@@ -52,7 +54,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Scaffolds | Shelves | Spears | Streams | Torrents | Trunks | Veil | Wisps;
+export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Scaffolds | Shelves | Spears | Streams | Temple | Toadstools | Torrents | Trunks | Veil | Wisps;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -101,6 +103,8 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   shelves: buildShelves,
   spears: buildSpears,
   streams: buildStreams,
+  temple: buildTemple,
+  toadstools: buildToadstools,
   torrents: buildTorrents,
   trunks: buildTrunks,
   veil: buildVeil,

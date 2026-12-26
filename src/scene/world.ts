@@ -160,6 +160,7 @@ export class World {
     const height = this.stageHeight(followed);
     const stage = this.arena.stageAt(height);
     this.environment.apply(stage.theme);
+    this.arena.show(stage);
     const targetPlace = this.views[target]?.place;
     this.camera.update(elapsed, followed?.place, targetPlace?.isVisible ? targetPlace : undefined, stage);
     for (const view of this.views) view.keepViewClear(this.camera.camera.position, elapsed);

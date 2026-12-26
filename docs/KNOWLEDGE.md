@@ -116,11 +116,33 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Slothasor
 
-_No notes yet._
+**Done:** circles around all mushrooms that can be eaten, and a filled one while they spit; the blue mushrooms that turn a player into a slubling; tantrum with its circles below the players; fire breath with its warning; spores; volatile poison and its growing puddle; fixation. New bodies for the boss and the slublings after the models 1376614 and 1376599, dark red mushrooms, and the cave: pale rock with round holes (`scenery/holes.ts`), toadstools and giant mushrooms (`scenery/toadstools.ts`), moss with a dusty path (paving "swamp").
+
+**Found out**
+- The poisonous mushrooms are gadgets with 14940 health and a box of 73. State "launch" is Toxic Cloud 34565 with a sharp radius of 360, about once a second. "demolish" is eaten, "rebuild" is back.
+- The four blue mushrooms have the states "on" and "off", at (8856, -528), (7596, -1416), (6883, -357) and (8226, 1006).
+- Tantrum: cast 34547, circles are effect `CAF62AE3…`, r 100, 2 s.
+- Halitosis 34516: cone of 60°, r 600, 1 s of warning and 2 s of fire. Spore Release 34482: r 700, impacts `E1853AD6…` r 100.
+- Volatile poison: buff 34387 (r 180, 8 s), then `49D370B6…` grows from 180 to 900.
+- Buffs: slubling 34362, fixation 34508, narcolepsy 34467 on the boss.
+- The floor is uneven. Flat circles were hidden in it, so `drape.ts` lays them on the floor.
+
+**Missing:** the boss does not lie down while he sleeps (34467), and the dark branches above the cave, as they would cover the view from above.
 
 #### Matthias
 
-_No notes yet._
+**Done:** shards of rage with their warning, the gaze, the blood shield, corruption, unstable blood and its wells, benediction, sacrifice, ice, clouds, spirits and tornados with their circles. New body, a black and brown floor, and the open temple with twelve arches, hooded statues, a spiked fence, cages and red cloths (`scenery/temple.ts`).
+
+**Found out**
+- Shards of Rage 34404 and 34411: warning r 300, shards `0D219284…` r 120, 3 s.
+- Oppressive Gaze 34380 and 34371: 1 s of warning, 4000 x 130.
+- Blood shield: buffs 34518 and 34376 on the boss.
+- On players: corruption 34416 and 34473 (r 180), unstable blood 34450 (r 120, 9 s, then the well `9BEF037F…` r 300 for 90 s), sacrifice 34442 (10 s, the player is lifted), unbalanced 34367.
+- Zealous Benediction 34511: r 180, 5 s.
+- Circles of others: cloud 16108 r 260, spirits 16105 and 16114 r 180, ice 16139 r 200, tornado 16068 r 90.
+- The fountains are at the diagonals and have the states "corrupt" and "purify".
+
+**Missing:** his own model was not found in the game files, so the body follows pictures of the fight. The dome is left out, as it would cover the view from above.
 
 #### Keep Construct
 

@@ -1,7 +1,7 @@
-/* Mythwright Gambit: Conjured Amalgamate, Twin Largos and Qadim */
+/* Mythwright Gambit: Conjured Amalgamate and Twin Largos */
 import type { ActorLook, StateTrack } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
-import { area, findGadgets, isNear, placeFixtures, timesWith, toFixture, type Place } from "./tools.ts";
+import { area, findGadgets, isNear, timesWith, toFixture } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 /** The boss stands next to the platform and looks to the west. */
@@ -23,12 +23,6 @@ const TIDAL_POOL = 53097;
 const POOL = { delay: 5000, duration: 83_000, startRadius: 100, radius: 500 };
 const AQUATIC_DETAINMENT = 51755;
 const BUBBLE_RADIUS = 65;
-
-/** At the start they form a star. */
-const QADIM_PLATFORMS: Place[] = [
-  [-5171, 12077, 0], [-6296, 12077, 180], [-6298, 14023, 180], [-6856, 13047, 0], [-8540, 14023, 0], [-7981, 13047, 180],
-  [-9657, 12077, 180], [-8538, 12078, 0], [-8540, 10138, 0], [-7981, 11109, 180], [-6296, 10135, 180], [-6856, 11109, 0],
-].map(([x, y, degrees]) => ({ point: [x, y, -4729], degrees }));
 
 /** Only what this arm does. After it was destroyed nothing else happens until it is back. */
 function statesOfArm({ times, names }: StateTrack, own: RegExp): StateTrack {
@@ -72,11 +66,5 @@ export const twinLargos: EncounterModule = {
       }
       for (const span of timesWith(player, AQUATIC_DETAINMENT)) replay.shapes.push(area({ ...span, size: [BUBBLE_RADIUS], color: "#9fe2ff", opacity: 0.4, style: "sphere", anchor: player.id }));
     }
-  },
-};
-
-export const qadim: EncounterModule = {
-  adjust({ events, replay }) {
-    replay.fixtures.push(...placeFixtures(events, "triangle", QADIM_PLATFORMS));
   },
 };

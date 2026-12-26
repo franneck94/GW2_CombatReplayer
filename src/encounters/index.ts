@@ -1,4 +1,5 @@
 import { adina } from "./adina.ts";
+import { cerus } from "./cerus.ts";
 import { decima, ura } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
 import { fraenirOfJormag } from "./bjora.ts";
@@ -7,8 +8,9 @@ import { cairn } from "./cairn.ts";
 import { deimos } from "./deimos.ts";
 import { dhuum, soullessHorror } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
-import { conjuredAmalgamate, qadim, twinLargos } from "./mythwright.ts";
+import { conjuredAmalgamate, twinLargos } from "./mythwright.ts";
 import { qadimThePeerless } from "./peerless.ts";
+import { qadim } from "./qadim.ts";
 import { sabir } from "./sabir.ts";
 import { matthias, slothasor } from "./salvation-pass.ts";
 import { gorseval, sabetha, valeGuardian } from "./spirit-vale.ts";
@@ -44,5 +46,6 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   XunlaiJadeJunkyard: xunlaiJadeJunkyard,
   KainengOverlook: kainengOverlook,
   HarvestTemple: harvestTemple,
+  TempleOfFebe: cerus,
   NexusOfEternity: vloxx,
 };
