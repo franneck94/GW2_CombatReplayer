@@ -1,6 +1,6 @@
 {
   "name": "gw2-combat-replayer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Watch arcdps logs of Guild Wars 2 as a 3D replay with the interface of the game",
   "private": true,
   "type": "module",
