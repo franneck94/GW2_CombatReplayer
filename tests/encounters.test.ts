@@ -90,3 +90,24 @@ describe("Captain Mai Trin", () => {
     expect([safe.start, safe.end]).toEqual([5000, 14_000]);
   });
 });
+
+describe("Twin Largos", () => {
+  it("warns ahead of her Vapor Jet, and lets the boons that it takes fly to her", () => {
+    const log = fight(21105, -1320).event(...cast(51965, 4000, 6300), gain(PLAYER, 740, 2000, 60_000), gain(PLAYER, 725, 2000, 60_000), lose(PLAYER, 740, 5270), lose(PLAYER, 725, 5270));
+    /* she looks to the west, where the player is */
+    log.event({ time: START + 4100, state: StateChange.Facing, source: BOSS, floats: [16, -1, 0] });
+    const { shapes, missiles, actors } = buildReplay(log.read());
+    const boss = actors.find((actor) => actor.speciesId === 21105)!;
+    expect(ofBoss(shapes)).toMatchObject([{ kind: "rectangle", size: [500, 250], start: 4000, end: 5270 }, { kind: "rectangle", start: 5270, style: "energy" }]);
+    expect(missiles.filter((missile) => missile.target === boss.id)).toHaveLength(2);
+  });
+});
+
+describe("Qadim", () => {
+  it("has a green circle that fills until the lamp appears, and stays while it pulls", () => {
+    const [x, y, z] = [-7417, 12078, -4731];
+    const log = fight(20934, z).agent({ address: 3000, name: "Circle", isGadget: true, width: 50 }).move(START + 10_000, 3000, x, y, z).move(START + 13_000, 3000, x, y, z);
+    const { shapes } = buildReplay(log.read());
+    expect(ofBoss(shapes)).toMatchObject([{ size: [400], start: 7300, end: 10_000, isGrowing: true }, { size: [400], start: 10_000, end: 13_000, isGrowing: false }]);
+  });
+});

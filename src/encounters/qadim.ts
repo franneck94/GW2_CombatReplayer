@@ -1,9 +1,9 @@
 /* Qadim: his platforms, and the labyrinth in his lamp, which is far below them */
 import type { Events } from "../replay/build/events.ts";
-import type { Actor, Fixture, PathTrack, StateTrack } from "../replay/model.ts";
+import type { Actor, Fixture, GroundShape, PathTrack, StateTrack } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
 import { addAttacks, ATTACK_EFFECTS } from "./qadim-attacks.ts";
-import { findGadgets, isNear, placeFixtures, standing, type Place, type TimeSpan } from "./tools.ts";
+import { area, findGadgets, isNear, placeFixtures, standing, type Place, type TimeSpan } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 /** At the start they form a star. */
@@ -18,6 +18,13 @@ const LAMP_FLOOR = -81;
 /** Where the lamp floats. Everybody who is not further away when they leave goes into it from there. */
 const LAMP: Place["point"] = [-7417, 12078, -4731];
 const REACH = 800;
+/** Something flickers where the lamp appears a moment later */
+const LAMP_WARNING = "1AD3AB702AE2A84D926166F71D867136";
+/**
+ * The green circle that pulls into the lamp. It is a gadget at the lamp that stays for three seconds, or longer until somebody goes in.
+ * Those who walk into it late are pulled in at this distance from the middle. In inches and milliseconds
+ */
+const PULL = { radius: 400, width: 50, longest: 8000, warns: 2700, color: "#3be04a" };
 /** The walls of fire between its rooms are a bit above the floor. Those of the first room have another size. */
 const WALL_SIZES = [667, 8];
 const WALL_HEIGHT = -1;
@@ -158,12 +165,27 @@ function findPassages(visits: Visit[]): Fixture[] {
   });
 }
 
+/** The circle fills until the lamp appears, and then everybody inside of it goes in. */
+function lampCircles(events: Events): GroundShape[] {
+  const circles = findGadgets(events, ({ agent, point }) => agent.hitboxWidth === PULL.width && agent.end - agent.start < PULL.longest && isNear(point, LAMP, 10));
+  return circles.flatMap(({ agent }) => {
+    const [opens, closes] = [agent.start - events.origin, agent.end - events.origin];
+    const warning = events.effects.find(({ guid, time }) => guid === LAMP_WARNING && time < opens && time > opens - 2 * PULL.warns);
+    const look = { size: [PULL.radius], color: PULL.color, point: LAMP };
+    return [
+      area({ ...look, start: warning?.time ?? Math.max(0, opens - PULL.warns), end: opens, opacity: 0.35, isGrowing: true }),
+      area({ ...look, start: opens, end: closes, opacity: 0.75 }),
+    ];
+  });
+}
+
 export const qadim: EncounterModule = {
   effects: ATTACK_EFFECTS,
 
   adjust({ events, replay }) {
     replay.fixtures.push(...placeFixtures(events, "triangle", PLATFORMS));
     addAttacks(events, replay);
+    replay.shapes.push(...lampCircles(events));
     const players = replay.actors.filter((actor) => actor.kind === "player");
     const visits = players.flatMap((player) => visitsOf(player.path));
     if (visits.length === 0) return;
