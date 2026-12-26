@@ -1,49 +1,10 @@
 /* Slothasor, Matthias, the bandits, and those who are with them */
-import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, bowl, box, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { pair, skirt } from "../../figure/armor.ts";
 import { glowing, rough, smooth } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
-import { around, both, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
-
-/** Stands on huge arms, has a small rear, and white stripes on its red face */
-const sloth = (red: number, yellow: number) => (scale: number) => {
-  const [back, belly, stripe, dark, eyes] = [rough(red), rough(yellow), smooth(0xe8e0cc), smooth(0x24130c), glowing(0xff3a1c, 2)];
-  const arms = both((side): Limb => ({
-    at: [side * 0.42, 1.62, 0.34], motion: striking(side, 0.9),
-    shapes: [
-      [back, ball(0.36, 2).scale(1, 1.1, 1.05), tube([[side * 0.02, 0.05, 0], [side * 0.1, -0.5, 0.06]], [0.3, 0.27], 9)],
-      [belly, tube([[side * 0.09, -0.42, 0.05], [side * 0.12, -0.85, 0.02], [side * 0.08, -1.3, 0.08], [side * 0.08, -1.58, 0.12]], [0.26, 0.25, 0.22, 0.26], 9), ...[-0.12, 0, 0.12].map((x) => ball(0.12, 1).translate(side * 0.08 + x, -1.54, 0.3))],
-      [dark, ...[-0.14, 0, 0.14].map((x) => cone(0.05, 0.2, 5).rotateX(2.1).translate(side * 0.08 + x, -1.58, 0.44))],
-    ],
-  }));
-  const legs = both((side): Limb => ({
-    at: [side * 0.34, 0.92, -0.66], motion: stepping(side > 0 ? 0 : 1, 0.45),
-    shapes: [[belly, ball(0.3, 2).scale(0.9, 1.15, 1.1), tube([[0, -0.1, 0.02], [side * 0.05, -0.46, 0.14], [side * 0.05, -0.82, -0.02]], [0.24, 0.17, 0.15], 8), ball(0.17, 1).scale(1, 0.55, 1.5).translate(side * 0.05, -0.85, 0.08)]],
-  }));
-  const face = both((side) => [0, 1, 2].map((row) => tube([[side * 0.06, 0.3 - row * 0.2, 0.44 - Math.abs(row - 1) * 0.03], [side * 0.24, 0.28 - row * 0.17, 0.4], [side * 0.43, 0.38 - row * 0.2, 0.18]], [0.016, 0.036, 0.008], 5))).flat();
-  return new Sculpture({
-    height: 2.25,
-    limbs: [
-      {
-        shapes: [
-          [back, tube([[0, 1.62, 0.55], [0, 1.72, 0.2], [0, 1.5, -0.3], [0, 1.16, -0.75]], [0.42, 0.56, 0.5, 0.34], 11), ...[0.1, -0.2, -0.5].map((z, index) => cone(0.07, 0.26, 5).rotateX(-0.6).translate(0, 2.2 - index * 0.26, z)), tube([[0, 1.2, -0.95], [0, 1.4, -1.2], [0, 1.75, -1.32]], [0.12, 0.09, 0.005], 6)],
-          [belly, tube([[0, 1.4, 0.4], [0, 1.24, 0], [0, 0.98, -0.6]], [0.42, 0.44, 0.32], 10)],
-        ],
-      },
-      ...arms, ...legs,
-      {
-        at: [0, 1.78, 0.78], motion: nodding(0.25),
-        shapes: [
-          [back, ball(0.46, 2).scale(1.04, 0.94, 0.98)],
-          [belly, ball(0.32, 2).scale(1.18, 0.6, 0.9).translate(0, -0.26, 0.2)],
-          [stripe, ...face, ...[-0.2, -0.1, 0.1, 0.2].map((x) => cone(0.03, 0.12, 4).translate(x, -0.16, 0.46 - Math.abs(x) * 0.3))],
-          [dark, box(0.46, 0.05, 0.1).translate(0, -0.2, 0.42), ...[-1, 1].map((side) => ball(0.03).translate(side * 0.05, 0, 0.48))],
-          [eyes, ...[-1, 1].map((side) => ball(0.05).scale(1.3, 0.7, 0.8).translate(side * 0.2, 0.08, 0.4))],
-        ],
-      },
-    ],
-  }, scale);
-};
+import { around, Sculpture, turning, waving, type Limb } from "../sculpture.ts";
+import { slothasor, slubling } from "./slothasor.ts";
 
 /** Matthias as he turned into an abomination: red crystals grow out of his back and his left arm. */
 const MATTHIAS: Costume = {
@@ -93,8 +54,8 @@ function stormCloud(scale: number): Sculpture {
 }
 
 export const SALVATION_PASS: LookTable = [
-  [[16123], { build: sloth(0xb04a22, 0xb08a3e), scale: 2.7 }],
-  [[16071, 16104, 16077, 16064], { build: sloth(0x8a5a2a, 0x9a8a48), scale: 0.62 }],
+  [[16123], { build: slothasor, scale: 2.7 }],
+  [[16071, 16104, 16077, 16064], { build: slubling, scale: 1.3 }],
   [[16088], { outfit: "Warrior", weapons: ["Hammer", ""], scale: 1.6 }],
   [[16137], { outfit: "Ranger", weapons: ["Rifle", ""], scale: 1.4 }],
   [[16125], { outfit: "Elementalist", weapons: ["Torch", "Torch"], scale: 1.4 }],
