@@ -26,9 +26,9 @@ const SMASHES_FROM = 25989;
 const EMBODIMENTS = new Set([25989, 25967, 26049, 26034, 25677, 25700, 25686]);
 
 /** The wall starts to turn shortly after it appears and needs this long for a full circle. The second one is faster. */
-const WALL = { length: 1100, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
+const WALL = { length: 2030, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
 const RAGE = { hit: 5520, radius: 1000, empoweredRadius: 1250, burst: 650, waves: 3 };
-const SMASH = { hit: 765, radius: 1100, burst: 700 };
+const SMASH = { hit: 765, radius: 2050, burst: 700 };
 
 const isOneOf = (cast: Cast, ...lists: number[][]) => lists.some((list) => list.includes(cast.skill));
 
@@ -105,7 +105,11 @@ function effectsOf(events: Events, guid: string | undefined): (species: number, 
 
 export const cerus: EncounterModule = {
   effects: ["EparchRedCircle"],
+  /* from him to whoever leaves a shadow behind */
+  links: [{ buffs: [70245, 70675], kind: "lightning", color: "#ff4a78", width: 30 }],
   looks: {
+    TempleOfFebeCerusGreen: { style: "energy", color: "#35e86a", opacity: 0.55 },
+    TempleOfFebeWailOfDespair: { color: "#ff7a2a", opacity: 0.45 },
     TempleOfFebePoolOfDespair: { style: "petals", color: "#d8543c", opacity: 0.9 },
     TempleOfFebePoolOfDespairEmpowered: { style: "petals", color: "#ff5a30", opacity: 0.9 },
   },

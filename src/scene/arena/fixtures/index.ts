@@ -20,6 +20,7 @@ import { buildStatues } from "./statues.ts";
 import { buildThorns } from "./thorns.ts";
 import { buildTiles } from "./tiles.ts";
 import { buildTriangles } from "./triangles.ts";
+import { buildUpdrafts } from "./updrafts.ts";
 
 const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   triangle: buildTriangles,
@@ -44,6 +45,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   splash: buildSplashes,
   statue: buildStatues,
   thorns: buildThorns,
+  updraft: buildUpdrafts,
 };
 
 export function buildFixtures(fixtures: Fixture[], style: FixtureStyle): Parts[] {

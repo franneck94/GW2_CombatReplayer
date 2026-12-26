@@ -7,6 +7,7 @@ import { paintDhuum } from "./dhuum.ts";
 import { paintGuardian } from "./guardian.ts";
 import { paintMatthias } from "./matthias.ts";
 import { paintSabetha } from "./sabetha.ts";
+import { paintTemple } from "./temple.ts";
 import { paintIsland, paintSwamp } from "./wilds.ts";
 import { paintWindows } from "./windows.ts";
 import { paintXera } from "./xera.ts";
@@ -34,6 +35,7 @@ export const FLOORS = {
   star: { paint: paintDhuum },
   windows: { paint: paintWindows },
   swamp: { paint: paintSwamp },
+  temple: { paint: paintTemple, isShining: true },
 } satisfies Record<string, SpecialFloor>;
 
 export type FloorName = keyof typeof FLOORS;

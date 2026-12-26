@@ -346,7 +346,18 @@ _No notes yet._
 
 #### Temple of Febe (Cerus)
 
-_No notes yet._
+**Done:** own body with four arms (`actors/bosses/cerus.ts`, also for the embodiments), the flight to the platform with gliders (`build/gliding.ts`, `figure/glider.ts`, for every log with glider events), the wall of Envious Gaze that turns around him with its orb, Cry of Rage, the smashes of the last 10 %, greens, Wail and Pools of Despair, the line of Malicious Intent and the shadow. The arena is the disc on its column in the dark hall (`floors/temple.ts`, `scenery/sanctum.ts`).
+
+**Found out**
+- The flight: players start in the air at about y -6000 to -6500, z -7500 to -7800, glide 390 in/s forward and 112 in/s down, and land at z -7034 after 2 to 5 s. The state change 55 of the log opens (1) and closes (0) a glider.
+- Envious Gaze 69814, 70790 (empowered 69601, 70538): warning `62B3766C…` 1.5 s, wall `246ECEBC…` 1.85 s after the start of the cast. It turns counterclockwise, 360° in 9.8 s, and reaches the edge (hits up to 1349 in away). Empowered: a second wall on the other side, 360° in 4.9 s in Elite Insights. In the logs it was always interrupted. Puddle at his feet r 140 for 11 s. The orb hangs 276 in above the floor.
+- Cry of Rage 70235, 70261: r 1000 (empowered 70668, 71005: r 1250), hits after 5.52 s. This is the large circle that has to be dodged.
+- Enraged Smash 71124, 70681: every 3.2 s in the last 10 %, hits everybody after 0.765 s.
+- Petrify 70575 at 80, 50 and 10 %. Green `0651E355…` r 175, Wail of Despair `9EDCB6E2…` r 120 (empowered 240), pool `3CF93AB9…` r 120 (240), each on or below a player.
+- Malicious Intent 70245, 70675: 5 s on one player, then Malicious Shadow 25747 appears there.
+- Platform r 2084 in around (-1, -4037), hall about 25 m outside of its edge.
+
+**Missing:** the wall of the empowered Envious Gaze is only checked against Elite Insights, the black hole above everybody during Wail of Despair, the brown spiral of slabs outside of the disc, the hall has the same bays all around.
 
 #### Nexus of Eternity (Vloxx)
 

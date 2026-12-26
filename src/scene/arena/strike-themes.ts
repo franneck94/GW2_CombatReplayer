@@ -156,24 +156,21 @@ const COSMIC_OBSERVATORY: Theme = {
   particles: { color: 0xdff0a8, size: 0.05, rise: 0.12 },
 };
 
+/* A disc on a thick column in a high dark hall, with red roots that grow around it */
 const TEMPLE_OF_FEBE: Theme = {
-  platform: { floor: stone(345, 9, 45, { paving: "rings", stone: 230, markings: 0.95, joint: "#2a0b10", glow: "#8c0c16", dirt: 1.25 }), isFlat: true, wall: 0x3c2c35, depth: 60, rim: { width: 66, height: 10, color: 0x4d3d47 } },
-  sky: [0x120914, 0x64424f, 0x1d0f18],
-  clouds: 0x9a6a78,
-  fog: { color: 0x402a36, near: 28, far: 150 },
-  sun: { color: 0xffe6e2, intensity: 2.7, direction: [0.2, 1, 0.35] },
-  ambient: { sky: 0xb792a6, ground: 0x50242c, intensity: 1.15 },
-  below: { kind: "ground", color: 0x35242d, depth: 26 },
-  props: [
-    { kind: "spires", count: 20, color: 0x241822, distance: [3, 26] },
-    { kind: "deadTrees", count: 26, color: 0x2e1f28, distance: [2, 22] },
-    { kind: "rocks", count: 36, color: 0x4a3a44, distance: [1, 24] },
-  ],
+  platform: { floor: stone(300, 4, 30, { paving: "temple", markings: 0 }), isFlat: true, wall: 0x4a4046, depth: 900, rim: { width: 30, height: 5, color: 0x5d5257 } },
+  sky: [0x14181c, 0x2c3338, 0x15181b],
+  clouds: 0x353c42,
+  fog: { color: 0x2b3238, near: 26, far: 135 },
+  sun: { color: 0xffece8, intensity: 2.9, direction: [0.2, 1, 0.35] },
+  ambient: { sky: 0xa9a4b4, ground: 0x4c2c33, intensity: 1.15 },
+  below: { kind: "ground", color: 0x2a282d, depth: 900 },
+  props: [{ kind: "rocks", count: 30, color: 0x3a363c, distance: [1, 20] }],
   scenery: [
-    { kind: "trunks", color: 0x9c8793, glow: 0xd01424, count: 30, gap: [4.5, 48], height: 46 },
-    { kind: "cliffs", color: 0x33232d, gap: 58, height: 44 },
+    { kind: "sanctum", stone: 0x4f565c, gold: 0x8a6a34, glass: 0xe0241c, gap: 25, bays: 18 },
+    { kind: "roots", color: 0x6a1219, count: 11, gap: [6, 17], height: [9, 20] },
   ],
-  particles: { color: 0xff7a3c, size: 0.06, rise: 0.6 },
+  particles: { color: 0xff7a5c, size: 0.05, rise: 0.4 },
 };
 
 /* A basin of raked sand in the void, with broken shelves of rock around it */
