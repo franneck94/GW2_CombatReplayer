@@ -62,27 +62,22 @@ const AETHERBLADE_HIDEOUT: Theme = {
   particles: { color: 0xffb070, size: 0.05, rise: 0.12 },
 };
 
-/* A swamp below the petrified forest, with green light from the jade */
+/* A junkyard below the trees of the Echovald, in dark green light. Its walls are built by its plan. */
 const XUNLAI_JADE_JUNKYARD: Theme = {
-  platform: { floor: stone(178, 26, 17, { paving: "ground", stone: 120, markings: 0, moss: "#2a5a34" }), wall: 0x18241f, depth: 60 },
-  sky: [0x04120f, 0x15564c, 0x06120f],
-  clouds: 0x23877a,
-  fog: { color: 0x103f39, near: 26, far: 165 },
-  sun: { color: 0xa8f7e0, intensity: 2.2, direction: [0.3, 1, 0.4] },
-  ambient: { sky: 0x55b3a0, ground: 0x203020, intensity: 1.2 },
-  below: { kind: "ground", color: 0x1b3327, depth: 8, rise: 8 },
+  platform: { floor: stone(96, 18, 16, { paving: "ground", stone: 120, markings: 0, moss: "#2b5c31" }), wall: 0x18241f, depth: 60 },
+  sky: [0x061512, 0x2b6b64, 0x081612],
+  clouds: 0x3a8a84,
+  fog: { color: 0x14463f, near: 34, far: 185 },
+  sun: { color: 0xb4f7dc, intensity: 2.3, direction: [0.3, 1, 0.4] },
+  ambient: { sky: 0x6cc0ac, ground: 0x243420, intensity: 1.25 },
+  below: { kind: "ground", color: 0x1a2c22, depth: 8 },
   props: [
-    { kind: "ferns", count: 320, color: 0x2f6a34, distance: [-60, 14] },
-    { kind: "deadTrees", count: 70, color: 0x25302a, distance: [-55, 30] },
-    { kind: "trees", count: 60, color: 0x1d4a30, distance: [-50, 45] },
-    { kind: "crystals", count: 40, color: 0x35ff9a, distance: [-55, 16] },
-    { kind: "rocks", count: 90, color: 0x2c3b36, distance: [-60, 30] },
+    { kind: "ferns", count: 150, color: 0x2f6a34, distance: [-60, 3] },
+    { kind: "trees", count: 26, color: 0x1d4a30, distance: [22, 60] },
+    { kind: "crystals", count: 26, color: 0x35ff9a, distance: [-55, 6] },
+    { kind: "rocks", count: 40, color: 0x2c3b36, distance: [-60, 2] },
   ],
-  scenery: [
-    { kind: "ruins", style: "windows", color: 0x3f5550, count: 22, gap: [2.5, 7], glow: 0x2fe0c0 },
-    { kind: "ruins", style: "walls", color: 0x32443f, count: 18, gap: [5, 14] },
-    { kind: "trunks", color: 0x33443f, glow: 0x18a07a, count: 56, gap: [-60, 45], height: 30, isBroken: true },
-  ],
+  scenery: [{ kind: "trunks", color: 0x3b524c, glow: 0x18a07a, count: 44, gap: [22, 70], height: 46, isClear: true }],
   particles: { color: 0x5affc0, size: 0.06, rise: 0.2 },
 };
 

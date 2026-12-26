@@ -1,9 +1,10 @@
 import { adina } from "./adina.ts";
+import { ankka } from "./ankka.ts";
 import { cerus } from "./cerus.ts";
 import { decima } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
 import { fraenirOfJormag } from "./bjora.ts";
-import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard } from "./cantha.ts";
+import { aetherbladeHideout, harvestTemple, kainengOverlook } from "./cantha.ts";
 import { cairn } from "./cairn.ts";
 import { conjuredAmalgamate } from "./conjured-amalgamate.ts";
 import { deimos } from "./deimos.ts";
@@ -51,7 +52,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   UraTheSteamshrieker: ura,
   FraenirOfJormag: fraenirOfJormag,
   AetherbladeHideout: aetherbladeHideout,
-  XunlaiJadeJunkyard: xunlaiJadeJunkyard,
+  XunlaiJadeJunkyard: ankka,
   KainengOverlook: kainengOverlook,
   HarvestTemple: harvestTemple,
   TempleOfFebe: cerus,

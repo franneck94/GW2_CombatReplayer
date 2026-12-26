@@ -473,7 +473,33 @@ _No notes yet._
 
 #### Xunlai Jade Junkyard
 
-_No notes yet._
+**Done** (`src/encounters/ankka.ts`, `actors/bosses/ankka.ts`, `scenery/junkyard.ts`, `fixtures/hands.ts`): walls of stacked scrap crates, hands of Grasping Horror and of Death's Hand, pulls of Death's Embrace with the light at her next place, hallucinations of krait, lich and quaggans, spiders, spites, hatred and Zhaitan's Reach with bodies of their own, tethers, her jumps and motions, names of the phases. Pictures in `docs/bosses/ankka-*.webp`.
+
+**Arena** (map file 2642769, read with a script outside of the project)
+- Three places in a row: middles about (-3980, 60), (2113, 1289) and (-2100, 5016), floors at z -3610, -4640 and -6250. Players stand within 4 inches of the terrain.
+- Around each place are stacks of crates: wooden slats with scrap and jade in them, mostly 10 to 20 m long and 18 m high per crate (models 2598152, 2598212, 2598166). The first two places are flat bowls inside of them, the third one is a platform above a pit.
+- The walkable ground is the gray part of the picture of Elite Insights (also the two corridors). The crates of the replay stand along its edge. Their places are made up, as no map of the game goes into the project, and they are lower than the real ones, so that they do not cover too much.
+- Behind a wall, the camera sees only the lower 2.4 m of it.
+
+**Found out** (one log, normal mode)
+- Grasping Horror 66246: warning `171A7BD2…` (0.75 s), then hands `EFF57CA1…` (3.66 s). Hits reach about 200 inches. Elite Insights does not draw it.
+- Death's Hand: buff 65661 on three players (5 s), drop warning `805E3CE2…` r 300 (3 s), rising hand `176AD91C…`, pool `1A3957AD…` r 300 (16 s).
+- The effect `651CA363…` has the radius 300 times its scale: 500 and 348 for the warnings of the pulls, 399 for the hands on her way and of Zhaitan's Reach. `176AD91C…` has 166.7 times its scale.
+- Death's Embrace: pull areas `4AC57C41…` (hits up to 359, drawn with 350), `0FAA8DE0…` marks where she goes next. She jumps there 2 s later.
+- Krait 24258: r 420, pulls players with buff 66395. Lich 24158: r 280, fixation buff 66075. Quaggans 24969: Wave of Torment 64669 hits 2.9 s after the start, r 300. Hatred: fixation 66140.
+- Spites 24348 give their energy to Ankka with buff 63621. Spawns of spiders and spites: `E52F2D6D…`.
+- Phases: buff 66962 while she changes the place, 67447 during the Necrotic Ritual.
+- `255FBE1C…` is only the hit on a player, although the file of the effects knows it as a mark of a necromancer.
+
+**Guesses**
+- Looks of the bodies: from the portraits of Elite Insights. Their sizes, the height of her jumps and the motions of her casts are estimates.
+- Colors of the arena: from the screenshots of the wiki.
+
+**Missing**
+- Challenge mode: Devouring Void with its four white circles (the gadgets are called Sanctuary Prism), the Reanimated Antipathy that drains them (it has a body, but nothing else), and Power of the Void. There is no log of it here.
+- The effect `A7EDF616…` in the middle of the place during a pull (10 s) is not shown, as its shape is not known.
+- The clock above her during the Necrotic Ritual. Her cast bar shows the time.
+- The boat in one corner and the large twisted roots of the real arena. Its trunks are only simple ones.
 
 #### Kaineng Overlook
 

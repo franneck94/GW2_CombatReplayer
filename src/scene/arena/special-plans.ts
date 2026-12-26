@@ -19,6 +19,7 @@ import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
 import { buildUraWall } from "./ura-wall.ts";
+import { buildJunkyard } from "./scenery/junkyard.ts";
 import { still } from "./scenery/tools.ts";
 import type { Theme } from "./theme.ts";
 import { SABIR_HEIGHTS } from "./raid-themes.ts";
@@ -200,8 +201,11 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       ];
     case "Adina":
       return picture && has("tile") ? only(picture, { buildGround: () => undefined }) : undefined;
-    case "XunlaiJadeJunkyard":
-      return picture && only(picture, { rooms: JUNKYARD_ROOMS });
+    case "XunlaiJadeJunkyard": {
+      if (!picture) return undefined;
+      const floor = new Floor(samples, picture);
+      return only(picture, { rooms: JUNKYARD_ROOMS, floor, decorate: () => buildJunkyard(picture, floor, JUNKYARD_ROOMS) });
+    }
     case "KainengOverlook":
       return [planKaineng(theme, samples, picture)];
     case "UraTheSteamshrieker": {

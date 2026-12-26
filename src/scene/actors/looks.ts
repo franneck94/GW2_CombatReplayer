@@ -5,6 +5,7 @@ import type { FigureModel } from "../figure/figure.ts";
 import { Glider } from "../figure/glider.ts";
 import type { Body } from "./body.ts";
 import { AHDASHIM, earthHand, pylon } from "./bosses/ahdashim.ts";
+import { ANKKA_ADDS } from "./bosses/ankka.ts";
 import { amalgamate, AmalgamateArm } from "./bosses/amalgamate.ts";
 import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
@@ -43,6 +44,7 @@ const LOOKS: LookTable = [
   ...BALRIOR,
   ...STRIKES_NORTH,
   ...STRIKES_CANTHA,
+  ...ANKKA_ADDS,
   ...STRIKES_ISLES,
   ...PETS,
   /* Fractals */
