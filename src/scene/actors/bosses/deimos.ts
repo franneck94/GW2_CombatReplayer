@@ -1,6 +1,6 @@
 /* Deimos: a hunched giant under a hood of quills. Pale arms of people grow around his chest, and a lantern hangs from each of his hands. */
 import { Group, Matrix4, Vector3, type BufferGeometry } from "three";
-import { boulder, cone, join, plate, ring, shard, tube } from "../../figure/geometry.ts";
+import { boulder, cone, join, plate, ring, rod, shard, tube } from "../../figure/geometry.ts";
 import type { ActorPose, Body } from "../body.ts";
 import { glowing, metal, rough } from "../creature.ts";
 import { Flail } from "../flail.ts";
@@ -15,7 +15,7 @@ export interface DeimosColors {
 const QUILLS = 230;
 /** Where all quills come from, at the front of his head */
 const CROWN = new Vector3(0, 0.62, 0.78).normalize();
-const HOOD = { center: new Vector3(0, 1.42, -0.16), size: new Vector3(0.6, 0.44, 0.44) };
+const HOOD = { center: new Vector3(0, 1.42, -0.16), size: new Vector3(0.72, 0.36, 0.44) };
 
 /** Long and pointed, with its root at the origin and its tip up. It bends to the front. */
 function quill(width: number, length: number, bend: number): BufferGeometry {
@@ -27,6 +27,8 @@ function quill(width: number, length: number, bend: number): BufferGeometry {
   return join(leaf, spine);
 }
 
+const rodOf = (radius: number) => rod(radius, radius * 0.8, 0.03, 6);
+
 /** They lie over each other like the feathers of a bird, and get longer to the back. */
 function hood(): BufferGeometry[] {
   const quills: BufferGeometry[] = [];
@@ -36,7 +38,7 @@ function hood(): BufferGeometry[] {
     const normal = new Vector3(Math.cos(turn) * Math.sqrt(1 - height ** 2), height, Math.sin(turn) * Math.sqrt(1 - height ** 2));
     const away = normal.angleTo(CROWN);
     const isFace = normal.z > 0.2 && normal.y < 0.36 && Math.abs(normal.x) < 0.75;
-    if (isFace || away > 2.45 || normal.y < -0.72) continue;
+    if (isFace || away > (normal.z < -0.1 ? 1.35 : 2.45) || normal.y < -0.72) continue;
     const flow = normal.clone().sub(CROWN).projectOnPlane(normal).normalize();
     /* the tips stand off */
     const up = flow.multiplyScalar(Math.cos(0.42)).addScaledVector(normal, Math.sin(0.42));
@@ -77,11 +79,17 @@ function torso(skins: Skins): Limb {
     motion: waving("x", 0.02, 1.4),
     shapes: [
       [skins.skin, tube([[0, 0.78, -0.06], [0, 1, 0], [0, 1.26, 0.04], [0, 1.5, -0.02], [0, 1.66, -0.1]], [0.25, 0.33, 0.38, 0.34, 0.16], 16), ...both((side) => boulder(0.36, 0.36, 0.36, 4).translate(side * 0.42, 1.4, 0)), boulder(0.95, 0.62, 0.66, 9, 0.12).translate(0, 1.36, -0.16)],
+      /* his back is pale and swollen */
+      [skins.back, boulder(0.98, 0.84, 0.5, 21, 0.16, 5).translate(0, 1.27, -0.22), ...both((side) => [0, 1, 2].map((row) => boulder(0.26 - row * 0.04, 0.2, 0.18, 30 + row, 0.2, 3).translate(side * (0.2 - row * 0.03), 1.46 - row * 0.19, -0.42 + row * 0.03))).flat()],
       [skins.dark, boulder(0.36, 0.58, 0.12, 7, 0.16).translate(0, 1.14, 0.355), tube([[0, 0.9, -0.05], [0, 0.82, -0.05]], [0.33, 0.3], 14)],
       [skins.pale, ...arms.flatMap(({ skin }) => skin), ...both((side) => boulder(0.17, 0.42, 0.12, 5, 0.18).rotateZ(side * 0.2).translate(side * 0.25, 1.16, 0.3))],
       [skins.leather, ...arms.flatMap(({ cuff }) => cuff), ...around(11, (angle) => plate([[-0.075, 0.06], [0.075, 0.06], [0.09, -0.1], [0, -0.3], [-0.09, -0.1]], 0.03).rotateX(-0.32).translate(0, 0.84, 0.31).rotateY(angle))],
       [skins.quills, ...hood()],
-      [skins.horn, ...both((side) => [curved([[side * 0.3, 1.66, -0.12], [side * 0.4, 1.94, -0.2], [side * 0.42, 2.2, -0.12]], 0.05), curved([[side * 0.5, 1.52, -0.1], [side * 0.74, 1.72, -0.16], [side * 0.86, 1.98, -0.06]], 0.045), curved([[side * 0.18, 1.74, -0.02], [side * 0.22, 1.9, -0.06], [side * 0.2, 2.04, 0]], 0.03)]).flat()],
+      [skins.horn, ...both((side) => [curved([[side * 0.3, 1.66, -0.12], [side * 0.4, 1.94, -0.2], [side * 0.42, 2.2, -0.12]], 0.05), tube([[side * 0.16, 1.7, -0.08], [side * 0.46, 1.86, -0.14], [side * 0.76, 1.78, -0.1], [side * 0.98, 1.6, -0.02], [side * 1.12, 1.62, 0.04]], [0.15, 0.13, 0.1, 0.07, 0.05], 9), ...[0.3, 0.5, 0.7].map((x) => cone(0.035, 0.13, 5).rotateZ(-side * 0.5).translate(side * x, 1.95 - x * 0.05, -0.12)), curved([[side * 0.18, 1.74, -0.02], [side * 0.22, 1.9, -0.06], [side * 0.2, 2.04, 0]], 0.03)]).flat()],
+      [skins.tip, ...both((side) => tube([[side * 1.11, 1.62, 0.04], [side * 1.2, 1.72, 0.06], [side * 1.22, 1.9, 0.04]], [0.05, 0.035, 0.003], 8))],
+      /* lanterns hang from the horns too */
+      [skins.iron, ...both((side) => [0.66, 0.96].flatMap((x, index) => [...chain([[side * x, 1.74 - index * 0.16, -0.06], [side * x, 1.6 - index * 0.16, -0.04], [side * x, 1.46 - index * 0.16, -0.04]], [0.016, 0.016], 5, (radius, length, piece) => ring(radius, 0.006).scale(1, length / radius / 1.7, 1).rotateY(piece * Math.PI / 2)), cone(0.05, 0.05, 6).translate(side * x, 1.44 - index * 0.16, -0.04), rodOf(0.045).translate(side * x, 1.28 - index * 0.16, -0.04)])).flat()],
+      [skins.lantern, ...both((side) => [0.66, 0.96].map((x, index) => shard(0.06, 0.13, 0.06).translate(side * x, 1.36 - index * 0.16, -0.04))).flat()],
       [skins.iron, ...both((side) => chain([[side * 0.36, 0.86, 0.22], [side * 0.18, 0.74, 0.38], [0, 0.72, 0.4]], [0.02, 0.02], 7, (radius, length, index) => ring(radius, 0.007).scale(1, length / radius / 1.7, 1).rotateY(index * Math.PI / 2))).flat()],
       /* the emblem on his belt */
       [skins.light, ...both((side) => [plate([[0, 0], [side * 0.075, 0.03], [side * 0.075, 0.014], [0, -0.018]], 0.02), plate([[side * 0.075, 0.03], [side * 0.05, -0.05], [0, -0.1], [0, -0.082], [side * 0.036, -0.044], [side * 0.058, 0.02]], 0.02), plate([[side * 0.03, 0], [side * 0.042, 0], [0, -0.066], [0, -0.05]], 0.02)]).flat().map((part) => part.scale(1.25, 1.25, 1).rotateX(-0.2).translate(0, 0.88, 0.4))],
@@ -125,7 +133,7 @@ const legs = ({ dark, leather, quills }: Skins): Limb[] => both((side): Limb => 
 
 const skinsOf = ({ skin, quills }: DeimosColors) => ({
   skin: rough(skin, { roughness: 0.75 }, { contrast: 0.9 }), quills: rough(quills, { roughness: 0.62, metalness: 0.2 }, { contrast: 0.9, grain: [1, 0.4, 1] }), dark: rough(0x1f1917, { roughness: 0.8 }), pale: rough(0xc9aa9c, { roughness: 0.7 }, { contrast: 0.5, depth: 0.5 }),
-  leather: rough(0x2b2725, { roughness: 0.6, metalness: 0.3 }), horn: rough(0xbfb3a4, { roughness: 0.6 }), iron: metal(0x35333a), light: glowing(0xff2218, 1.7),
+  back: rough(0x7d5a54, { roughness: 0.75 }, { contrast: 1.1 }), leather: rough(0x2b2725, { roughness: 0.6, metalness: 0.3 }), horn: rough(0x4a3626, { roughness: 0.6 }, { contrast: 1.1 }), tip: rough(0xa8501e, { roughness: 0.55 }), iron: metal(0x35333a), lantern: glowing(0x5aff8c, 1.3), light: glowing(0xff2218, 1.7),
 });
 type Skins = ReturnType<typeof skinsOf>;
 

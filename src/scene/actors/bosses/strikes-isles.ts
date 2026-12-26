@@ -1,12 +1,37 @@
 /* The strike missions of Old Lion's Court, Secrets of the Obscure and Visions of Eternity */
 import { pair } from "../../figure/armor.ts";
 import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
-import { glowing, rough } from "../creature.ts";
+import { burning, glowing, rough } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
-import { around, both, crawling, nodding, Sculpture, stepping, striking, type Limb } from "../sculpture.ts";
+import { all, around, both, crawling, nodding, Sculpture, stepping, striking, turning, type Limb, type Motion } from "../sculpture.ts";
 import { belt, bladeFan, boots, eyes, gloves, petals, top, trousers } from "./clothes.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
 import { aspect, cosmic, vloxx } from "./vloxx.ts";
+
+/** How long he needs to bring his arms to where a skill needs them, in seconds */
+const RAISING = 0.7;
+/** The angles of his arms for each skill, to the front and to the side */
+const ARMS: Record<string, [front: number, side: number]> = { gaze: [-0.5, 1.25], rage: [-2.75, 0.1], hunger: [-0.9, 0.95], petrify: [-1.2, 0.5], smash: [-2.7, 0.15] };
+/** When the smash hits the ground */
+const SMASH_SECONDS = 0.76;
+
+const armOfCerus = (side: 1 | -1): Motion => (part, moment) => {
+  const { name = "", since = 0 } = moment.pose.state ?? {};
+  const arms = ARMS[name];
+  if (!arms) return striking(side, 1.5)(part, moment);
+  const isDown = name === "smash" && since > SMASH_SECONDS * 0.85;
+  const raised = Math.min(1, since / (name === "smash" ? 0.4 : RAISING));
+  const down = isDown ? Math.min(1, (since - SMASH_SECONDS * 0.85) / 0.12) : 0;
+  part.rotation.x = arms[0] * raised * (1 - down) - down * 0.9 + Math.sin(moment.time * 2.3 + side) * 0.05;
+  part.rotation.z = side * arms[1] * raised * (1 - down);
+};
+
+/** The glowing ball over his head, from which the wall hangs */
+const onlyWhile = (state: string): Motion => (part, { pose }) => {
+  const isThere = pose.state?.name === state;
+  part.visible = isThere;
+  part.scale.setScalar(isThere ? Math.min(1, 0.05 + pose.state!.since / 1.2) : 0.01);
+};
 
 /** A demon with black antlers, whose hands are claws as large as himself */
 function cerus(scale: number): Sculpture {
@@ -19,10 +44,11 @@ function cerus(scale: number): Sculpture {
   return new Sculpture({
     height: 2.4,
     limbs: [
+      { at: [0, 2.78, 0], motion: all(onlyWhile("gaze"), turning(0.6)), shapes: [[burning(0xff4a26, 0x360308, 0.55, 0.6), ball(0.36, 4)]], flames: around(6, (angle) => ({ at: [Math.cos(angle) * 0.3, -0.1 + Math.sin(angle * 2) * 0.2, Math.sin(angle) * 0.3], width: 0.34, height: 0.42, colors: [0xff8a90, 0xff2038], opacity: 0.75, speed: 1.4 })) },
       { shapes: [[skin, tube([[0, 0.98, -0.02], [0, 1.2, 0], [0, 1.5, 0.02], [0, 1.72, 0.04]], [0.2, 0.22, 0.33, 0.24], 10), ...both((side) => join(ball(0.2, 2).scale(1.1, 0.72, 0.6).translate(side * 0.15, 1.54, 0.24), ball(0.25, 2).scale(1.1, 0.9, 1).translate(side * 0.4, 1.66, 0), ...[1.34, 1.24, 1.14].map((y) => ball(0.075, 1).scale(1.1, 0.7, 0.6).translate(side * 0.075, y, 0.2))))], [cloth, turned([[0.24, 1.06], [0.27, 0.9], [0.3, 0.74]], 11), plate([[-0.1, 0], [0.1, 0], [0.06, -0.5], [-0.05, -0.42]], 0.02).translate(0, 1, 0.24)], [horn, ring(0.23, 0.04).rotateX(Math.PI / 2).translate(0, 1.05, 0), ...[1.66, 1.5, 1.34].map((y, index) => cone(0.05, 0.3, 4).rotateX(-1).translate(0, y, -0.34 + index * 0.04))]] },
       { at: [0, 1.76, 0.2], motion: nodding(0.35), shapes: [[skin, ball(0.17, 2).scale(0.9, 1.15, 1).translate(0, 0.06, 0.02), plate([[-0.08, 0.02], [0.08, 0.02], [0.04, -0.12], [-0.04, -0.12]], 0.08).translate(0, -0.06, 0.1)], [horn, ...both(antler), plate([[-0.12, 0.05], [0.12, 0.05], [0, -0.08]], 0.05).translate(0, 0.2, 0.13)], [light, ...both((side) => ball(0.027).translate(side * 0.065, 0.085, 0.17))]] },
       ...both((side): Limb => ({
-        at: [side * 0.52, 1.64, 0], motion: striking(side, 1.5),
+        at: [side * 0.52, 1.64, 0], motion: armOfCerus(side),
         shapes: [
           [skin, tube([[0, 0, 0], [side * 0.17, -0.24, -0.03], [side * 0.24, -0.5, 0.06]], [0.17, 0.15, 0.12], 8)],
           [claw, tube([[side * 0.2, -0.4, 0.04], [side * 0.36, -0.7, 0.12], [side * 0.36, -1.02, 0.2]], [0.16, 0.27, 0.25], 7), ...[[-0.17, 0.1], [-0.05, 0.24], [0.09, 0.24], [0.21, 0.1]].map(([x, z]) => tube([[side * 0.36 + x, -1.02, 0.14 + z], [side * 0.36 + x * 1.25, -1.28, 0.2 + z * 1.3], [side * 0.34 + x * 0.9, -1.58, 0.16 + z]], [0.085, 0.07, 0.008], 5)), ...[-0.5, -0.8].map((y) => tube([[side * 0.42, y, -0.04], [side * 0.62, y + 0.12, -0.12], [side * 0.72, y + 0.36, -0.12]], [0.08, 0.055, 0.005], 5))],

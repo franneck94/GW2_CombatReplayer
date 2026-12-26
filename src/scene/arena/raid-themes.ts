@@ -25,19 +25,23 @@ const VALE_GUARDIAN: Theme = {
 };
 
 const GORSEVAL: Theme = {
-  platform: { floor: stone(88, 18, 17, { paving: "ground", stone: 100, markings: 0.25, moss: "#39501f" }), isFlat: true, wall: 0x4a4636, depth: 640 },
-  sky: [0x071318, 0x1f4d58, 0x08110f],
-  clouds: 0x2f7583,
-  fog: { color: 0x14343b, near: 28, far: 170 },
-  sun: { color: 0xb6e6ea, intensity: 2, direction: [0.3, 1, 0.45] },
-  ambient: { sky: 0x62a5b0, ground: 0x26331e, intensity: 1.15 },
-  below: { kind: "whirl", color: 0x0e3f66, depth: 560 },
-  props: [{ kind: "rocks", count: 30, color: 0x2f3b3a, distance: [6, 30] }],
-  scenery: [
-    { kind: "cliffs", color: 0x26393c, moss: 0x233a22, gap: 32, height: 44 },
-    { kind: "streams", stream: "water", color: 0x9fe4f0, count: 26, gap: [27, 31], width: 14, height: 58, start: -15 },
+  platform: { floor: stone(88, 18, 17, { paving: "island", markings: 0, dirt: 0 }), isFlat: true, wall: 0x3b3226, depth: 60 },
+  sky: [0x0c1a24, 0x3d6070, 0x0c1614],
+  clouds: 0x5f8b9a,
+  fog: { color: 0x243c47, near: 26, far: 150 },
+  sun: { color: 0xc4dcee, intensity: 2.1, direction: [0.3, 1, 0.45] },
+  ambient: { sky: 0x7d9fb8, ground: 0x2b3020, intensity: 1.1 },
+  below: { kind: "ground", color: 0x2d3522, depth: 56 },
+  props: [
+    { kind: "ferns", count: 110, color: 0x3d5a2a, distance: [10.5, 22] },
+    { kind: "rocks", count: 16, color: 0x4a5258, distance: [11, 18] },
   ],
-  particles: { color: 0x8ff0ff, size: 0.06, rise: 0.25 },
+  scenery: [
+    { kind: "trunks", color: 0x54474e, count: 15, gap: [14, 25], height: 62, isClear: true },
+    { kind: "cliffs", color: 0x35434a, moss: 0x2b4422, growth: 0.8, gap: 26, height: 46, stretch: 2.2, open: [[0.47, 0.53]], vines: { color: 0x34502a, count: 170 } },
+    { kind: "streams", stream: "light", color: 0x9cc4ea, count: 11, gap: [11, 21], width: 6, height: 46, start: -2 },
+  ],
+  particles: { color: 0x9fd8ff, size: 0.05, rise: 0.12 },
 };
 
 /* An octagon of metal plates with rusty wood around it, high above a burning camp */
@@ -46,54 +50,64 @@ const SABETHA: Theme = {
     floor: stone(214, 20, 42, { paving: "plates", markings: 0, dirt: 0.2 }),
     isFlat: true, wall: 0x4a3a28, depth: 60, rim: { width: 22, height: 10, color: 0x6d7f92 },
   },
-  sky: [0x0e0d0c, 0x46382c, 0x15100c],
-  clouds: 0x5f4430,
-  fog: { color: 0x2b241d, near: 32, far: 185 },
+  sky: [0x0d0f0e, 0x39372c, 0x12110d],
+  clouds: 0x4f4430,
+  fog: { color: 0x25251e, near: 32, far: 175 },
   sun: { color: 0xffd9ae, intensity: 2.4, direction: [0.45, 1, 0.3] },
   ambient: { sky: 0x8d8ea0, ground: 0x5c3820, intensity: 1.05 },
   below: { kind: "clouds", color: 0x30271f, depth: 1300 },
   props: [],
   scenery: [
-    { kind: "scaffolds", color: 0x59331f, fire: 0xff5a14, count: 34, gap: 9 },
-    { kind: "cliffs", color: 0x2e2a22, moss: 0x2a301b, gap: 48, height: 26 },
+    { kind: "scaffolds", color: 0x4a2a1c, fire: 0xff6a1e, count: 26, gap: 9 },
+    { kind: "trunks", color: 0x3a3022, count: 11, gap: [19, 36], height: 90, isClear: true },
+    { kind: "cliffs", color: 0x2a2c22, moss: 0x2c3a1c, growth: 0.7, gap: 48, height: 34, vines: { color: 0x2c3f1c, count: 90 } },
   ],
   particles: { color: 0xff8a3c, size: 0.06, rise: 0.9 },
 };
 
 /* Salvation Pass: the swamp of the sloth, and the ruined temple of Matthias */
+/* A cave of pale rock full of round holes, with moss, toadstools and a dusty path */
 const SLOTHASOR: Theme = {
-  platform: { floor: stone(70, 24, 17, { paving: "ground", stone: 100, markings: 0.35, moss: "#4f6a16" }), wall: 0x2c2b1d, depth: 120 },
-  sky: [0x0d1408, 0x3f4d1c, 0x10150a],
-  clouds: 0x6b7a2a,
-  fog: { color: 0x2b3614, near: 24, far: 140 },
-  sun: { color: 0xe6e79a, intensity: 2.1, direction: [0.3, 1, 0.5] },
-  ambient: { sky: 0x93a65a, ground: 0x2f3a18, intensity: 1.1 },
-  below: { kind: "ground", color: 0x1f2a10, depth: 24 },
+  platform: { floor: stone(58, 20, 24, { paving: "swamp", markings: 0, dirt: 0 }), wall: 0x4a4434, depth: 60 },
+  sky: [0x0c1713, 0x4d6b58, 0x141a0e],
+  clouds: 0x6d8a70,
+  fog: { color: 0x40594a, near: 26, far: 150 },
+  sun: { color: 0xf0ecb0, intensity: 2.3, direction: [0.3, 1, 0.5] },
+  ambient: { sky: 0xa2b88a, ground: 0x3a3c20, intensity: 1.15 },
+  below: { kind: "ground", color: 0x454a22, depth: 24, patches: { color: 0x5a4c38, amount: 0.4 } },
   props: [
-    { kind: "mushrooms", count: 34, color: 0x8fb52a, distance: [1, 9] },
-    { kind: "ferns", count: 80, color: 0x51751f, distance: [1, 10] },
-    { kind: "deadTrees", count: 20, color: 0x33301f, distance: [2, 10] },
+    { kind: "ferns", count: 110, color: 0x4a6424, distance: [0.5, 10] },
+    { kind: "grass", count: 160, color: 0x5d7c22, distance: [0.3, 9] },
+    { kind: "rocks", count: 26, color: 0x6e6650, distance: [2, 9] },
+    { kind: "deadTrees", count: 12, color: 0x2a231b, distance: [3, 10] },
   ],
-  scenery: [{ kind: "cliffs", color: 0x3b3a27, moss: 0x3f5a18, gap: 13, height: 30 }],
+  scenery: [
+    { kind: "toadstools", color: 0xb3241c, count: 34, gap: [0.6, 7], giants: { count: 11, gap: [5, 10] } },
+    { kind: "cliffs", color: 0x8d8468, moss: 0x55682a, growth: 0.34, holes: 2.6, gap: 13, height: 32, stretch: 1, vines: { color: 0x43521f, count: 46 } },
+  ],
   particles: { color: 0xd0f060, size: 0.07, rise: 0.15 },
 };
 
 const MATTHIAS: Theme = {
-  platform: { floor: stone(215, 8, 20, { paving: "rhombs", markings: 0, dirt: 0.2 }), isFlat: true, wall: 0x3a3a3c, depth: 60, rim: { width: 60, height: 22, color: 0x8f9290 } },
-  sky: [0x2a323d, 0x7a858c, 0x262a2b],
-  clouds: 0xa3abb0,
-  fog: { color: 0x565e64, near: 32, far: 190 },
-  sun: { color: 0xe7ebf5, intensity: 2.3, direction: [0.4, 1, 0.35] },
-  ambient: { sky: 0xa9b4c4, ground: 0x3f3c38, intensity: 1.05 },
-  below: { kind: "ground", color: 0x3b4128, depth: 12 },
+  platform: { floor: stone(20, 8, 17, { paving: "rhombs", markings: 0, dirt: 0.2 }), isFlat: true, wall: 0x4a4644, depth: 60, rim: { width: 60, height: 22, color: 0x85817b } },
+  sky: [0x5c7488, 0xb9a9a6, 0x4c4640],
+  clouds: 0xd8ccc8,
+  cloudiness: 0.65,
+  far: [{ color: 0x6c5f5c, height: 0.12 }, { color: 0x8a7c7a, height: 0.2 }],
+  fog: { color: 0x94827f, near: 42, far: 230 },
+  sun: { color: 0xffeadb, intensity: 2.3, direction: [0.4, 1, 0.35] },
+  ambient: { sky: 0xb3b0b8, ground: 0x4a403a, intensity: 1.0 },
+  below: { kind: "ground", color: 0x45492a, depth: 24, patches: { color: 0x54483a, amount: 0.3 } },
   props: [
-    { kind: "palms", count: 16, color: 0x4a6a2f, distance: [18, 32] },
-    { kind: "rocks", count: 16, color: 0x606266, distance: [3, 10] },
-    { kind: "crystals", count: 12, color: 0xe0202c, distance: [2, 9] },
+    { kind: "palms", count: 26, color: 0x4f6630, distance: [11, 40] },
+    { kind: "ferns", count: 70, color: 0x566b30, distance: [9, 36] },
+    { kind: "rocks", count: 18, color: 0x67605a, distance: [10, 34] },
   ],
   scenery: [
-    { kind: "hall", look: { stone: 0x767a80, dark: 0x4c5559, leaf: 0x46602e, storeys: [1, 1] }, gap: 13 },
-    { kind: "cliffs", color: 0x55594f, moss: 0x47592c, gap: 36, height: 30 },
+    { kind: "temple", color: 0x827e79, arches: 12, gap: 3.6, iron: 0x26221f, cloth: 0x5e1216 },
+    { kind: "ruins", style: "windows", color: 0x5b4337, count: 7, gap: [24, 40] },
+    { kind: "ruins", style: "walls", color: 0x6b5a4c, count: 9, gap: [14, 30] },
+    { kind: "cliffs", color: 0x625c55, moss: 0x565f33, growth: 0.5, gap: 62, height: 20, peaks: 0.3, rim: [{ kind: "trees", color: 0x47562c, count: 60 }] },
   ],
   particles: { color: 0xffffff, size: 0.05, rise: -0.7 },
 };
@@ -131,7 +145,6 @@ const XERA: Theme = {
   props: [
     { kind: "floatingRocks", count: 16, color: 0x4d5267 },
   ],
-  scenery: [{ kind: "ribbons", colors: [0xb0201a, 0xe4dccf], edge: 0xb8853a }],
   particles: { color: 0xf07cff, size: 0.07, rise: 0.4 },
 };
 
@@ -143,7 +156,7 @@ const CAIRN: Theme = {
   fog: { color: 0x38504f, near: 40, far: 220 },
   sun: { color: 0xffe6c0, intensity: 2.1, direction: [0.35, 1, 0.3] },
   ambient: { sky: 0x93aab6, ground: 0x4c4c28, intensity: 1 },
-  below: { kind: "ground", color: 0x4c5c18, depth: 420, rise: 5, patches: { color: 0x8a7a66, amount: 0.06 } },
+  below: { kind: "ground", color: 0x4c5c18, depth: 420, rise: 5, patches: { color: 0x5e5838, amount: 0.05, size: 16 } },
   props: [
     { kind: "rocks", count: 26, color: 0x4d565a, distance: [6, 24] },
     { kind: "rubble", count: 14, color: 0xb3ab8c, distance: [5, 22] },
@@ -152,7 +165,7 @@ const CAIRN: Theme = {
   ],
   scenery: [
     { kind: "chains", color: 0x333c44, count: 4 },
-    { kind: "cliffs", color: 0x434e57, moss: 0x66751f, growth: 0.36, grain: [1, 0.32, 1], gap: 21, height: 46, stretch: 2.1, vines: { color: 0x6b8a34, count: 90 }, rim: [{ kind: "ferns", color: 0xa8482c, count: 70 }, { kind: "ferns", color: 0x5f8a2c, count: 60 }, { kind: "palms", color: 0x4f7a2c, count: 16 }] },
+    { kind: "cliffs", color: 0x434e57, moss: 0x66751f, growth: 0.36, grain: [1, 0.32, 1], gap: 21, height: 46, stretch: 2.1, vines: { color: 0x3c5222, count: 90 }, rim: [{ kind: "ferns", color: 0xa8482c, count: 70 }, { kind: "ferns", color: 0x5f8a2c, count: 60 }, { kind: "palms", color: 0x4f7a2c, count: 16 }] },
   ],
   particles: { color: 0xeef0c0, size: 0.05, rise: 0.06 },
 };
@@ -190,7 +203,7 @@ const SAMAROG: Theme = {
       { colors: ["#66737f", "#8f9ca8"], amount: 0.36, size: 11, soft: 0.6, strength: 0.85, grain: 1.4 },
       { colors: ["#474c53", "#5f656d"], amount: 0.3, size: 13, soft: 0.2, strength: 0.9 },
       { colors: ["#1f1c18", "#443d34"], amount: 0.2, size: 5, soft: 0.4, grain: 0.4, height: 120 },
-      { colors: ["#3d5a14", "#6f9028"], amount: 0.1, size: 6, soft: 0.3, strength: 0.9, grain: 0.25, height: 165 },
+      { colors: ["#36491c", "#5b7030"], amount: 0.13, size: 6, soft: 0.3, strength: 0.9, grain: 0.25, height: 165 },
     ] }),
     wall: 0x2c3136, depth: 40,
   },
@@ -199,7 +212,7 @@ const SAMAROG: Theme = {
   fog: { color: 0x33505f, near: 36, far: 190 },
   sun: { color: 0xc9dcf5, intensity: 2.1, direction: [0.4, 1, 0.25] },
   ambient: { sky: 0x7f9ab8, ground: 0x323a30, intensity: 1.1 },
-  below: { kind: "ground", color: 0x3c4143, depth: 6, patches: { color: 0x44611c, amount: -0.02 } },
+  below: { kind: "ground", color: 0x3c4143, depth: 6, patches: { color: 0x33471c, amount: 0.04, size: 16 } },
   props: [
     { kind: "rocks", count: 26, color: 0x4a525a, distance: [4, 12] },
     { kind: "rubble", count: 20, color: 0x8d9094, distance: [2, 10] },
@@ -218,14 +231,14 @@ const SAMAROG: Theme = {
         { at: [-46, 37], size: [24, 22], arch: [7, 10] }, { at: [-46, -50], size: [34, 24] }, { at: [-66, -4], size: [40, 20], arch: [12, 15] },
       ],
     },
-    { kind: "cliffs", color: 0x2d3942, moss: 0x35502a, growth: 0.3, gap: 48, height: 52, stretch: 2, grain: [1, 0.4, 1], vines: { color: 0x4a6a2c, count: 40 } },
+    { kind: "cliffs", color: 0x2d3942, moss: 0x35502a, growth: 0.3, gap: 48, height: 52, stretch: 2, grain: [1, 0.4, 1], vines: { color: 0x35502a, count: 40 } },
   ],
   particles: { color: 0xbfd4ff, size: 0.04, rise: -0.12 },
 };
 
 /* Hall of Chains: the domain of Dhuum, with black rocks in a storm */
 const SOULLESS_HORROR: Theme = {
-  platform: { floor: stone(192, 14, 8, { paving: "filigree", markings: 0, dirt: 0.55, joint: "#040807" }), isFlat: true, wall: 0x0f1618, depth: 170, rim: { width: 26, height: 10, color: 0x18211f } },
+  platform: { floor: stone(200, 8, 16, { paving: "windows", markings: 0, dirt: 0.2 }), isFlat: true, wall: 0x0f1618, depth: 170, rim: { width: 26, height: 10, color: 0x18211f } },
   sky: [0x0d2229, 0x2b5a64, 0x173b44],
   clouds: 0x4f7f88,
   cloudiness: 0.62,
@@ -244,17 +257,12 @@ const SOULLESS_HORROR: Theme = {
 
 const RIVER: Theme = {
   ...SOULLESS_HORROR,
-  far: undefined,
-  below: { kind: "clouds", color: 0x2d5a5e, depth: 1300 },
-  platform: { floor: stone(200, 6, 43, { paving: "ground", stone: 120, markings: 0.3 }), wall: 0x39444a, depth: 220 },
-  sky: [0x0b171d, 0x2c4850, 0x14201f],
-  clouds: 0x8a3848,
-  fog: { color: 0x213840, near: 40, far: 230 },
-  props: [
-    { kind: "spires", count: 60, color: 0x182124, distance: [8, 40] },
-    { kind: "rocks", count: 60, color: 0x5d686e, distance: [2, 20] },
-  ],
-  scenery: [],
+  sky: [0x101d24, 0x2e4d55, 0x1b3138],
+  clouds: 0x4d6c74,
+  fog: { color: 0x25444c, near: 40, far: 260 },
+  sun: { color: 0xc6e2ef, intensity: 2.2, direction: [-0.6, 1, 0.25] },
+  below: { kind: "clouds", color: 0x2b515a, depth: 2120 },
+  scenery: [{ kind: "cliffs", color: 0x2c3b45, moss: 0x46562a, growth: 0.24, grain: [1, 0.25, 1], gap: 30, height: 150, peaks: 0.45, stretch: 2.2 }],
 };
 
 const DHUUM: Theme = {

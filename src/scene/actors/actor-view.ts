@@ -16,6 +16,7 @@ const CORPSE_SECONDS = 3.5;
 const LOST_OPACITY = 0.35;
 const PLAYER_HEIGHT = 1.83;
 const LARGE_BODY = 3;
+const EMPTY_HANDS = { mainHand: "", offHand: "" };
 
 /** One actor in the scene. Its body is only built when it is needed. */
 export class ActorView {
@@ -69,7 +70,7 @@ export class ActorView {
     body.root.position.y += (this.pose.leap?.height ?? 0) * METERS;
     body.root.rotation.y = toHeading(this.reader.facing);
     if (body instanceof Humanoid && this.actor.kind === "player") {
-      const { mainHand, offHand } = heldAt(this.actor, time);
+      const { mainHand, offHand } = this.pose.isGliding ? EMPTY_HANDS : heldAt(this.actor, time);
       body.hold(mainHand, offHand);
     }
     body.update(this.pose, elapsed);

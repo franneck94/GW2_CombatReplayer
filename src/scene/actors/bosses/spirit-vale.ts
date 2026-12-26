@@ -1,70 +1,57 @@
 /* Vale Guardian, Gorseval, Sabetha, and those who are with them */
-import { ball, bowl, box, cone, join, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
-import { pair, skirt } from "../../figure/armor.ts";
-import { glowing, rough, smooth } from "../creature.ts";
+import { ball, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { pair } from "../../figure/armor.ts";
+import { glowing, rough } from "../creature.ts";
 import { boots, eyes, top, trousers } from "./clothes.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
-import { around, both, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
+import { around, both, Sculpture } from "../sculpture.ts";
+import { gorseval } from "./gorseval.ts";
 import { seeker, splitGuardian, valeGuardian } from "./vale-guardian.ts";
 
-/** Bones on a string, thick and thin in turns */
-const vertebrae = (count: number, thick: number) => Array.from({ length: count }, (_, index) => (index % 2 ? 0.45 : 1) * thick * (1 - (index / count) * 0.85));
+/** Edges of metal in the color of copper along something, at both sides */
+const trims = (lines: [x: number, y: number, z: number][][], thick = 0.007) => join(...lines.map((line) => tube(line, line.map(() => thick), 5)));
+/** One half of a long coat that is open at the front. The angles start at the front. */
+const coat = (inner: number, outer: number, bottom: number) => turned([[inner, 1.02], [inner + 0.035, 0.86], [(inner + outer) / 2 + 0.02, 0.5], [outer, bottom]], 14, 0.5, Math.PI - 0.42).scale(1, 1, 0.92);
 
-/** Bent over on long arms of twisted wood, with a mask of bone and tails of vertebrae */
-function gorseval(scale: number): Sculpture {
-  const [wood, bone, dark, tongue, light] = [rough(0x545674), rough(0xd6ccb8), rough(0x262838), smooth(0x9a2848, { roughness: 0.4 }), glowing(0x48e2ff, 2)];
-  const ribs = [-1.05, -0.7, -0.36, 0, 0.36, 0.7, 1.05].map((angle, index) =>
-    tube([[0, -0.34, 0.16], [Math.sin(angle) * 0.42, 0.06, 0.2 - Math.abs(angle) * 0.12], [Math.sin(angle) * 0.68, Math.cos(angle) * 0.7 + 0.02, -0.02 - Math.abs(angle) * 0.1], [Math.sin(angle) * (index % 2 ? 0.92 : 0.72), Math.cos(angle) * (index % 2 ? 1.12 : 0.86), -0.2]], [0.05, 0.13, 0.12, 0.02], 6));
-  const arms = both((side): Limb => ({
-    at: [side * 0.32, 1.42, 0.18], motion: striking(side, 0.7),
-    shapes: [
-      [wood, tube([[0, 0, 0], [side * 0.55, 0.12, 0.1], [side * 0.98, -0.16, 0.24], [side * 1.12, -0.75, 0.42], [side * 1.2, -1.3, 0.5]], [0.2, 0.17, 0.19, 0.13, 0.1]),
-        tube([[side * 0.1, 0.12, -0.05], [side * 0.6, 0.02, 0.2], [side * 1.02, -0.4, 0.22], [side * 1.16, -1.1, 0.4]], [0.05, 0.07, 0.06, 0.03], 5),
-        ...[-0.5, 0, 0.55].map((turn) => tube([[side * 1.2, -1.28, 0.5], [side * 1.2 + Math.sin(turn) * 0.22, -1.32, 0.5 + Math.cos(turn) * 0.24], [side * 1.2 + Math.sin(turn) * 0.34, -1.42, 0.5 + Math.cos(turn) * 0.42]], [0.07, 0.055, 0.01], 5)),
-        cone(0.05, 0.4, 5).rotateZ(-side * 0.3).translate(side * 1.0, 0.12, 0.2)],
-      [light, ...[[0.62, 0.06, 0.24], [1.08, -0.5, 0.42], [1.18, -1.02, 0.52]].map(([x, y, z]) => shard(0.07, 0.3, 0.05).rotateZ(-side * 0.4).translate(side * x, y, z))],
-    ],
-  }));
-  const legs = both((side): Limb => ({
-    at: [side * 0.2, 0.82, -0.42], motion: stepping(side > 0 ? 0 : 1, 0.35),
-    shapes: [[wood, tube([[0, 0, 0], [side * 0.4, 0.06, 0.14], [side * 0.46, -0.42, 0.02], [side * 0.5, -0.8, 0.12]], [0.18, 0.15, 0.1, 0.07]), ...[-0.4, 0.1, 0.6].map((turn) => tube([[side * 0.5, -0.76, 0.12], [side * 0.5 + Math.sin(turn) * 0.2, -0.8, 0.12 + Math.cos(turn) * 0.24]], [0.05, 0.01], 5))]],
-  }));
-  const tails = [[-0.42, 1.0], [0.42, 1.25], [-0.2, 1.5], [0.24, 0.85], [0, 1.75]].map(([lean, length], index): Limb => ({
-    at: [lean * 0.6, 1.12, -0.42], motion: waving(index % 2 ? "z" : "x", 0.16, 0.9 + index * 0.13, index * 1.3),
-    shapes: [[bone, tube([[0, 0, 0], [lean * 1.1, 0.25, -0.4], [lean * 2, length * 0.62, -0.62], [lean * 2.5, length * 0.9, -0.3], [lean * 2.2, length * 0.92, 0.05]], vertebrae(17, 0.085), 6)]],
-  }));
-  return new Sculpture({
-    height: 2.55,
-    limbs: [
-      { shapes: [[wood, tube([[0, 0.78, -0.62], [0, 1.02, -0.3], [0, 1.32, 0.1], [0, 1.46, 0.42]], [0.2, 0.32, 0.4, 0.2]), ...[-1, 1].flatMap((side) => [0, 1, 2].map((row) => tube([[side * 0.08, 1.46 - row * 0.16, 0.2 - row * 0.26], [side * 0.4, 1.3 - row * 0.14, 0.12 - row * 0.24], [side * 0.18, 0.98 - row * 0.1, 0.24 - row * 0.2]], [0.05, 0.07, 0.03], 5)))], [light, ball(0.19).translate(0, 1.06, 0.12)]] },
-      ...arms, ...legs, ...tails,
-      {
-        at: [0, 1.62, 0.52], motion: nodding(0.3),
-        shapes: [
-          [bone, ...ribs, ball(0.2, 2).scale(0.9, 0.8, 0.9).translate(0, -0.2, 0.2), ...[-0.12, -0.06, 0, 0.06, 0.12].map((x) => cone(0.022, 0.13, 4).rotateX(Math.PI).translate(x, -0.38, 0.3 - Math.abs(x) * 0.6))],
-          [dark, ball(0.17, 1).translate(0, -0.36, 0.1), ...[-1, 1].map((side) => ball(0.05).translate(side * 0.11, -0.18, 0.33))],
-          [tongue, tube([[0, -0.36, 0.16], [0.02, -0.5, 0.34], [0, -0.78, 0.36], [0.05, -1, 0.28]], [0.09, 0.1, 0.08, 0.02], 6)],
-          [light, ...[-1, 1].map((side) => ball(0.022).translate(side * 0.11, -0.17, 0.375))],
-        ],
-      },
-    ],
-  }, scale);
-}
-
-/** Black hair, a red corset, a long coat of leather, and a flamethrower instead of a hand */
+/** Long black hair, dark red leather with edges of copper, a heavy plate on one shoulder, an open black coat, and the tanks of her flamethrower on her back */
 const SABETHA: Costume = {
-  colors: { body: 0xc49a80, joints: 0x3a1a18, armor: 0x54545c, cloth: 0x33211b, accent: 0xa82226, glow: 0xff8a2a },
+  colors: { body: 0xb98a6c, joints: 0x2a1614, armor: 0x8d99a6, cloth: 0x1d181b, accent: 0x5c1d18, glow: 0xb06a2a, shine: 0.35 },
   parts: [
-    { bone: "head", finish: "cloth", build: () => join(bowl(0.146, Math.PI * 0.55).rotateX(-0.24).scale(0.97, 1.06, 1.06).translate(0, 1.69, -0.012), tube([[0, 1.74, -0.09], [0, 1.52, -0.17], [0.03, 1.22, -0.2], [0, 1.02, -0.16]], [0.1, 0.12, 0.09, 0.02])) },
-    { bone: "spine003", finish: "accent", build: () => turned([[0.15, 1.06], [0.158, 1.18], [0.188, 1.32], [0.17, 1.4]], 14).scale(1, 1, 0.8) },
-    { bone: "spine003", finish: "armor", build: () => join(box(0.26, 0.34, 0.14).translate(0, 1.32, -0.2), ...[-1, 1].map((side) => box(0.035, 0.42, 0.02).rotateZ(side * 0.32).translate(side * 0.09, 1.3, 0.155))) },
-    { bone: "spine003", finish: "glow", build: () => join(...[-1, 1].map((side) => rod(0.05, 0.05, 0.3, 10).translate(side * 0.08, 1.4, -0.3))) },
-    ...skirt(0.84, 0.28), ...trousers("cloth"), { bone: "spine002", finish: "accent", build: () => turned([[0.17, 0.97], [0.16, 1.08], [0.166, 1.2]], 14).scale(1, 1, 0.84) },
-    ...pair("upper_arm", "cloth", () => bowl(0.11).scale(1.2, 0.75, 1.1).rotateZ(-0.45).translate(0.25, 1.455, -0.01)),
-    ...pair("shin", "accent", () => rod(0.055, 0.075, 0.36, 10).translate(0.098, 0.3, -0.005)),
-    { bone: "hips", finish: "armor", build: () => ring(0.165, 0.028).scale(1, 0.82, 1.2).rotateX(Math.PI / 2).translate(0, 1.0, 0.01) },
-    { bone: "forearmR", finish: "armor", build: () => join(rod(0.1, 0.13, 0.52, 10).rotateZ(Math.PI / 2).translate(-0.74, 1.46, 0), rod(0.13, 0.17, 0.16, 10).rotateZ(Math.PI / 2).translate(-1.06, 1.46, 0), ...[-0.58, -0.76, -0.94].map((x) => ring(0.135, 0.022).rotateY(Math.PI / 2).translate(x, 1.46, 0)), tube([[-0.5, 1.52, -0.06], [-0.62, 1.68, -0.04], [-0.95, 1.6, 0]], [0.03, 0.045, 0.03], 6)) },
-    { bone: "forearmR", finish: "glow", build: () => join(ball(0.12, 1).translate(-1.1, 1.46, 0), rod(0.055, 0.055, 0.3, 8).rotateZ(Math.PI / 2).translate(-0.78, 1.62, 0)) },
+    {
+      bone: "head", finish: "cloth", build: () => join(
+        bowl(0.142, Math.PI * 0.5).rotateX(-0.42).scale(0.96, 1.05, 1.06).translate(0, 1.7, -0.014),
+        tube([[0, 1.72, -0.08], [0, 1.56, -0.13], [0, 1.36, -0.16]], [0.13, 0.125, 0.03], 10),
+        ...both((side) => tube([[side * 0.03, 1.82, 0.07], [side * 0.115, 1.74, 0.07], [side * 0.13, 1.6, 0.045], [side * 0.12, 1.46, 0.07], [side * 0.1, 1.34, 0.1]], [0.03, 0.045, 0.042, 0.036, 0.004], 7)),
+      ),
+    },
+    { bone: "head", finish: "accent", build: () => join(tube([[-0.024, 1.63, 0.118], [0, 1.627, 0.126], [0.024, 1.63, 0.118]], [0.003, 0.008, 0.003], 5)) },
+    { bone: "head", finish: "cloth", build: () => join(...both((side) => join(ball(0.011, 1).translate(side * 0.036, 1.7, 0.118), box(0.045, 0.008, 0.012).rotateZ(side * 0.3).translate(side * 0.038, 1.725, 0.12)))) },
+    { bone: "spine003", finish: "accent", build: () => join(turned([[0.155, 1.12], [0.166, 1.22], [0.184, 1.32], [0.172, 1.41], [0.1, 1.48]], 16).scale(1, 1, 0.8), ...both((side) => ball(0.075, 2).scale(1, 0.9, 0.75).translate(side * 0.07, 1.33, 0.1))) },
+    { bone: "spine002", finish: "cloth", build: () => join(turned([[0.172, 0.97], [0.15, 1.08], [0.158, 1.2]], 16).scale(1, 1, 0.86), ...[1.02, 1.09, 1.16].map((y) => ring(0.156, 0.012).scale(1, 0.86, 1).rotateX(Math.PI / 2).translate(0, y, 0))) },
+    { bone: "spine002", finish: "glow", build: () => join(...[1.02, 1.09, 1.16].map((y) => shard(0.035, 0.05, 0.014, 4).translate(0, y, 0.142)), ...[1.02, 1.09, 1.16].flatMap((y) => both((side) => box(0.03, 0.024, 0.01).rotateY(side * 0.5).translate(side * 0.075, y, 0.125)))) },
+    /* the plate on her right shoulder, and what holds it */
+    { bone: "upper_armR", finish: "cloth", build: () => join(bowl(0.135).scale(1.25, 0.85, 1.15).rotateZ(0.5).translate(-0.235, 1.46, -0.005), plate([[-0.1, 0.04], [0.1, 0.04], [0.12, -0.1], [0, -0.16], [-0.12, -0.1]], 0.014).rotateX(-0.45).rotateY(-Math.PI / 2).translate(-0.36, 1.44, -0.005)) },
+    { bone: "upper_armR", finish: "glow", build: () => trims([[[-0.12, 1.56, 0.1], [-0.28, 1.5, 0.15], [-0.38, 1.38, 0.1], [-0.42, 1.3, 0], [-0.38, 1.38, -0.11], [-0.28, 1.5, -0.16]], [[-0.18, 1.585, 0.02], [-0.3, 1.54, 0.02], [-0.375, 1.46, 0.01]]]) },
+    { bone: "spine003", finish: "glow", build: () => trims([[[-0.14, 1.46, 0.08], [-0.02, 1.36, 0.165], [0.13, 1.23, 0.12]], [[-0.12, 1.43, 0.1], [0, 1.455, 0.115], [0.12, 1.43, 0.1]]]) },
+    ...pair("upper_arm", "cloth", () => join(...[0.33, 0.4].map((x) => rod(0.06, 0.06, 0.045, 10).rotateZ(Math.PI / 2).translate(x, 1.46, -0.01)))),
+    ...pair("forearm", "cloth", () => join(rod(0.046, 0.066, 0.23, 10).rotateZ(Math.PI / 2).translate(0.6, 1.46, -0.02), ...[0.52, 0.58, 0.64].map((x) => cone(0.02, 0.09, 4).rotateZ(0.75).translate(x, 1.525, -0.03)))),
+    ...pair("forearm", "glow", () => join(...[0.5, 0.57, 0.64, 0.71].map((x) => ring(0.064 - (x - 0.5) * 0.06, 0.006).rotateY(Math.PI / 2).translate(x, 1.46, -0.02)))),
+    { bone: "hips", finish: "accent", build: () => join(turned([[0.185, 0.8], [0.172, 0.92], [0.165, 1.02]], 16).scale(1, 1, 0.9), ...both((side) => box(0.07, 0.17, 0.13).rotateZ(side * 0.12).translate(side * 0.21, 0.9, 0)), box(0.13, 0.13, 0.06).translate(0.06, 0.9, -0.18)) },
+    { bone: "hips", finish: "glow", build: () => join(...[0, 1, 2, 3, 4].map((index) => ring(0.02, 0.006).rotateY(index % 2 ? 0.8 : 0).translate(-0.1 + index * 0.045, 0.96 - Math.sin((index / 4) * Math.PI) * 0.05, 0.168)), ring(0.045, 0.01).translate(0.11, 0.86, 0.165)) },
+    ...pair("thigh", "cloth", () => coat(0.172, 0.36, 0.14)),
+    ...pair("thigh", "accent", () => rod(0.066, 0.084, 0.2, 10).translate(0.098, 0.6, 0)),
+    ...pair("shin", "accent", () => rod(0.054, 0.07, 0.34, 10).translate(0.098, 0.33, -0.005)),
+    ...pair("shin", "cloth", () => join(...[0.18, 0.29, 0.4, 0.5].map((y) => rod(0.066, 0.071, 0.035, 10).translate(0.098, y, -0.004)))),
+    ...pair("foot", "cloth", () => join(box(0.112, 0.085, 0.24).translate(0.1, 0.045, 0.035), ball(0.057, 2).scale(1, 0.75, 1.1).translate(0.1, 0.043, 0.15), rod(0.062, 0.066, 0.13, 10).translate(0.098, 0.12, -0.01))),
+    {
+      bone: "spine003", finish: "armor", build: () => join(
+        ...both((side) => rod(0.06, 0.06, 0.3, 12).translate(side * 0.075, 1.34, -0.25)), ...both((side) => bowl(0.06).translate(side * 0.075, 1.49, -0.25)), box(0.24, 0.17, 0.16).translate(0, 1.14, -0.23), box(0.25, 0.05, 0.12).translate(0, 1.44, -0.24),
+        ...both((side) => tube([[side * 0.075, 1.53, -0.25], [side * 0.12, 1.6, -0.23], [side * 0.15, 1.52, -0.16]], [0.016, 0.018, 0.014], 6)),
+      ),
+    },
+    /* the flamethrower itself, with a hose to the tanks */
+    { bone: "forearmR", finish: "armor", build: () => join(rod(0.05, 0.05, 0.5, 10).rotateZ(Math.PI / 2).translate(-0.86, 1.4, 0), rod(0.05, 0.085, 0.12, 10).rotateZ(Math.PI / 2).translate(-1.16, 1.4, 0), rod(0.036, 0.036, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.78, 1.32, 0), box(0.05, 0.14, 0.04).translate(-0.74, 1.46, 0), tube([[-0.62, 1.4, -0.02], [-0.5, 1.3, -0.1], [-0.38, 1.36, -0.16]], [0.02, 0.022, 0.02], 6)) },
+    { bone: "forearmR", finish: "glow", build: () => join(...[-0.7, -0.88, -1.06].map((x) => ring(0.056, 0.01).rotateY(Math.PI / 2).translate(x, 1.4, 0)), ball(0.05, 1).translate(-1.22, 1.4, 0)) },
   ],
 };
 

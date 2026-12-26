@@ -2,19 +2,24 @@
 import type { Actor } from "../../replay/model.ts";
 import { outfitOf, PALETTES } from "../figure/armor.ts";
 import type { FigureModel } from "../figure/figure.ts";
+import { Glider } from "../figure/glider.ts";
 import type { Body } from "./body.ts";
 import { AHDASHIM, earthHand, pylon } from "./bosses/ahdashim.ts";
-import { amalgamate, AmalgamateArm, scepter } from "./bosses/amalgamate.ts";
+import { amalgamate, AmalgamateArm } from "./bosses/amalgamate.ts";
+import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
-import { BASTION, bond, deimosGiant, spear } from "./bosses/bastion.ts";
+import { BASTION, bond, deimosGiant } from "./bosses/bastion.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
 import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
+import { spear } from "./bosses/samarog.ts";
 import { cannon, SPIRIT_VALE } from "./bosses/spirit-vale.ts";
 import { bloodstone, STRONGHOLD } from "./bosses/stronghold.ts";
 import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
 import { prison, STRIKES_NORTH } from "./bosses/strikes-north.ts";
+import { restlessSoul } from "./bosses/undead.ts";
+import { giantXera, phantomXera } from "./bosses/xera.ts";
 import type { CreatureColors } from "./creature.ts";
 import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
 import { dress } from "./costume.ts";
@@ -66,6 +71,8 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "titanspawn-geyser": { build: geyser(0xff9a1e), scale: 2 },
   "bloodstone-shard": { build: bloodstone, scale: 1 },
   dragon: { build: (scale) => new DragonHead(scale), scale: 7 },
+  "giant-xera": { build: giantXera, scale: 13.5 },
+  "phantom-xera": { build: phantomXera, scale: 10 },
 };
 const ICE = prison(0x8fc6ea, 0x3a86c8);
 /** Gadgets have no number that stays the same, so this only works with the English game. Without an entry they are stones. */
@@ -76,7 +83,7 @@ const GADGETS: Record<string, Look | undefined> = {
   "Bloodstone Shard": { build: bloodstone, scale: 2.2 },
   "Bloodstone Fragment": { build: bloodstone, scale: 1.2 },
   "Charged Bloodstone": { build: bloodstone, scale: 2.8 },
-  "Volatile Soul": { kind: "orb", ...SOUL, scale: 1.3 },
+  "Volatile Soul": { build: restlessSoul, scale: 1.3 },
   "Pure Oblivion": { kind: "none" },
   "Qadim's Lamp": { build: lamp, scale: 2.4 },
   "Ice Block": { build: ICE, scale: 1.3 },
@@ -113,9 +120,9 @@ function lookOf(actor: Actor): Look {
   return actor.side === "enemy" ? { outfit: "Revenant", ...HOSTILE, weapons: ["Sword", ""] } : { outfit: "Ranger", ...NEUTRAL, weapons: ["Sword", ""] };
 }
 
-function buildHumanoid(model: FigureModel, { outfit = "Warrior", costume, weapons = costume ? ["", ""] : ["Sword", ""], main, dark, glow }: Look, scale: number): Humanoid {
+function buildHumanoid(model: FigureModel, { outfit = "Warrior", costume, weapons = costume ? ["", ""] : ["Sword", ""], moves, main, dark, glow }: Look, scale: number): Humanoid {
   const palette = main === undefined ? PALETTES[outfit] : { body: main, joints: dark!, armor: main, cloth: dark!, accent: glow! };
-  return dress(model, costume ?? { colors: palette, parts: outfitOf(outfit) }, scale, weapons);
+  return dress(model, costume ?? { colors: palette, parts: outfitOf(outfit) }, scale, weapons, moves);
 }
 
 function buildCreature(kind: NonNullable<Look["kind"]>, look: CreatureColors, scale: number): Body | undefined {
@@ -154,5 +161,6 @@ export function buildBody(actor: Actor, model: FigureModel): BuiltBody | undefin
 }
 
 export function buildPlayer(actor: Actor, model: FigureModel): Humanoid {
-  return dress(model, { colors: PALETTES[actor.profession] ?? PALETTES.Warrior, parts: outfitOf(actor.profession) }, 1);
+  const colors = PALETTES[actor.profession] ?? PALETTES.Warrior;
+  return dress(model, { colors, parts: outfitOf(actor.profession) }, 1, undefined, undefined, actor.gliding && new Glider(colors.armor, colors.accent));
 }

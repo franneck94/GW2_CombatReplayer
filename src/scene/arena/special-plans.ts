@@ -7,10 +7,13 @@ import { buildCourtyard, buildDebris } from "./courtyard.ts";
 import { buildGangway } from "./gangway.ts";
 import { buildRings } from "./fixtures/rings.ts";
 import { buildLedge } from "./ledge.ts";
+import { planRiver } from "./river.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import type { Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
+import { planLamp } from "./lamp.ts";
+import { buildMoat } from "./moat.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
@@ -22,9 +25,9 @@ import { buildLifts } from "./water-jets.ts";
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
-  Gorseval: { x: 1569, y: -4500, radius: 1905 },
+  Gorseval: { x: 1569, y: -4500, radius: 1420 },
   KeepConstruct: { x: -3876, y: 9341, radius: 1236 },
-  SoullessHorror: { x: -10613, y: 854, radius: 1640 },
+  SoullessHorror: { x: -10613, y: 854, radius: 1521 },
   Qadim: { x: -7418, y: 12078, radius: 3300 },
   CosmicObservatory: { x: 302, y: 916, radius: 1478 },
 };
@@ -42,6 +45,8 @@ const SAMAROG_CORNERS: Outline = [[-5022, 1604], [-2857, 1525], [-2724, 4760], [
 const SAMAROG_ENTRANCE = { x: -5867, y: 3050, radius: 630 };
 
 const SABETHA_MIDDLE = { x: -5090, y: 3319 };
+/** Everything below this height is in the lamp. */
+const QADIM_LAMP = -2500;
 const SABETHA_FLOOR = -2457;
 /** The height of the cannons, if nothing is known about them */
 const CANNON_LEVEL = -3035;
@@ -156,11 +161,15 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       return only(samarogBlueprint());
     case "Sabetha":
       return picture && [planSabetha(replay, theme, stages[0], picture)];
-    case "Gorseval":
-      return only(disc(false));
+    case "Gorseval": {
+      const { x, y, radius } = DISCS.Gorseval;
+      return only(disc(false), { decorate: ({ detail }, surface) => buildMoat(new Vector3(x * METERS, surface, -y * METERS), radius * METERS, theme.below.depth * METERS, detail) });
+    }
     case "KeepConstruct":
     case "CosmicObservatory":
       return only(disc());
+    case "River":
+      return [planRiver(theme)];
     case "SoullessHorror": {
       const blueprint = disc(false);
       const rings = replay.fixtures.filter((fixture) => fixture.kind === "ring");
@@ -170,7 +179,10 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       });
     }
     case "Qadim":
-      return only(disc(false), { samples, lowest: Math.max(...heightsOf(replay.fixtures)), buildGround: () => undefined });
+      return [
+        ...only(disc(false), { samples: samples.filter(([, , z]) => z < QADIM_LAMP), lowest: Math.max(...heightsOf(replay.fixtures.filter(({ kind }) => kind === "triangle"))), buildGround: () => undefined }),
+        ...(has("passage") ? [planLamp()] : []),
+      ];
     case "Adina":
       return picture && has("tile") ? only(picture, { buildGround: () => undefined }) : undefined;
     case "XunlaiJadeJunkyard":

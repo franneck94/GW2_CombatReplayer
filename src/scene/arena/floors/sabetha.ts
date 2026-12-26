@@ -38,24 +38,24 @@ function paintPlates(carver: Carver, reach: number): void {
       const depth = 1.3 + carver.random() * 1.6;
       const isHalved = carver.random() < 0.12;
       carver.at(x + column / 2, y + depth / 2, 0, () => {
-        carver.fill(rectangle(column - 0.09, depth - 0.09), carver.tint(214, 22, 44, 0.3), 165 + carver.random() * 40);
+        carver.fill(rectangle(column - 0.09, depth - 0.09), carver.tint(228, 20, 38, 0.32), 165 + carver.random() * 40);
         if (isHalved) carver.groove(lines([[0, -depth / 2], [0, depth / 2]]), 0.07, JOINT);
         paintRivets(carver, column, depth, 1.3);
       });
       y += depth;
     }
   }
-  carver.patches({ colors: ["#4d6282", "#8aa0b8"], amount: 0.42, size: 1.6, soft: 0.8, strength: 0.36, grain: 0.35 });
+  carver.patches({ colors: ["#474f78", "#7f8bb0"], amount: 0.42, size: 1.6, soft: 0.8, strength: 0.36, grain: 0.35 });
   carver.patches({ colors: ["#4a3f3c", "#8b6b58"], amount: 0.13, size: 1.5, soft: 0.6, strength: 0.7, grain: 0.3 });
   carver.patches({ colors: ["#566a20", "#8ea03a"], amount: 0.1, size: 1.1, soft: 0.5, strength: 0.5, grain: 0.3 });
 }
 
 function paintBeam(carver: Carver, from: Point, to: Point, width: number): void {
-  carver.strip(lines([from, to]), width, "#7e90a4", 0.14);
+  carver.strip(lines([from, to]), width, "#66728a", 0.14);
   const [length, angle] = [Math.hypot(to[0] - from[0], to[1] - from[1]), Math.atan2(to[1] - from[1], to[0] - from[0])];
   carver.at(...from, angle, () => {
     for (let along = 0.4; along < length; along += 0.8) {
-      for (const side of [-1, 1]) carver.fill(circle(0.1, along + (side * 0.8) / 4, side * width * 0.27), "#cdd8e2", 250);
+      for (const side of [-1, 1]) carver.fill(circle(0.1, along + (side * 0.8) / 4, side * width * 0.27), "#a5b2c2", 250);
     }
   });
 }
@@ -66,12 +66,12 @@ function paintPlanks(carver: Carver, inner: number, outer: number): void {
   carver.within(lines([[inner, -inner * wide], [outer, -outer * wide], [outer, outer * wide], [inner, inner * wide]], true), () => {
     carver.fill(rectangle(outer * 3, outer * 3), "#231a10", 50);
     carver.at((inner + outer) / 2, 0, 0, () => {
-      carver.rows({ width: outer - inner + 2, depth: outer * wide * 2 + 1, stone: [2, 7], row: 0.44, gap: 0.05, tint: () => carver.tint(29 + carver.random() * 8, 27, 47, 0.36) });
+      carver.rows({ width: outer - inner + 2, depth: outer * wide * 2 + 1, stone: [2, 7], row: 0.44, gap: 0.05, tint: () => carver.tint(19 + carver.random() * 9, 25, 32, 0.42) });
       /* some of them are missing or loose */
       for (let index = 0; index < 5; index++) {
         const [x, y, length] = [(carver.random() - 0.5) * 4, (carver.random() - 0.5) * outer * wide * 1.6, 1.5 + carver.random() * 3];
         carver.at(x, y, 0, () => carver.fill(rectangle(length, 0.42), "#1d150d", 40));
-        carver.at(x + 0.5, y + 1.6 + carver.random(), (carver.random() - 0.5) * 0.6, () => carver.raise(rectangle(3.4, 0.45), carver.tint(31, 32, 50, 0.2), 0.1));
+        carver.at(x + 0.5, y + 1.6 + carver.random(), (carver.random() - 0.5) * 0.6, () => carver.raise(rectangle(3.4, 0.45), carver.tint(24, 26, 40, 0.25), 0.1));
       }
     });
   });
@@ -79,10 +79,10 @@ function paintPlanks(carver: Carver, inner: number, outer: number): void {
 
 /** A round plate with a pane of glass, where the cannons shoot at */
 function paintTarget(carver: Carver): void {
-  carver.raise(circle(4), "#8093a6", 0.2);
-  carver.fill(circle(3.4), "#7d6040", 150);
+  carver.raise(circle(4), "#6a7690", 0.2);
+  carver.fill(circle(3.4), "#5c3f2c", 150);
   carver.around(26, () => carver.groove(lines([[2.4, 0], [3.4, 0]]), 0.06, "#2a1d10"));
-  carver.raise(circle(2.5), "#8b9cae", 0.12);
+  carver.raise(circle(2.5), "#76839a", 0.12);
   carver.around(24, () => carver.fill(circle(0.12, 2.15), "#3d4a58"));
   carver.fill(circle(1.8), "#2e8284", 170);
   for (const shift of [-1, -0.2, 0.6]) carver.line(lines([[shift, -1.3], [shift + 0.6, 0], [shift, 1.3]]), 0.36, "#55b3ad", 220);

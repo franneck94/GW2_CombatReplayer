@@ -51,7 +51,7 @@ In meters (1 inch of the game is 0.0254 m).
 - **Slothasor:** brown round back, red glow at neck and shoulders, yellow limbs, dark thorns, small face with fangs low between long thick arms.
 - **Keep Construct:** gray-green old stone pieces, split double face with two pointed miters, red crystal seam through the chest, red crystal in a bowl on one shoulder, columns as legs, many loose pieces.
 - **Cairn:** floating black-red shards, hooded head with orange eyes, spikes on the shoulders, claws.
-- **Samarog:** hunched demon with a wide plate of horn over the head, brown-red skin, dark plates, shackles and chains at the legs. His spears have large rough gray stone tips and shafts with rope.
+- **Samarog:** demon on four legs with two more arms, horns of a ram, long tail, brown-red skin, dark plates, shackles and chains at the legs. His spears have large rough gray stone tips and shafts with rope.
 - **Deimos:** wide headdress with horns and lanterns, bare chest with a red rune, dark spiky skirt, spiked mace on a chain.
 - **Dhuum:** black plate armor, two horns that point inwards, violet glow in chest and elbows, green eyes, huge scythe with a green spiral. **Reapers:** beige ragged hood and shoulder cape, dark crown with horns and green lines, black skull with cyan light in eyes and mouth, thin dark arms with claws, two long dark sashes, body of light blue ghostly cloth. **Tormented Dead:** dark red-brown demon, pale face with teeth at the top of a thick neck, second mouth on the belly, orange claws, hoofs. **Deathling:** dark violet spider whose pointed abdomen stands up. **Enforcer, Spirit Horde:** dark brown skeleton with bright green eyes and joints.
 - **Nikare and Kenut:** golden armor and mask, white-blue hair, blue fins at the ears, shining fins at the arms, gray skin.
@@ -89,31 +89,102 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Gorseval
 
-_No notes yet._
+**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The island has moss, bones and earth, with a ring of pale light, a way and the old gate in the west (`moat.ts`, `floors/wilds.ts`).
+
+**Found out**
+- Dark orbs are gadgets named "Spectral Darkness" with 29,880 health. The state `launch` is their start, `destroy` their end. Without the second one they stay until the boss is dead. One comes every 6 s from his second phase on. Many of them never fight, so they are no actors.
+- The circle around an orb grows by 9.6 inches per second, starting at 0. This was measured with the first hits of players in 90 logs: 166 after 15 s, 390 after 40 s, 713 after 77 s.
+- Ghastly Rampage has one effect for each ring, each 360 wide: layer 0 `029CD345…` is a circle, layer 1 `D9F8F612…`, 2 `7D9FC827…`, 3 `94776998…`, 4 `A0CB3F87…` are rings up to 1800. The middle is (1657, -4483.6). 3 s of warning.
+- World Eater 31616: r 600, 10 s. Spectral Impact 31875: hits after 1.2 s, r 320. Protective Shadow 31877 is a buff on the boss: r 300.
+- Charged Soul 15434: r 220. Ghastly Prison `16BBFDBE…`: r 80, 2 s. Spectral Prison has 44,820 health.
+
+**Missing:** the updrafts at the edge and the white sky while the platform breaks.
 
 #### Sabetha
 
-_No notes yet._
+**Done:** flame wall with its warning (`fixtures/flames.ts`), bridge from the stump of a tree in the north-east (`gangway.ts`), cannon plates at their real height, shields around the cannons, burning spots of the turrets, time bombs, sapper bombs, the cones of Kernan, the quake of Knuckles, the fire of Karde and the arsonists. New clothes for her, darker wood and violet-blue steel, large trees.
+
+**Found out**
+- Flame wall: cast 31332 (Firestorm), 12.8 s. For 2.75 s there is only an orange arrow in the direction where she looks at the start. Then the wall starts there and turns once counterclockwise in 9.5 s (0.66 rad/s). Length 1300, width 60. Her facing is not logged while she turns. The hits of players in 32 logs fit to this.
+- The bridge goes from (20, 19) to (34.5, 32.3) in meters east and north of the middle. Players start on it, 2 m higher than the platform.
+- The floor is at z -2457, the cannon plates are at about -3035.
+- Buffs on players: time bomb 31485 (r 280, 3 s), sapper bomb 31473 (r 180, 5 s).
+- Kernan 15372, Bullet Hail 31721: three cones of 28°, 54° and 81°, r 1500, one every 0.8 s. Knuckles 15404, 31763: r 180. Karde 15430, 31761 and arsonist 15421, 31664: cone of 60°, r 600.
+- Cannon shield `3C4BADFC…` is anchored to its cannon. Turret shot `1D17794F…`: r 100, 25 s. Cannon barrage `3ED61C8A…`: r 240.
+
+**Missing:** the nets below the platform, and the state "damage" of the platform when it breaks at the end.
 
 #### Slothasor
 
-_No notes yet._
+**Done:** circles around all mushrooms that can be eaten, and a filled one while they spit; the blue mushrooms that turn a player into a slubling; tantrum with its circles below the players; fire breath with its warning; spores; volatile poison and its growing puddle; fixation. New bodies for the boss and the slublings after the models 1376614 and 1376599, dark red mushrooms, and the cave: pale rock with round holes (`scenery/holes.ts`), toadstools and giant mushrooms (`scenery/toadstools.ts`), moss with a dusty path (paving "swamp").
+
+**Found out**
+- The poisonous mushrooms are gadgets with 14940 health and a box of 73. State "launch" is Toxic Cloud 34565 with a sharp radius of 360, about once a second. "demolish" is eaten, "rebuild" is back.
+- The four blue mushrooms have the states "on" and "off", at (8856, -528), (7596, -1416), (6883, -357) and (8226, 1006).
+- Tantrum: cast 34547, circles are effect `CAF62AE3…`, r 100, 2 s.
+- Halitosis 34516: cone of 60°, r 600, 1 s of warning and 2 s of fire. Spore Release 34482: r 700, impacts `E1853AD6…` r 100.
+- Volatile poison: buff 34387 (r 180, 8 s), then `49D370B6…` grows from 180 to 900.
+- Buffs: slubling 34362, fixation 34508, narcolepsy 34467 on the boss.
+- The floor is uneven. Flat circles were hidden in it, so `drape.ts` lays them on the floor.
+
+**Missing:** the boss does not lie down while he sleeps (34467), and the dark branches above the cave, as they would cover the view from above.
 
 #### Matthias
 
-_No notes yet._
+**Done:** shards of rage with their warning, the gaze, the blood shield, corruption, unstable blood and its wells, benediction, sacrifice, ice, clouds, spirits and tornados with their circles. New body, a black and brown floor, and the open temple with twelve arches, hooded statues, a spiked fence, cages and red cloths (`scenery/temple.ts`).
+
+**Found out**
+- Shards of Rage 34404 and 34411: warning r 300, shards `0D219284…` r 120, 3 s.
+- Oppressive Gaze 34380 and 34371: 1 s of warning, 4000 x 130.
+- Blood shield: buffs 34518 and 34376 on the boss.
+- On players: corruption 34416 and 34473 (r 180), unstable blood 34450 (r 120, 9 s, then the well `9BEF037F…` r 300 for 90 s), sacrifice 34442 (10 s, the player is lifted), unbalanced 34367.
+- Zealous Benediction 34511: r 180, 5 s.
+- Circles of others: cloud 16108 r 260, spirits 16105 and 16114 r 180, ice 16139 r 200, tornado 16068 r 90.
+- The fountains are at the diagonals and have the states "corrupt" and "purify".
+
+**Missing:** his own model was not found in the game files, so the body follows pictures of the fight. The dome is left out, as it would cover the view from above.
 
 #### Keep Construct
 
-_No notes yet._
+**Done:** own body (`stronghold.ts`: two half faces with half miters, column with a crystal and a bowl as shoulders, broken columns as legs), spirits that come out of the statues, statues that shine, break and get rebuilt, green circles of the phantasms with their beams, Overhead Smash, Xera's Fury, Tower Drop, turning blades, white and red orbs, the core with its rifts and retrievers.
+
+**Found out**
+- Spirits 16228, 16236, 16244, 16248, 16264, 16274, 16278, 16282: the first two come at 11 s. Their statue has the state `brightlight` for 10 s before it breaks.
+- The statues are 12 gadgets around the arena that look to its middle.
+- Green phantasm 16237: r 210, 8 s. The beams meet high above the middle.
+- Overhead Smash 34902: r 400. Xera's Fury 35103: r 550 on a player. Tower Drop 35086: r 400.
+- Phantasmal Blades: 35064 has one beam, 35137 two and 34971 three. They turn by an eighth per second.
+- Orbs are missiles of the skills 34914 (white) and 34972 (red).
+
+**Missing:** the signs above players (fixation, colors of the orbs) and the jump of Tower Drop.
 
 #### Xera
 
-_No notes yet._
+**Done:** ribbons around the towers only while they are there (`fixtures/ribbons.ts`), towers that break and whose pieces rise again (`fixtures/chunks.ts`), giant Xeras and phantoms (`actors/bosses/xera.ts`), gravity wells on one half of the tower, shards with their pink shield, rifts, plates, red orbs of Temporal Shred.
+
+**Found out**
+- The ribbons are gadgets: they come with the state `warmupc` and are gone with `zeropose`. Older logs have no states, so there are no ribbons in them.
+- The pieces of the main tower rise while the squad glides (state `windstorm`). Their heights, up to 9.9 m, come from the positions of players in 3 logs.
+- Six giants at z -18812 and four phantoms at z -19075 are there from their first attack until the state `invis`. The phantom that casts reaches over its half of the tower: r 1150, 180°, 7 s.
+- Bloodstone shards are only dangerous while their state is `on`. The shield (r 230) ends when the rifts (r 75) are closed or the three plates (r 100) are pressed.
+- Summon Fragments 34887: r 180. Temporal Shred 35128: red orbs.
+- She has no model of her own in the game files because she is a dressed person. Her clothes come from pictures.
+
+**Missing:** the dark red sky while the squad glides, the bubble of Intervention, the large circle around the fragments. The size of the giants is estimated from pictures.
 
 #### Cairn
 
-_No notes yet._
+**Done:** own body (`actors/bosses/cairn.ts`), green circles of Spatial Manipulation with the time until they trigger, dashes with their warning, green circles and crystals, Shared Agony, Meteor Swarm, Orbital Sweep and Gravity Wave.
+
+**Found out**
+- The green circles have no effects in the log, but they are always at the same places. The places are those of gadgets with a hitbox of 73 at z -1436 whose state ends with `zeropose`. They are identical in 183 logs. All places are in `src/encounters/cairn.ts`.
+- They trigger 6.3 s after 37611, 37642, 37673 and 38074, and 3.3 s after 37629 and 38302.
+- Their sizes (r 80, 120 or 180) are estimated from where players stood. The places of 37611 are the five that no other skill uses.
+- Green circle at the end of a dash `D2E6D55C…`: r 120. Crystals of the dash `BC98ABB2…`.
+- Shared Agony is the buff 38049: r 200.
+- Orbital Sweep 37631 and Gravity Wave 37910 follow Elite Insights. They were in none of the logs that were checked, so nobody has seen them in the replay yet.
+
+**Missing:** a check of Orbital Sweep and Gravity Wave with a long fight.
 
 #### Mursaat Overseer
 
@@ -131,19 +202,60 @@ _No notes yet._
 
 #### Samarog
 
-_No notes yet._
+**Done:** own body (`actors/bosses/samarog.ts`: four legs, two arms with spears, horns of a ram, long tail), spears with their warning, circle, pulse and shockwave, his own shockwave, both green circles, the jump and the fast stomping while the defiance bar is up. Towers and walls of the prison (`scenery/bastion.ts`), field of spears at the edge.
+
+**Found out**
+- Spears: red warning `DB716FE8…` for 3.6 s, then a circle with r 300. Elite Insights says 240, but players were hit up to 331 from the spear, and the first misses are at 327. All spears pulse every 3 s (37901, 0.9 s).
+- Shockwave `CCC4AB4F…`: grows by about 490 per second, up to r 1030. Spears that it reaches send out one of their own.
+- Brutalize: jump 38136, then he stomps for as long as he has Fanatical Resilience (38226), then he recovers until 38013 ends.
+- Inevitable Betrayal: 37966 r 300 and 38247 r 80, 6 s.
+- The log only has one cast per second for the stomping. The three stomps per second in the replay are an estimate.
+
+**Missing:** lines of the fixation, areas of Bludgeon and Prisoner Sweep, Anguished Bolt of Guldhem.
 
 #### Deimos
 
-_No notes yet._
+**Done:** own body (`actors/bosses/deimos.ts`: hood of quills, horns with lanterns, pale arms that hold him, maces on chains), chains between the bonds and the demon at the start, green beams and circles where players leave for the demonic realm and where they arrive, time in the realm as a phase of its own. The realm is an arena of its own above the platform.
+
+**Found out**
+- Teleport: buff 38169, 1.5 s before they leave and again before they come back. Chosen by the green circle: 37730.
+- The realm is at z -14083, its middle at (-8092.6, 4177).
+- A chain breaks with the state `off` of its bond. Other states do not count: in one log a gadget at the same place has some. Without states all chains break when the boss appears.
+- Shock wave 37982, Mind Crush 37613.
+- In the last phase a gadget takes the place of the boss. arcdps does not log its attacks, but its effects show when it strikes.
+
+**Missing:** nothing known.
 
 #### Soulless Horror
 
-_No notes yet._
+**Done:** floor after the real map (eight thorns, windows, rings of lines), rings that fall one after another, all attacks of the boss with warning and hit, ending at the edge of the floor that is left, wurms at the edge, scythes, walls, soul rifts, Tormented Dead, fixation.
+
+**Found out**
+- Floor: middle (-10613, 854, -817), radius 1521. The rings are gadgets with half a hitbox of 1632, 1305, 1077, 914 and 750. One falls 2 s after the effect `81D9B5CF…`, at 90, 66 and 33 % of his health.
+- Vortex Slash 47327, effect `D59706A7…`: the inner circle (r 380) hits after 2.5 s, the ring around it (to r 760) after 3.5 s.
+- Quad Slash 48363 and 47915 hit after 2.04 s with `22A20548…`, the second one turned by 45°. Death Bloom 48500 with eight stripes hits after 2.52 s (`D580371A…`). Slice 48642, Corrupt the Living 48327, Howling Death 48662.
+- Bony fingers `A280FBCE…` and large ones `72210A85…`: hit after 1 s, r 120 times their scale.
+- Soul rift: warning `F4BE38BE…` 3 s, then `AB9A517A…` 57 s, r 400.
+- 8 or 9 Flesh Wurms 19464 have fixed places at the edge and spit (47756) every 4 s. They die during the fight.
+- Scythes 19396 start at about 20, 50, 80 and 110 s. Surging Souls 19474 come in rows every 15 s and need 21 s to cross the floor. Tormented Dead 19422 every 20 s. Fixation is buff 47434, Necrosis 47414.
+- Slashes, spin and fists have no size in Elite Insights. They were measured from the hits of players.
+
+**Missing:** wurms that come out of the ground when they appear.
 
 #### River of Souls
 
-_No notes yet._
+In the folders of arcdps this fight is named "Desmina" (species 19828), not the Soulless Horror.
+
+**Done:** the arena is a river that rises to the hall at its end (`river.ts`), with rocks, dead trees and the cave. Everything on the ground follows its slope. Desmina's asylum, bombers with Bomb Shell, burning walls, enervators with their tether, spirit hordes, and own bodies for all of the undead (`undead.ts`).
+
+**Found out**
+- The way is known from Desmina's path: 30 points, up to z -5773 (126 m above the start). The water is about 25 m wide, and players stay within 350 of its middle. The second part is no prop of the map, so it is not in Gw2.dat as a model.
+- Asylum: buff 47122 on Desmina, r 300.
+- Hollowed Bombers are in the log long before they can be seen. They appear when they lose buff 762. Bomb Shell 48272: r 480, 3.5 s.
+- The walls 19829 start to burn with buff 48132 and the effect `D6E19B1E…`, from about 62 s on. Size 160 by 390.
+- Enervator 19863: buff 48730 is its tether. Spirit Horde 48313 hits Desmina.
+
+**Missing:** the roof over the end was left out on purpose, as it would hide the players. The models of the bomber and the enervator were not found in Gw2.dat, so they follow stills of videos.
 
 #### Dhuum
 
@@ -151,7 +263,18 @@ _No notes yet._
 
 #### Conjured Amalgamate
 
-_No notes yet._
+**Done:** body and arms after the real model, orbs of the collecting phase, white bubble around the boss and the conjured shields, bubble of the players' shield, arm smash with its tremor, falling junk, the wall that turns around him and the broken ground behind it. New file for the bodies that he calls (`conjured.ts`).
+
+**Found out**
+- The boss stands in the map as a prop, so photos of the arena show him: a head like a gate with a crown and two horns, chest plates with a mosaic of triangles, large drums as upper arms, fingers like blades of pale green stone.
+- The orbs are missiles of the boss: balls 52086 (12 each second), swords 52105 and shields 51914 (one each second), 15 waves. They fly at 500 per second for about 6 s, from a half ring in the west to the boss. Missiles that players catch end about 0.7 s earlier.
+- Collected swords are buff 52667 and shields 52754 on players. Swords that reach him give him 52074 (Augmented Power), shields 53003. The bubble has r 800, that of a conjured shield (21170) r 100.
+- Arm smash: warning `C3B3FFF1…` at the start, hit and `B1AAD873…` after 1.72 s. Pulverize 52173 hits up to r 540, Tremor 52656 from there to r 1570. The state of the gadget is `smashlefta04` or `smashrighta04` from the same moment.
+- Falling junk `41F2FD55…`: hits after 3 s, r 340 times its scale (0.4 to 0.8).
+- Junk Torrent 52150: rows of five effects `9884E51C…`, one row each 0.56 s, 8° further each time. The broken ground `A02A8002…` stays 2.7 s.
+- The players' shield 52780 gives buff 52973 for 10 s. Its radius of 360 is estimated from where players had the buff.
+
+**Missing:** the wall is a curtain of dust instead of flying junk. The size of the broken ground is estimated from the distance of its effects, as it never hit anybody in five logs.
 
 #### Twin Largos
 
