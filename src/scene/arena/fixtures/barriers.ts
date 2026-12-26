@@ -14,14 +14,12 @@ const FALL_SECONDS = 0.8;
 const LAYERS = [0, 0.9];
 const UP = new Vector3(0, 1, 0);
 
-/** From 0 to 1 */
+/** From 0 to 1. A wall is there from the start of the fight, although its first state `unlurk` comes 1 to 2 s later. After somebody broke it, the same state brings it back. */
 function strengthOf(fixture: Fixture, time: number): number {
   const { name, since } = stateOf(fixture, time);
-  if (name === "unlurk") return 0.06 * ease(since);
-  if (name === "rebuild") return 0.06 + 0.94 * ease(since / RISE_SECONDS);
   if (name === "demolish") return 1 - ease(since / FALL_SECONDS);
-  /* logs without the states only have the places */
-  return name === "" && fixture.states.times.length > 0 ? 0 : 1;
+  const isBack = name === "unlurk" && time >= fixture.states.times[fixture.states.names.indexOf("demolish")];
+  return isBack ? ease(since / RISE_SECONDS) : 1;
 }
 
 export const buildBarriers: FixtureBuilder = (fixtures, { detail }) => {

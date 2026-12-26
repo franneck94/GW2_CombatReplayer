@@ -108,7 +108,7 @@ export const gorseval: EncounterModule = {
   effects: Array.from({ length: RAMPAGE.layers }, (_, layer) => RAMPAGE.name + layer),
 
   adjust({ events, replay, guidOf }) {
-    replay.fixtures.push(...placeFixtures(events, "barrier", SPIRIT_BARRIERS));
+    replay.fixtures.push(...placeFixtures(events, "barrier", SPIRIT_BARRIERS, ({ history }) => history.maxHealth === SPIRIT_BARRIER_HEALTH));
     for (const fixture of placeFixtures(events, "updraft", UPDRAFTS)) {
       const off = fixture.states.times[fixture.states.names.indexOf("off")];
       const states = off === undefined ? { times: [0], names: ["on"] } : { times: [0, off], names: ["on", "off"] };

@@ -135,7 +135,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 **The arena** (from the Spirit Vale map in Gw2.dat, the wiki map and the logs; the earlier island with a way and a gate in the west was wrong)
 - Middle (1624, -4462). The rim is one model (1151267, scale 1.16) from r 1500 to 1800, its top at z -1997 and its bottom at -1864. The floor is terrain: a bowl, from z -1910 in the middle to -1992 at r 1500, as players stood in 12 logs. Players also walk on the rim.
-- 8 Spirit Barriers stand at r 1830 to 1920.
+- 8 Spirit Barriers stand at r 1830 to 1920. They are at full height from the start of the fight: a screenshot of the game shows them so before their state `rebuild`, which comes 5 s after `unlurk`. After `demolish` the same two states bring them back. That they rise with `unlurk` then too is a guess from the start of the fight. Skills of players (Binding Roots, Black Hole) are gadgets with states at exactly the same place, so only those with 522,900 health are walls.
 - Updrafts are gadgets at r 2400 to 2600, z -1219 (770 below the rim), at the four diagonals: (3190, -2636), (-333, -2887), (-169, -6347), (3383, -6442). They are on until the boss is dead. Two more, in the west and north, turn on then.
 - Players come from the north (by an updraft far out), not over a bridge.
 - The heights of the parapets, the water level and everything further out are estimates.

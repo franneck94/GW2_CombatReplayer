@@ -45,8 +45,8 @@ export interface Place {
 }
 
 /** The gadgets at known places. Without them, as in older logs, there is something that does not change. */
-export function placeFixtures(events: Events, kind: FixtureKind, places: Place[]): Fixture[] {
-  const gadgets = findGadgets(events, ({ history }) => history.states.times.length > 0);
+export function placeFixtures(events: Events, kind: FixtureKind, places: Place[], /* skills of players can stand at the same place */ matches: (gadget: Gadget) => boolean = () => true): Fixture[] {
+  const gadgets = findGadgets(events, (gadget) => gadget.history.states.times.length > 0 && matches(gadget));
   return places.map(({ point, degrees = 0, color }) => {
     const gadget = gadgets.find((candidate) => isNear(candidate.point, point, 15) && Math.abs(candidate.point[2] - point[2]) < 60);
     if (gadget) return toFixture(kind, gadget, { color });
