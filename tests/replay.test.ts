@@ -130,6 +130,12 @@ describe("effects", () => {
     expect([...sparks.points]).toEqual([120, -340, 50]);
   });
 
+  it("belong to the one who has it, and not to the one who made it", () => {
+    const log = guardianLog().event(define(2, WELL), hit(10, 1), { time: START + 500, state: StateChange.EffectAgentCreate, source: BOSS, target: PLAYER, skill: 2, id: 1 });
+    const { actors, sparks } = buildReplay(log.read());
+    expect([sparks.sources[0], sparks.anchors[0]].map((id) => actors[id].kind)).toEqual(["npc", "player"]);
+  });
+
   it("are left out if they belong to somebody who is not there", () => {
     const log = guardianLog()
       .agent({ address: 3000, name: "Rat", species: 17293 })
