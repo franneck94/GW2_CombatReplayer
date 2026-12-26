@@ -7,15 +7,17 @@ import { stone, type Theme } from "./theme.ts";
 /* Spirit Vale: a jungle between high cliffs, dark and wet */
 const VALE_GUARDIAN: Theme = {
   platform: { floor: stone(215, 4, 34, { paving: "labyrinth", markings: 0, dirt: 0.2 }), isFlat: true, wall: 0x3d3f3c, depth: 90 },
-  sky: [0x2b3a48, 0x6f8590, 0x1d2622],
-  clouds: 0xa7b6ba,
-  fog: { color: 0x4d6068, near: 34, far: 190 },
-  sun: { color: 0xfff0d0, intensity: 2.7, direction: [0.5, 1, 0.25] },
-  ambient: { sky: 0xa6bccb, ground: 0x46502c, intensity: 1.15 },
+  sky: [0x222d3a, 0x5a6b7a, 0x1a2220],
+  clouds: 0x8a97a2,
+  fog: { color: 0x3e4c58, near: 34, far: 180 },
+  sun: { color: 0xf4ecd8, intensity: 2.4, direction: [0.5, 1, 0.25] },
+  ambient: { sky: 0x9ab0c4, ground: 0x3c4628, intensity: 1.05 },
   below: { kind: "ground", color: 0x2c3a1c, depth: 34 },
   props: [
-    { kind: "palms", count: 26, color: 0x3d6526, distance: [3, 14] },
-    { kind: "ferns", count: 60, color: 0x4a7a2c, distance: [1, 14] },
+    { kind: "trees", count: 24, color: 0x2c4a24, distance: [8, 16] },
+    { kind: "palms", count: 6, color: 0x4a6426, distance: [3, 9] },
+    { kind: "ferns", count: 90, color: 0x4d6a28, distance: [1, 14] },
+    { kind: "grass", count: 120, color: 0x6f7c34, distance: [0.5, 12] },
     { kind: "rocks", count: 26, color: 0x55564a, distance: [2, 14] },
   ],
   scenery: [{ kind: "cliffs", color: 0x4e5049, moss: 0x3e5422, gap: 17, height: 30 }],
@@ -23,19 +25,23 @@ const VALE_GUARDIAN: Theme = {
 };
 
 const GORSEVAL: Theme = {
-  platform: { floor: stone(88, 18, 17, { paving: "ground", stone: 100, markings: 0.25, moss: "#39501f" }), isFlat: true, wall: 0x4a4636, depth: 640 },
-  sky: [0x071318, 0x1f4d58, 0x08110f],
-  clouds: 0x2f7583,
-  fog: { color: 0x14343b, near: 28, far: 170 },
-  sun: { color: 0xb6e6ea, intensity: 2, direction: [0.3, 1, 0.45] },
-  ambient: { sky: 0x62a5b0, ground: 0x26331e, intensity: 1.15 },
-  below: { kind: "whirl", color: 0x0e3f66, depth: 560 },
-  props: [{ kind: "rocks", count: 30, color: 0x2f3b3a, distance: [6, 30] }],
-  scenery: [
-    { kind: "cliffs", color: 0x26393c, moss: 0x233a22, gap: 32, height: 44 },
-    { kind: "streams", stream: "water", color: 0x9fe4f0, count: 26, gap: [27, 31], width: 14, height: 58, start: -15 },
+  platform: { floor: stone(88, 18, 17, { paving: "island", markings: 0, dirt: 0 }), isFlat: true, wall: 0x3b3226, depth: 60 },
+  sky: [0x0c1a24, 0x3d6070, 0x0c1614],
+  clouds: 0x5f8b9a,
+  fog: { color: 0x243c47, near: 26, far: 150 },
+  sun: { color: 0xc4dcee, intensity: 2.1, direction: [0.3, 1, 0.45] },
+  ambient: { sky: 0x7d9fb8, ground: 0x2b3020, intensity: 1.1 },
+  below: { kind: "ground", color: 0x2d3522, depth: 56 },
+  props: [
+    { kind: "ferns", count: 110, color: 0x3d5a2a, distance: [10.5, 22] },
+    { kind: "rocks", count: 16, color: 0x4a5258, distance: [11, 18] },
   ],
-  particles: { color: 0x8ff0ff, size: 0.06, rise: 0.25 },
+  scenery: [
+    { kind: "trunks", color: 0x54474e, count: 15, gap: [14, 25], height: 62, isClear: true },
+    { kind: "cliffs", color: 0x35434a, moss: 0x2b4422, growth: 0.8, gap: 26, height: 46, stretch: 2.2, open: [[0.47, 0.53]], vines: { color: 0x34502a, count: 170 } },
+    { kind: "streams", stream: "light", color: 0x9cc4ea, count: 11, gap: [11, 21], width: 6, height: 46, start: -2 },
+  ],
+  particles: { color: 0x9fd8ff, size: 0.05, rise: 0.12 },
 };
 
 /* An octagon of metal plates with rusty wood around it, high above a burning camp */
@@ -44,16 +50,17 @@ const SABETHA: Theme = {
     floor: stone(214, 20, 42, { paving: "plates", markings: 0, dirt: 0.2 }),
     isFlat: true, wall: 0x4a3a28, depth: 60, rim: { width: 22, height: 10, color: 0x6d7f92 },
   },
-  sky: [0x0e0d0c, 0x46382c, 0x15100c],
-  clouds: 0x5f4430,
-  fog: { color: 0x2b241d, near: 32, far: 185 },
+  sky: [0x0d0f0e, 0x39372c, 0x12110d],
+  clouds: 0x4f4430,
+  fog: { color: 0x25251e, near: 32, far: 175 },
   sun: { color: 0xffd9ae, intensity: 2.4, direction: [0.45, 1, 0.3] },
   ambient: { sky: 0x8d8ea0, ground: 0x5c3820, intensity: 1.05 },
   below: { kind: "clouds", color: 0x30271f, depth: 1300 },
   props: [],
   scenery: [
-    { kind: "scaffolds", color: 0x59331f, fire: 0xff5a14, count: 34, gap: 9 },
-    { kind: "cliffs", color: 0x2e2a22, moss: 0x2a301b, gap: 48, height: 26 },
+    { kind: "scaffolds", color: 0x4a2a1c, fire: 0xff6a1e, count: 26, gap: 9 },
+    { kind: "trunks", color: 0x3a3022, count: 11, gap: [19, 36], height: 90, isClear: true },
+    { kind: "cliffs", color: 0x2a2c22, moss: 0x2c3a1c, growth: 0.7, gap: 48, height: 34, vines: { color: 0x2c3f1c, count: 90 } },
   ],
   particles: { color: 0xff8a3c, size: 0.06, rise: 0.9 },
 };
