@@ -8,7 +8,8 @@ import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
 
 const BREAK_SECONDS = 1.6;
 const RISE_SECONDS = 2;
-const GLOW = 0xff4fa0;
+/** So bright that the stone cannot be seen anymore */
+const GLOW = 0xfff0c4;
 /** They stand on the ledge below the windows, which is so high in meters. */
 export const LEDGE = 1.35;
 const SCALE = 2.25;
@@ -49,7 +50,7 @@ export const buildStatues: FixtureBuilder = (fixtures) => {
         mesh.visible = height > 0.02;
         mesh.scale.set(SCALE, SCALE * Math.max(0.02, height), SCALE);
         mesh.position.y = bottom + (height < 1 ? Math.sin(since * 60) * 0.03 : 0);
-        stone.emissiveIntensity = name === "brightlight" ? Math.min(1, since) * (0.55 + Math.sin(since * 4) * 0.2) : 0;
+        stone.emissiveIntensity = name === "brightlight" ? Math.min(1, since) * (0.8 + Math.sin(since * 3) * 0.1) : 0;
       }
     },
   };

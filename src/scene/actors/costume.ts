@@ -1,5 +1,6 @@
 import { materialsOf } from "../figure/armor.ts";
 import { Figure, type FigureModel } from "../figure/figure.ts";
+import type { Glider } from "../figure/glider.ts";
 import { addRelief } from "../relief.ts";
 import { Humanoid } from "./humanoid.ts";
 import type { Costume } from "./look.ts";
@@ -10,14 +11,14 @@ const NO_LEGS = { thighL: 0.01, thighR: 0.01 };
 const DETAILED = 1.25;
 
 /** Somebody who moves like a human, but has own clothes and an own shape */
-export function dress(model: FigureModel, { colors, parts, proportions, floats }: Costume, scale: number, weapons: [mainHand: string, offHand: string] = ["", ""]): Humanoid {
+export function dress(model: FigureModel, { colors, parts, proportions, floats }: Costume, scale: number, weapons: [mainHand: string, offHand: string] = ["", ""], glider?: Glider): Humanoid {
   const materials = materialsOf(colors);
   if (scale >= DETAILED) {
     addRelief(materials.armor, { contrast: 0.55, depth: 0.35, isBody: true });
     addRelief(materials.cloth, { contrast: 0.5, depth: 0.35, isBody: true });
   }
   const figure = new Figure(model, { body: colors.body, joints: colors.joints, outfit: parts, materials, proportions: { ...proportions, ...(floats !== undefined && NO_LEGS) } });
-  const humanoid = new Humanoid(figure, scale, floats);
+  const humanoid = new Humanoid(figure, scale, floats, glider);
   humanoid.hold(...weapons);
   return humanoid;
 }

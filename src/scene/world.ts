@@ -13,6 +13,7 @@ import { Arena } from "./arena/arena.ts";
 import { Environment } from "./arena/environment.ts";
 import { CameraRig } from "./camera-rig.ts";
 import { Domes } from "./effects/domes.ts";
+import { Orbs } from "./effects/orbs.ts";
 import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
 import { Links } from "./effects/links.ts";
@@ -92,14 +93,15 @@ export class World {
     this.links = new Links(replay.links, arena.noise);
     this.domes = new Domes(arena.noise);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.selection, this.targetRing, this.domes.group);
+    const orbs = new Orbs();
+    this.scene.add(orbs.mesh, arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.selection, this.targetRing, this.domes.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
       const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side !== "enemy" || actor.maxHealth > 0;
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
     });
-    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
+    this.skillLights = new SkillLights(replay, this.lights, orbs, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
@@ -158,6 +160,7 @@ export class World {
     const height = this.stageHeight(followed);
     const stage = this.arena.stageAt(height);
     this.environment.apply(stage.theme);
+    this.arena.show(stage);
     const targetPlace = this.views[target]?.place;
     this.camera.update(elapsed, followed?.place, targetPlace?.isVisible ? targetPlace : undefined, stage);
     for (const view of this.views) view.keepViewClear(this.camera.camera.position, elapsed);

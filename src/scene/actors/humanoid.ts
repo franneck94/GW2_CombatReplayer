@@ -1,5 +1,6 @@
 import type { Group } from "three";
 import type { Figure, FigurePose, UpperAnimation } from "../figure/figure.ts";
+import type { Glider } from "../figure/glider.ts";
 import { holdOf } from "../figure/weapons.ts";
 import type { ActionKind, ActorPose, Body } from "./body.ts";
 
@@ -9,6 +10,8 @@ const DEATH_SECONDS = 1.6;
 const MANNEQUIN_HEIGHT = 1.83;
 /** For those without legs, in meters at the scale 1 */
 const FLOAT_MOVE = 0.05;
+/** How far somebody bends to the front under a glider, in radians */
+const GLIDE_LEAN = 0.62;
 
 /** The interesting part of each animation, as the start and end of its progress */
 const ACTIONS: Record<ActionKind, { animation: UpperAnimation; from: number; to: number }> = {
@@ -26,14 +29,17 @@ export class Humanoid implements Body {
   readonly height: number;
   private weapon = "";
   private time = 0;
+  private lean = 0;
 
   constructor(
     readonly figure: Figure,
     scale: number,
     /** How high it hangs in the air, if it has no legs */
     private readonly floats?: number,
+    private readonly glider?: Glider,
   ) {
     this.root = figure.root;
+    if (glider) figure.wear(glider.object);
     this.root.scale.setScalar(scale);
     this.height = (MANNEQUIN_HEIGHT + (floats ?? 0)) * scale;
   }
@@ -45,17 +51,26 @@ export class Humanoid implements Body {
 
   update(pose: ActorPose, elapsed: number): void {
     this.figure.update(this.toFigurePose(pose), elapsed);
-    if (this.floats === undefined) return;
     this.time += elapsed;
+    if (this.glider) this.glide(this.glider, pose, elapsed);
+    if (this.floats === undefined) return;
     const isUp = pose.life !== "dead";
     this.figure.lift(isUp ? this.floats + Math.sin(this.time * 1.4) * FLOAT_MOVE : 0, isUp ? Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06) : 0);
+  }
+
+  private glide(glider: Glider, { isGliding, life }: ActorPose, elapsed: number): void {
+    const isOpen = isGliding && life === "alive";
+    glider.update(isOpen, elapsed, this.time);
+    const goal = isOpen ? GLIDE_LEAN : 0;
+    this.lean += (goal - this.lean) * (elapsed > 0 ? Math.min(1, elapsed * 7) : 1);
+    this.figure.lift(0, Math.abs(this.lean) < 0.005 ? 0 : this.lean);
   }
 
   setOpacity(opacity: number): void {
     this.figure.setOpacity(opacity);
   }
 
-  private toFigurePose({ speed, moveAngle, life, lifeTime, action, isFighting, isGliding }: ActorPose): FigurePose {
+  private toFigurePose({ speed, moveAngle, life, lifeTime, action, isFighting, isFalling, isGliding }: ActorPose): FigurePose {
     /* large figures make larger steps */
     const pace = speed / this.root.scale.x;
     const base = { speed: pace, moveAngle };
@@ -64,7 +79,7 @@ export class Humanoid implements Body {
     if (action?.kind === "roll") return { ...base, body: "Roll", bodyProgress: 0.05 + action.progress * 0.8 };
     if (action?.kind === "revive") return { ...base, body: "Fixing_Kneeling" };
     if (this.floats !== undefined) return { ...base, speed: 0, body: "Idle_Loop", ...this.upperOf(action) };
-    if (isGliding) return { ...base, body: "Jump_Loop" };
+    if (isGliding || isFalling) return { ...base, body: "Jump_Loop" };
     const body = pace > SPRINT_SPEED ? "Sprint_Loop" : pace > RUN_SPEED ? "Jog_Fwd_Loop" : pace > 0.35 ? "Walk_Loop" : "Idle_Loop";
     const upper = this.upperOf(action) ?? (isFighting && pace < RUN_SPEED ? this.readyPose() : undefined);
     return { ...base, body, ...upper };

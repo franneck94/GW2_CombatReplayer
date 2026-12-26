@@ -41,6 +41,8 @@ export class AgentHistory {
   readonly life = new StepTrackBuilder();
   readonly targetable = new StepTrackBuilder();
   readonly weaponSet = new StepTrackBuilder();
+  /** 1 when the glider is opened */
+  readonly glider = new StepTrackBuilder(true);
   readonly casts: RawCast[] = [];
   readonly buffs = new Map<number, BuffStacks>();
   /** What a gadget does, by the names of its animations */
@@ -342,6 +344,9 @@ class EventCollector implements Events {
         weaponSet.push(this.timeOf(event), event.targetNumber);
         break;
       }
+      case StateChange.Glider:
+        this.history(agent).glider.push(this.timeOf(event), event.value === 1 ? 1 : 0);
+        break;
       case StateChange.Marker:
         if (event.value !== 0 && event.buff !== 0) this.history(agent).isCommander = true;
         break;

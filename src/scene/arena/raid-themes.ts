@@ -141,7 +141,6 @@ const XERA: Theme = {
   props: [
     { kind: "floatingRocks", count: 16, color: 0x4d5267 },
   ],
-  scenery: [{ kind: "ribbons", colors: [0xb0201a, 0xe4dccf], edge: 0xb8853a }],
   particles: { color: 0xf07cff, size: 0.07, rise: 0.4 },
 };
 

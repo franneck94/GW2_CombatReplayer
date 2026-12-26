@@ -32,6 +32,9 @@ const [RISE_START, RISE_END] = [2, 34];
 /** How much deeper the ground is below a floor, so that it never comes through */
 const HIDDEN = 1.1;
 
+/** In meters. The water and walls around a stage that is so much higher would hide a lower one from a camera far above it. */
+const FAR_ABOVE = 60;
+
 type Point = [x: number, y: number, z: number];
 
 /** A part of the arena that is far away from the others, like the demonic realm of Deimos */
@@ -44,6 +47,8 @@ export interface Stage {
   floor: Floor;
   /** Whether there is a floor at a place in the game */
   isGround(x: number, y: number): boolean;
+  /** What is around it */
+  surroundings: Group;
   /** The height of the ground at a place in the scene */
   bottomAt(x: number, z: number): number;
 }
@@ -86,15 +91,17 @@ export class Arena {
     /* players can fall, or start somewhere else */
     const onGround = samples.filter(([x, y]) => blueprint.isGround(x, y));
     const areas = rooms ?? [areaOf(onGround.length > 0 ? onGround : samples)];
+    const around = new Group();
+    this.group.add(around);
     const stages = areas.map(({ x, y, radius }): Stage => ({
-      theme, floor, isGround: blueprint.isGround, center: toScene([x, y, rooms ? floor.at(x, y) : floor.level]), radius: Math.min(radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS,
+      theme, floor, surroundings: around, isGround: blueprint.isGround, center: toScene([x, y, rooms ? floor.at(x, y) : floor.level]), radius: Math.min(radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS,
       bottomAt: (sceneX, sceneZ) => -(lowest ?? floor.at(sceneX / METERS, -sceneZ / METERS)) * METERS,
     }));
     this.stages.push(...stages);
     return stages[0];
   }
 
-  private addSurroundings({ surroundings, decorate }: StagePlan, { theme, floor, center }: Stage, isMain: boolean): void {
+  private addSurroundings({ surroundings, decorate }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean): void {
     if (!surroundings) return;
     const level = -(floor.level + theme.below.depth) * METERS;
     const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
@@ -102,7 +109,7 @@ export class Arena {
     const site: Site = new Site(surroundings, level, center.y, top, hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined);
     const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
-    this.group.add(surface.object, buildProps(theme.props, site));
+    around.add(surface.object, buildProps(theme.props, site));
     this.surfaces.push(surface);
     /* the other stages with this theme are smaller parts of the same place */
     if (isMain) this.addParts(buildScenery(theme.scenery ?? [], site, this.noise));
@@ -154,6 +161,11 @@ export class Arena {
   topAt(height: number, time: number): number {
     const grounds = this.grounds.map((ground) => -ground.heightAt(time) * METERS).filter((level) => level - height < SAME_FLOOR);
     return Math.max(height, this.stageAt(height).center.y, ...grounds);
+  }
+
+  /** Hides what is around the stages high above this one. */
+  show({ center }: Stage): void {
+    for (const stage of this.stages) stage.surroundings.visible = stage.center.y - center.y < FAR_ABOVE;
   }
 
   /** The one at this height in the scene */

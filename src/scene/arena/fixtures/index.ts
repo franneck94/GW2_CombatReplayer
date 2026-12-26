@@ -3,14 +3,18 @@ import type { Fixture, FixtureKind } from "../../../replay/model.ts";
 import { buildBarriers } from "./barriers.ts";
 import { buildBeacons } from "./beacons.ts";
 import { buildCage, buildChains } from "./cage.ts";
+import { buildChunks } from "./chunks.ts";
 import { buildFences } from "./fences.ts";
+import { buildFireWalls } from "./fire-walls.ts";
 import { buildFlames } from "./flames.ts";
 import { buildFountains } from "./fountains.ts";
 import { buildGrates, buildSpikes } from "./grates.ts";
 import { buildMazes } from "./maze.ts";
 import { buildMushrooms, buildShrooms } from "./mushrooms.ts";
 import { buildOrbs } from "./orbs.ts";
+import { buildPassages } from "./passages.ts";
 import type { FixtureBuilder, FixtureStyle, Parts } from "./parts.ts";
+import { buildRibbons } from "./ribbons.ts";
 import { buildStatues } from "./statues.ts";
 import { buildThorns } from "./thorns.ts";
 import { buildTiles } from "./tiles.ts";
@@ -23,13 +27,17 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   beacon: buildBeacons,
   cage: buildCage,
   chain: buildChains,
+  chunks: buildChunks,
   fence: buildFences,
+  "fire-wall": buildFireWalls,
   flames: buildFlames,
   fountain: buildFountains,
   grate: buildGrates,
   maze: buildMazes,
   mushroom: buildMushrooms,
   orb: buildOrbs,
+  passage: buildPassages,
+  ribbons: buildRibbons,
   shroom: buildShrooms,
   spikes: buildSpikes,
   statue: buildStatues,

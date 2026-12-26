@@ -84,7 +84,8 @@ export type ActorLook =
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
   | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser"
-  | "dragon";
+  | "dragon"
+  | "giant-xera" | "phantom-xera";
 
 export interface Actor {
   /** The index in the list of actors */
@@ -127,6 +128,8 @@ export interface Actor {
   targetable: StepTrack;
   /** 4 and 5 are the weapon sets on land, 2 is a kit or bundle, 3 is a transformation, 0 and 1 are under water. */
   weaponSet: StepTrack;
+  /** 1 while it glides. Only for those who did */
+  gliding?: StepTrack;
   casts: Cast[];
   buffs: BuffTrack[];
   /** Only for players */
@@ -140,7 +143,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "shroom" | "spikes" | "statue" | "thorns";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "statue" | "thorns";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -152,6 +155,8 @@ export interface Fixture {
   radius?: number;
   color?: string;
   secondColor?: string;
+  /** In inches, how far each piece of it rises */
+  heights?: number[];
   /** Turns it by this many radians in a second */
   spin?: number;
   /** The other end of a chain */
@@ -203,6 +208,10 @@ export interface Missile {
   to: [number, number, number];
   /** The actor it follows, or -1 */
   target: number;
+  /** If it is not that of its source */
+  color?: string;
+  /** Of a slow ball, in inches. The others are only light. */
+  radius?: number;
 }
 
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";
@@ -221,7 +230,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "burst" | "petals" | "shockwave";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -237,8 +246,8 @@ export interface GroundShape {
   isOnlyOnMap?: boolean;
 }
 
-/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain stands on the ground. Its width is its height. */
-export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain";
+/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */
+export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain" | "thorns";
 
 /** An actor, or a place that does not move */
 export type LinkEnd = number | [number, number, number];
@@ -253,6 +262,8 @@ export interface Link {
   color: string;
   /** In inches */
   width: number;
+  /** It turns around its start instead of leading to its end: the length in inches, the direction at the start in radians, and radians in a second */
+  sweep?: { length: number; rotation: number; spin: number };
 }
 
 export interface Phase {
