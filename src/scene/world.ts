@@ -13,6 +13,7 @@ import { Arena } from "./arena/arena.ts";
 import { Environment } from "./arena/environment.ts";
 import { CameraRig } from "./camera-rig.ts";
 import { Domes } from "./effects/domes.ts";
+import { Orbs } from "./effects/orbs.ts";
 import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
 import { Links } from "./effects/links.ts";
@@ -52,6 +53,7 @@ export class World {
   private readonly shapes: GroundShapes;
   private readonly links: Links;
   private readonly lights = new Lights();
+  private readonly orbs = new Orbs();
   private readonly skillLights: SkillLights;
   private readonly markers: SquadMarkers;
   private readonly domes: Domes;
@@ -88,18 +90,18 @@ export class World {
 
     this.environment = new Environment(this.scene, arena.noise);
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
-    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), arena.drape);
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), arena.drape);
     this.links = new Links(replay.links, arena.noise);
     this.domes = new Domes(arena.noise);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.selection, this.targetRing, this.domes.group);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
       const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side !== "enemy" || actor.maxHealth > 0;
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
     });
-    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
+    this.skillLights = new SkillLights(replay, this.lights, this.orbs, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
@@ -155,8 +157,9 @@ export class World {
     for (const view of this.views) view.update(time, isJump ? 0 : step / 1000, isJump);
 
     const followed = this.views[selected];
-    const height = this.stageHeight(followed);
-    const stage = this.arena.stageAt(height);
+    const place = this.stagePlace(followed);
+    const height = place?.y ?? 0;
+    const stage = this.arena.stageAt(height, place);
     this.environment.apply(stage.theme);
     this.arena.show(stage);
     const targetPlace = this.views[target]?.place;
@@ -175,11 +178,11 @@ export class World {
     this.composer.render();
   }
 
-  /** The stage of the followed player, and in the overview the one where most of them are */
-  private stageHeight(followed: ActorView | undefined): number {
-    if (this.camera.currentMode === "follow" && followed?.place.isVisible) return followed.place.position.y;
-    const heights = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position.y);
-    return heights.sort((a, b) => a - b)[Math.floor(heights.length / 2)] ?? 0;
+  /** The place of the followed player, and in the overview that of one in the middle of them */
+  private stagePlace(followed: ActorView | undefined): Vector3 | undefined {
+    if (this.camera.currentMode === "follow" && followed?.place.isVisible) return followed.place.position;
+    const places = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position);
+    return places.sort((a, b) => a.y - b.y)[Math.floor(places.length / 2)];
   }
 
   private anchorOf(actor: number): ActorPlace | undefined {

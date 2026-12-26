@@ -2,8 +2,8 @@
 import { type BufferGeometry } from "three";
 import { ball, boulder, cone, mirror, shard, tinted, tube, turned } from "../../figure/geometry.ts";
 import { glowing, painted, rough, smooth } from "../creature.ts";
-import { both, floating, nodding, Sculpture, type Limb, type Motion } from "../sculpture.ts";
-import { curved, pointTo, stones, type Point } from "./bones.ts";
+import { both, crawling, floating, nodding, Sculpture, type Limb, type Motion } from "../sculpture.ts";
+import { curved, mirrored, pointTo, stones, type Point } from "./bones.ts";
 
 /** From the middle of the water to its edge */
 const WATER: [part: number, color: number][] = [[0, 0x0a2468], [0.32, 0x0d4a86], [0.52, 0x0d7f78], [0.7, 0x3a9e52], [0.85, 0x9dbd55], [1, 0xe9d592]];
@@ -13,10 +13,10 @@ const EDGE_POINTS = 14;
 const waveAt = (angle: number, seed: number) => 1 + Math.sin(angle * 3 + seed) * 0.1 + Math.sin(angle * 5 + seed * 2.3) * 0.05;
 
 /** Like an egg, without the flat sides of other stones */
-const pebble = (width: number, height: number, depth: number, seed: number) => boulder(width, height, depth, seed, 0.17, 5, 0.06);
+export const pebble = (width: number, height: number, depth: number, seed: number) => boulder(width, height, depth, seed, 0.17, 5, 0.06);
 
 /** A crater full of hot water that opens to a direction, with a thick edge */
-function spring(radius: number, at: Point, opensTo: Point, seed: number): { water: BufferGeometry; edge: BufferGeometry; wall: BufferGeometry } {
+export function spring(radius: number, at: Point, opensTo: Point, seed: number): { water: BufferGeometry; edge: BufferGeometry; wall: BufferGeometry } {
   const waved = (geometry: BufferGeometry) => {
     const { position } = geometry.attributes;
     for (let index = 0; index < position.count; index++) {
@@ -58,7 +58,7 @@ const leaning = (side: 1 | -1): Motion => (part, { time, stride, strike }) => {
 };
 
 export function ura(scale: number): Sculpture {
-  const [skin, brown, pale, wet] = [rough(0xb98d68, { roughness: 0.8 }), rough(0x94705a, { roughness: 0.85 }), rough(0xe2c594, { roughness: 0.75 }), painted({ roughness: 0.32 }, { depth: 1.6 })];
+  const [skin, brown, pale, wet] = [rough(0xb58460, { roughness: 0.8 }), rough(0x8f6348, { roughness: 0.85 }), rough(0xe2c594, { roughness: 0.75 }), painted({ roughness: 0.32 }, { depth: 1.6 })];
   const [sulfur, eyes] = [smooth(0xd9a514, { emissive: 0xd99a10, emissiveIntensity: 0.35, roughness: 0.4 }), glowing(0xffa626, 1.5)];
   const core = glowing(0x59c4ff, 1.1);
 
@@ -92,9 +92,13 @@ export function ura(scale: number): Sculpture {
   return new Sculpture({
     height: 3.1,
     limbs: [
+      /* like egg-shaped pillars, with a row of stones up to the body */
       ...both((side): Limb => ({
-        at: [side * 0.62, 0.92, -0.5], motion: (part, { stride }) => void (part.rotation.x = Math.sin((stride + (side > 0 ? 0 : 1)) * Math.PI) * 0.22),
-        shapes: [[brown, pebble(0.78, 0.9, 0.84, 450 + side).translate(0, -0.2, 0), pebble(0.62, 0.6, 0.7, 452 + side).translate(side * 0.06, -0.66, 0.1)]],
+        at: [side * 0.5, 1.3, -0.6], motion: crawling(side > 0 ? 0 : Math.PI, side),
+        shapes: [
+          [skin, pebble(0.72, 1.35, 0.76, 450 + side).translate(side * 0.95, -0.62, -0.5), pointTo(cone(0.24, 0.5, 9), [-side * 0.1, -1, 0]).translate(side * 0.93, -1.14, -0.5)],
+          [brown, ...stones(mirrored([[0, 0, 0], [0.4, 0.22, -0.2], [0.86, 0.06, -0.44]], side), [0.36, 0.3, 0.3], 4, 452 + side, 1.4, 0.17, 0.06)],
+        ],
       })),
       {
         motion: floating(0, 0.025),

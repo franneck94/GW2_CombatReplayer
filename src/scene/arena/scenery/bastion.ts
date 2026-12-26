@@ -59,9 +59,9 @@ export function buildBastion({ origin, height, towers, walls }: Bastion, site: S
     return new Quaternion().setFromAxisAngle(UP, isSide ? (Math.sign(x) * Math.PI) / 2 : z > 0 ? 0 : Math.PI);
   };
   const base = (place: Vector3) => place.setY(site.groundAt(place.x, place.z) - 0.4);
-  const brick = hideFromBehind(brickMaterial({ tint: [17, 42, 33], spread: 0.6, joint: "#241510", length: [0.55, 1.5], row: 0.27, gap: 0.035, size: 9, dirt: { colors: ["#1c1f16", "#4f5a2c"], amount: 0.14 } }));
+  const brick = hideFromBehind(brickMaterial({ tint: [20, 22, 31], spread: 0.6, joint: "#241510", length: [0.55, 1.5], row: 0.27, gap: 0.035, size: 9, dirt: { colors: ["#1c1f16", "#4f5a2c"], amount: 0.14 } }));
   const gray = hideFromBehind(brickMaterial({ tint: [205, 7, 34], spread: 0.45, joint: "#14181b", length: [0.8, 1.9], row: 0.62, size: 11, dirt: { colors: ["#20261f", "#46532c"], amount: 0.2 } }));
-  const sand = hideFromBehind(addRelief(new MeshStandardMaterial({ color: 0xa8683c, roughness: 0.95 }), { contrast: 0.9, depth: 1.2 }));
+  const sand = hideFromBehind(addRelief(new MeshStandardMaterial({ color: 0x7e6248, roughness: 0.95 }), { contrast: 0.9, depth: 1.2 }));
   const iron = hideFromBehind(new MeshStandardMaterial({ color: 0x1a1512, roughness: 0.6, metalness: 0.5 }));
   const places = towers.map((tower) => {
     const place = base(spot(tower));

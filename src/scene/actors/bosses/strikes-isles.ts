@@ -73,7 +73,9 @@ export const STRIKES_ISLES: LookTable = [
   [[28107], { build: aspect("sword"), scale: 2.2 }],
   [[27929], { build: cosmic("piercer"), scale: 1.3 }],
   [[28065], { build: cosmic("bulwark"), scale: 1.3 }],
-  [[27958, 28056], { build: cosmic("piercer"), scale: 1.8 }],
+  [[27958], { build: cosmic("piercer"), scale: 1.8 }],
+  /* invisible in the game too */
+  [[28056], { kind: "none" }],
   [[27934], { build: cosmic("bulwark"), scale: 1.8 }],
   [[27933], { build: cosmic("sunderer"), scale: 1.8 }],
   [[25413, 25414], { costume: prototype(0xff3a2c), weapons: ["Greatsword", ""], scale: 2.3 }],

@@ -30,7 +30,7 @@ const MARBLE = /* glsl */ `
   void main() {
     vec2 bend = vec2(texture2D(noise, vPlace.xy * 0.16 + time * 0.021).r, texture2D(noise, vPlace.zy * 0.16 - time * 0.017).r);
     float flow = texture2D(noise, vPlace.xz * 0.12 + bend * 0.7 + vPlace.y * 0.15).r;
-    float bright = smoothstep(0.5, 0.62, flow) + 0.8 * (1.0 - smoothstep(0.0, 0.025, abs(flow - 0.42)));
+    float bright = smoothstep(0.54, 0.68, flow) + 0.8 * (1.0 - smoothstep(0.0, 0.025, abs(flow - 0.42)));
     float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 3.0);
     gl_FragColor = vec4(mix(vec3(0.012), veins * 1.25, bright) + edge * rim * 1.8, 1.0);
     #include <tonemapping_fragment>

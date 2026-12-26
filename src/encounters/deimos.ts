@@ -1,6 +1,6 @@
 import type { Actor, Phase } from "../replay/model.ts";
 import { valueAt } from "../replay/tracks.ts";
-import { area, placeFixtures, timesWith, type Place } from "./tools.ts";
+import { area, placeFixtures, standing, timesWith, type Place, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const SAUL = 17126;
@@ -32,6 +32,15 @@ const DOME_RADIUS = 180;
 
 const CHOSEN_BY_GREEN = 37730;
 const GREEN_RADIUS = 180;
+/** Everybody inside of the green circle gets it shortly before they go to the demonic realm, and again before they come back. */
+const TELEPORT = 38169;
+const ARRIVAL_DURATION = 900;
+const BEAM_HEIGHT = 700;
+/** The realm is far above the platform. */
+const REALM_HEIGHT = -14083;
+const isInRealm = (z: number) => Math.abs(z - REALM_HEIGHT) < 1500;
+/** Those who are there at nearly the same time are together. */
+const MAX_REALM_GAP = 1500;
 
 /** The whole platform, where the ground is covered with veins until everybody loses the mind */
 const PLATFORM: [number, number, number] = [-8411.7, 3089, -4013];
@@ -91,11 +100,52 @@ function addGreenTeleports({ replay }: EncounterContext): void {
   }
 }
 
+/** A beam where somebody disappears, and one where they arrive. The time that players spend in the realm is a phase of its own. */
+function addPorts({ replay }: EncounterContext, end: number): void {
+  const visits: TimeSpan[] = [];
+  const beam = (point: [number, number, number], start: number, end: number) => {
+    replay.links.push({ kind: "beam", from: point, to: [point[0], point[1], point[2] - BEAM_HEIGHT], start, end, color: "#5cffa0", width: 34 });
+    replay.shapes.push(area({ size: [60], start, end, color: "#5cffa0", opacity: 0.7, point }));
+  };
+  for (const { buffs, path: { times, points } } of replay.actors.filter((actor) => actor.kind === "player")) {
+    const track = buffs.find(({ buff }) => buff === TELEPORT);
+    const ports = [...(track?.times ?? [])].filter((_, index) => track!.stacks[index] > 0);
+    let entered: number | undefined;
+    times.forEach((time, index) => {
+      const isInside = isInRealm(points[index * 3 + 2]);
+      if (isInside === (entered !== undefined)) return;
+      if (index > 0) {
+        const [x, y, z] = points.slice(index * 3 - 3, index * 3);
+        beam([x, y, z], ports.findLast((start) => start <= time && start > time - 2500) ?? time - ARRIVAL_DURATION, time);
+        beam([points[index * 3], points[index * 3 + 1], points[index * 3 + 2]], time, time + ARRIVAL_DURATION);
+      }
+      if (entered !== undefined) visits.push({ start: entered, end: time });
+      entered = isInside ? time : undefined;
+    });
+    if (entered !== undefined && entered < end) visits.push({ start: entered, end });
+  }
+  visits.sort((a, b) => a.start - b.start);
+  const groups: TimeSpan[] = [];
+  for (const { start, end } of visits) {
+    const last = groups.at(-1);
+    if (last && start < last.end + MAX_REALM_GAP) last.end = Math.max(last.end, end);
+    else groups.push({ start, end });
+  }
+  /* the fights against the shapes of Saul are there too, but they have their own names */
+  const isNamed = ({ start }: TimeSpan) => replay.phases.some((phase) => phase.isExtra && Math.abs(phase.start - start) < MAX_REALM_GAP);
+  replay.phases.push(...groups.filter((group) => !isNamed(group)).map((group) => ({ name: "Demonic Realm", ...group, isExtra: true })));
+  replay.links.sort((a, b) => a.start - b.start);
+}
+
 function addCage({ events, replay }: EncounterContext, boss: Actor | undefined): void {
   const chains = placeFixtures(events, "chain", CHAINS).map((chain) => ({ ...chain, to: CAGE }));
   /* without the states of the chains, all of them break when the boss appears */
   const start = boss?.health.times[0] ?? 0;
-  for (const chain of chains) if (chain.states.times.length === 0) chain.states = { times: [start], names: ["off"] };
+  for (const chain of chains) {
+    /* another gadget at the same place has other states */
+    const broken = chain.states.names.indexOf("off");
+    chain.states = { times: [broken >= 0 ? chain.states.times[broken] : start], names: ["off"] };
+  }
   /* he stays there until he gets free for the last phase */
   replay.fixtures.push(...chains, ...placeFixtures(events, "cage", [{ point: CAGE }]));
 }
@@ -135,14 +185,17 @@ function addShockWaves({ events, replay }: EncounterContext, giant: Actor): void
   replay.skillNames[SHOCK_WAVE] ??= "Demonic Shock Wave";
 }
 
-/** The bonds can only be broken while they are visible. */
-function showBonds({ events, actorOf }: EncounterContext): void {
+/** The bonds can only be broken while they are visible. Until then a chain goes from each of them to the demon in the middle. */
+function showBonds({ events, replay, actorOf }: EncounterContext): void {
   for (const [target, gadget] of events.attackTargets) {
     const bond = actorOf(gadget);
     if (bond?.maxHealth !== BOND_HEALTH) continue;
     bond.name = "Demonic Bond";
     bond.look = "bond";
     bond.presence = events.histories.get(target)?.targetable.build() ?? bond.presence;
+    const broken = bond.presence.times.find((time, index) => time > 0 && index > 0 && bond.presence.values[index] === 0) ?? bond.end;
+    const [x, y, z] = bond.path.points;
+    replay.fixtures.push({ kind: "chain", ...standing([x, y, z]), to: [DEMONIC_CENTER.x, DEMONIC_CENTER.y, REALM_HEIGHT - 60], states: { times: [broken], names: ["off"] } });
   }
 }
 
@@ -185,6 +238,8 @@ export const deimos: EncounterModule = {
     addCage(context, boss);
     if (boss) addMindCrush(context, boss);
     addGreenTeleports(context);
+    /* in the last phase everybody is there */
+    addPorts(context, lastPhase ?? end);
     addEffects(context);
   },
 };

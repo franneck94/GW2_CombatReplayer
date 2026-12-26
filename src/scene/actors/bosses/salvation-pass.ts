@@ -1,64 +1,37 @@
 /* Slothasor, Matthias, the bandits, and those who are with them */
-import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, bowl, box, join, plate, ring, rod, shard, tube } from "../../figure/geometry.ts";
 import { pair, skirt } from "../../figure/armor.ts";
 import { glowing, rough, smooth } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
-import { around, both, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
+import { around, Sculpture, turning, waving, type Limb } from "../sculpture.ts";
+import { slothasor, slubling } from "./slothasor.ts";
 
-/** Stands on huge arms, has a small rear, and white stripes on its red face */
-const sloth = (red: number, yellow: number) => (scale: number) => {
-  const [back, belly, stripe, dark, eyes] = [rough(red), rough(yellow), smooth(0xe8e0cc), smooth(0x24130c), glowing(0xff3a1c, 2)];
-  const arms = both((side): Limb => ({
-    at: [side * 0.42, 1.62, 0.34], motion: striking(side, 0.9),
-    shapes: [
-      [back, ball(0.36, 2).scale(1, 1.1, 1.05), tube([[side * 0.02, 0.05, 0], [side * 0.1, -0.5, 0.06]], [0.3, 0.27], 9)],
-      [belly, tube([[side * 0.09, -0.42, 0.05], [side * 0.12, -0.85, 0.02], [side * 0.08, -1.3, 0.08], [side * 0.08, -1.58, 0.12]], [0.26, 0.25, 0.22, 0.26], 9), ...[-0.12, 0, 0.12].map((x) => ball(0.12, 1).translate(side * 0.08 + x, -1.54, 0.3))],
-      [dark, ...[-0.14, 0, 0.14].map((x) => cone(0.05, 0.2, 5).rotateX(2.1).translate(side * 0.08 + x, -1.58, 0.44))],
-    ],
-  }));
-  const legs = both((side): Limb => ({
-    at: [side * 0.34, 0.92, -0.66], motion: stepping(side > 0 ? 0 : 1, 0.45),
-    shapes: [[belly, ball(0.3, 2).scale(0.9, 1.15, 1.1), tube([[0, -0.1, 0.02], [side * 0.05, -0.46, 0.14], [side * 0.05, -0.82, -0.02]], [0.24, 0.17, 0.15], 8), ball(0.17, 1).scale(1, 0.55, 1.5).translate(side * 0.05, -0.85, 0.08)]],
-  }));
-  const face = both((side) => [0, 1, 2].map((row) => tube([[side * 0.06, 0.3 - row * 0.2, 0.44 - Math.abs(row - 1) * 0.03], [side * 0.24, 0.28 - row * 0.17, 0.4], [side * 0.43, 0.38 - row * 0.2, 0.18]], [0.016, 0.036, 0.008], 5))).flat();
-  return new Sculpture({
-    height: 2.25,
-    limbs: [
-      {
-        shapes: [
-          [back, tube([[0, 1.62, 0.55], [0, 1.72, 0.2], [0, 1.5, -0.3], [0, 1.16, -0.75]], [0.42, 0.56, 0.5, 0.34], 11), ...[0.1, -0.2, -0.5].map((z, index) => cone(0.07, 0.26, 5).rotateX(-0.6).translate(0, 2.2 - index * 0.26, z)), tube([[0, 1.2, -0.95], [0, 1.4, -1.2], [0, 1.75, -1.32]], [0.12, 0.09, 0.005], 6)],
-          [belly, tube([[0, 1.4, 0.4], [0, 1.24, 0], [0, 0.98, -0.6]], [0.42, 0.44, 0.32], 10)],
-        ],
-      },
-      ...arms, ...legs,
-      {
-        at: [0, 1.78, 0.78], motion: nodding(0.25),
-        shapes: [
-          [back, ball(0.46, 2).scale(1.04, 0.94, 0.98)],
-          [belly, ball(0.32, 2).scale(1.18, 0.6, 0.9).translate(0, -0.26, 0.2)],
-          [stripe, ...face, ...[-0.2, -0.1, 0.1, 0.2].map((x) => cone(0.03, 0.12, 4).translate(x, -0.16, 0.46 - Math.abs(x) * 0.3))],
-          [dark, box(0.46, 0.05, 0.1).translate(0, -0.2, 0.42), ...[-1, 1].map((side) => ball(0.03).translate(side * 0.05, 0, 0.48))],
-          [eyes, ...[-1, 1].map((side) => ball(0.05).scale(1.3, 0.7, 0.8).translate(side * 0.2, 0.08, 0.4))],
-        ],
-      },
-    ],
-  }, scale);
-};
+/** Ruby shards that grow from a place: each with its lean to the side, its lean to the back, its length and its thickness */
+const cluster = ([x, y, z]: [number, number, number], shards: [side: number, back: number, length: number, thick: number][]) =>
+  join(...shards.map(([side, back, length, thick]) => shard(thick, length, thick * 0.8, 6).translate(0, length * 0.42, 0).rotateX(-back).rotateZ(-side).translate(x, y, z)));
 
-/** Matthias as he turned into an abomination: red crystals grow out of his back and his left arm. */
+/** Matthias as he turned into an abomination: bare chest, and huge red crystals on his back, his left arm and in his skin */
 const MATTHIAS: Costume = {
-  colors: { body: 0x6a3e36, joints: 0x2c1412, armor: 0xb4b8c2, cloth: 0xd9d4c6, accent: 0x6a1a22, glow: 0xff2430 },
-  proportions: { spine003: 1.34, head: 0.8, handL: 1.35, handR: 1.35 },
+  colors: { body: 0xa08478, joints: 0x5a2a26, armor: 0x6b6460, cloth: 0xcfc6b6, accent: 0x7a161c, glow: 0xb00a14, shine: 0.3 },
+  proportions: { spine003: 1.38, head: 0.82, handL: 1.7, handR: 1.45, forearmL: 1.15 },
   parts: [
-    { bone: "spine003", finish: "glow", build: () => join(...[[0.02, 1.68, -0.2, 0.62, 0.05], [0.2, 1.62, -0.16, 0.5, -0.5], [-0.17, 1.6, -0.18, 0.46, 0.45], [0.1, 1.48, -0.24, 0.4, -0.2], [-0.06, 1.42, -0.22, 0.34, 0.25], [0.3, 1.52, -0.05, 0.36, -0.9]].map(([x, y, z, size, lean]) => shard(size * 0.32, size, size * 0.3).rotateX(-0.35).rotateZ(lean).translate(x, y, z))) },
-    { bone: "forearmL", finish: "glow", build: () => join(...[[0.5, 0.3, -0.3], [0.6, 0.36, -0.7], [0.68, 0.26, -1.1]].map(([x, size, lean]) => shard(size * 0.36, size, size * 0.34).rotateZ(lean).translate(x, 1.58, -0.03))) },
-    { bone: "spine003", finish: "accent", build: () => join(turned([[0.165, 1.12], [0.19, 1.28], [0.2, 1.4], [0.12, 1.49]], 14).scale(1, 1, 0.82), ball(0.12, 1).translate(0.24, 1.47, -0.02)) },
-    { bone: "spine003", finish: "armor", build: () => join(bowl(0.15).scale(1.1, 0.8, 1.1).rotateZ(0.5).translate(-0.27, 1.45, -0.01), ...[1.2, 1.28, 1.36].map((y) => box(0.2, 0.03, 0.02).translate(-0.06, y, 0.165))) },
-    { bone: "forearmR", finish: "armor", build: () => join(rod(0.075, 0.062, 0.24, 10).rotateZ(Math.PI / 2).translate(-0.62, 1.46, -0.02), ring(0.08, 0.016).rotateY(Math.PI / 2).translate(-0.52, 1.46, -0.02)) },
-    { bone: "head", finish: "cloth", build: () => join(plate([[-0.07, 0.05], [0, 0.1], [0.07, 0.05], [0.075, -0.02], [0.03, -0.09], [-0.03, -0.09], [-0.075, -0.02]], 0.02).translate(0, 1.69, 0.115), tube([[0.05, 1.72, 0.12], [0.12, 1.8, 0.06], [0.11, 1.88, -0.04]], [0.014, 0.018, 0.004], 5), tube([[-0.05, 1.72, 0.12], [-0.12, 1.8, 0.06], [-0.11, 1.88, -0.04]], [0.014, 0.018, 0.004], 5)) },
-    { bone: "head", finish: "glow", build: () => join(...[-1, 1].map((side) => ball(0.016).translate(side * 0.035, 1.695, 0.14))) },
-    ...skirt(0.62, 0.3),
-    { bone: "hips", finish: "armor", build: () => join(ring(0.175, 0.032).scale(1, 0.85, 1.4).rotateX(Math.PI / 2).translate(0, 1.0, 0.01), ...[-0.55, 0, 0.55, Math.PI].map((angle) => plate([[-0.07, 0], [0.07, 0], [0.08, -0.24], [0, -0.32], [-0.08, -0.24]], 0.016).rotateX(-0.12).translate(0, 0.98, 0.18).rotateY(angle))) },
+    { bone: "spine003", finish: "glow", build: () => cluster([0.13, 1.36, -0.12], [[0.42, 0.55, 0.78, 0.28], [0.85, 0.5, 0.62, 0.24], [0.1, 0.75, 0.62, 0.25], [0.62, 0.95, 0.56, 0.23], [1.2, 0.6, 0.44, 0.19], [-0.3, 0.8, 0.44, 0.19], [0.3, 1.25, 0.42, 0.18], [0.62, 0.3, 0.46, 0.18]]) },
+    /* small ones in his chest and shoulders */
+    { bone: "spine003", finish: "glow", build: () => join(...[[-0.08, 1.37, 0.135], [-0.02, 1.31, 0.145], [0.05, 1.39, 0.14], [0.1, 1.32, 0.13], [-0.11, 1.28, 0.125], [0.02, 1.24, 0.135], [0.15, 1.4, 0.1], [-0.16, 1.42, 0.09], [0.09, 1.23, 0.12]].map(([x, y, z], index) => ball(0.024 + (index % 3) * 0.006, 1).scale(1, 1.3, 0.7).rotateZ(index).translate(x, y, z)), ...[[-0.22, 1.46], [-0.26, 1.42], [0.24, 1.46]].map(([x, y], index) => shard(0.05, 0.13, 0.045, 5).rotateZ(index === 2 ? -0.6 : 0.5).translate(x, y + 0.02, 0))) },
+    { bone: "forearmL", finish: "glow", build: () => join(cluster([0.52, 1.47, -0.02], [[0.55, 0.3, 0.32, 0.12], [1.0, 0.1, 0.27, 0.1], [0.2, 0.7, 0.26, 0.1]]), cluster([0.68, 1.46, -0.02], [[0.9, 0.2, 0.25, 0.09], [1.4, 0.5, 0.22, 0.08]]), rod(0.062, 0.075, 0.24, 7).rotateZ(-Math.PI / 2).translate(0.62, 1.455, -0.02)) },
+    { bone: "forearmL", finish: "glow", build: () => join(...[-0.07, -0.035, 0, 0.035].map((z, index) => shard(0.034, 0.24 + (index % 2) * 0.04, 0.03, 5).rotateZ(-Math.PI / 2 - 0.12).translate(0.88, 1.475, z))) },
+    /* the rest of his robe over the shoulder, with red stripes */
+    { bone: "spine003", finish: "cloth", build: () => join(tube([[-0.2, 1.47, 0.02], [-0.05, 1.33, 0.15], [0.12, 1.17, 0.13]], [0.05, 0.045, 0.04], 6), tube([[-0.2, 1.47, 0], [-0.06, 1.34, -0.14], [0.1, 1.17, -0.11]], [0.06, 0.05, 0.045], 6), bowl(0.12).scale(1.1, 0.75, 1.1).rotateZ(0.5).translate(-0.25, 1.44, -0.01)) },
+    { bone: "spine003", finish: "accent", build: () => join(...[0.09, 0.105].map((radius, index) => ring(radius, 0.012).scale(1.1, 1.1, 1).rotateX(Math.PI / 2).rotateZ(0.5).translate(-0.275 + index * 0.05, 1.455 + index * -0.005, -0.01))) },
+    /* red and white bands at the wrist */
+    { bone: "forearmR", finish: "cloth", build: () => rod(0.078, 0.058, 0.2, 10).rotateZ(Math.PI / 2).translate(-0.63, 1.46, -0.02) },
+    { bone: "forearmR", finish: "accent", build: () => join(...[0.55, 0.61, 0.67, 0.73].map((x, index) => ring(0.064 + index * 0.006, 0.012).rotateY(Math.PI / 2).translate(-x, 1.46, -0.02))) },
+    /* a mane of small shards, and a face without a nose that glows */
+    { bone: "head", finish: "glow", build: () => join(...[-1, 1].map((side) => ball(0.017).translate(side * 0.036, 1.695, 0.108)), ...around(9, (angle, index) => shard(0.045, 0.15 + (index % 2) * 0.05, 0.04, 5).rotateX(-0.75).translate(0, 1.79, -0.06).rotateY(angle * 0.5 - Math.PI / 2 + 0.17))) },
+    { bone: "head", finish: "accent", build: () => join(...[-1, 1].map((side) => tube([[side * 0.015, 1.712, 0.115], [side * 0.05, 1.73, 0.1], [side * 0.09, 1.765, 0.05]], [0.014, 0.014, 0.006], 5)), tube([[-0.05, 1.625, 0.09], [0, 1.62, 0.115], [0.05, 1.625, 0.09]], [0.008, 0.014, 0.008], 5)) },
+    ...skirt(0.68, 0.24),
+    { bone: "hips", finish: "armor", build: () => join(ring(0.17, 0.034).scale(1, 0.85, 1.4).rotateX(Math.PI / 2).translate(0, 1.0, 0.01), ball(0.05, 1).scale(1, 1, 0.5).translate(0, 1.0, 0.17)) },
+    { bone: "hips", finish: "accent", build: () => join(...[-0.62, 0, 0.62, Math.PI - 0.4, Math.PI + 0.4].map((angle, index) => plate([[-0.06, 0], [0.06, 0], [0.075, index === 1 ? -0.62 : -0.44], [0.02, index === 1 ? -0.7 : -0.5], [-0.03, index === 1 ? -0.6 : -0.42], [-0.075, index === 1 ? -0.68 : -0.5]], 0.012).rotateX(-0.2).translate(0, 0.98, 0.175).rotateY(angle))) },
     ...pair("shin", "armor", () => rod(0.066, 0.085, 0.36, 10).translate(0.098, 0.28, -0.005)),
   ],
 };
@@ -93,8 +66,8 @@ function stormCloud(scale: number): Sculpture {
 }
 
 export const SALVATION_PASS: LookTable = [
-  [[16123], { build: sloth(0xb04a22, 0xb08a3e), scale: 2.7 }],
-  [[16071, 16104, 16077, 16064], { build: sloth(0x8a5a2a, 0x9a8a48), scale: 0.62 }],
+  [[16123], { build: slothasor, scale: 2.7 }],
+  [[16071, 16104, 16077, 16064], { build: slubling, scale: 1.3 }],
   [[16088], { outfit: "Warrior", weapons: ["Hammer", ""], scale: 1.6 }],
   [[16137], { outfit: "Ranger", weapons: ["Rifle", ""], scale: 1.4 }],
   [[16125], { outfit: "Elementalist", weapons: ["Torch", "Torch"], scale: 1.4 }],

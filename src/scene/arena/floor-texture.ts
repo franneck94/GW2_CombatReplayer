@@ -2,9 +2,8 @@
 import { CanvasTexture, Color, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
 import { METERS } from "../space.ts";
 import { walkOutline, type Blueprint } from "./blueprint.ts";
-import { paintFiligree } from "./filigree.ts";
 import { paintFlower, paintFragment, paintPeerless } from "./mosaic.ts";
-import { holesOf, traceFrame, traceLeaves } from "./grates.ts";
+import { BORDER, holesOf, traceFrame, traceLeaves } from "./grates.ts";
 import { Carver, type Patches } from "./floors/carver.ts";
 import { floorOf, type FloorName } from "./floors/index.ts";
 import { createCloudNoise, createRandom } from "./random.ts";
@@ -27,7 +26,7 @@ const LEAVES = 24;
 const LARGE_MOSAIC = 1500;
 
 /** Usually it is one of the kinds that can have any shape, or the floor of a certain arena. Grates are plates of metal with holes. A lattice has bright bands around dark fields that stand on their corners. Filigree is black metal with panes of glass, scrollwork a golden frame around a hexagon of glass, and a mosaic the floor of a palace. */
-export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice" | "filigree" | "scrollwork" | "mosaic" | FloorName;
+export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice" | "scrollwork" | "mosaic" | FloorName;
 
 interface Pattern {
   paving: Paving;
@@ -289,11 +288,6 @@ class FloorPainter {
       case "ground":
         this.paintGround(size, color);
         break;
-      case "filigree": {
-        const { x, y, radius } = this.blueprint.circle!;
-        paintFiligree(this.color, this.bump, ...this.toPixel(x, y), radius * this.scale);
-        break;
-      }
       case "mosaic":
         this.paintMosaic(size);
         break;
@@ -358,7 +352,10 @@ class FloorPainter {
     const holes = holesOf(size);
     for (let top = startY; top < this.height; top += size) {
       for (let left = startX; left < this.width; left += size) {
-        this.stone((context) => context.rect(left + 1, top + 1, size - 2, size - 2), color);
+        /* a border of bright stone around the iron */
+        const inset = BORDER * size;
+        this.stone((context) => context.rect(left + 1, top + 1, size - 2, size - 2), [36, 7, 32]);
+        this.stone((context) => context.rect(left + inset, top + inset, size - inset * 2, size - inset * 2), color);
         /* the engraved lines have a bright edge at one side */
         const lines = [
           { context: this.color, shift: 0.0028, style: "rgba(176, 160, 124, 0.34)", width: 0.0045 },

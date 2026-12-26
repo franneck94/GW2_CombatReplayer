@@ -83,8 +83,17 @@ export type ActorLook =
   | "hidden" | "bond" | "deimos-giant" | "cannon" | "spear"
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
-  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser"
-  | "dragon";
+  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "bloodstone-shard"
+  | "dragon"
+  | "giant-xera" | "phantom-xera";
+
+/** A jump, as the log only has the way over the ground */
+export interface Leap {
+  start: number;
+  end: number;
+  /** Of the highest point, in inches. Below zero it dives into the ground and comes out again. */
+  height: number;
+}
 
 export interface Actor {
   /** The index in the list of actors */
@@ -131,6 +140,8 @@ export interface Actor {
   gliding?: StepTrack;
   casts: Cast[];
   buffs: BuffTrack[];
+  /** Only for those whose encounter knows them, in the order of their time */
+  leaps?: Leap[];
   /** Only for players */
   skillBar?: SkillBar;
   /** Only for gadgets, and only in logs since November 2026 */
@@ -142,7 +153,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "shroom" | "spikes" | "statue" | "thorns" | "updraft";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -154,6 +165,8 @@ export interface Fixture {
   radius?: number;
   color?: string;
   secondColor?: string;
+  /** In inches, how far each piece of it rises */
+  heights?: number[];
   /** Turns it by this many radians in a second */
   spin?: number;
   /** The other end of a chain */
@@ -196,6 +209,14 @@ export interface Sparks {
   points: Float32Array;
 }
 
+/** How a missile looks that everybody has to watch. `radius` is in inches. */
+export interface OrbLook {
+  /** A shining ball, a light in a white ring, or a light with a high flash */
+  style: "ball" | "ring" | "flash";
+  color: string;
+  radius: number;
+}
+
 export interface Missile {
   source: number;
   skill: number;
@@ -205,6 +226,10 @@ export interface Missile {
   to: [number, number, number];
   /** The actor it follows, or -1 */
   target: number;
+  /** If it is not that of its source */
+  color?: string;
+  /** Without it, it is a small light */
+  look?: OrbLook;
 }
 
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";
@@ -214,7 +239,7 @@ export interface GroundShape {
   kind: ShapeKind;
   /** circle and hexagon: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
   size: number[];
-  /** Of a circle that gets larger until its end */
+  /** Of a circle that gets larger until its end. A doughnut keeps its width, so this is its outer radius at the start. */
   startRadius?: number;
   start: number;
   end: number;
@@ -223,7 +248,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "burst" | "petals" | "shockwave";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "spring" | "shards" | "burst" | "petals" | "shockwave";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -234,6 +259,8 @@ export interface GroundShape {
   rotation: number | "facing";
   /** Turns it by this many radians in a second */
   spin?: number;
+  /** It ends at the edge of a round floor: the middle and the radius of it, in the game */
+  limit?: [x: number, y: number, radius: number];
   isPlayerSkill: boolean;
   /** Something in the arena already shows it. */
   isOnlyOnMap?: boolean;

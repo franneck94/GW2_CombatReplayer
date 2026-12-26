@@ -7,6 +7,7 @@ import { buildCourtyard, buildDebris } from "./courtyard.ts";
 import { buildGangway } from "./gangway.ts";
 import { buildRings } from "./fixtures/rings.ts";
 import { buildLedge } from "./ledge.ts";
+import { planRiver } from "./river.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import type { Sample } from "./heights.ts";
@@ -26,7 +27,7 @@ import { buildLifts } from "./water-jets.ts";
 const DISCS: Record<string, Disc> = {
   Gorseval: { x: 1569, y: -4500, radius: 1420 },
   KeepConstruct: { x: -3876, y: 9341, radius: 1236 },
-  SoullessHorror: { x: -10613, y: 854, radius: 1640 },
+  SoullessHorror: { x: -10613, y: 854, radius: 1521 },
   Qadim: { x: -7418, y: 12078, radius: 3300 },
   CosmicObservatory: { x: 302, y: 916, radius: 1478 },
 };
@@ -167,6 +168,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "KeepConstruct":
     case "CosmicObservatory":
       return only(disc());
+    case "River":
+      return [planRiver(theme)];
     case "SoullessHorror": {
       const blueprint = disc(false);
       const rings = replay.fixtures.filter((fixture) => fixture.kind === "ring");

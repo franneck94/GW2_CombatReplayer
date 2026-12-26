@@ -1,6 +1,6 @@
 /* Finds out from the log what an actor does at a moment. */
 import { LifeState, Slot, type Actor, type Cast } from "../../replay/model.ts";
-import { angleBetween, facingAt, indexAt, positionAt, stateAt, valueAt, type Point } from "../../replay/tracks.ts";
+import { angleBetween, facingAt, indexAt, leapAt, positionAt, stateAt, valueAt, type Point } from "../../replay/tracks.ts";
 import { METERS } from "../space.ts";
 import type { ActionKind, ActorPose } from "./body.ts";
 
@@ -82,11 +82,12 @@ export class PoseReader {
     const speed = (Math.hypot(x, y) * METERS) / seconds;
     /* faster than any skill is only a teleport */
     const isTeleport = speed > 40;
+    const leap = actor.leaps && leapAt(actor.leaps, time);
 
     const lifeIndex = indexAt(actor.life.times, time);
     const life = lifeIndex < 0 ? LifeState.Alive : actor.life.values[lifeIndex];
     return {
-      speed: isTeleport ? 0 : speed,
+      speed: isTeleport || leap ? 0 : speed,
       moveAngle: speed > 0.3 && !isTeleport ? angleBetween(this.facing, Math.atan2(y, x)) : 0,
       life: life === LifeState.Dead ? "dead" : life === LifeState.Down ? "down" : "alive",
       lifeTime: lifeIndex < 0 ? 0 : (time - actor.life.times[lifeIndex]) / 1000,
@@ -95,6 +96,7 @@ export class PoseReader {
       isFighting: this.isFighting(time),
       isFalling: !isTeleport && (Math.abs(z) * METERS) / seconds > FALL_SPEED,
       isGliding: actor.gliding !== undefined && valueAt(actor.gliding, time, 0) === 1,
+      leap,
     };
   }
 
@@ -107,7 +109,7 @@ export class PoseReader {
     if (!last) return undefined;
     if (last.skill === DODGE && time < last.start + DODGE_DURATION) return { kind: "roll", progress: (time - last.start) / DODGE_DURATION };
     const active = casts[castIndexAt(casts, this.castTimes, time)];
-    if (active) return { kind: actionOf(active, held, isPlayer), progress: (time - active.start) / Math.max(1, active.end - active.start) };
+    if (active) return { kind: actionOf(active, held, isPlayer), progress: (time - active.start) / Math.max(1, active.end - active.start), skill: active.skill };
     if (last.isInstant && last.slot >= 0 && time < last.start + INSTANT_GESTURE) return { kind: "spell", progress: (time - last.start) / INSTANT_GESTURE };
     return undefined;
   }
