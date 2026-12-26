@@ -7,6 +7,7 @@ import type { Fixture } from "../../../replay/model.ts";
 import { ball, join, tube } from "../../figure/geometry.ts";
 import { METERS } from "../../space.ts";
 import { createRandom } from "../random.ts";
+import { clearNearby } from "../scenery/tools.ts";
 import { ease, follow, stateOf, type FixtureBuilder, type Parts } from "./parts.ts";
 
 /** An area with less, in inches, only has small hands. */
@@ -40,13 +41,14 @@ export const buildHands: FixtureBuilder = (fixtures) => {
   const all = fixtures.map((fixture, index) => {
     const random = createRandom(index * 31 + 7);
     const radius = (fixture.radius ?? 200) * METERS;
-    const material = new MeshStandardMaterial({ color: 0x1d3a2e, emissive: fixture.color ?? "#62ffb0", emissiveIntensity: 0.55, roughness: 0.6, transparent: true, opacity: 0.82 });
+    /* close to the camera they would cover everything */
+    const material = clearNearby(new MeshStandardMaterial({ color: 0x1d3a2e, emissive: fixture.color ?? "#62ffb0", emissiveIntensity: 0.55, roughness: 0.6, transparent: true, opacity: 0.82 }), [3, 9]);
     const isLarge = (fixture.radius ?? 200) >= LARGE;
     const group = new Group();
     const hands = Array.from({ length: isLarge ? 6 : 5 }, (_, place): Hand => {
       /* the first one of a large area stands in the middle */
       const isGiant = isLarge && place === 0;
-      const angle = (place / (isLarge ? 5 : 5)) * Math.PI * 2 + random() * 0.7;
+      const angle = (place / 5) * Math.PI * 2 + random() * 0.7;
       const away = isGiant ? 0 : radius * (0.45 + random() * 0.4);
       const size = isGiant ? radius * 0.75 : (isLarge ? 1.7 : 1.2) * (0.75 + random() * 0.5);
       const mesh = new Mesh(shape, material);

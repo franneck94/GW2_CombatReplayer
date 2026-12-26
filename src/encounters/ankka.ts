@@ -197,7 +197,7 @@ export const ankka: EncounterModule = {
   ...xunlaiJadeJunkyard,
   effects: [...Object.values(EFFECT).filter((guid) => guid !== EFFECT.spawn)],
   /* in the file of the effects these are the marks of necromancers, which are much larger */
-  looks: { [EFFECT.spawn]: { size: [50], color: "#2fbf6a", opacity: 0.2, isOutline: false, icon: undefined } },
+  looks: { [EFFECT.spawn]: { size: [40], color: "#1f8a52", opacity: 0.15, isOutline: false, icon: undefined } },
   links: [
     /* the spites give their energy to her, the lich and the hatred hunt one player */
     { buffs: [63621], kind: "braid", color: "#5cff9e", width: 30 },
