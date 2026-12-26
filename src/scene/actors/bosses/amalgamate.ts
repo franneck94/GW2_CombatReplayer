@@ -1,5 +1,5 @@
 /* The Conjured Amalgamate: ruins of a palace held together by fire. Its arms reach over the platform as it was recorded. */
-import { BoxGeometry, CatmullRomCurve3, Group, Matrix4, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { CatmullRomCurve3, Group, Matrix4, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { ball, boulder, box, join, plate, ring, rod, soften, tube, turned } from "../../figure/geometry.ts";
 import type { ActorPose } from "../body.ts";
 import { add, burning, cracked, Creature, rough } from "../creature.ts";
@@ -10,7 +10,7 @@ const FIRE = 0xff8a1e;
 
 /** Pale green stone, the turquoise and gold tiles on it, brown rock, and the black rock below that glows in its cracks */
 const materials = () => ({
-  stone: rough(0x7f9f93, { metalness: 0.1 }), tiles: rough(0x2f8f86, { metalness: 0.2 }), gold: rough(0xa8894a, { metalness: 0.35 }), rock: rough(0x7c6647),
+  stone: rough(0x6a8a81, { metalness: 0.1 }), tiles: rough(0x2f8f86, { metalness: 0.2 }), gold: rough(0xa8894a, { metalness: 0.35 }), rock: rough(0x7c6647), bronze: rough(0x6f7258, { metalness: 0.2 }),
   core: cracked(0xff3a14, 0x241613, 24), fire: burning(FIRE, 0x3a1606, 7),
 });
 type Materials = ReturnType<typeof materials>;
@@ -118,18 +118,6 @@ const ARM_LENGTH = 29;
 
 type Shapes = [MeshStandardMaterial, BufferGeometry][];
 
-/** A block that becomes thinner to its end, which is at +z. Its middle is at the origin. */
-function wedge(length: number, [width, height]: [number, number], [endWidth, endHeight]: [number, number]): BufferGeometry {
-  const geometry = new BoxGeometry(1, 1, length, 1, 1, 3).toNonIndexed();
-  const { position } = geometry.attributes;
-  for (let index = 0; index < position.count; index++) {
-    const along = position.getZ(index) / length + 0.5;
-    position.setXY(index, position.getX(index) * (width + (endWidth - width) * along), position.getY(index) * (height + (endHeight - height) * along));
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 /** A piece of the arm: where it is along the arm, how far above and outward from it, and its shapes, which go along +y */
 interface Piece {
   at: number;
@@ -163,12 +151,26 @@ function armPieces(m: Materials): Piece[] {
   ];
 }
 
-/** The rock behind the fingers. It points along +z to the knuckles at the origin. */
+/** A stone with flat sides that becomes thinner to its end, which is at +z. Its middle is at the origin. */
+function faceted(length: number, [width, height]: [number, number], [endWidth, endHeight]: [number, number]): BufferGeometry {
+  const geometry = rod(Math.SQRT1_2, Math.SQRT1_2, length, 6).rotateX(Math.PI / 2).toNonIndexed();
+  const { position } = geometry.attributes;
+  for (let index = 0; index < position.count; index++) {
+    const along = position.getZ(index) / length + 0.5;
+    position.setXY(index, position.getX(index) * (width + (endWidth - width) * along) * 0.82, position.getY(index) * (height + (endHeight - height) * along) * 0.82);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** The block of the hand behind the fingers, as wide as both of them, with an arch over it. It points along +z to the knuckles at the origin. */
 function wristShapes(m: Materials, side: 1 | -1): Shapes {
+  const arch = (radius: number, thickness: number, z: number) => ring(radius, thickness, Math.PI * 1.25).rotateZ(-Math.PI / 8).translate(0, -0.3, z);
   return [
-    [m.rock, join(rod(3.1, 1.7, 7.2, 7).rotateX(Math.PI / 2).translate(0, 0, -5.4), boulder(5.6, 5.4, 4.6, 151).translate(0, 0.2, -6.8), boulder(3.8, 3.5, 3.4, 152).translate(side * 0.3, 0, -3.3))],
-    [m.stone, join(box(2, 1.6, 2.4).rotateY(side * 0.3).translate(-side * 2.8, 0.4, -5.4), boulder(1.2, 0.9, 1.3, 153).translate(side * 1.6, -3.2, -3.5), boulder(0.9, 0.8, 0.9, 154).translate(-side * 1.1, 2.9, -2.6))],
-    [m.fire, ball(0.55, 1).translate(0, 0.1, -1.6)],
+    [m.stone, join(boulder(7.2, 6.2, 5.4, 151, 0.14, 3, 0.6).translate(0, 0, -4.6), arch(3.5, 0.55, -6.6))],
+    [m.bronze, join(arch(3.6, 0.3, -5.6), boulder(4.4, 4.2, 3, 152, 0.18, 3).translate(side * 0.3, -0.2, -2.6), box(2, 1.4, 2.6).rotateY(side * 0.3).translate(-side * 3.2, 1.2, -5.2))],
+    [m.rock, join(rod(3, 2.2, 3.4, 7).rotateX(Math.PI / 2).translate(0, 0, -8.6), boulder(1.2, 0.9, 1.3, 153).translate(side * 1.6, -3.4, -3.5))],
+    [m.fire, ball(0.55, 1).translate(0, 0.1, -0.9)],
   ];
 }
 
@@ -180,27 +182,27 @@ interface Finger {
   shapes: Shapes;
 }
 
-/** Two long wedges on their knuckles, one a block and one a drum, and a thin thumb below them at the inner side */
+/** Two long faceted stones on their knuckles, one a block and one a drum, close beside each other, and a thin thumb below them at the inner side */
 function fingers(m: Materials, side: 1 | -1): Finger[] {
-  const nail = (length: number, start: [number, number], end: [number, number]): Shapes => [
-    [m.stone, wedge(length, start, end).translate(0, 0, 3.2 + length / 2)],
-    /* the carved field on top of it */
-    [m.rock, wedge(length * 0.55, [start[0] * 0.5, 0.2], [start[0] * 0.28, 0.2]).rotateX(Math.atan2((start[1] - end[1]) / 2, length)).translate(0, start[1] * 0.42, 3.2 + length * 0.34)],
+  const nail = (): Shapes => [
+    [m.stone, faceted(7.3, [3.4, 3.6], [1.2, 1.1]).translate(0, 0, 3.6 + 7.3 / 2)],
+    /* a band of weathered bronze where it is thickest */
+    [m.bronze, faceted(1.3, [3.45, 3.65], [3.05, 3.2]).translate(0, 0, 4.5)],
   ];
   return [
-    { root: [side * 1.9, 0.1, -1.5], turn: side * 0.05, droop: 0.1, shapes: [
-      [m.stone, soften(box(3, 2.8, 2.7).toNonIndexed()).translate(0, 0, 1.3)],
-      [m.gold, box(3.15, 0.5, 2.85).translate(0, 0.6, 1.3)],
-      ...nail(7.4, [3.3, 3.7], [1.1, 1.1]),
+    { root: [side * 1.85, 0.1, -1.4], turn: 0, droop: 0.1, shapes: [
+      [m.stone, soften(box(3, 3.3, 3.2).toNonIndexed()).translate(0, 0, 1.6)],
+      [m.bronze, box(3.15, 0.8, 3.35).translate(0, 0.3, 1.6)],
+      ...nail(),
     ] },
-    { root: [-side * 2.2, -0.1, -1.5], turn: -side * 0.04, droop: 0.12, shapes: [
-      [m.stone, rod(1.6, 1.6, 2.6, 8).rotateX(Math.PI / 2).translate(0, 0, 1.3)],
-      [m.gold, join(ring(1.62, 0.2).translate(0, 0, 0.35), ring(1.62, 0.2).translate(0, 0, 2.25))],
-      ...nail(7.6, [3.5, 3.6], [1.1, 1.1]),
+    { root: [-side * 1.85, -0.1, -1.4], turn: 0, droop: 0.11, shapes: [
+      [m.stone, rod(1.6, 1.6, 3.1, 8).rotateX(Math.PI / 2).translate(0, 0, 1.6)],
+      [m.gold, join(ring(1.62, 0.16).translate(0, 0, 0.45), ring(1.62, 0.16).translate(0, 0, 2.75))],
+      ...nail(),
     ] },
-    { root: [-side * 4.5, -1.5, -4.2], turn: -side * 0.1, droop: 0.06, shapes: [
-      [m.stone, wedge(6.4, [2.5, 1.9], [0.8, 0.6]).translate(0, 0, 3.2)],
-      [m.gold, box(2.3, 0.25, 0.5).translate(0, 0.85, 1.2)],
+    { root: [-side * 4.3, -1.7, -4], turn: 0, droop: 0.06, shapes: [
+      [m.stone, faceted(6.3, [2.4, 2], [0.9, 0.7]).translate(0, 0, 3.15)],
+      [m.bronze, faceted(0.8, [2.45, 2.05], [2.3, 1.9]).translate(0, 0, 0.9)],
     ] },
   ];
 }
@@ -265,20 +267,20 @@ export class AmalgamateArm extends Creature {
 
   /** Open before a blow and flat at it, closed around what it throws, and wide open while it takes in */
   private gripOf(state: ActorPose["state"]): Grip {
-    const rest: Grip = [0.18, 0.04];
+    const rest: Grip = [0.18, 0];
     if (!state) return rest;
     const { name, since } = state;
     const toward = (from: Grip, to: Grip, start: number, end: number): Grip => {
       const part = smoothly((since - start) / (end - start));
       return [from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part];
     };
-    const [raised, flat]: Grip[] = [[-0.45, 0.22], [-0.08, 0.14]];
+    const [raised, flat]: Grip[] = [[-0.45, 0.08], [-0.08, 0.01]];
     if (name.startsWith("smash")) {
       if (name.endsWith("08")) return flat;
       if (name.endsWith("12")) return toward(flat, rest, 0, 1.4);
       return since < SMASH_HIT - 0.4 ? toward(rest, raised, 0, 0.9) : toward(raised, flat, SMASH_HIT - 0.25, SMASH_HIT);
     }
-    if (name === "throw") return since < 2.7 ? toward(rest, [0.7, -0.04], 0.6, 1.6) : toward([0.7, -0.04], raised, 2.7, 3);
+    if (name === "throw") return since < 2.7 ? toward(rest, [0.7, -0.03], 0.6, 1.6) : toward([0.7, -0.03], raised, 2.7, 3);
     if (name === "clap") return toward(rest, [-0.05, 0], 0.6, 1.4);
     if (name.startsWith("absorb")) return name.endsWith("12") ? toward(raised, rest, 0, 1.4) : raised;
     return rest;
