@@ -311,6 +311,8 @@ _No notes yet._
 - Stomps (effect BA8654BD…): 74710 → 800, 75069 → 600, 75248 → 1000. The effect comes up to 3 s after the start of the skill.
 - Wave of Corruption (effect C8D276FD…): a ring that grows to 1500 in 3 s.
 - Infectious Rot (buffs 74900 and 74883): a red circle of 200 around the player.
+- Cage of Decay: the arrow effect 27563132… is at Greer and points to its rotation minus a quarter turn, to the circle of 360 (about 1415 away) that comes at the same time. It is drawn as one arrow with chevrons that run along it.
+- Invulnerable Barrier: effect BB1DBC24… around Greer, from the start until the end of the bubble. In 15 logs no hit reached Greer while it was there. Drawn as a half ball of 600 (size from Elite Insights).
 - Bodies for the Empowering Beast (26776, nine per log): splintered bark, a hole instead of a face, and four loose legs.
 - Arena: white rock from the west to the north, an orange slope with dead trunks in the east and south, gray gravel with orange sand.
 
@@ -344,6 +346,10 @@ _No notes yet._
 - Bloodstone shards are gadgets with their own look, and the tether is skill 74707.
 - Bodies for the Fumaroller (26744, the smaller 26797 and others) and the Ventshot (26824) after the models of the game. Ura has large rear legs now.
 - Arena: khaki ground with dark stripes, white terraces and golden knobs.
+- Rock walls close the field (`src/scene/arena/ura-wall.ts`). Their line is the inner edge of the rocks in the picture of Elite Insights, traced by hand. The players of 80 logs stay inside of it. How high and what shape the walls are is a guess.
+- Pressure blast: it catches players within 180 of the target's place at once (the others who were lifted were 12 to 199 away) and leaves nothing on the ground. They float in a bubble of their own, and the log already lifts them.
+- Landing effect 0E5D1FC6…: without a scale at landings of Ura and at new sulfuric geysers, where no water is drawn; with the scale 0.6 at slams. Propel hits up to 600 around the landing.
+- The toxic fields really grow that far: their hits reach the drawn radius. Only their edge is drawn, as they cover each other.
 
 **Found out**
 - Fields of geysers must stay at the point of their effect. If they are anchored, they can be below uneven ground.
