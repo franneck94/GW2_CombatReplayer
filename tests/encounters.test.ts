@@ -51,6 +51,12 @@ describe("Samarog", () => {
     expect(boss.states).toEqual({ times: [4000, 4900, 8000, 11_000], names: ["jump", "stomp", "stagger", ""] });
   });
 
+  it("has spears in front of the recess in the west while he stands in it", () => {
+    const log = fight(17188, -5100).move(START + 4000, BOSS, -5435, 3021, -5100).move(START + 9000, BOSS, -3700, 3000, -5100);
+    const { fixtures } = buildReplay(log.read());
+    expect(fixtures.filter((fixture) => fixture.kind === "palisade").map((fixture) => fixture.states)).toEqual([{ times: [4000, 9000], names: ["on", "off"] }]);
+  });
+
   it("has a large and a small green circle that somebody carries", () => {
     const { shapes } = buildReplay(fight(17188, -5100).event(gain(PLAYER, 37966, 2000, 6000), gain(PLAYER, 38247, 2000, 6000)).read());
     expect(ofBoss(shapes).map(({ size, start, end }) => [size[0], start, end])).toEqual([[300, 2000, 8000], [80, 2000, 8000]]);

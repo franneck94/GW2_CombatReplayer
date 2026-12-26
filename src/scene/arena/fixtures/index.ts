@@ -13,6 +13,7 @@ import { buildLeyLines } from "./leylines.ts";
 import { buildMazes } from "./maze.ts";
 import { buildMushrooms, buildShrooms } from "./mushrooms.ts";
 import { buildOrbs } from "./orbs.ts";
+import { buildPalisades } from "./palisade.ts";
 import { buildPassages } from "./passages.ts";
 import type { FixtureBuilder, FixtureStyle, Parts } from "./parts.ts";
 import { buildRibbons } from "./ribbons.ts";
@@ -40,6 +41,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   maze: buildMazes,
   mushroom: buildMushrooms,
   orb: buildOrbs,
+  palisade: buildPalisades,
   passage: buildPassages,
   ribbons: buildRibbons,
   shroom: buildShrooms,
