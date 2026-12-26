@@ -427,7 +427,7 @@ _No notes yet._
 - Challenge mode: Devouring Void with its four white circles (the gadgets are called Sanctuary Prism), the Reanimated Antipathy that drains them (it has a body, but nothing else), and Power of the Void. There is no log of it here.
 - The effect `A7EDF616…` in the middle of the place during a pull (10 s) is not shown, as its shape is not known.
 - The clock above her during the Necrotic Ritual. Her cast bar shows the time.
-- The real arena also has moss that hangs down, a boat, and large roots between the trees.
+- The boat in one corner and the large twisted roots of the real arena. Its trunks are only simple ones.
 
 #### Kaineng Overlook
 
