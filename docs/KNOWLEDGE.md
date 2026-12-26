@@ -146,7 +146,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Keep Construct
 
-**Done:** own body (`stronghold.ts`: two half faces with half miters, column with a crystal and a bowl as shoulders, broken columns as legs), spirits that come out of the statues, statues that shine, break and get rebuilt, green circles of the phantasms with their beams, Overhead Smash, Xera's Fury, Tower Drop, turning blades, white and red orbs, the core with its rifts and retrievers.
+**Done:** own body (`stronghold.ts`: two half faces with half miters, column with a crystal and a bowl as shoulders, broken columns as legs), spirits that come out of the statues, statues that shine, break and get rebuilt, green circles of the phantasms with their beams, Overhead Smash, Xera's Fury, Tower Drop, turning blades, white and red orbs, the core with its rifts and retrievers. The core is a large ball in a violet shell with turning bands and a ring below it, the rifts are swirls in the floor with a marked place around them, and a flash shows that the core reached one.
 
 **Found out**
 - Spirits 16228, 16236, 16244, 16248, 16264, 16274, 16278, 16282: the first two come at 11 s. Their statue has the state `brightlight` for 10 s before it breaks.
@@ -155,6 +155,10 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Overhead Smash 34902: r 400. Xera's Fury 35103: r 550 on a player. Tower Drop 35086: r 400.
 - Phantasmal Blades: 35064 has one beam, 35137 two and 34971 three. They turn by an eighth per second.
 - Orbs are missiles of the skills 34914 (white) and 34972 (red).
+
+- The core phase starts after the green phantasms. The core 16261 appears in the middle together with five Unstable Ley Rifts (16277) at about r 750, always at the same places. Players push the core, retrievers (16249) pull it away.
+- A rift that the core reaches is gone before the phase ends (its agent ends), and Keep Construct gets one Compromised (35096) for each when it is back. Checked in all logs. At that moment the core was 7 to 146 inches from the rift, 78 in the middle, so the marked place (r 120) is an estimate. The radius that the game uses is not known.
+- 16271 ("Xera's Energy") are invisible helpers.
 
 **Missing:** the signs above players (fixation, colors of the orbs) and the jump of Tower Drop.
 
