@@ -59,7 +59,9 @@ const TOXIC_RADIUS = 480;
 const SULFURIC_RADIUS = 580;
 const SHOCKWAVE = { width: 220, radius: 3400 };
 /** On players: they see where the attack comes, and then they are lifted in a bubble. */
-const PRESSURE_BLAST = { target: 75067, bubble: 74754, seconds: 3, radius: 180 };
+const PRESSURE_BLAST = { target: 75067, bubble: 74754, radius: 180 };
+/** Around one who floats in it */
+const BUBBLE_RADIUS = 70;
 const SULFURIC_TARGET = { buff: 75376, radius: 300 };
 
 const ofGeyser = (agent: Agent, history: AgentHistory | undefined) => agent.kind === "gadget" && GEYSER_WIDTHS.includes(agent.hitboxWidth) && GEYSER_HEALTH.includes(history?.maxHealth ?? 0);
@@ -68,7 +70,6 @@ const ofGeyser = (agent: Agent, history: AgentHistory | undefined) => agent.kind
 type Drawn = Partial<GroundShape> & { seconds?: number; radius?: number; perScale?: number };
 const AREAS: Record<string, Drawn> = {
   [Effect.GeyserIndicator]: { perScale: 100, color: WARNING, isGrowing: true, seconds: 3 },
-  [Effect.BubbleBurst]: { radius: PRESSURE_BLAST.radius, color: WATER, style: "water", seconds: 3 },
   [Effect.AcidSplash]: { radius: 90, color: SULFUR, opacity: 0.6, seconds: 0.8 },
   [Effect.SulfuricIndicator]: { radius: SULFURIC_TARGET.radius, color: SULFUR, isGrowing: true },
   [Effect.RockLands]: { radius: 75, color: WARNING, opacity: 0.4 },
@@ -78,7 +79,8 @@ const AREAS: Record<string, Drawn> = {
 };
 /** Water that is thrown up at the place of an effect, with the time in seconds */
 const SPLASHES: Record<string, { radius?: number; perScale?: number; seconds: number; color: string }> = {
-  [Effect.BubbleBurst]: { radius: 150, seconds: 1.4, color: WATER },
+  /* The blast catches at once and leaves nothing on the ground. Who it caught floats in a bubble of their own. */
+  [Effect.BubbleBurst]: { radius: BUBBLE_RADIUS, seconds: 0.7, color: WATER },
   [Effect.GeyserCloses]: { perScale: 110, seconds: 1.2, color: "#c8e8b0" },
   [Effect.GrinderJet]: { radius: 90, seconds: 1.8, color: "#ffb060" },
   [Effect.Eruption]: { perScale: 130, seconds: 1.6, color: "#ffc070" },
@@ -117,7 +119,7 @@ function drawGeysers({ effects, histories }: Events, actors: Actor[], shapes: Gr
     actor.states = { times: spans.flatMap(({ time, end }) => [time, end]), names: spans.flatMap(() => ["active", "idle"]) };
     if (fields.has(actor)) continue;
     const [size, color] = look === "toxic-geyser" ? [TOXIC_RADIUS, TOXIC] : [SULFURIC_RADIUS, SULFUR];
-    for (const { time, end, point } of spans) shapes.push(area({ start: time, end: Math.min(end, actor.end), size: [size], color, opacity: 0.14, point }));
+    for (const { time, end, point } of spans) shapes.push(area({ start: time, end: Math.min(end, actor.end), size: [size], color, isOutline: true, point }));
   }
 }
 
@@ -140,8 +142,8 @@ export const ura: EncounterModule = {
     for (const actor of actors) {
       if (actor.kind === "gadget" && SHARD.test(events.agents.agents.find((agent) => actorOf(agent) === actor)?.name ?? "")) Object.assign(actor, { name: "Bloodstone Shard", look: "bloodstone-shard", role: "friend" });
       else if (actor.kind === "gadget" && !actor.look && actor.maxHealth <= HELPER_HEALTH) actor.look = "hidden";
-      for (const { start, end } of timesWith(actor, PRESSURE_BLAST.target)) shapes.push(area({ start, end, size: [PRESSURE_BLAST.radius], color: WARNING, isGrowing: true, anchor: actor.id }));
-      for (const { start, end } of timesWith(actor, PRESSURE_BLAST.bubble)) shapes.push(area({ start, end, size: [58], color: "#8fd8ff", style: "dome", anchor: actor.id }));
+      for (const { start, end } of timesWith(actor, PRESSURE_BLAST.target)) shapes.push(area({ start, end, size: [PRESSURE_BLAST.radius], color: WARNING, isGrowing: true, opacity: 0.12, anchor: actor.id }));
+      for (const { start, end } of timesWith(actor, PRESSURE_BLAST.bubble)) shapes.push(area({ start, end, size: [BUBBLE_RADIUS], color: "#8fd8ff", style: "dome", anchor: actor.id }));
       for (const { start, end } of timesWith(actor, SULFURIC_TARGET.buff)) shapes.push(area({ start, end, size: [SULFURIC_TARGET.radius], color: SULFUR, isGrowing: true, anchor: actor.id }));
       for (const { skill, start, end } of actor.casts) {
         if (skill === Skill.FullSteam) {
@@ -162,7 +164,8 @@ export const ura: EncounterModule = {
       shapes.push(area({ start: agent.start - events.origin, end: agent.end - events.origin, size: [WHIRLPOOL], color: "#5aa8b8", style: "water", point }));
     }
 
-    const impacts = events.effects.filter(({ guid }) => guid === Effect.Impact);
+    /* those of the landings of Ura and of new sulfuric geysers have no scale */
+    const impacts = events.effects.filter(({ guid, scale }) => guid === Effect.Impact && scale === undefined);
     for (const { start } of boss?.casts.filter(({ skill }) => skill === Skill.Propel) ?? []) {
       const landing = impacts.find(({ time }) => time > start + 2000 && time < start + 5000);
       if (landing) shapes.push(area({ start, end: landing.time, size: [PROPEL.radius], color: WARNING, isGrowing: true, point: landing.point }));
@@ -178,8 +181,9 @@ export const ura: EncounterModule = {
       const water = SPLASHES[guid];
       if (water) splash(time, water.seconds, point, water.radius ?? water.perScale! * scale, water.color);
 
-      if (guid === Effect.Impact) {
-        const radius = scale === 1 ? PROPEL.radius : isHard ? 350 : 200;
+      /* Without a scale it is a landing or a new geyser, where the game throws up no water */
+      if (guid === Effect.Impact && scale < 1) {
+        const radius = isHard ? 350 : 200;
         splash(time, 2, point, radius, WATER);
         shapes.push(area({ start: time, end: time + 1500, size: [radius], color: WATER, style: "water", point }));
       } else if (guid === Effect.Slam) {
@@ -190,7 +194,8 @@ export const ura: EncounterModule = {
         const facing = boss ? facingAt(boss.facing, time, rotation) : rotation;
         shapes.push(area({ start: time, end: time + 2000, kind: "pie", size: [1000, 60], color: WARNING, isGrowing: true, point, rotation: facing }));
       } else if (guid === Effect.ToxicField) {
-        shapes.push(area({ start: time, end: time + 1200, size: [TOXIC_RADIUS * scale], color: TOXIC, opacity: 0.14, point }));
+        /* one in each second, and only its edge, as they cover each other and most of the arena */
+        shapes.push(area({ start: time, end: time + 1000, size: [TOXIC_RADIUS * scale], color: TOXIC, isOutline: true, point }));
       } else if (guid === Effect.Shockwave) {
         splash(time, 2.4, point, SULFURIC_TARGET.radius, SULFUR);
         shapes.push(area({ start: time, end: Math.max(end, time + 8000), kind: "doughnut", size: [SHOCKWAVE.radius - SHOCKWAVE.width, SHOCKWAVE.radius], startRadius: SHOCKWAVE.width, color: "#9fe8e4", style: "water", point }));

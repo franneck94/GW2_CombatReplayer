@@ -23,7 +23,7 @@ function mirrored(half: [number, number][]): [number, number][] {
 }
 
 /** As high as somebody can reach, with barbs below its point */
-function spear(): BufferGeometry {
+export function spear(): BufferGeometry {
   const head = plate(mirrored([[0.012, 0.86], [0.13, 0.4], [0.055, 0.3], [0.19, 0.04], [0.06, 0.1], [0.045, -0.1]]), 0.03);
   return join(rod(0.036, 0.03, 2.5, 5).translate(0, 1.15, 0), head.translate(0, 2.45, 0), ring(0.05, 0.025).rotateX(Math.PI / 2).translate(0, 2.3, 0));
 }

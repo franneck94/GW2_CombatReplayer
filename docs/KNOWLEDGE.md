@@ -62,6 +62,15 @@ In meters (1 inch of the game is 0.0254 m).
 - **Cerus:** collar of dark horns, copper chest, arms of floating pieces, dark leg armor with spikes. **Dagda:** norn woman with blue skin, black mohawk, violet shining dress with dark metal. **Nexus of Eternity:** 28106 is a blue drop with a bubble and a small dark winged figure, 28017 a staff with a dark disc with a teal star, 28107 a blade of white-blue light.
 - **Strikes:** Ankka is an asura with a dark hood, red eyes and black leather. The Jade mech is white-gray with green horns and a round core. Old Lion's Court has slender red-black mechs with four curved wings. Icebrood Construct: gray rock with horns and one giant arm. Fraenir: norn with a horned helmet and an arm of cyan ice. Kodans: polar bears in dark gray armor with red straps. Kela: giant violet-red crab with golden tips.
 
+## Pets of players
+
+The mech of a mechanist and the flesh golem of a necromancer have their own bodies (`src/scene/actors/pets.ts`).
+
+- Jade Mech CJ-1 is species 23549, model 2502035, shown at half the size of the file (the number at byte 356 of the creature entry, read as its size factor): 3.35 m high and 3.7 m wide. Bronze plates over jade, four pipes on the back, crescents of jade on the shoulders, legs that bend backwards, parts that float.
+- Flesh Golem is species 1792, model 13989, at its own size: 3.05 m high. Thin legs, long arms with clubs of bone and a dark claw, an arched shell with pale stripes and one horn.
+- The logs have a hitbox of 30 and 24 wide without a height for them, so the sizes come from the files.
+- Guesses: that byte 356 is the size factor (it is 4 for Keep Construct and 1 for the golem and Dhuum, which fits), and the colors, which follow the textures of the files and were not compared with a video.
+
 ## Ids that are useful
 
 Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 48042 (yellow), messenger 47702. Keep Construct statues 34912, 34925. Samarog fixation 37868. Temple of Febe Malicious Intent 70245, 70675. Whisper chains 59120 (warning), 59100. Ankka lich 66075, fixation 66140. Old Lion's Court noxious blade 68401. Freezie Icy Barrier 53510.
@@ -207,21 +216,25 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Plates like in the game: nine fields of 4 × 4 holes, a triangle of leaves on each side, a border of stone. Holes below the triangles are left out, and so are their spears (`src/scene/arena/grates.ts`).
 - Shockwave of the boss (`MursaarOverseerShockwave`, 0F62A131…): every 3 s from 2.7 s on, 1.6 s long, on the boss. Skill 37952 hits everybody with it. It is drawn up to 1800.
 - Jade scouts (17181): a yellow dome of 100 while they have the shield (buff 38155), and a red circle of 1200 for their explosion (skill 37788).
+- Protect: the circle of 180 and a bubble that unfolds out of it, also when the skills of players are hidden.
 
 **Found out**
 - Corporal Punishment of the scouts (38006) hits up to about 310 away, Soldier's Aura (37677) up to about 400.
 - `creatures.json` of the reader has no model for 17172 and 17181, so the bodies come from pictures only.
+- Protect is the effect `17BC358A…` of a player (4.3 or 7.5 s in the log, Elite Insights caps it at 5 s). Players inside get buff 56227 (Invulnerability, 1 s) again and again, up to about 190 away, already in the first quarter of a second. So the bubble has its full size at once; the 0.45 s in which it unfolds are a guess.
 
 **Missing**
 - The two attacks of the scouts above have no area, as no effect in the log shows their shape.
 
 #### Samarog
 
-**Done:** own body (`actors/bosses/samarog.ts`: four legs, two arms with spears, horns of a ram, long tail), spears with their warning, circle, pulse and shockwave, his own shockwave, both green circles, the jump and the fast stomping while the defiance bar is up. Towers and walls of the prison (`scenery/bastion.ts`), field of spears at the edge.
+**Done:** own body (`actors/bosses/samarog.ts`: four legs, two arms with spears, horns of a ram, long tail), spears with their warning, circle, pulse and shockwave, the front of his own shockwave, the spears that close the western recess while he stands in it (`fixtures/palisade.ts`), both green circles, the jump and the fast stomping while the defiance bar is up. Towers and walls of the prison (`scenery/bastion.ts`), field of spears at the edge.
 
 **Found out**
 - Spears: red warning `DB716FE8…` for 3.6 s, then a circle with r 300. Elite Insights says 240, but players were hit up to 331 from the spear, and the first misses are at 327. All spears pulse every 3 s (37901, 0.9 s).
-- Shockwave `CCC4AB4F…`: grows by about 490 per second, up to r 1030. Spears that it reaches send out one of their own.
+- Shockwave `CCC4AB4F…`: 3.6 s after the start of Claw (37843), grows by about 490 per second, up to r 1030. It hits (37996) also while he stomps. Spears that it reaches send out one of their own.
+- No effect or buff of the boss shows an area that belongs to the jump of Brutalize. The only one of his that grows at about that time is now and then the shockwave, so it is only drawn as a thin ring. Growing circles of players, mostly the wells of chronomancers, are there when they break his bar.
+- The western recess: while he is in it (x below -5250, in the two split phases), players get Soul Swarm (37892) where they pass x -5000. After he has left, they walk into it without harm. So the spears are only there as long as he is. Where each one stands, how they look and the second it takes to rise are guesses: no effect shows them.
 - Brutalize: jump 38136, then he stomps for as long as he has Fanatical Resilience (38226), then he recovers until 38013 ends.
 - Inevitable Betrayal: 37966 r 300 and 38247 r 80, 6 s.
 - The log only has one cast per second for the stomping. The three stomps per second in the replay are an estimate.
@@ -293,11 +306,18 @@ _No notes yet._
 
 #### Twin Largos
 
-_No notes yet._
+- **Boons are only stripped by Kenut's Vapor Jet (51965).** In 60 logs, three or more boons of a player went at once only with it (and a few times with her Aquatic Barrage), never with a skill of Nikare. Feedback calls it the jump of Nikare.
+- She is teleported about 0.5 s before the cast starts, next to her target and looking at it (median 2° off at 0.1 s into the cast). The log has no stealth for it.
+- The jet: 500 long and 250 wide ahead of her (Elite Insights, and where players lose their boons), 1.27 s after the start of the cast.
+
+**Guesses:** the mist at both places (splashes of water) and the golden lights that fly from the players to her show what happens, not how the game draws it.
 
 #### Qadim
 
-_No notes yet._
+- **The lamp:** a flicker (effect 1AD3AB702AE2A84D926166F71D867136) comes 2.7 s before the lamp appears. With the lamp there is a gadget with a hitbox width of 50 at its place, for 3 s or up to about 5 s while nobody goes in. That is the circle that pulls (209 of 210 entries of 80 logs happen while it is there).
+- Its radius is 400: those who walk in late get the Lamp Bond (51726) at this distance. The effect with it has the scale 4.
+
+**Guess:** the replay shows the circle already with the flicker, filling until the lamp appears, as most are pulled in the moment it appears.
 
 #### Adina
 
@@ -318,6 +338,8 @@ _No notes yet._
 - Stomps (effect BA8654BD…): 74710 → 800, 75069 → 600, 75248 → 1000. The effect comes up to 3 s after the start of the skill.
 - Wave of Corruption (effect C8D276FD…): a ring that grows to 1500 in 3 s.
 - Infectious Rot (buffs 74900 and 74883): a red circle of 200 around the player.
+- Cage of Decay: the arrow effect 27563132… is at Greer and points to its rotation minus a quarter turn, to the circle of 360 (about 1415 away) that comes at the same time. It is drawn as one arrow with chevrons that run along it.
+- Invulnerable Barrier: effect BB1DBC24… around Greer, from the start until the end of the bubble. In 15 logs no hit reached Greer while it was there. Drawn as a half ball of 600 (size from Elite Insights).
 - Bodies for the Empowering Beast (26776, nine per log): splintered bark, a hole instead of a face, and four loose legs.
 - Arena: white rock from the west to the north, an orange slope with dead trunks in the east and south, gray gravel with orange sand.
 
@@ -351,6 +373,10 @@ _No notes yet._
 - Bloodstone shards are gadgets with their own look, and the tether is skill 74707.
 - Bodies for the Fumaroller (26744, the smaller 26797 and others) and the Ventshot (26824) after the models of the game. Ura has large rear legs now.
 - Arena: khaki ground with dark stripes, white terraces and golden knobs.
+- Rock walls close the field (`src/scene/arena/ura-wall.ts`). Their line is the inner edge of the rocks in the picture of Elite Insights, traced by hand. The players of 80 logs stay inside of it. How high and what shape the walls are is a guess.
+- Pressure blast: it catches players within 180 of the target's place at once (the others who were lifted were 12 to 199 away) and leaves nothing on the ground. They float in a bubble of their own, and the log already lifts them.
+- Landing effect 0E5D1FC6…: without a scale at landings of Ura and at new sulfuric geysers, where no water is drawn; with the scale 0.6 at slams. Propel hits up to 600 around the landing.
+- The toxic fields really grow that far: their hits reach the drawn radius. Only their edge is drawn, as they cover each other.
 
 **Found out**
 - Fields of geysers must stay at the point of their effect. If they are anchored, they can be below uneven ground.
@@ -411,7 +437,17 @@ _No notes yet._
 
 #### Aetherblade Hideout
 
-_No notes yet._
+**Done:** the laser puzzle of the normal mode at 60 and 20 % (`encounters/cantha.ts`): three circles that travel around the echo, the safe one in green, the warning of the laser and the laser.
+
+**Found out**
+- `AetherbladeHideoutPuzzleNormalMode` (D4E5ED06, 8.8 s) comes from the Scarlet Phantom 24396, which stands north of the arena at (2576, 2399) and looks south. Its Flanking Shot 65205 starts when the effect ends. Then the circles burst (`9417F62F`, rings from r 160 to 480) at 375 from the middle: east, south-west and north-west.
+- As in Elite Insights, the first circle makes a whole turn, the second one 240° after a third of the time, the third one 120° after two thirds. So the first one ends at the side of the middle that the laser does not cross. In the log of 23.12.2026 the squad waited exactly there, both times.
+- Elite Insights draws the laser 1600 long and 300 wide, with a warning 1.52 s before it.
+
+**Guesses and missing**
+- That the circles turn counterclockwise comes from Elite Insights and guides, the log only has the places at the end.
+- The colors of the laser. The game does not mark the safe circle, the green one is a help.
+- The bomb puzzle of the challenge mode (Mag Beam) is not shown, there is no log of it.
 
 #### Xunlai Jade Junkyard
 
@@ -431,7 +467,14 @@ _No notes yet._
 
 #### Cosmic Observatory
 
-_No notes yet._
+**Done:** for the Shooting Stars a green arrow above the target and one from Dagda to it, and the large circle in the middle while the Tormented are there (`encounters/observatory.ts`, `scene/effects/head-marks.ts`).
+
+**Found out**
+- The middle of the arena is (305, 921), Dagda stands at (313, 953).
+- Shooting Stars 69560: the target has the buff 70026 for 8 s. `CosmicObservatoryShootingStarsGreenArrow` (046AFA0B, about 7 s) is on Dagda, then one missile flies to the target. The arcdps markers of overhead icons do not have it.
+- Demonic Blast 71082 at 75, 50 and 25 % is followed about 3 s later by the buff 70516, until the Tormented are dead. All this time the circle r 800 (Elite Insights) is dangerous, the squad waits outside of it. The first blast, at 90 %, has none of this.
+
+**Missing:** Demonic Fever (orange spreads, `BDF70822`) still has the look of the same effect at Decima.
 
 #### Guardian's Glade
 

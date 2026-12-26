@@ -10,13 +10,14 @@ import { buildLedge } from "./ledge.ts";
 import { planRiver } from "./river.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
-import { Floor, type Sample } from "./heights.ts";
+import { Floor, median, type Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
 import { planLamp } from "./lamp.ts";
 import { bowlHeight, buildBasin, RIM } from "./moat.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
+import { buildUraWall } from "./ura-wall.ts";
 import { still } from "./scenery/tools.ts";
 import type { Theme } from "./theme.ts";
 import { SABIR_HEIGHTS } from "./raid-themes.ts";
@@ -200,6 +201,10 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       return picture && only(picture, { rooms: JUNKYARD_ROOMS });
     case "KainengOverlook":
       return [planKaineng(theme, samples, picture)];
+    case "UraTheSteamshrieker": {
+      const level = median(stages[0].map((sample) => sample[2]));
+      return picture && only(picture, { decorate: () => buildUraWall(level) });
+    }
     default:
       return undefined;
   }

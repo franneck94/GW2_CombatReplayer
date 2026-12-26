@@ -95,6 +95,13 @@ export interface Leap {
   height: number;
 }
 
+/** An arrow above the head of somebody who is the target of an attack */
+export interface HeadMark {
+  start: number;
+  end: number;
+  color: string;
+}
+
 export interface Actor {
   /** The index in the list of actors */
   id: number;
@@ -144,6 +151,7 @@ export interface Actor {
   leaps?: Leap[];
   /** Only for those who change their size: how many times their usual one they are, from that time on */
   size?: StepTrack;
+  marks?: HeadMark[];
   /** Only for players */
   skillBar?: SkillBar;
   /** Only for gadgets, and only in logs since November 2026 */
@@ -155,7 +163,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "leyline" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "leyline" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -243,6 +251,8 @@ export interface GroundShape {
   size: number[];
   /** Of a circle that gets larger until its end. A doughnut keeps its width, so this is its outer radius at the start. */
   startRadius?: number;
+  /** In milliseconds, for a circle that reaches its size before its end */
+  growsFor?: number;
   start: number;
   end: number;
   color: string;

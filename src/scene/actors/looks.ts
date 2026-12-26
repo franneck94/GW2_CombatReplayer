@@ -25,6 +25,7 @@ import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creat
 import { dress } from "./costume.ts";
 import type { Humanoid } from "./humanoid.ts";
 import { colors, type Look, type LookTable } from "./look.ts";
+import { PETS, playerMech } from "./pets.ts";
 
 const HUMAN_WIDTH = 24;
 const NEUTRAL: CreatureColors = { main: 0x7a746a, dark: 0x3a3732, glow: 0xd8c89a };
@@ -43,6 +44,7 @@ const LOOKS: LookTable = [
   ...STRIKES_NORTH,
   ...STRIKES_CANTHA,
   ...STRIKES_ISLES,
+  ...PETS,
   /* Fractals */
   [[17021], { kind: "golem", ...colors(0x7a7f86, 0x33373c, 0x54e36a), scale: 4 }],
   [[17028, 16948], { kind: "ghost", ...colors(0x2a4a34, 0x101f16, 0x8aff5a), scale: 3 }],
@@ -102,7 +104,7 @@ function lookOfMinion(actor: Actor): Look {
   const { name, role } = actor;
   if (role === "illusion") return { outfit: "Mesmer", weapons: ["Sword", ""], opacity: 0.55 };
   if (/Elemental/i.test(name)) return { kind: "ghost", ...colors(0x8a4a2a, 0x361c10, 0xff9a4a), scale: 0.9 };
-  if (/\bMech\b/i.test(name)) return { kind: "golem", ...colors(0x3f7a72, 0x1a3430, 0x6affd8), scale: 1.25 };
+  if (/\bMech\b/i.test(name)) return { build: playerMech, scale: 1 };
   if (role === "spirit") return { kind: "ghost", ...colors(0x3f7a78, 0x173433, 0x7af0dc), scale: 0.75, opacity: 0.6 };
   if (/Tablet|Turret|Banner|Gyro/i.test(name)) return { kind: "stone", ...colors(0x5a564d, 0x2c2a26, 0x8a8468), scale: 0.55 };
   if (/Fiend|Horror|Bone|Flesh|Jagged/i.test(name)) return { kind: "beast", ...SOUL, scale: 0.6 };
