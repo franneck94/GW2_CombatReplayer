@@ -155,6 +155,12 @@ export class Minimap {
     const { context } = this;
     const [first, second = 0] = shape.size.map((size) => size * this.view.scale);
     context.save();
+    if (shape.limit) {
+      const [x, y, radius] = shape.limit;
+      context.beginPath();
+      context.arc(...this.view.toMap(x, y), radius * this.view.scale, 0, Math.PI * 2);
+      context.clip();
+    }
     context.translate(...this.view.toMap(shape.point[0], shape.point[1]));
     context.rotate(-turnAt(shape, time));
     context.translate((shape.ahead ?? 0) * this.view.scale, 0);

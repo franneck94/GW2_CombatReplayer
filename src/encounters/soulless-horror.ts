@@ -35,7 +35,7 @@ const Effect = {
   RiftWarning: "F4BE38BE9BC8DA46B07B4DFF05105799",
 };
 
-const WARNING = "#ff7a1c";
+const WARNING = "#c05a1c";
 const BLOOD = "#e8141e";
 const COLD = "#bfe4ff";
 /** How long the moment of a hit can be seen */
@@ -45,7 +45,7 @@ const FLASH = 450;
 const FINGERS = { delay: 1000, radius: 120, duration: 700 };
 /** First the inner circle is hit and then the ring around it. */
 const VORTEX = { inner: 380, outer: 760, first: 2500, second: 3500 };
-const SLASH = { angle: 30, hit: 2036, bloomHit: 2520 };
+const SLASH = { angle: 28, hit: 2036, bloomHit: 2520 };
 const SPIN = { warning: 1300, radius: 360 };
 const SWING = { hit: 1000, radius: 300, angle: 100 };
 const RING_FALLS = 2000;
@@ -55,12 +55,8 @@ const SCYTHE_RADIUS = 100;
 const WALL_SIZE = [240, 640];
 const QUARTER = Math.PI / 2;
 
-/** How far it is from a place to the edge of a round floor */
-function wayToEdge([x, y]: number[], angle: number, radius: number): number {
-  const [east, north] = [x - CENTER[0], y - CENTER[1]];
-  const along = east * Math.cos(angle) + north * Math.sin(angle);
-  return -along + Math.sqrt(Math.max(0, along ** 2 + radius ** 2 - east ** 2 - north ** 2));
-}
+/** So long that it always ends at the edge of the floor */
+const ACROSS = 2 * FLOOR_RADIUS;
 
 /** The size of the floor at a time, as its rings fall */
 function floorRadius({ fixtures }: Replay): (time: number) => number {
@@ -81,7 +77,7 @@ function attacksOf(horror: Actor, radiusOf: (time: number) => number, directionO
     const facing = facingAt(horror.facing, start + SWING.hit, 0);
     /* a warning, and the moment when it hits */
     const attack = (shape: Partial<GroundShape> & Pick<GroundShape, "size">, from: number, hit: number, color = WARNING, style?: GroundShape["style"]) => {
-      shapes.push(area({ point, isGrowing: true, opacity: 0.42, ...shape, start: from, end: hit, color: WARNING }));
+      shapes.push(area({ point, isGrowing: true, opacity: 0.22, ...shape, start: from, end: hit, color: WARNING }));
       shapes.push(area({ point, opacity: 0.95, ...shape, start: hit, end: hit + FLASH, color, style }));
     };
     const slashes = (count: number, hit: number, offset: number) => {
@@ -89,7 +85,7 @@ function attacksOf(horror: Actor, radiusOf: (time: number) => number, directionO
       const first = directionOf(hit) ?? facingAt(horror.facing, start + 500, 0) + offset;
       for (let index = 0; index < count; index++) {
         const rotation = first + (index / count) * Math.PI * 2;
-        attack({ kind: "pie", size: [wayToEdge(point, rotation, radiusOf(hit)), SLASH.angle], rotation }, start, hit, COLD);
+        attack({ kind: "pie", size: [ACROSS, SLASH.angle], rotation, limit: [CENTER[0], CENTER[1], radiusOf(hit)] }, start, hit, COLD, "shards");
       }
     };
     switch (skill) {
@@ -109,7 +105,7 @@ function attacksOf(horror: Actor, radiusOf: (time: number) => number, directionO
         slashes(8, start + SLASH.bloomHit, 0);
         break;
       case HOWLING_DEATH:
-        shapes.push(area({ size: [150], anchor: horror.id, start, end, color: COLD, opacity: 0.6, style: "storm" }));
+        shapes.push(area({ size: [130], anchor: horror.id, start, end, color: COLD, opacity: 0.1, style: "energy" }));
         break;
     }
   }
@@ -118,7 +114,7 @@ function attacksOf(horror: Actor, radiusOf: (time: number) => number, directionO
 
 export const soullessHorror: EncounterModule = {
   /* where one of the undead died */
-  looks: { SoullessHorrorSoulRift: { style: "dome", color: "#ff1420", opacity: 0.4 } },
+  looks: { SoullessHorrorSoulRift: { style: "energy", color: "#d80f1c", opacity: 0.3 } },
 
   adjust({ events, replay }) {
     const rings = findGadgets(events, ({ agent, point }) => agent.hitboxWidth > MIN_RING_SIZE && isNear(point, CENTER, 30) && Math.abs(point[2] - RING_HEIGHT) < 30);
@@ -137,10 +133,11 @@ export const soullessHorror: EncounterModule = {
       const [hit, last] = [time + VORTEX.first, time + VORTEX.second];
       const ring = { kind: "doughnut" as const, size: [VORTEX.inner, VORTEX.outer], point };
       replay.shapes.push(
-        area({ size: [VORTEX.inner], point, start: time, end: hit, color: BLOOD, opacity: 0.6, isGrowing: true }),
+        area({ size: [VORTEX.inner], point, start: time, end: hit, color: BLOOD, opacity: 0.4, isGrowing: true }),
         area({ size: [VORTEX.inner], point, start: hit, end: hit + FLASH, color: "#ff5a2a", opacity: 0.9, style: "fire" }),
-        area({ ...ring, start: time, end: last, color: WARNING, opacity: 0.3, isGrowing: true }),
-        area({ ...ring, start: last, end: last + FLASH, color: COLD, opacity: 0.95, style: "energy" }),
+        area({ ...ring, start: time, end: hit, color: WARNING, isOutline: true }),
+        area({ ...ring, start: hit, end: last, color: WARNING, opacity: 0.3, isGrowing: true }),
+        area({ ...ring, start: last, end: last + FLASH, color: COLD, opacity: 0.95, style: "shards" }),
       );
     }
     for (const { time, point, scale = 0.6 } of effects(Effect.Fingers, Effect.LargeFingers)) {
@@ -150,7 +147,7 @@ export const soullessHorror: EncounterModule = {
     }
     const radii = [...rings.map(({ agent }) => agent.hitboxWidth / 2)].sort((a, b) => b - a);
     effects(Effect.RingWarning).forEach(({ time, point }, index) => {
-      if (radii[index + 1]) replay.shapes.push(area({ kind: "doughnut", size: [radii[index + 1], index === 0 ? FLOOR_RADIUS : radii[index]], point, start: time, end: time + RING_FALLS, color: WARNING, opacity: 0.75, isGrowing: true }));
+      if (radii[index + 1]) replay.shapes.push(area({ kind: "doughnut", size: [radii[index + 1], index === 0 ? FLOOR_RADIUS : radii[index]], point, start: time, end: time + RING_FALLS, color: WARNING, opacity: 0.55, isGrowing: true }));
     });
     for (const { time, point } of effects(Effect.RiftWarning)) replay.shapes.push(area({ size: [RIFT.radius], point, start: time, end: time + RIFT.delay, color: BLOOD, opacity: 0.45, isGrowing: true }));
 

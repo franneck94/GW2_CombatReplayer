@@ -219,7 +219,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "shards";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -230,6 +230,8 @@ export interface GroundShape {
   rotation: number | "facing";
   /** Turns it by this many radians in a second */
   spin?: number;
+  /** It ends at the edge of a round floor: the middle and the radius of it, in the game */
+  limit?: [x: number, y: number, radius: number];
   isPlayerSkill: boolean;
   /** Something in the arena already shows it. */
   isOnlyOnMap?: boolean;

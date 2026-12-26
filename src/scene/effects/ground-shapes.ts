@@ -11,7 +11,7 @@ const LIFT = 0.035;
 const FADE = 180;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, shards: 16 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -19,13 +19,16 @@ const VERTEX = /* glsl */ `
   attribute vec4 tint;      /* color, and how far it is faded in */
   attribute vec4 look;      /* kind, style, progress or -1, rotation */
   attribute float fill;     /* the opacity inside of the edge */
+  attribute vec3 limit;     /* the middle and the radius of the floor where it ends, or 0 */
   varying vec2 vPlace;
   varying vec2 vGround;     /* the place in the scene */
   varying vec4 vSize;
   varying vec4 vTint;
   varying vec4 vLook;
   varying float vFill;
+  varying vec3 vLimit;
   void main() {
+    vLimit = limit;
     vSize = size;
     vTint = tint;
     vLook = look;
@@ -49,6 +52,7 @@ const FRAGMENT = /* glsl */ `
   varying vec4 vTint;
   varying vec4 vLook;
   varying float vFill;
+  varying vec3 vLimit;
 
   /* the distance to the edge, negative inside */
   float edgeDistance(vec2 p) {
@@ -70,6 +74,7 @@ const FRAGMENT = /* glsl */ `
 
   void main() {
     float d = edgeDistance(vPlace);
+    if (vLimit.z > 0.0) d = max(d, distance(vGround, vLimit.xy) - vLimit.z);
     float soft = max(fwidth(d), 0.01);
     float inside = 1.0 - smoothstep(-soft, soft, d);
     if (inside < 0.01) discard;
@@ -102,6 +107,16 @@ const FRAGMENT = /* glsl */ `
       float white = smoothstep(0.44, 0.66, foam + smoothstep(-1.6, 0.0, d) * 0.12);
       color = mix(color * 0.5, vec3(0.8, 0.94, 1.0), white * 0.85);
       alpha = 0.42 + white * 0.46 + border * 0.35;
+    } else if (vLook.y > 15.5) {
+      /* shards: pale blades break out of the ground, away from the middle, with cold light between them */
+      float radius = length(vPlace);
+      float turn = atan(vPlace.y, vPlace.x);
+      /* the picture repeats, so that whole numbers fit together where the circle closes */
+      float wide = texture2D(noise, vec2(turn / 6.2831853 * 5.0, radius * 0.035)).r;
+      float thin = texture2D(noise, vec2(turn / 6.2831853 * 13.0 + 0.3, radius * 0.06)).r;
+      float blade = smoothstep(0.53, 0.6, wide * 0.45 + thin * 0.55);
+      color = mix(color * (0.2 + clouds * 0.5), vec3(0.9, 0.96, 1.0) * 1.15, blade);
+      alpha = max(vFill * (0.5 + clouds * 0.6), blade * 0.92) + border * 0.8;
     } else if (vLook.y > 12.5) {
       /* molten: the ground glows red, with thick yellow lines of light around it */
       float bend = texture2D(noise, vGround * 0.045 + time * 0.012).r - 0.5;
@@ -212,6 +227,7 @@ export class GroundShapes {
   private readonly tint = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 4), 4);
   private readonly look = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 4), 4);
   private readonly fill = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES), 1);
+  private readonly limit = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 3), 3);
   private readonly material: ShaderMaterial;
   private readonly colors = new Map<string, Color>();
   /** The height of the ground below each shape at a time, in the scene */
@@ -229,7 +245,7 @@ export class GroundShapes {
     const plane = new PlaneGeometry(2, 2);
     this.geometry.index = plane.index;
     this.geometry.setAttribute("position", plane.attributes.position);
-    for (const [name, attribute] of Object.entries({ center: this.center, size: this.size, tint: this.tint, look: this.look, fill: this.fill })) this.geometry.setAttribute(name, attribute);
+    for (const [name, attribute] of Object.entries({ center: this.center, size: this.size, tint: this.tint, look: this.look, fill: this.fill, limit: this.limit })) this.geometry.setAttribute(name, attribute);
     this.material = new ShaderMaterial({ uniforms: { noise: { value: noise }, time: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, blending: NormalBlending });
     this.mesh = new Mesh(this.geometry, this.material);
     this.mesh.frustumCulled = false;
@@ -250,7 +266,7 @@ export class GroundShapes {
       this.write(count++, shape, time, anchor, this.heights[index](time));
     }
     this.geometry.instanceCount = count;
-    for (const attribute of [this.center, this.size, this.tint, this.look, this.fill]) attribute.needsUpdate = true;
+    for (const attribute of [this.center, this.size, this.tint, this.look, this.fill, this.limit]) attribute.needsUpdate = true;
     return domes;
   }
 
@@ -279,6 +295,8 @@ export class GroundShapes {
     const fade = Math.min(1, (time - shape.start) / FADE + 0.15, (shape.end - time) / FADE);
     this.tint.setXYZW(index, color.r, color.g, color.b, Math.max(0, fade));
     this.look.setXYZW(index, KINDS[shape.kind], STYLES[shape.style ?? "default"], shape.isGrowing ? progress : -1, rotation);
+    const [middleX, middleY, reach] = shape.limit ?? [0, 0, 0];
+    this.limit.setXYZ(index, middleX * METERS, -middleY * METERS, reach * METERS);
     this.fill.setX(index, shape.isOutline ? 0.02 : 0.07 + shape.opacity * 0.42);
   }
 }

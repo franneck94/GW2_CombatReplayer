@@ -223,7 +223,7 @@ const SAMAROG: Theme = {
 
 /* Hall of Chains: the domain of Dhuum, with black rocks in a storm */
 const SOULLESS_HORROR: Theme = {
-  platform: { floor: stone(192, 14, 8, { paving: "filigree", markings: 0, dirt: 0.55, joint: "#040807" }), isFlat: true, wall: 0x0f1618, depth: 170, rim: { width: 26, height: 10, color: 0x18211f } },
+  platform: { floor: stone(200, 8, 16, { paving: "windows", markings: 0, dirt: 0.2 }), isFlat: true, wall: 0x0f1618, depth: 170, rim: { width: 26, height: 10, color: 0x18211f } },
   sky: [0x0d2229, 0x2b5a64, 0x173b44],
   clouds: 0x4f7f88,
   cloudiness: 0.62,
