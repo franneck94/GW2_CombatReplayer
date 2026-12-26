@@ -343,7 +343,14 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 #### Adina
 
-_No notes yet._
+**Done:** jumping, rising and falling columns, mines, cones, pillars, the hands, and the turning rays as walls of sand and stone on cracked ground (`fixtures/sand-walls.ts`, our own design).
+
+**Found out**
+- Rays: cast 56035 (two) or 56381 (three), 13.4 s. They stand for 2.99 s and then turn once, counterclockwise, in 10 s. Length 1100, width 60.
+- Effect `D3D73542…`: one for each ray, at her place, from 2.0 s to the end of the cast. Its rotation minus 90° is the direction of the ray. 833 of them in the local logs agree with the walls of the replay in number, direction and time. So a wall rises from 2.0 s until it starts to turn.
+- Her effects are logged 65 inches above the floor, which is at z -305.
+
+**Guess:** the height of the walls (3.2 m and some stones above it), and everything about their look. The log has no size of them, and they were not compared with a video.
 
 #### Sabir
 

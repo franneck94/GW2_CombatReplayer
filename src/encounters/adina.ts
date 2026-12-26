@@ -1,5 +1,5 @@
-/* Cardinal Adina: a floor of stone columns that jump, fall away and become pillars, mines, rotating rays, and the hands at the edge */
-import type { Actor, Cast, Replay } from "../replay/model.ts";
+/* Cardinal Adina: a floor of stone columns that jump, fall away and become pillars, mines, turning rays with their walls of sand, and the hands at the edge */
+import type { Actor, Cast, Fixture, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { area, findGadgets, standing, timesWith, toFixture } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
@@ -23,6 +23,10 @@ const TERRAFORM = { skill: 56049, delay: 2000, duration: 3000 };
 /** Rays around her that turn once, counterclockwise, with their first directions in degrees. The second one is that of the challenge mode. The numbers follow from the hits in many logs. */
 const QUAKES: Record<number, number[]> = { 56035: [90, 270], 56381: [30, 150, 270] };
 const QUAKE = { warning: 2990, duration: 10_410, turn: 10_000, size: [1100, 60] };
+/** When the effect of each ray appears, before it starts to turn */
+const WALL_RISES = 2000;
+/** In radians per second */
+const QUAKE_SPIN = (Math.PI * 2000) / QUAKE.turn;
 /** The ground jumps under everybody who is close to her. */
 const PERILOUS_PULSE = { skill: 56390, hit: 3300, radius: 150 };
 /** Crystals around her that hurt whoever hits her from close by */
@@ -60,15 +64,26 @@ function attacksOf(boss: Actor, { skill, start }: Cast): Parameters<typeof area>
     const ray = { point: around.point, kind: "rectangle" as const, size: QUAKE.size, ahead: QUAKE.size[0] / 2, rotation };
     return [
       { ...ray, start, end: begin, color: ORANGE, opacity: 0.3, isGrowing: true },
-      { ...ray, start: begin, end: begin + QUAKE.duration, color: RED, style: "fire" as const, spin: (Math.PI * 2000) / QUAKE.turn },
+      { ...ray, start: begin, end: begin + QUAKE.duration, color: "#ff5a1e", opacity: 0.55, style: "cracks" as const, spin: QUAKE_SPIN },
     ];
   });
+}
+
+/** The walls of sand and stone that stand on her rays */
+function wallsOf(boss: Actor, { skill, start }: Cast): Fixture[] {
+  const place = { x: 0, y: 0, z: 0 };
+  if (!positionAt(boss.path, start, place)) return [];
+  const times = [start + WALL_RISES, start + QUAKE.warning, start + QUAKE.warning + QUAKE.duration];
+  return (QUAKES[skill] ?? []).map((degrees) => ({ kind: "sand-wall", ...standing([place.x, place.y, place.z], degrees), states: { times, names: ["rise", "turn", "sink"] }, radius: QUAKE.size[0], spin: QUAKE_SPIN }));
 }
 
 function addAttacks(replay: Replay): void {
   const boss = replay.actors.find((actor) => actor.speciesId === ADINA);
   if (!boss) return;
-  for (const cast of boss.casts) replay.shapes.push(...attacksOf(boss, cast).map(area));
+  for (const cast of boss.casts) {
+    replay.shapes.push(...attacksOf(boss, cast).map(area));
+    replay.fixtures.push(...wallsOf(boss, cast));
+  }
   for (const span of timesWith(boss, DIAMOND_PALISADE.buff)) replay.shapes.push(area({ ...span, size: [DIAMOND_PALISADE.radius], color: RED, opacity: 0.45, style: "energy", anchor: boss.id }));
 }
 
