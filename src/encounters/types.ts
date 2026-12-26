@@ -16,9 +16,9 @@ export interface EncounterContext {
 export interface EncounterModule {
   /** Species that are the boss itself in one of its phases, besides the ones in src/data/encounters.json */
   bosses?: number[];
-  /** The names of effects that this module shows itself */
+  /** The effects that this module shows itself, by their names, or by their GUID if they have none or share one */
   effects?: string[];
-  /** Another look for the shapes of these effects, by their names */
+  /** Another look for the shapes of these effects, by their names or GUIDs */
   looks?: Record<string, EffectLook>;
   /** Buffs that connect two actors */
   links?: LinkRule[];
