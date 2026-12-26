@@ -9,6 +9,14 @@ const CONSTRUCT = 16235;
 const CORE = 16261;
 /** They want to have the core, and more and more of them pull it. */
 const RETRIEVER = 16249;
+/** Five places into which the core is pushed. Each one that it reaches closes, and the construct comes back compromised. */
+const RIFT = 16277;
+/** The core was up to 146 inches away from a rift when that one closed, and 78 in the middle of all logs. */
+const RIFT_RADIUS = 120;
+const CORE_RADIUS = 70;
+/** Invisible helpers around the arena */
+const XERAS_ENERGY = 16271;
+const CLOSING = 900;
 
 const HEIGHT = -5911;
 const CENTER = [-3876, 9341];
@@ -78,6 +86,29 @@ function addPhantasms({ replay }: EncounterContext): void {
   }
 }
 
+/** The core has to be seen, and where it has to go. A rift that ends before the core is one that it has reached. */
+function addCorePhases({ replay }: EncounterContext, cores: Actor[]): void {
+  for (const core of cores) {
+    const around = { start: core.start, end: core.end, anchor: core.id };
+    replay.shapes.push(area({ ...around, size: [CORE_RADIUS], color: "#e0209a", opacity: 0.55, style: "energy" }));
+    replay.shapes.push(area({ ...around, size: [CORE_RADIUS + 14], color: "#ffd24a", opacity: 0.9, isOutline: true }));
+  }
+  for (const rift of replay.actors.filter((actor) => actor.speciesId === RIFT)) {
+    /* it belongs to the arena, so it has no health bar */
+    Object.assign(rift, { side: "friendly", role: "friend" });
+    const [x, y, z] = rift.path.points;
+    const point: [number, number, number] = [x, y, z];
+    const open = { start: rift.start, end: rift.end, point };
+    replay.shapes.push(area({ ...open, size: [RIFT_RADIUS], color: "#8a2cf0", opacity: 0.5, style: "energy" }));
+    replay.shapes.push(area({ ...open, size: [RIFT_RADIUS + 10], color: "#f0c8ff", opacity: 0.9, isOutline: true }));
+    const core = cores.find(({ start, end }) => start - 1000 <= rift.start && rift.start < end);
+    if (!core || rift.end > core.end - 500) continue;
+    const closed = { start: rift.end, end: rift.end + CLOSING };
+    replay.shapes.push(area({ ...closed, size: [RIFT_RADIUS * 1.6], color: "#c98bff", opacity: 0.9, style: "burst", point }));
+    replay.links.push({ ...closed, kind: "lightning", from: [x, y, z - 1000], to: [x, y, z], color: "#d9a8ff", width: 90 });
+  }
+}
+
 function addAttacks({ replay }: EncounterContext, boss: Actor): void {
   const place = { x: 0, y: 0, z: 0 };
   for (const { skill, start, end } of boss.casts) {
@@ -124,6 +155,9 @@ export const keepConstruct: EncounterModule = {
     }
     for (const missile of replay.missiles) if (missile.skill in ORBS) missile.look = { style: "ball", color: ORBS[missile.skill], radius: 25 };
     addPhantasms(context);
+    addCorePhases(context, cores);
+    /* they would only be seen by their health bars */
+    for (const actor of replay.actors) if (actor.speciesId === XERAS_ENERGY) actor.side = "friendly";
     if (boss) addAttacks(context, boss);
     replay.links.sort((a, b) => a.start - b.start);
   },

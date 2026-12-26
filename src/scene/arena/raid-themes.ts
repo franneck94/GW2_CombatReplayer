@@ -24,22 +24,21 @@ const VALE_GUARDIAN: Theme = {
   particles: { color: 0xe4ecb8, size: 0.05, rise: 0.08 },
 };
 
+/* A bowl of earth with a broad rim in a lake that turns around it, with updrafts at its diagonals, high trees and cliffs far away */
 const GORSEVAL: Theme = {
-  platform: { floor: stone(88, 18, 17, { paving: "island", markings: 0, dirt: 0 }), isFlat: true, wall: 0x3b3226, depth: 60 },
+  platform: { floor: stone(88, 18, 17, { paving: "island", markings: 0, dirt: 0 }), wall: 0x4c4a38, depth: 800 },
   sky: [0x0c1a24, 0x3d6070, 0x0c1614],
   clouds: 0x5f8b9a,
-  fog: { color: 0x243c47, near: 26, far: 150 },
-  sun: { color: 0xc4dcee, intensity: 2.1, direction: [0.3, 1, 0.45] },
-  ambient: { sky: 0x7d9fb8, ground: 0x2b3020, intensity: 1.1 },
-  below: { kind: "ground", color: 0x2d3522, depth: 56 },
-  props: [
-    { kind: "ferns", count: 110, color: 0x3d5a2a, distance: [10.5, 22] },
-    { kind: "rocks", count: 16, color: 0x4a5258, distance: [11, 18] },
-  ],
+  fog: { color: 0x2a4550, near: 40, far: 230 },
+  sun: { color: 0xd6e2e8, intensity: 2.3, direction: [0.3, 1, 0.45] },
+  ambient: { sky: 0x8aabc0, ground: 0x333822, intensity: 1.15 },
+  /* the updrafts start on the water, so far below the floor */
+  below: { kind: "whirl", color: 0x3a6a86, depth: 760 },
+  props: [],
   scenery: [
-    { kind: "trunks", color: 0x54474e, count: 15, gap: [14, 25], height: 62, isClear: true },
-    { kind: "cliffs", color: 0x35434a, moss: 0x2b4422, growth: 0.8, gap: 26, height: 46, stretch: 2.2, open: [[0.47, 0.53]], vines: { color: 0x34502a, count: 170 } },
-    { kind: "streams", stream: "light", color: 0x9cc4ea, count: 11, gap: [11, 21], width: 6, height: 46, start: -2 },
+    { kind: "trunks", color: 0x54474e, count: 17, gap: [14, 42], height: 90, isClear: true },
+    { kind: "cliffs", color: 0x35434a, moss: 0x2b4422, growth: 0.85, gap: 48, height: 62, stretch: 2.2, vines: { color: 0x34502a, count: 190 } },
+    { kind: "streams", stream: "light", color: 0x9cc4ea, count: 9, gap: [20, 40], width: 6, height: 52, start: -20 },
   ],
   particles: { color: 0x9fd8ff, size: 0.05, rise: 0.12 },
 };

@@ -33,7 +33,7 @@ Without a model of their own, because they are dressed people: Matthias, Xera, M
 In meters (1 inch of the game is 0.0254 m).
 
 - **Vale Guardian** r 39.5, plate r 4.8, signs at 0.575 r, borders of the sectors at N, 30° and 150°
-- **Gorseval** island r 36, ring of pale water 8 to 10 m wide around it, land bridge in the west
+- **Gorseval** bowl of earth r 38 (1500 inches), rim of stone to r 45.7, lake 19 m below
 - **Sabetha** steel octagon 19.85 to its sides, wood 28.05, cannon discs r 4.3
 - **Matthias** r 35 with 12 sectors, rows of 6.87, plate r 2.25, 4 fountains r 3.7 at the diagonals, 32.5 from the middle
 - **Keep Construct** r 32, 12 windows, statues at r 36.8 every 30° from 15°
@@ -105,7 +105,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Gorseval
 
-**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The island has moss, bones and earth, with a ring of pale light, a way and the old gate in the west (`moat.ts`, `floors/wilds.ts`).
+**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The arena is the real basin: a dished floor of earth and moss, a broad rim of mossy stone with two low parapets of rock, walls down into a lake that turns around it, updrafts at the diagonals, high trunks and cliffs (`moat.ts`, `floors/wilds.ts`).
 
 **Found out**
 - Dark orbs are gadgets named "Spectral Darkness" with 29,880 health. The state `launch` is their start, `destroy` their end. Without the second one they stay until the boss is dead. One comes every 6 s from his second phase on. Many of them never fight, so they are no actors.
@@ -113,6 +113,13 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Ghastly Rampage has one effect for each ring, each 360 wide: layer 0 `029CD345…` is a circle, layer 1 `D9F8F612…`, 2 `7D9FC827…`, 3 `94776998…`, 4 `A0CB3F87…` are rings up to 1800. The middle is (1657, -4483.6). 3 s of warning.
 - World Eater 31616: r 600, 10 s. Spectral Impact 31875: hits after 1.2 s, r 320. Protective Shadow 31877 is a buff on the boss: r 300.
 - Charged Soul 15434: r 220. Ghastly Prison `16BBFDBE…`: r 80, 2 s. Spectral Prison has 44,820 health.
+
+**The arena** (from the Spirit Vale map in Gw2.dat, the wiki map and the logs; the earlier island with a way and a gate in the west was wrong)
+- Middle (1624, -4462). The rim is one model (1151267, scale 1.16) from r 1500 to 1800, its top at z -1997 and its bottom at -1864. The floor is terrain: a bowl, from z -1910 in the middle to -1992 at r 1500, as players stood in 12 logs. Players also walk on the rim.
+- 8 Spirit Barriers stand at r 1830 to 1920.
+- Updrafts are gadgets at r 2400 to 2600, z -1219 (770 below the rim), at the four diagonals: (3190, -2636), (-333, -2887), (-169, -6347), (3383, -6442). They are on until the boss is dead. Two more, in the west and north, turn on then.
+- Players come from the north (by an updraft far out), not over a bridge.
+- The heights of the parapets, the water level and everything further out are estimates.
 
 **Missing:** the updrafts at the edge and the white sky while the platform breaks.
 
@@ -147,11 +154,14 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Matthias
 
-**Done:** shards of rage with their warning, the gaze, the blood shield, corruption, unstable blood and its wells, benediction, sacrifice, ice, clouds, spirits and tornados with their circles. New body, a black and brown floor, and the open temple with twelve arches, hooded statues, a spiked fence, cages and red cloths (`scenery/temple.ts`).
+**Done:** shards of rage with their warning, the gaze, the blood shield, corruption, unstable blood and its wells, benediction, sacrifice, ice, clouds, spirits and tornados with their circles, the orb of the Oppressive Gaze with its way, the blood shards, and his growth at 40 %. New body, a black and brown floor, and the open temple with twelve arches, hooded statues, a spiked fence, cages and red cloths (`scenery/temple.ts`).
 
 **Found out**
 - Shards of Rage 34404 and 34411: warning r 300, shards `0D219284…` r 120, 3 s.
 - Oppressive Gaze 34380 and 34371: 1 s of warning, 4000 x 130.
+- Oppressive Gaze is a missile (34380, 34371 as abomination): it starts 1.2 to 1.36 s after the cast, flies 2000 inches at 2400 per second, in the direction where he looks 1 s after the cast started. Logs without missiles only show the warning.
+- Blood Shards 34480 and 34440 are missiles at 1200 per second, also those that players send back.
+- At 40 % he casts 34427 (2.5 s) and then Unstable 34423 (6.7 s), where he starts to grow. The log has no size, and his box stays at 70. The factor 1.55 is a guess.
 - Blood shield: buffs 34518 and 34376 on the boss.
 - On players: corruption 34416 and 34473 (r 180), unstable blood 34450 (r 120, 9 s, then the well `9BEF037F…` r 300 for 90 s), sacrifice 34442 (10 s, the player is lifted), unbalanced 34367.
 - Zealous Benediction 34511: r 180, 5 s.
@@ -162,7 +172,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Keep Construct
 
-**Done:** own body (`stronghold.ts`: two half faces with half miters, column with a crystal and a bowl as shoulders, broken columns as legs), spirits that come out of the statues, statues that shine, break and get rebuilt, green circles of the phantasms with their beams, Overhead Smash, Xera's Fury, Tower Drop, turning blades, white and red orbs, the core with its rifts and retrievers.
+**Done:** own body (`stronghold.ts`: two half faces with half miters, column with a crystal and a bowl as shoulders, broken columns as legs), spirits that come out of the statues, statues that shine, break and get rebuilt, green circles of the phantasms with their beams, Overhead Smash, Xera's Fury, Tower Drop, turning blades, white and red orbs, the core with its rifts and retrievers. The core is a large ball in a violet shell with turning bands and a ring below it, the rifts are swirls in the floor with a marked place around them, and a flash shows that the core reached one.
 
 **Found out**
 - Spirits 16228, 16236, 16244, 16248, 16264, 16274, 16278, 16282: the first two come at 11 s. Their statue has the state `brightlight` for 10 s before it breaks.
@@ -171,6 +181,10 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Overhead Smash 34902: r 400. Xera's Fury 35103: r 550 on a player. Tower Drop 35086: r 400.
 - Phantasmal Blades: 35064 has one beam, 35137 two and 34971 three. They turn by an eighth per second.
 - Orbs are missiles of the skills 34914 (white) and 34972 (red).
+
+- The core phase starts after the green phantasms. The core 16261 appears in the middle together with five Unstable Ley Rifts (16277) at about r 750, always at the same places. Players push the core, retrievers (16249) pull it away.
+- A rift that the core reaches is gone before the phase ends (its agent ends), and Keep Construct gets one Compromised (35096) for each when it is back. Checked in all logs. At that moment the core was 7 to 146 inches from the rift, 78 in the middle, so the marked place (r 120) is an estimate. The radius that the game uses is not known.
+- 16271 ("Xera's Energy") are invisible helpers.
 
 **Missing:** the signs above players (fixation, colors of the orbs) and the jump of Tower Drop.
 

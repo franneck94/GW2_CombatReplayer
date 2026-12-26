@@ -1,5 +1,5 @@
 import { Vector3, type Scene } from "three";
-import { valueAt } from "../../replay/tracks.ts";
+import { smoothValueAt, valueAt } from "../../replay/tracks.ts";
 import type { Actor } from "../../replay/model.ts";
 import type { ActorPlace } from "../effects/skill-lights.ts";
 import type { FigureModel } from "../figure/figure.ts";
@@ -16,6 +16,8 @@ const CORPSE_SECONDS = 3.5;
 const LOST_OPACITY = 0.35;
 const PLAYER_HEIGHT = 1.83;
 const LARGE_BODY = 3;
+/** How long somebody takes to grow, in milliseconds */
+const GROWING = 2000;
 const EMPTY_HANDS = { mainHand: "", offHand: "" };
 
 /** One actor in the scene. Its body is only built when it is needed. */
@@ -30,6 +32,8 @@ export class ActorView {
   private built: BuiltBody | undefined;
   private isBuilt = false;
   private opacity = 0;
+  /** Of its body before it grows */
+  private usualScale = 1;
   /** Large bodies fade when the camera is inside of them. */
   private clearness = 1;
 
@@ -73,6 +77,7 @@ export class ActorView {
       const { mainHand, offHand } = this.pose.isGliding ? EMPTY_HANDS : heldAt(this.actor, time);
       body.hold(mainHand, offHand);
     }
+    if (this.actor.size) this.resize(body, smoothValueAt(this.actor.size, time, 1, GROWING));
     body.update(this.pose, elapsed);
     body.setOpacity(this.opacity * this.clearness * this.built!.opacity);
   }
@@ -83,6 +88,11 @@ export class ActorView {
     const isInside = Math.hypot(camera.x - position.x, camera.z - position.z) < height * 0.45 && camera.y < position.y + height * 1.1;
     const goal = isInside ? 0.18 : 1;
     this.clearness += (goal - this.clearness) * Math.min(1, elapsed * FADE_SPEED);
+  }
+
+  private resize(body: BuiltBody["body"], factor: number): void {
+    body.root.scale.setScalar(this.usualScale * factor);
+    this.place.height = body.height * factor;
   }
 
   private hide(): void {
@@ -99,6 +109,7 @@ export class ActorView {
         this.scene.add(this.built.body.root);
         if (this.built.body.loose) this.scene.add(this.built.body.loose);
         this.place.height = this.built.body.height;
+        this.usualScale = this.built.body.root.scale.x;
       }
     }
     if (this.body?.loose) this.body.loose.visible = true;

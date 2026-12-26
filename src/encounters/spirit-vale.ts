@@ -35,6 +35,10 @@ const SPIRIT_BARRIERS: Place[] = [
   { point: [310, -3109, -2000], degrees: 131 },
 ];
 const SPIRIT_BARRIER_HEALTH = 522_900;
+/** Winds at the diagonals that carry those who fell off back up. They stand on the water and are on until the boss is dead. */
+const UPDRAFTS: Place[] = [{ point: [3190, -2636, -1219] }, { point: [-333, -2887, -1219] }, { point: [-169, -6347, -1219] }, { point: [3383, -6442, -1219] }];
+/** In inches, so that they reach above the floor */
+const UPDRAFT_HEIGHT = 1100;
 const GORSEVAL = 15429;
 const CHARGED_SOUL = 15434;
 const SOUL_RADIUS = 220;
@@ -105,6 +109,11 @@ export const gorseval: EncounterModule = {
 
   adjust({ events, replay, guidOf }) {
     replay.fixtures.push(...placeFixtures(events, "barrier", SPIRIT_BARRIERS));
+    for (const fixture of placeFixtures(events, "updraft", UPDRAFTS)) {
+      const off = fixture.states.times[fixture.states.names.indexOf("off")];
+      const states = off === undefined ? { times: [0], names: ["on"] } : { times: [0, off], names: ["on", "off"] };
+      replay.fixtures.push({ ...fixture, states, radius: UPDRAFT_HEIGHT });
+    }
     const boss = npcsOf(replay, GORSEVAL);
     const end = boss[0]?.end ?? replay.end;
     for (const actor of replay.actors) if (actor.kind === "gadget" && (actor.maxHealth === SPIRIT_BARRIER_HEALTH || actor.maxHealth === DARKNESS_HEALTH)) actor.look = "hidden";

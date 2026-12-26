@@ -1,5 +1,5 @@
-/* Natural ground: the island of Gorseval, with moss, bones and earth, and the swamp of Slothasor with a dusty path */
-import { Carver, curve, lines, polar, type Ground, type Point } from "./carver.ts";
+/* Natural ground: the basin of Gorseval, with moss, bones and earth, and the swamp of Slothasor with a dusty path */
+import { band, Carver, circle, curve, lines, polar, type Ground, type Point } from "./carver.ts";
 
 const near = (x: number, y: number, [middleX, middleY]: Point, reach: number) => Math.max(0, 1 - Math.hypot(x - middleX, y - middleY) / reach);
 
@@ -16,20 +16,34 @@ function paintTwigs(carver: Carver, count: number, reach: number, colors: string
   }
 }
 
+/** The floor of the bowl ends here, in meters from its middle, and the rim of stone starts */
+const BOWL = 38.1;
+
 export function paintIsland(ground: Ground): void {
   const carver = new Carver(ground);
   const { radius } = carver;
-  carver.cover("#4a454c", 130);
-  carver.patches({ colors: ["#37333b", "#7d7682"], amount: 0.85, size: 3, soft: 0.8, strength: 0.9, height: 140, grain: 0.35 });
-  paintTwigs(carver, 5200, radius, ["#a39ba8", "#7f7885", "#5d5762", "#b5ab9f"]);
-  /* bare earth from the way in the west to the middle */
-  const earth = (x: number, y: number) => 0.06 + 0.95 * near(x, y, [-20, -6], 17) + 0.75 * near(x, y, [-6, -2], 13) + 0.4 * near(x, y, [-28, 6], 9);
-  carver.patches({ colors: ["#33241b", "#5d4535"], amount: earth, size: 4, soft: 0.6, strength: 0.92, height: 120, grain: 0.5 });
-  carver.patches({ colors: ["#5a2f22", "#8a5a48"], amount: (x, y) => 0.5 * near(x, y, [-6, -1], 7) + 0.4 * near(x, y, [-4, 9], 5), size: 1.6, soft: 0.6, strength: 0.6, grain: 0.3 });
-  const moss = (x: number, y: number) => 0.5 - 0.42 * earth(x, y) + 0.3 * Math.max(0, (Math.hypot(x, y) - radius + 7) / 7);
+  carver.cover("#47423a", 130);
+  carver.patches({ colors: ["#353027", "#75685a"], amount: 0.85, size: 3, soft: 0.8, strength: 0.9, height: 140, grain: 0.35 });
+  paintTwigs(carver, 5200, BOWL, ["#a39ba8", "#7f7885", "#5d5762", "#b5ab9f"]);
+  /* bare earth in the middle, which is warmer and brighter */
+  const earth = (x: number, y: number) => 0.06 + 0.95 * near(x, y, [-6, 3], 23) + 0.75 * near(x, y, [8, -9], 17) + 0.5 * near(x, y, [-14, -16], 12);
+  carver.patches({ colors: ["#3f2c1b", "#7d5c3c"], amount: earth, size: 4, soft: 0.6, strength: 0.92, height: 120, grain: 0.5 });
+  carver.patches({ colors: ["#6b3f26", "#a97a50"], amount: (x, y) => 0.55 * near(x, y, [2, -2], 14) + 0.4 * near(x, y, [-8, 12], 8), size: 1.8, soft: 0.6, strength: 0.65, grain: 0.3 });
+  const moss = (x: number, y: number) => 0.5 - 0.42 * earth(x, y) + 0.3 * Math.max(0, (Math.hypot(x, y) - BOWL + 8) / 8);
   carver.patches({ colors: ["#252f14", "#46531f"], amount: (x, y) => moss(x, y) * 1.15, size: 7.5, soft: 0.45, strength: 0.9, height: 150, grain: 0.4 });
   carver.patches({ colors: ["#3f4d1c", "#7d8b34"], amount: (x, y) => moss(x, y) * 0.8, size: 6, soft: 0.5, strength: 0.75, height: 185, grain: 0.3 });
-  carver.cracks({ count: 500, length: [0.4, 2.2], width: 0.05, color: "#17150f" });
+  carver.cracks({ count: 500, length: [0.4, 2.2], width: 0.05, color: "#17150f", reach: BOWL });
+
+  /* the rim: large stones in a ring, grown over with moss */
+  carver.within(band(BOWL, radius), () => {
+    carver.cover("#6d6648", 190);
+    carver.patches({ colors: ["#5b5539", "#9a9068"], amount: 0.9, size: 2.4, soft: 0.7, strength: 0.9, height: 195, grain: 0.4 });
+    carver.patches({ colors: ["#48561a", "#8f9a37"], amount: 0.62, size: 4, soft: 0.45, strength: 0.85, height: 215, grain: 0.3 });
+    carver.cracks({ count: 900, length: [0.6, 2.6], width: 0.08, color: "#1d1c12" });
+    carver.around(34, (index) => carver.groove(lines([[BOWL + (index % 3) * 0.3, 0], [radius, ((index * 5) % 7) * 0.2 - 0.6]]), 0.24, undefined, 0.8));
+  });
+  carver.groove(circle(BOWL), 0.5, "#14130c");
+  carver.groove(circle(radius - 0.5), 0.4, "#14130c");
   carver.finish();
 }
 
