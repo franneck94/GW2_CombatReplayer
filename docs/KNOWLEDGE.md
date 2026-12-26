@@ -131,7 +131,18 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Matthias
 
-_No notes yet._
+**Done:** shards of rage with their warning, the gaze, the blood shield, corruption, unstable blood and its wells, benediction, sacrifice, ice, clouds, spirits and tornados with their circles. New body, a black and brown floor, and the open temple with twelve arches, hooded statues, a spiked fence, cages and red cloths (`scenery/temple.ts`).
+
+**Found out**
+- Shards of Rage 34404 and 34411: warning r 300, shards `0D219284…` r 120, 3 s.
+- Oppressive Gaze 34380 and 34371: 1 s of warning, 4000 x 130.
+- Blood shield: buffs 34518 and 34376 on the boss.
+- On players: corruption 34416 and 34473 (r 180), unstable blood 34450 (r 120, 9 s, then the well `9BEF037F…` r 300 for 90 s), sacrifice 34442 (10 s, the player is lifted), unbalanced 34367.
+- Zealous Benediction 34511: r 180, 5 s.
+- Circles of others: cloud 16108 r 260, spirits 16105 and 16114 r 180, ice 16139 r 200, tornado 16068 r 90.
+- The fountains are at the diagonals and have the states "corrupt" and "purify".
+
+**Missing:** his own model was not found in the game files, so the body follows pictures of the fight. The dome is left out, as it would cover the view from above.
 
 #### Keep Construct
 
