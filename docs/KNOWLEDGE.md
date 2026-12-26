@@ -279,11 +279,18 @@ _No notes yet._
 
 #### Twin Largos
 
-_No notes yet._
+- **Boons are only stripped by Kenut's Vapor Jet (51965).** In 60 logs, three or more boons of a player went at once only with it (and a few times with her Aquatic Barrage), never with a skill of Nikare. Feedback calls it the jump of Nikare.
+- She is teleported about 0.5 s before the cast starts, next to her target and looking at it (median 2° off at 0.1 s into the cast). The log has no stealth for it.
+- The jet: 500 long and 250 wide ahead of her (Elite Insights, and where players lose their boons), 1.27 s after the start of the cast.
+
+**Guesses:** the mist at both places (splashes of water) and the golden lights that fly from the players to her show what happens, not how the game draws it.
 
 #### Qadim
 
-_No notes yet._
+- **The lamp:** a flicker (effect 1AD3AB702AE2A84D926166F71D867136) comes 2.7 s before the lamp appears. With the lamp there is a gadget with a hitbox width of 50 at its place, for 3 s or up to about 5 s while nobody goes in. That is the circle that pulls (209 of 210 entries of 80 logs happen while it is there).
+- Its radius is 400: those who walk in late get the Lamp Bond (51726) at this distance. The effect with it has the scale 4.
+
+**Guess:** the replay shows the circle already with the flicker, filling until the lamp appears, as most are pulled in the moment it appears.
 
 #### Adina
 
