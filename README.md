@@ -30,7 +30,11 @@ The logs are expected in `Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs`. 
 
 You can also change the default with the environment variable `ARCDPS_LOGS`. It is used as long as no folder is chosen on the page.
 
-If you paste a link from Wingman or dps.report into the search, you get the same log from your computer. It does not work for logs of others, because these websites do not offer the original file for download.
+### Links from Wingman and dps.report
+
+Paste a link into the search, for example `https://gw2wingman.nevermindcreations.de/log/…` or `https://dps.report/…`, and open it with a click or with `Enter`. This also works for logs of others. The websites do not offer the original file, so the replay is made from the report of Elite Insights, see [below](#replays-from-a-report). It can take half a minute until the website has it ready. If the same log is on your computer, it is listed as well, and shows more.
+
+You can also open or drop the `.json` file that Elite Insights writes.
 
 ## Controls
 
@@ -66,11 +70,22 @@ These come directly from the log: positions, health, casts, weapon swaps, boons 
 - **Characters:** Everybody is a simple figure. Players have the color of their profession and carry the weapons that they used. The bosses and many of their helpers have models of their own, which are made of simple shapes and only resemble those of the game.
 - **Mechanics:** Areas on the ground have the sizes from Elite Insights. Effects without a known size are only a short glow. Mechanics with special rules, like Mind Crush, are only complete at Deimos.
 
+### Replays from a report
+
+A report contains less than a log. Positions, health, boons, conditions, casts, downs, deaths, phases and the damage meter are there, but:
+
+- Attacks and other areas on the ground are missing, except for those that follow from the casts and buffs of a boss. So are effects, missiles, squad markers, and the numbers of single hits.
+- Only the bosses and adds that Elite Insights lists are there. In reports of some older logs, not even they have a position.
+- Positions have no height. Everybody stands on the floor, whose height comes from other logs of the same arena.
+- To what somebody swapped follows from the skills they used after it. The damage is known for each second.
+
 ![Mind Crush, with some of the squad under the protective dome](docs/mind-crush.webp)
 
 ## Privacy
 
 Logs are read on your computer and are not uploaded. The list of local logs is only available on this computer.
+
+Only if you open the report of a link, it is loaded from Wingman or dps.report, which then see which log you open.
 
 The page loads icons, map pictures and descriptions of skills from the internet: from the servers of Guild Wars 2 and its wiki, from Imgur, and a few icons from i.postimg.cc and assets.gw2dat.com. They can see which pictures and skills are requested, but no names from the log.
 
@@ -86,12 +101,14 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `npm run preview` | Shows the built page together with the local logs |
 | `npm run desktop` | Builds the desktop app and starts it |
 | `npm run package` | Builds the two `.exe` files of the desktop app into `release`, and removes older ones there |
+| `npm run update-heights` | Updates the heights of the floors in `src/data`, which replays from a report need, from the logs on this computer. Nothing about the players gets into it. |
 | `npm run update-data` | Updates `src/data` from the GW2 API and the source of Elite Insights, after a balance patch or for new bosses. It needs git. |
 
 | Folder | |
 | --- | --- |
 | `src/evtc` | Reads the file format of arcdps |
 | `src/replay` | Turns the events into tracks for positions, health, buffs, casts and the skill bar |
+| `src/report` | Turns the reports of Elite Insights into the same events as a log |
 | `src/encounters` | What is special about a boss |
 | `src/scene` | Arena, figures, effects and camera, with three.js |
 | `src/hud` | Interface |

@@ -42,10 +42,6 @@ const isInRealm = (z: number) => Math.abs(z - REALM_HEIGHT) < 1500;
 /** Those who are there at nearly the same time are together. */
 const MAX_REALM_GAP = 1500;
 
-/** The whole platform, where the ground is covered with veins until everybody loses the mind */
-const PLATFORM: [number, number, number] = [-8411.7, 3089, -4013];
-const PLATFORM_RADIUS = 1130;
-
 const SLICE_EFFECT = "DeimosAnnihilateSliceIndicator";
 const SLICE_RADIUS = 900;
 const SLICE_ANGLE = 36;
@@ -89,7 +85,6 @@ function findPhases(boss: Actor | undefined, lastPhase: number | undefined, adds
 function addMindCrush({ replay }: EncounterContext, boss: Actor): void {
   for (const cast of boss.casts.filter((entry) => entry.skill === MIND_CRUSH)) {
     const end = cast.start + MIND_CRUSH_DURATION;
-    replay.shapes.push(area({ size: [PLATFORM_RADIUS], start: cast.start, end, color: "#c4103c", opacity: 0.6, style: "veins", point: PLATFORM }));
     replay.shapes.push(area({ size: [DOME_RADIUS], start: cast.start, end, color: "#cfc4ff", opacity: 0.3, style: "dome", point: SAFE_DOME }));
   }
 }

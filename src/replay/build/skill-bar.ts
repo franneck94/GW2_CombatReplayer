@@ -40,7 +40,7 @@ const BANDAGE = 1175;
 const SPECS_WITHOUT_TOOLBELT = ["Mechanist", "Amalgam"];
 
 /** Charges of mantras have ids of their own in Elite Insights. */
-const ALIASES: Record<number, number> = {
+export const ALIASES: Record<number, number> = {
   [-20]: 41714, [-21]: 45460, [-22]: 40915, [-23]: 43357, [-61]: 46148, [-62]: 44080,
   71818: 71817, 71954: 71817, 72053: 71817, 71989: 71817, 73082: 73145,
 };

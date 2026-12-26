@@ -51,10 +51,69 @@ export async function downloadLocalLog(path: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
-/** Finds the own log that somebody uploaded, by the time in the link. */
+/** A log that somebody uploaded, as the report that the website made of it */
+export interface ReportLink {
+  website: "Wingman" | "dps.report";
+  /** The last part of the link */
+  id: string;
+}
+
+const REPORT_LINKS: { website: ReportLink["website"]; link: RegExp; addresses: (id: string) => string[] }[] = [
+  {
+    website: "Wingman",
+    link: /gw2wingman\.nevermindcreations\.de\/(?:[\w-]+\/)*log(?:Content)?\/([\w-]+)/i,
+    addresses: (id) => [`https://gw2wingman.nevermindcreations.de/api/getFullJson/${id}`],
+  },
+  {
+    website: "dps.report",
+    link: /dps\.report\/([\w-]+-\d{8}-\d{6}\w*)/i,
+    /* the second one is for those who cannot reach the first */
+    addresses: (id) => ["https://dps.report", "https://b.dps.report"].map((host) => `${host}/getJson?permalink=${id}`),
+  },
+];
+
+export function parseReportLink(text: string): ReportLink | undefined {
+  for (const { website, link } of REPORT_LINKS) {
+    const id = link.exec(text)?.[1];
+    if (id) return { website, id };
+  }
+  return undefined;
+}
+
+export function linkOf({ website, id }: ReportLink): string {
+  return website === "Wingman" ? `https://gw2wingman.nevermindcreations.de/log/${id}` : `https://dps.report/${id}`;
+}
+
+/** Both websites allow other pages to load their reports. */
+export async function downloadReport({ website, id }: ReportLink): Promise<ArrayBuffer> {
+  const { addresses } = REPORT_LINKS.find((entry) => entry.website === website)!;
+  for (const address of addresses(id)) {
+    let response: Response;
+    try {
+      response = await fetch(address, { referrerPolicy: "no-referrer" });
+    } catch {
+      continue;
+    }
+    if (response.ok) return response.arrayBuffer();
+    throw new Error(response.status === 403 || response.status === 404 ? `${website} does not have this log, or it is private.` : `${website} could not make the report (error ${response.status}). Try it again later.`);
+  }
+  throw new Error(`${website} cannot be reached.`);
+}
+
+/** Others in the squad save the same fight up to this much earlier or later. In milliseconds */
+const SAME_FIGHT = 3000;
+
+function millisecondsOf(text: string): number {
+  const [year, month, day, hour, minute, second] = (LOG_TIME.exec(text)?.[0].match(/^\d{4}|\d{2}/g) ?? []).map(Number);
+  return Date.UTC(year, month - 1, day, hour, minute, second);
+}
+
+/** Finds the own log of an uploaded fight, by the time in the link. */
 export function findByLink(logs: LocalLog[], link: string): LocalLog | undefined {
-  const time = LOG_TIME.exec(link)?.[0];
-  return time ? logs.find((log) => log.path.includes(time)) : undefined;
+  const time = timeOfLink(link);
+  if (!time) return undefined;
+  const distanceTo = (log: LocalLog) => Math.abs(millisecondsOf(log.path) - millisecondsOf(time));
+  return logs.find((log) => log.path.includes(time)) ?? logs.filter((log) => distanceTo(log) <= SAME_FIGHT).sort((a, b) => distanceTo(a) - distanceTo(b))[0];
 }
 
 export function timeOfLink(link: string): string | undefined {

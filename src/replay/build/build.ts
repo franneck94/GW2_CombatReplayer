@@ -41,7 +41,7 @@ class Participants {
 
   includes(agent: Agent): boolean {
     if (agent.kind === "player") return true;
-    if (encounterModules[this.info?.key ?? ""]?.isRelevant?.(agent, this.events)) return true;
+    if (this.events.isSummary || encounterModules[this.info?.key ?? ""]?.isRelevant?.(agent, this.events)) return true;
     if (!this.events.histories.get(agent)?.pathTimes.length) return false;
     if (agent.kind === "npc" && this.species.has(agent.speciesId)) return true;
     if (ownerOf(agent).kind === "player") return agent.kind === "npc" && (this.attackers.has(agent) || agent.speciesId in minions);
@@ -113,8 +113,8 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
   };
 }
 
-function buildHits(events: Events, idOf: (agent: Agent | undefined) => number): Hits {
-  const hits = events.hits.filter((hit) => idOf(hit.target) >= 0);
+function buildHits(all: Events["hits"], idOf: (agent: Agent | undefined) => number): Hits {
+  const hits = all.filter((hit) => idOf(hit.target) >= 0);
   return {
     times: Int32Array.from(hits, (hit) => hit.time),
     sources: Int16Array.from(hits, (hit) => idOf(hit.source)),
@@ -214,9 +214,22 @@ function isKill(events: Events, bosses: Actor[]): boolean {
   return events.hasReward || (boss !== undefined && (valueAt(boss.life, events.end, LifeState.Alive) === LifeState.Dead || valueAt(boss.health, events.end, 100) < 1));
 }
 
+/** What a log or a report tells besides its events */
+export interface LogInfo {
+  bossId: number;
+  build: number;
+  /** For a boss that nobody hit */
+  name?: string;
+  skillNames: Map<number, string>;
+}
+
 export function buildReplay(log: RawLog): Replay {
   const events = collectEvents(log);
   addInstantCasts(events);
+  return assembleReplay(events, { ...log, name: log.agents.find((agent) => agent.kind !== "player" && agent.speciesId === log.bossId)?.name });
+}
+
+export function assembleReplay(events: Events, log: LogInfo): Replay {
   const info = encounters[log.bossId];
   const encounterModule = encounterModules[info?.key ?? ""];
 
@@ -239,7 +252,7 @@ export function buildReplay(log: RawLog): Replay {
   const ignoredEffects = new Set([...PORTAL_EFFECTS, ...(encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect)]);
   const looks = new Map(Object.entries(encounterModule?.looks ?? {}).map(([name, look]) => [guidOf(name) ?? name, look]));
   const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks);
-  const hits = buildHits(events, idOf);
+  const hits = buildHits(events.hits, idOf);
   const bosses = findBosses(actors, hits, info, log.bossId);
   hideHelpers(actors, bosses);
   markBosses(actors, bosses, new Set([log.bossId, ...(info?.bosses ?? []), ...(encounterModule?.bosses ?? [])]));
@@ -248,7 +261,7 @@ export function buildReplay(log: RawLog): Replay {
   const replay: Replay = {
     bossId: log.bossId,
     encounter: info?.key ?? "",
-    name: actors[bosses[0]]?.name || log.agents.find((agent) => agent.kind !== "player" && agent.speciesId === log.bossId)?.name || "Unknown",
+    name: actors[bosses[0]]?.name || log.name || "Unknown",
     mapId: events.mapId,
     arcBuild: log.build,
     gameBuild: events.gameBuild,
@@ -259,7 +272,8 @@ export function buildReplay(log: RawLog): Replay {
     actors,
     bosses,
     phases: findPhases(actors[bosses[0]], events.end),
-    hits,
+    /* the damage of a second is not a hit that could be shown */
+    hits: events.isSummary ? buildHits([], idOf) : hits,
     damage: [],
     sparks,
     shapes,
@@ -281,7 +295,7 @@ export function buildReplay(log: RawLog): Replay {
 }
 
 /** The log has the names in the language of the player. Skills without a name only have their number there. */
-function nameOf(skill: number, log: RawLog): string {
+function nameOf(skill: number, log: LogInfo): string {
   const name = log.skillNames.get(skill) ?? "";
   return name === "" || /^\d+$/.test(name) ? (skills[skill]?.name ?? "") : name;
 }

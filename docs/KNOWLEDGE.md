@@ -324,6 +324,7 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 - The throne is part of the map: its seat is about 470 above the floor at (18150, 660), on a round dais around (18285, 660). Players walk up to x 17350, where the dais starts.
 - The log has Dhuum at (16964, 669, -6225) in front of the dais from the start, although he sits on the throne. He is untargetable until 130 s. He casts 47489 for 10 s from 120 s on (133 s in one log) and stands up with it. All 174 logs start like this.
 - The model in the game files (1891759) is 851 high, about 22 m, and the throne is made for that size. He is drawn at about half of it, so that he does not cover everything, and the seat is lower to fit him.
+- The reapers (19831, model 1725347) are shown at 2.5 times the size of the file (byte 356): 5.85 m from the floor to the tips of the crown, and 4.6 m wide. The lowest wisps of the model are below the floor.
 - A player in spirit form has the buff Mortal Coil (48281) and flies 45 m above the floor. Nobody gets closer than about 200 to the middle up there: that is the pillar of light (wiki: "light pillar", touching it kills). Its radius of 190 comes from this.
 - Bomb: buff 47646, 13 s. It is gone earlier when the player uses Expel Energy.
 

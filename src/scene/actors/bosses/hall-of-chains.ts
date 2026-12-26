@@ -185,7 +185,8 @@ export const HALL_OF_CHAINS: LookTable = [
   /* he is a giant, and fills his throne before he stands up */
   [[19450], { costume: DHUUM, weapons: ["Scythe", ""], scale: 6 }],
   [[19628], { costume: DHUUM, weapons: ["Scythe", ""], scale: 3.4, opacity: 0.55 }],
-  [[19831], { build: reaper, scale: 1.7 }],
+  /* 5.85 m to the tips of the crown, as in the game */
+  [[19831], { build: reaper, scale: 2.65 }],
   [[19681], { build: skeleton, scale: 1.9 }],
   [[19807], { build: tormentedDead, scale: 1.3 }],
   [[19759], { build: deathling, scale: 1.2 }],

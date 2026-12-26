@@ -25,25 +25,25 @@ export class BuffStacks {
     } else {
       this.end = Math.max(this.end, time) + duration;
     }
-    this.record(time);
+    this.recordAll(time);
   }
 
   extend(time: number, id: number, addedDuration: number, newDuration: number): void {
     if (this.isIntensity) this.stackEnds.set(id, time + newDuration);
     else this.end = Math.max(this.end + addedDuration, time + newDuration);
-    this.record(time);
+    this.recordAll(time);
   }
 
   remove(time: number, id: number, removedDuration: number): void {
     if (this.isIntensity) this.stackEnds.delete(id);
     else this.end = Math.max(time, this.end - removedDuration);
-    this.record(time);
+    this.recordAll(time);
   }
 
   clear(time: number): void {
     this.stackEnds.clear();
     this.end = time;
-    this.record(time);
+    this.recordAll(time);
   }
 
   build(): BuffTrack {
@@ -63,9 +63,12 @@ export class BuffStacks {
     this.stackEnds.delete(shortest!);
   }
 
-  private record(time: number): void {
-    const count = this.isIntensity ? this.stackEnds.size : this.end > time ? 1 : 0;
-    const end = this.isIntensity ? Math.max(time, ...this.stackEnds.values()) : this.end;
+  private recordAll(time: number): void {
+    this.record(time, this.isIntensity ? this.stackEnds.size : this.end > time ? 1 : 0, this.isIntensity ? Math.max(time, ...this.stackEnds.values()) : this.end);
+  }
+
+  /** What is there from this time on. Reports know that without the single stacks. */
+  record(time: number, count: number, end: number): void {
     const last = this.times.length - 1;
     if (this.times[last] === time) {
       this.counts[last] = count;

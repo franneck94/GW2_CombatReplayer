@@ -17,6 +17,7 @@
     "test": "vitest run",
     "check": "tsc --noEmit",
     "update-data": "node scripts/update-game-data.mjs",
+    "update-heights": "node --no-warnings --experimental-transform-types scripts/update-floor-heights.ts",
     "build:desktop": "npm run build && vite build --config desktop/vite.config.ts",
     "desktop": "npm run build:desktop && electron .",
     "clean:release": "node -e \"fs.rmSync('release', { recursive: true, force: true, maxRetries: 5 })\"",

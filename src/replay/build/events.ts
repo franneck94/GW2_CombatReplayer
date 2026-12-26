@@ -13,7 +13,7 @@ import { BuffStacks } from "./buff-stacks.ts";
 const INTENSITY_TYPES = new Set([0, 2, 4]);
 
 /** For what was already so when the log started */
-const LONG_AGO = -1_000_000;
+export const LONG_AGO = -1_000_000;
 
 type Vector = [number, number, number];
 
@@ -68,6 +68,12 @@ export class AgentHistory {
     this.pathTimes.push(time);
     this.pathPoints.push(...point);
     this.pathJumps.push(jumps ? 1 : 0);
+  }
+
+  stacksOf(buff: number, isIntensity = false, maxStacks = 0): BuffStacks {
+    let stacks = this.buffs.get(buff);
+    if (!stacks) this.buffs.set(buff, (stacks = new BuffStacks(buff, isIntensity, maxStacks)));
+    return stacks;
   }
 
   buildPath(): PathTrack {
@@ -133,7 +139,7 @@ export interface RawMissile {
 }
 
 export interface Events {
-  agents: AgentTable;
+  agents: Pick<AgentTable, "agents">;
   histories: Map<Agent, AgentHistory>;
   hits: RawHit[];
   buffApplies: RawBuffApply[];
@@ -151,6 +157,8 @@ export interface Events {
   mapId: number;
   gameBuild: number;
   startedAt: number;
+  /** It comes from a report instead of a log. Its hits are the damage of a whole second, and it only contains those who matter. */
+  isSummary?: boolean;
 }
 
 function hitKind(event: EventCursor): number | undefined {
@@ -460,13 +468,8 @@ class EventCollector implements Events {
   }
 
   private stacks(agent: Agent, buff: number): BuffStacks {
-    const { buffs } = this.history(agent);
-    let stacks = buffs.get(buff);
-    if (!stacks) {
-      const info = this.buffInfos.get(buff);
-      buffs.set(buff, (stacks = new BuffStacks(buff, info?.isIntensity ?? false, info?.maxStacks ?? 0)));
-    }
-    return stacks;
+    const info = this.buffInfos.get(buff);
+    return this.history(agent).stacksOf(buff, info?.isIntensity, info?.maxStacks);
   }
 
   /** The source is not always known, for example if it is not there anymore. */

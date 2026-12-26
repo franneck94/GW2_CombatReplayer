@@ -1,7 +1,9 @@
 import { element } from "../hud/dom.ts";
-import { downloadLocalLog, parseLog } from "./logs.ts";
+import { downloadLocalLog, downloadReport, linkOf, parseLog, parseReportLink, type ReportLink } from "./logs.ts";
 import { OpenScreen } from "./open-screen.ts";
 import { ReplayScreen } from "./replay-screen.ts";
+
+const waitingFor = ({ website }: ReportLink) => `Waiting for the report of ${website}, this can take half a minute`;
 
 /** Shows either the list of logs or one of them. The address contains the open log, so that it can be reloaded. */
 export class App {
@@ -15,6 +17,7 @@ export class App {
     this.openScreen = new OpenScreen({
       openFile: (file) => void this.openFile(file),
       openLocal: (path) => void this.openLocal(path),
+      openReport: (link) => void this.openReport(link),
     });
     this.loading.hidden = true;
     container.append(this.openScreen.root, this.loading);
@@ -38,32 +41,37 @@ export class App {
 
   private async openFromAddress(): Promise<void> {
     const parameters = new URLSearchParams(location.hash.slice(1));
+    const time = Number(parameters.get("t")) * 1000;
     const path = parameters.get("log");
-    if (!path) {
-      this.close();
-      return;
-    }
-    await this.open(path, () => downloadLocalLog(path), Number(parameters.get("t")) * 1000);
+    const report = parseReportLink(parameters.get("report") ?? "");
+    if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
+    else if (report) await this.open(waitingFor(report), () => downloadReport(report), time);
+    else this.close();
   }
 
   private async openFile(file: File): Promise<void> {
-    /* only the logs in the list have an address */
+    /* a file does not have an address */
     history.pushState(undefined, "", location.pathname);
-    await this.open(file.name, () => file.arrayBuffer());
+    await this.open(`Reading ${file.name}`, () => file.arrayBuffer());
   }
 
   private async openLocal(path: string): Promise<void> {
     history.pushState(undefined, "", `#log=${encodeURIComponent(path)}`);
-    await this.open(path, () => downloadLocalLog(path));
+    await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path));
   }
 
-  private async open(name: string, load: () => Promise<ArrayBuffer>, time = 0): Promise<void> {
+  private async openReport(report: ReportLink): Promise<void> {
+    history.pushState(undefined, "", `#report=${encodeURIComponent(linkOf(report))}`);
+    await this.open(waitingFor(report), () => downloadReport(report));
+  }
+
+  private async open(message: string, load: () => Promise<ArrayBuffer>, time = 0): Promise<void> {
     this.close();
     const { current } = this;
     const isOutdated = () => current !== this.current;
     this.openScreen.setStatus("");
     this.loading.hidden = false;
-    this.loading.lastElementChild!.textContent = `Reading ${name.split("/").at(-1)}`;
+    this.loading.lastElementChild!.textContent = message;
     try {
       const replay = await parseLog(await load());
       if (isOutdated()) return;
