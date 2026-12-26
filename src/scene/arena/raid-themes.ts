@@ -158,7 +158,7 @@ const CAIRN: Theme = {
 };
 
 const MURSAAT_OVERSEER: Theme = {
-  platform: { floor: stone(58, 10, 19, { paving: "grates", stone: 628, corner: [1386, 2730], markings: 0, joint: "#0c0a07", dirt: 0.55 }), isFlat: true, wall: 0x2e2a22, depth: 40, rim: { width: 24, height: 7, color: 0x4a4030 } },
+  platform: { floor: stone(42, 17, 18, { paving: "grates", stone: 628, corner: [1386, 2730], markings: 0, joint: "#0c0a07", dirt: 0.55 }), isFlat: true, wall: 0x2e2a22, depth: 40, rim: { width: 24, height: 7, color: 0x4a4030 } },
   sky: [0x0a1114, 0x24383a, 0x0d1210],
   clouds: 0x3f5c5e,
   fog: { color: 0x172426, near: 34, far: 150 },

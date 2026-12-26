@@ -1,13 +1,19 @@
-/* The iron plates of the Mursaat Overseer: rows of holes in a frame, with engraved leaves around it. The floor and the light from below share this drawing. */
+/* The iron plates of the Mursaat Overseer: nine fields with rows of holes, and a triangle of engraved leaves on each side. The floor and the light from below share this drawing. */
 
 type Context = OffscreenCanvasRenderingContext2D;
 
-const HOLES = 9;
+/** In a row, and holes in a row of each of them */
+const FIELDS = 3;
+const HOLES = 4;
 /* all others are parts of the length of a plate */
-const STEP = 0.083;
-const HOLE = 0.0165;
-const FRAME = 0.118;
-const EDGE = 0.012;
+const STEP = 0.0705;
+const HOLE = 0.0158;
+/** Half of the stone border between two plates */
+export const BORDER = 0.017;
+const FRAME = 0.048;
+/** The triangles, from the edge of the plate to their tip, and half of their width at the edge */
+const TIP = 0.285;
+const SPREAD = 0.165;
 
 export interface Hole {
   x: number;
@@ -15,15 +21,25 @@ export interface Hole {
   radius: number;
 }
 
+/** Without those below the triangles */
 export function holesOf(size: number): Hole[] {
-  const place = (index: number) => size * (0.5 + (index - (HOLES - 1) / 2) * STEP);
-  return Array.from({ length: HOLES * HOLES }, (_, index) => ({ x: place(index % HOLES), y: place(Math.floor(index / HOLES)), radius: size * HOLE }));
+  const field = (1 - FRAME * 2) / FIELDS;
+  const places = Array.from({ length: FIELDS * HOLES }, (_, index) => FRAME + field * (Math.floor(index / HOLES) + 0.5) + ((index % HOLES) - (HOLES - 1) / 2) * STEP);
+  const isCovered = (along: number, away: number) => Math.abs(along - 0.5) < SPREAD * 1.05 * (1 - Math.min(away, 1 - away) / TIP);
+  return places.flatMap((y) => places.filter((x) => !isCovered(x, y) && !isCovered(y, x)).map((x) => ({ x: x * size, y: y * size, radius: HOLE * size })));
 }
 
-/** The lines between the plates and around the holes */
+/** The lines between the plates and around the fields */
 export function traceFrame(context: Context, size: number): void {
   context.beginPath();
-  for (const inset of [EDGE, FRAME]) context.rect(inset * size, inset * size, (1 - inset * 2) * size, (1 - inset * 2) * size);
+  for (const inset of [BORDER, FRAME]) context.rect(inset * size, inset * size, (1 - inset * 2) * size, (1 - inset * 2) * size);
+  for (let line = 1; line < FIELDS; line++) {
+    const place = (FRAME + ((1 - FRAME * 2) * line) / FIELDS) * size;
+    context.moveTo(place, FRAME * size);
+    context.lineTo(place, (1 - FRAME) * size);
+    context.moveTo(FRAME * size, place);
+    context.lineTo((1 - FRAME) * size, place);
+  }
 }
 
 /** Rolled up from its end, to the left or to the right */
@@ -36,7 +52,10 @@ function curl(context: Context, x: number, y: number, radius: number, start: num
   }
 }
 
-/** Twigs with rolled up ends between the two frames, the same on all four sides and both halves of them */
+/** The leaves along the sides of a triangle, from the edge of the plate to the tip, as their place, their length and how much they lean */
+const LEAVES = [[0.1, 0.045, 0.9], [0.28, 0.04, 1], [0.46, 0.036, 1.1], [0.64, 0.03, 1.2], [0.8, 0.022, 1.3]] as const;
+
+/** A triangle of twigs in the middle of each side, the same on both halves of it */
 export function traceLeaves(context: Context, size: number): void {
   const before = context.getTransform();
   context.beginPath();
@@ -45,25 +64,39 @@ export function traceLeaves(context: Context, size: number): void {
       context.setTransform(before);
       context.translate(size / 2, size / 2);
       context.rotate((side * Math.PI) / 2);
+      /* from the middle of the side to the inside */
+      context.translate(0, (BORDER - 0.5) * size);
       context.scale(half * size, size);
-      const middle = (EDGE + FRAME) / 2 - 0.5;
-      const waveAt = (x: number) => middle + Math.sin(x * 39) * 0.021;
-      for (let step = 0; step <= 40; step++) {
-        const x = (step / 40) * 0.33;
-        if (step === 0) context.moveTo(x, waveAt(x));
-        else context.lineTo(x, waveAt(x));
+      /* the long twig next to the edge, with a rolled up end */
+      context.moveTo(0.1, 0.03);
+      context.bezierCurveTo(0.15, 0.002, 0.2, 0.004, 0.235, 0.02);
+      context.bezierCurveTo(0.26, 0.032, 0.285, 0.026, 0.29, 0.012);
+      curl(context, 0.281, 0.012, 0.01, 0, -1);
+      /* two lines from there to the tip */
+      const sideAt = (part: number, inside: number) => [SPREAD * (1 - part) * inside + Math.sin(part * 26) * 0.003, 0.02 + part * (TIP - 0.035)] as const;
+      for (const inside of [1, 0.78]) {
+        for (let step = 0; step <= 30; step++) {
+          const [x, y] = sideAt((step / 30) * (inside === 1 ? 1 : 0.86), inside);
+          if (step === 0) context.moveTo(x, y);
+          else context.lineTo(x, y);
+        }
       }
-      for (let twig = 0; twig < 4; twig++) {
-        const [x, up] = [0.04 + twig * 0.0805, twig % 2 === 0 ? 1 : -1];
-        curl(context, x + 0.012, middle - up * 0.012, 0.028, up * 2.2, up);
+      for (const [part, length, lean] of LEAVES) {
+        const [x, y] = sideAt(part, 1);
+        context.moveTo(x, y);
+        context.quadraticCurveTo(x + length * 0.5, y - length * 0.1, x + length * 0.45 * lean, y + length * 0.75);
+        context.quadraticCurveTo(x + length * 0.1, y + length * 0.6, x - length * 0.25, y + length * 0.5);
       }
-      /* two large ones around the corner */
-      context.moveTo(0.33, waveAt(0.33));
-      context.bezierCurveTo(0.37, middle + 0.05, 0.42, middle + 0.045, 0.45, middle + 0.005);
-      context.bezierCurveTo(0.465, middle - 0.02, 0.44, middle - 0.045, 0.415, middle - 0.03);
-      curl(context, 0.415, middle, 0.03, -Math.PI / 2, -1);
-      context.moveTo(0.488, -0.488);
-      context.bezierCurveTo(0.44, -0.43, 0.41, -0.36, 0.352, -0.366);
+      /* the twigs inside */
+      curl(context, 0.028, 0.05, 0.024, Math.PI, 1);
+      curl(context, 0.082, 0.05, 0.024, 0, -1);
+      curl(context, 0.05, 0.1, 0.021, Math.PI, 1);
+      context.moveTo(0.004, 0.02);
+      context.bezierCurveTo(0.03, 0.09, 0.012, 0.11, 0.028, 0.135);
+      context.moveTo(0.016, 0.15);
+      context.arc(0, 0.15, 0.016, 0, Math.PI);
+      context.moveTo(0.045, 0.16);
+      context.quadraticCurveTo(0.02, 0.17, 0, 0.225);
     }
   }
   context.setTransform(before);
@@ -77,7 +110,7 @@ export function paintGrateLight(size: number): OffscreenCanvas {
   context.fillRect(0, 0, size, size);
   context.globalCompositeOperation = "lighter";
   context.lineJoin = "round";
-  for (const [trace, strength] of [[traceFrame, 1], [traceLeaves, 0.62]] as const) {
+  for (const [trace, strength] of [[traceFrame, 1], [traceLeaves, 0.5]] as const) {
     for (const [width, color] of [[0.02, "255, 60, 0, 0.12"], [0.011, "255, 80, 6, 0.3"], [0.0045, "255, 140, 40, 0.85"]] as const) {
       context.strokeStyle = `rgba(${color})`;
       context.globalAlpha = strength;
