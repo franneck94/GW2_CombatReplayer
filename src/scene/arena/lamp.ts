@@ -9,7 +9,7 @@ import type { Parts } from "./fixtures/parts.ts";
 import type { StagePlan } from "./plans.ts";
 import { createRandom } from "./random.ts";
 import { brickMaterial, wrapped } from "./scenery/bricks.ts";
-import { hideFromBehind, repeat, still, UP } from "./scenery/tools.ts";
+import { clearNearby, hideFromBehind, repeat, still, UP } from "./scenery/tools.ts";
 import type { Theme } from "./theme.ts";
 
 /** In inches */
@@ -141,7 +141,7 @@ function buildWalls(): Group {
 export function buildLabyrinth(): Parts {
   const planks = brickMaterial({ tint: [30, 15, 44], spread: 0.32, joint: "#33251b", length: [7, 14], row: 0.62, gap: 0.03, size: 13, isUpright: true, dirt: { colors: ["#4c382a", "#c9bba8"], amount: 0.4 } }, { contrast: 0.45, depth: 0.6 });
   const beams = addRelief(new MeshStandardMaterial({ color: 0x4a4048, roughness: 0.85 }), { contrast: 0.7 });
-  const stone = addRelief(new MeshStandardMaterial({ color: 0x6e6450, roughness: 0.95 }), { contrast: 0.9 });
+  const stone = clearNearby(addRelief(new MeshStandardMaterial({ color: 0x6e6450, roughness: 0.95 }), { contrast: 0.9 }), [9, 17]);
   const rooms = Array.from({ length: COUNT * COUNT }, (_, index) => placeOf(index % COUNT, Math.floor(index / COUNT)));
   const corners = Array.from({ length: (COUNT + 1) ** 2 }, (_, index) => placeOf((index % (COUNT + 1)) - 0.5, Math.floor(index / (COUNT + 1)) - 0.5));
   const standing = new Quaternion();

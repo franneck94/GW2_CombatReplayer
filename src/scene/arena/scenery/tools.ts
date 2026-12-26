@@ -65,6 +65,20 @@ export function clearView<Kind extends Material>(material: Kind, { x, z }: Vecto
   return material;
 }
 
+/** For pillars and the like: what is so near to the camera that it would cover everything gets thinner until it is gone. In meters */
+export function clearNearby<Kind extends Material>(material: Kind, [gone, whole]: [number, number]): Kind {
+  const { onBeforeCompile } = material;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+      float grid = fract(dot(floor(gl_FragCoord.xy), vec2(0.754877, 0.569840)));
+      if (smoothstep(${gone.toFixed(1)}, ${whole.toFixed(1)}, length(vViewPosition)) <= grid * 0.98) discard;`);
+  };
+  material.customProgramCacheKey = () => `clear nearby ${gone} ${whole} ${key}`;
+  return material;
+}
+
 export function placed(position: Vector3, turn: Quaternion, size = 1, height = size): Matrix4 {
   return new Matrix4().compose(position, turn, new Vector3(size, height, size));
 }
