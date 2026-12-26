@@ -1,4 +1,5 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
+import type { RawEffect } from "../replay/build/events.ts";
 import type { GroundShape } from "../replay/model.ts";
 import { facingAt } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
@@ -20,16 +21,54 @@ const SWEEP_ANGLE = 120;
 const STOMP: Attack = { effect: "BA8654BD3D252C4B9A170EE404FBEA15", delay: 3000, radius: { 74710: 800, 75069: 600, 75248: 1000 } };
 /** After each stomp of Greer a wave goes to the outside. */
 const WAVE = { effect: "C8D276FDFE582E4485FC5FCE2B617A78", radius: 1500, width: 130, duration: 3000 };
+/*
+ * While it cannot be hurt and its helpers come, a bubble is around Greer. The effect is around it and ends with the bubble.
+ */
+const BARRIER = { effect: "BB1DBC24ABF7A24880A98E7696DD2010", radius: 600, color: "#c4f018" };
+/*
+ * Cage of Decay: roots run from Greer to a place where they grow into a cage. The arrow is at Greer and points a quarter turn to the right
+ * of its rotation, and the circle of the cage comes at the same time.
+ */
+const CAGE = { arrow: "27563132F8532847B4DD2CA7AB5B9CE8", circle: "3A77C01985706240BCB7D04B82124F63", radius: 360, distance: 1415 };
+const ARROW = { color: "#ffb000", start: 170, width: 110, head: 300, spacing: 170, chevron: 150 };
 /** Those who got no green circle hurt everybody near to them. */
 const INFECTION = { buffs: [74900, 74883], radius: 200 };
 const [WARNING, ROT, DANGER] = ["#fa7800", "#a83cff", "#ff2418"];
 
+/* One arrow to each cage: a faint way, chevrons that run along it until the roots arrive, and a large head */
+function arrowTo({ time, end, point: [x, y, z], rotation }: RawEffect, distance: number): GroundShape[] {
+  const way = rotation - Math.PI / 2;
+  const at = (away: number): [number, number, number] => [x + Math.cos(way) * away, y + Math.sin(way) * away, z];
+  /* a wedge that opens to where the arrow comes from, with its point ahead */
+  const wedge = (tip: number, size: number, extra: Partial<GroundShape>) => area({ start: time, end, kind: "pie", size: [size, 70], color: ARROW.color, point: at(tip), rotation: way + Math.PI, opacity: 0.8, ...extra });
+  const length = distance - CAGE.radius - ARROW.start;
+  const count = Math.floor((length - ARROW.head) / ARROW.spacing);
+  return [
+    area({ start: time, end, kind: "rectangle", size: [length - ARROW.head * 0.7, ARROW.width], color: ARROW.color, opacity: 0.25, point: at(ARROW.start + (length - ARROW.head * 0.7) / 2), rotation: way }),
+    ...Array.from({ length: count }, (_, index) => wedge(ARROW.start + (index + 1) * ARROW.spacing, ARROW.chevron, { start: time + ((end - time) * index) / count })),
+    wedge(ARROW.start + length + 40, ARROW.head, {}),
+  ];
+}
+
 export const greer: EncounterModule = {
-  effects: [SWEEP.effect, STOMP.effect, WAVE.effect],
+  effects: [SWEEP.effect, STOMP.effect, WAVE.effect, BARRIER.effect, CAGE.arrow],
 
   adjust({ events, replay, actorOf }) {
     const { shapes } = replay;
-    for (const { guid, time, end, point, rotation, source } of events.effects) {
+    const circles = events.effects.filter(({ guid }) => guid === CAGE.circle);
+    for (const effect of events.effects) {
+      const { guid, time, end, point, rotation, source, anchor } = effect;
+      if (guid === BARRIER.effect) {
+        const inside = actorOf(anchor);
+        if (inside) shapes.push(area({ start: time, end, size: [BARRIER.radius], color: BARRIER.color, opacity: 0.25, style: "dome", anchor: inside.id }));
+      } else if (guid === CAGE.arrow) {
+        const way = rotation - Math.PI / 2;
+        const distances = circles
+          .filter((circle) => Math.abs(circle.time - time) < 100 && circle.source === source)
+          .map(({ point: [x, y] }) => ({ distance: Math.hypot(x - point[0], y - point[1]), turn: Math.cos(Math.atan2(y - point[1], x - point[0]) - way) }))
+          .filter(({ turn }) => turn > 0.98);
+        shapes.push(...arrowTo(effect, distances[0]?.distance ?? CAGE.distance));
+      }
       if (guid === WAVE.effect) shapes.push(area({ start: time, end: time + WAVE.duration, kind: "doughnut", size: [WAVE.radius - WAVE.width, WAVE.radius], startRadius: WAVE.width, color: ROT, style: "energy", opacity: 0.5, point }));
       const attack = [SWEEP, STOMP].find(({ effect }) => effect === guid);
       const actor = attack && actorOf(source);

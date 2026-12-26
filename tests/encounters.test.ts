@@ -56,3 +56,41 @@ describe("Samarog", () => {
     expect(ofBoss(shapes).map(({ size, start, end }) => [size[0], start, end])).toEqual([[300, 2000, 8000], [80, 2000, 8000]]);
   });
 });
+
+/* An effect on the ground or around the boss, with its GUID. The place is in tens of inches. */
+const known = (id: number, guid: string) => ({ time: 0, state: StateChange.IdToGuid, skill: id, bytes: [8, Uint8Array.from(guid.match(/../g)!, (byte) => Number.parseInt(byte, 16))] as [number, Uint8Array] });
+const ground = (id: number, time: number, x: number, y: number) => ({ time: START + time, state: StateChange.EffectGroundCreate, source: BOSS, skill: id, shorts: [16, x, y, 0] as [number, ...number[]], id: time + id });
+
+describe("Ura", () => {
+  it("throws up no water where it lands", () => {
+    const log = fight(26712, -10630).event(known(1, "0E5D1FC6B4EA41468B291932B74342C4"), ground(1, 4000, 500, 900));
+    const { shapes, fixtures } = buildReplay(log.read());
+    expect(shapes.filter((shape) => shape.style === "water")).toEqual([]);
+    expect(fixtures.filter((fixture) => fixture.kind === "splash")).toEqual([]);
+  });
+
+  it("has a bubble around those who float after its blast", () => {
+    const { shapes, actors } = buildReplay(fight(26712, -10630).event(gain(PLAYER, 74754, 2000, 3000), lose(PLAYER, 74754, 3000)).read());
+    const player = actors.find((actor) => actor.kind === "player")!;
+    expect(shapes.filter((shape) => shape.style === "dome")).toMatchObject([{ start: 2000, end: 3000, anchor: player.id }]);
+  });
+});
+
+describe("Greer", () => {
+  it("shows with one arrow where the roots run to their cage", () => {
+    /* the arrow has no rotation, so that it points a quarter turn to the right of the east */
+    const log = fight(26725, -3000).event(known(1, "27563132F8532847B4DD2CA7AB5B9CE8"), known(2, "3A77C01985706240BCB7D04B82124F63"), ground(1, 4000, 0, 0), ground(2, 4000, 0, -140));
+    const arrow = buildReplay(log.read()).shapes.filter((shape) => shape.kind === "pie" || shape.kind === "rectangle");
+    expect(arrow.every((shape) => Math.abs(shape.point[0]) < 1 && shape.point[1] < 0 && shape.point[1] > -1400)).toBe(true);
+    const [head] = arrow.toSorted((a, b) => b.size[0] - a.size[0]).filter((shape) => shape.kind === "pie");
+    /* its point is just inside of the circle, which starts 1040 away */
+    expect(head.point[1]).toBeCloseTo(-1080, 0);
+  });
+
+  it("is in a bubble while it cannot be hurt", () => {
+    const log = fight(26725, -3000).event(known(1, "BB1DBC24ABF7A24880A98E7696DD2010"), { time: START + 4000, state: StateChange.EffectAgentCreate, source: BOSS, target: BOSS, skill: 1, id: 1 }, { time: START + 9000, state: StateChange.EffectAgentRemove, source: BOSS, id: 1 });
+    const { shapes, actors } = buildReplay(log.read());
+    const boss = actors.find((actor) => actor.speciesId === 26725)!;
+    expect(shapes.filter((shape) => shape.style === "dome")).toMatchObject([{ size: [600], start: 4000, end: 9000, anchor: boss.id }]);
+  });
+});
