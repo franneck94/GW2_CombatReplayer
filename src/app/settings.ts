@@ -7,6 +7,13 @@ export interface Settings {
   /** Shows the specialization instead of the name, for sharing the screen */
   hidesNames: boolean;
   showsLabels: boolean;
+  /** Clones and phantasms */
+  showsIllusions: boolean;
+  /** Also all other minions of players */
+  showsPets: boolean;
+  showsSpirits: boolean;
+  /** All enemies except for the boss */
+  showsAdds: boolean;
   showsPlayerSkills: boolean;
   combatText: CombatTextMode;
   bloom: boolean;
@@ -18,6 +25,10 @@ export interface Settings {
 const DEFAULTS: Settings = {
   hidesNames: false,
   showsLabels: true,
+  showsIllusions: true,
+  showsPets: true,
+  showsSpirits: true,
+  showsAdds: true,
   showsPlayerSkills: true,
   combatText: "selected",
   bloom: true,
@@ -34,12 +45,14 @@ export function loadSettings(): Settings {
   }
 }
 
-function checkbox(label: string, value: boolean, onChange: (value: boolean) => void): HTMLElement {
+function checkbox(label: string, value: boolean, onChange: (value: boolean) => void, title = ""): HTMLElement {
   const input = element("input");
   input.type = "checkbox";
   input.checked = value;
   input.onchange = () => onChange(input.checked);
-  return element("label.setting", input, label);
+  const setting = element("label.setting", input, label);
+  setting.title = title;
+  return setting;
 }
 
 function choice<T extends string | number>(label: string, value: T, options: [value: T, label: string][], onChange: (value: T) => void): HTMLElement {
@@ -71,7 +84,15 @@ export function buildSettings(settings: Settings, onChange: () => void): HTMLEle
     ".settings-panel",
     checkbox("Hide names", settings.hidesNames, change("hidesNames")),
     checkbox("Names above the heads", settings.showsLabels, change("showsLabels")),
-    checkbox("Wells, symbols and fields of players", settings.showsPlayerSkills, change("showsPlayerSkills")),
+    element(
+      "fieldset.shown",
+      element("legend", "Show"),
+      checkbox("Phantasms and clones", settings.showsIllusions, change("showsIllusions")),
+      checkbox("Pets and minions", settings.showsPets, change("showsPets"), "Also mechs, golems, elementals, the warband of Renegades, and everything else that players summon"),
+      checkbox("Spirits", settings.showsSpirits, change("showsSpirits"), "Of Rangers and Ritualists"),
+      checkbox("Enemy adds", settings.showsAdds, change("showsAdds"), "All enemies except for the boss, which is always visible"),
+      checkbox("Wells, symbols and fields of players", settings.showsPlayerSkills, change("showsPlayerSkills")),
+    ),
     choice("Damage numbers", settings.combatText, [["selected", "Selected player"], ["squad", "Whole squad"], ["off", "Off"]], change("combatText")),
     choice("Size of the interface", settings.interfaceSize, [[0.8, "Small"], [1, "Normal"], [1.2, "Large"], [1.4, "Larger"]], change("interfaceSize")),
     checkbox("Shining lights", settings.bloom, change("bloom")),

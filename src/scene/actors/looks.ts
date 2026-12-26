@@ -43,7 +43,7 @@ const LOOKS: LookTable = [
   [[17028, 16948], { kind: "ghost", ...colors(0x2a4a34, 0x101f16, 0x8aff5a), scale: 3 }],
   [[17632, 17949, 17759], { outfit: "Revenant", ...colors(0x5a5a8a, 0x1e1e34, 0xffd884), weapons: ["Staff", ""], scale: 2.6 }],
   /* Helpers of a boss that nobody can see */
-  [[22468, 22224, 21341], { kind: "none" }],
+  [[16271, 16223, 16280, 17106, 21291, 21978, 21341, 22224, 22468], { kind: "none" }],
   /* Training area */
   [[16199, 19645, 19676, 16202, 16177, 16198, 16178, 16169, 16176, 16174], { kind: "golem", ...colors(0x9aa4b2, 0x3f4650, 0x6cd8ff) }],
 ];
@@ -91,11 +91,11 @@ function scaleOf(actor: Actor): number {
 }
 
 function lookOfMinion(actor: Actor): Look {
-  const { name } = actor;
-  if (/Illusion|Phantas|Clone/i.test(name)) return { outfit: "Mesmer", weapons: ["Sword", ""], opacity: 0.55 };
+  const { name, role } = actor;
+  if (role === "illusion") return { outfit: "Mesmer", weapons: ["Sword", ""], opacity: 0.55 };
   if (/Elemental/i.test(name)) return { kind: "ghost", ...colors(0x8a4a2a, 0x361c10, 0xff9a4a), scale: 0.9 };
   if (/\bMech\b/i.test(name)) return { kind: "golem", ...colors(0x3f7a72, 0x1a3430, 0x6affd8), scale: 1.25 };
-  if (/Spirit/i.test(name)) return { kind: "ghost", ...colors(0x3f7a78, 0x173433, 0x7af0dc), scale: 0.75, opacity: 0.6 };
+  if (role === "spirit") return { kind: "ghost", ...colors(0x3f7a78, 0x173433, 0x7af0dc), scale: 0.75, opacity: 0.6 };
   if (/Tablet|Turret|Banner|Gyro/i.test(name)) return { kind: "stone", ...colors(0x5a564d, 0x2c2a26, 0x8a8468), scale: 0.55 };
   if (/Fiend|Horror|Bone|Flesh|Jagged/i.test(name)) return { kind: "beast", ...SOUL, scale: 0.6 };
   if (name === "") return { kind: "orb", ...NEUTRAL, scale: 0.6 };

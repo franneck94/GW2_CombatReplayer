@@ -9,12 +9,12 @@ import { SquadPanel } from "../hud/squad-panel.ts";
 import { TargetFrame } from "../hud/target-frame.ts";
 import { Timeline } from "../hud/timeline.ts";
 import { Tooltip } from "../hud/tooltip.ts";
-import type { Actor, Replay } from "../replay/model.ts";
+import type { Actor, ActorRole, Replay } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
 import type { CameraMode } from "../scene/camera-rig.ts";
 import { World } from "../scene/world.ts";
 import { Player } from "./player.ts";
-import { buildSettings, loadSettings } from "./settings.ts";
+import { buildSettings, loadSettings, type Settings } from "./settings.ts";
 
 const TARGET_INTERVAL = 250;
 /** For how long the last target stays the target */
@@ -26,6 +26,9 @@ const CAMERAS: [mode: CameraMode, label: string, title: string][] = [
   ["free", "Arena", "The whole arena, drag to turn, W A S D or shift and drag to move"],
   ["top", "Map", "From above"],
 ];
+
+/** The settings that hide some of the actors */
+const ROLES: [setting: keyof Settings, role: ActorRole][] = [["showsIllusions", "illusion"], ["showsPets", "pet"], ["showsSpirits", "spirit"], ["showsAdds", "add"]];
 
 /** Everything that is visible while a log is open */
 export class ReplayScreen {
@@ -78,7 +81,7 @@ export class ReplayScreen {
     this.targetFrame = new TargetFrame(skillName);
     this.squad = new SquadPanel(replay, select);
     this.minimap = new Minimap(replay, world.arena, world.map, select);
-    this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), seek);
+    this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), (actor) => world.isWanted(actor), seek);
     this.labels = new Labels(world, replay.bosses);
     this.combatText = new CombatText(replay, world);
     this.timeline = new Timeline(replay, this.player, ...this.buildCameraButtons());
@@ -146,6 +149,9 @@ export class ReplayScreen {
     const { settings } = this;
     this.world.setQuality({ bloom: settings.bloom, shadows: settings.shadows, resolution: settings.resolution });
     this.world.showsPlayerSkills = settings.showsPlayerSkills;
+    this.world.hide(ROLES.flatMap(([setting, role]) => (settings[setting] ? [] : [role])));
+    /* the target can be hidden now */
+    this.lastTargetSearch = Number.NaN;
     this.combatText.mode = settings.combatText;
     this.labels.root.hidden = !settings.showsLabels;
     this.root.style.setProperty("--ui", String(settings.interfaceSize));

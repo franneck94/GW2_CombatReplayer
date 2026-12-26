@@ -23,6 +23,8 @@ export class ActorView {
   pose: ActorPose | undefined;
   /** False if it is only at the last known place, as the recording player was too far away */
   isPresent = false;
+  /** Whether the user wants to see it */
+  isWanted = true;
   private readonly reader: PoseReader;
   private built: BuiltBody | undefined;
   private isBuilt = false;
@@ -47,7 +49,7 @@ export class ActorView {
 
   /** The time is in milliseconds, the elapsed time in seconds. After a jump in time nothing fades. */
   update(time: number, elapsed: number, isJump: boolean): void {
-    const target = this.isHidden ? 0 : this.targetOpacity(time);
+    const target = this.isHidden || !this.isWanted ? 0 : this.targetOpacity(time);
     this.pose = target > 0 ? this.reader.read(time) : undefined;
     const goal = this.pose ? target : 0;
     this.opacity = isJump ? goal : this.opacity + Math.sign(goal - this.opacity) * Math.min(Math.abs(goal - this.opacity), elapsed * FADE_SPEED);

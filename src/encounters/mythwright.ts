@@ -51,10 +51,11 @@ export const conjuredAmalgamate: EncounterModule = {
       const part = AMALGAMATE_PARTS.find(([, partX, partY]) => isNear([x, y], [partX, partY], 30));
       if (part && actor.maxHealth > SCEPTER_HEALTH) {
         [actor.look] = part;
+        actor.role = "boss";
         actor.facing = { times: Int32Array.of(0), values: Float32Array.of(WEST) };
         const own = ONE_ARM[part[0] as keyof typeof ONE_ARM];
         if (own && actor.states) actor.states = statesOfArm(actor.states, own);
-      } else if (actor.maxHealth === SCEPTER_HEALTH && actor.look !== "hidden") actor.look = "scepter";
+      } else if (actor.maxHealth === SCEPTER_HEALTH && actor.look !== "hidden") Object.assign(actor, { look: "scepter", role: "friend" });
     }
   },
 };

@@ -10,6 +10,8 @@ const PYLON_HELPER = 21962;
 const PYLON_HEALTH = 14_940;
 
 const PEERLESS = 22000;
+/** He looks onto the arena from outside. */
+const GIANT = 21953;
 const DOME_RADIUS = 650;
 /** Lightning that breaks the ground open in front of him, further and further */
 const ROAD = { length: 2400, width: 360, gap: 200, pieces: 16, delay: 1500, spread: 3250, duration: 22_500 };
@@ -85,12 +87,15 @@ export const qadimThePeerless: EncounterModule = {
     { buffs: [56245], kind: "lightning", color: "#ff5a50", width: 60 },
   ],
 
+  bosses: [GIANT],
+
   adjust({ events, replay }) {
     const gadgets = findGadgets(events, ({ history }) => history.maxHealth === PYLON_HEALTH && history.states.times.length > 0);
     for (const actor of replay.actors) {
       if (actor.speciesId === PYLON_HELPER) actor.look = "hidden";
       if (actor.speciesId !== PYLON) continue;
       actor.look = "pylon";
+      actor.role = "friend";
       actor.states = gadgets.find(({ point }) => isNear(point, [...actor.path.points], 40))?.history.states;
     }
     const boss = replay.actors.find((actor) => actor.speciesId === PEERLESS);

@@ -4,7 +4,7 @@ import { ball, boulder, box, crag, join, ring, shard, tube, turned } from "../..
 import type { ActorPose } from "../body.ts";
 import { add, cracked, Creature, glowing, rough } from "../creature.ts";
 import { colors, type LookTable } from "../look.ts";
-import { around, both } from "../sculpture.ts";
+import { around } from "../sculpture.ts";
 import { adina, sabir } from "./cardinals.ts";
 import { peerless } from "./peerless.ts";
 import { guardian } from "./spirit-vale.ts";
@@ -140,7 +140,7 @@ class EarthHand extends Creature {
     const { name, since } = state ?? { name: "", since: 0 };
     const isGone = name === "sink" || (name === "demolish" && since > FALL_SECONDS);
     const up = name === "rebuild" ? smoothly(since / RISE_SECONDS) : name === "demolish" ? 1 - smoothly(since / FALL_SECONDS) : 1;
-    this.root.visible = !isGone;
+    this.body.visible = !isGone;
     this.arm.position.y = (up - 1) * 3;
     this.arm.rotation.z = Math.sin(time * 0.8) * 0.04;
     this.arm.rotation.y = name === "demolish" ? since * 0.5 : Math.sin(time * 0.5) * 0.12;

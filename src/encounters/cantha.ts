@@ -6,10 +6,14 @@ import type { EncounterContext, EncounterModule } from "./types.ts";
 /** The middle of the arena, where the lamps draw a ring on the ground */
 const HIDEOUT: [number, number, number] = [2764, 1624, -1801];
 const RING = [735, 765];
+/** Mai Trin while the echo of Scarlet fights */
+const MAI_TRIN_LATER = 23826;
 
 /** Where the ways between the places of Ankka are closed until she runs away */
 const GATES = [[-1940, -588], [874, 3110]];
 const GATE_WIDTH = 350;
+/** She already waits at her next places. */
+const OTHER_ANKKA = 24634;
 
 /** The walls of light around the roofs are as wide as this. */
 const FENCE_WIDTHS = [500, 900];
@@ -38,6 +42,7 @@ function timesOpen({ events, replay, actorOf }: EncounterContext, gadget: Actor)
 /** The gadget has another shape for each of the dragons. */
 function showDragons(gadget: Actor, spans: TimeSpan[], names: string[]): void {
   gadget.look = "dragon";
+  gadget.role = "boss";
   gadget.states = {
     times: [0, ...spans.flatMap(({ start, end }) => [Math.max(1, start - RISE), end])],
     names: ["gone", ...spans.flatMap((_, index) => [names[Math.min(index, names.length - 1)], "gone"])],
@@ -48,12 +53,16 @@ function showDragons(gadget: Actor, spans: TimeSpan[], names: string[]): void {
 }
 
 export const aetherbladeHideout: EncounterModule = {
+  bosses: [MAI_TRIN_LATER],
+
   adjust({ replay }) {
     replay.shapes.push(area({ kind: "doughnut", size: RING, start: 0, end: replay.end, color: "#ffd9b0", opacity: 0.3, point: HIDEOUT }));
   },
 };
 
 export const xunlaiJadeJunkyard: EncounterModule = {
+  bosses: [OTHER_ANKKA],
+
   adjust({ events, replay }) {
     const gates = findGadgets(events, ({ point, history }) => history.states.names[0] === "on" && GATES.some((gate) => isNear(point, gate, 20)));
     replay.fixtures.push(...gates.map((gate) => toFixture("fence", gate, { radius: GATE_WIDTH })));

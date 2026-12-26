@@ -6,7 +6,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import type { Replay } from "../replay/model.ts";
+import type { ActorRole, Replay } from "../replay/model.ts";
 import { ActorView } from "./actors/actor-view.ts";
 import { ArenaMap } from "./arena-map.ts";
 import { Arena } from "./arena/arena.ts";
@@ -96,10 +96,10 @@ export class World {
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
-      const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side === "friendly" || actor.maxHealth > 0;
+      const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side !== "enemy" || actor.maxHealth > 0;
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
     });
-    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place, (...effect) => arena.sinkAt(...effect));
+    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
@@ -112,6 +112,17 @@ export class World {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(container);
     this.resize();
+  }
+
+  /** Leaves out everybody with one of these roles, and also what they do. */
+  hide(roles: ActorRole[]): void {
+    for (const view of this.views) view.isWanted = !roles.includes(view.actor.role);
+    /* like after a jump nobody fades, as nothing changes while the replay is paused */
+    this.lastTime = Number.NaN;
+  }
+
+  isWanted(actor: number): boolean {
+    return this.views[actor]?.isWanted ?? true;
   }
 
   setQuality(quality: Quality): void {

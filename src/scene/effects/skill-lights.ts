@@ -43,6 +43,7 @@ export class SkillLights {
     private readonly replay: Replay,
     private readonly lights: Lights,
     private readonly placeOf: (actor: number) => ActorPlace | undefined,
+    private readonly isWanted: (actor: number) => boolean,
     /** How far the ground below an effect moved down since then, in meters */
     private readonly sinkAt: (point: [number, number, number], start: number, time: number) => number,
   ) {
@@ -71,7 +72,7 @@ export class SkillLights {
   private addSparks(time: number): void {
     const { times, ends, sources, anchors, points } = this.replay.sparks;
     for (let index = indexAt(times, time); index >= 0 && times[index] > time - MAX_SPARK_DURATION; index--) {
-      if (time > ends[index]) continue;
+      if (time > ends[index] || !this.isWanted(sources[index])) continue;
       const age = (time - times[index]) / Math.max(1, ends[index] - times[index]);
       const isAnchored = anchors[index] >= 0;
       if (isAnchored) {
@@ -95,7 +96,7 @@ export class SkillLights {
   private addHits(time: number): void {
     const { times, sources, targets, kinds, amounts } = this.replay.hits;
     for (let index = indexAt(times, time); index >= 0 && times[index] > time - HIT_DURATION; index--) {
-      if (kinds[index] > HitKind.Glancing || amounts[index] === 0) continue;
+      if (kinds[index] > HitKind.Glancing || amounts[index] === 0 || !this.isWanted(sources[index])) continue;
       const place = this.placeOf(targets[index]);
       const source = this.placeOf(sources[index]);
       if (!place?.isVisible) continue;
@@ -114,7 +115,7 @@ export class SkillLights {
     const { missiles } = this.replay;
     for (let index = indexAt(this.missileTimes, time); index >= 0 && this.missileTimes[index] > time - MAX_MISSILE_DURATION; index--) {
       const missile = missiles[index];
-      if (time > missile.end) continue;
+      if (time > missile.end || !this.isWanted(missile.source)) continue;
       this.placeMissile(missile, time, this.point);
       this.placeMissile(missile, time - TAIL_SECONDS * 1000, this.before);
       const isEnemy = this.replay.actors[missile.source]?.side === "enemy";

@@ -51,4 +51,5 @@ writeData("buffs", eliteInsights.buffs);
 writeData("instant-casts", eliteInsights.instantCasts);
 writeData("effects", eliteInsights.effects);
 writeData("encounters", eliteInsights.encounters);
+writeData("minions", eliteInsights.minions);
 writeData("species-icons", eliteInsights.speciesIcons);

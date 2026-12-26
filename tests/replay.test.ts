@@ -73,6 +73,36 @@ describe("buildReplay", () => {
   });
 });
 
+describe("roles", () => {
+  const CLONE = 8111;
+  const STORM_SPIRIT = 6370;
+  const ownedBy = (address: number, instance: number) => ({ time: START, state: StateChange.HealthPercent, source: address, target: 10_000, sourceMaster: instance });
+  const rolesOf = (log: LogBuilder) => Object.fromEntries(buildReplay(log.read()).actors.map((actor) => [actor.name, actor.role]));
+
+  it("tell clones, spirits and other minions of players from each other", () => {
+    const log = guardianLog()
+      .event({ time: START, state: StateChange.HealthPercent, source: PLAYER, target: 10_000, sourceInstance: 7 })
+      .agent({ address: 3001, name: "Clone", species: CLONE })
+      .agent({ address: 3002, name: "Storm Spirit", species: STORM_SPIRIT })
+      .agent({ address: 3003, name: "Some new pet", species: 65_000 })
+      .event(ownedBy(3001, 7), ownedBy(3002, 7), ownedBy(3003, 7), hit(10, 1), { ...hit(20, 1), source: 3003, sourceMaster: 7 });
+    for (const address of [3001, 3002, 3003]) log.move(START, address, 10, 10);
+    /* only the pet does any damage */
+    expect(rolesOf(log)).toEqual({ Tester: "player", Cairn: "boss", Clone: "illusion", "Storm Spirit": "spirit", "Some new pet": "pet" });
+  });
+
+  it("tell the boss from the other enemies", () => {
+    const log = new LogBuilder(undefined, 21105)
+      .agent({ address: PLAYER, name: "Tester", profession: 1, elite: 0 })
+      .agent({ address: BOSS, name: "Nikare", species: 21105 })
+      .agent({ address: 2001, name: "Kenut", species: 21089 })
+      .agent({ address: 2002, name: "Shark", species: 65_001 })
+      .event(hit(10, 1), { ...hit(20, 1), target: 2001 }, { ...hit(30, 1), target: 2002 });
+    for (const address of [PLAYER, BOSS, 2001, 2002]) log.move(START, address, 10, 10);
+    expect(rolesOf(log)).toEqual({ Tester: "player", Nikare: "boss", Kenut: "boss", Shark: "add" });
+  });
+});
+
 describe("buffs", () => {
   it("also shows those without a known source", () => {
     const log = guardianLog().event(

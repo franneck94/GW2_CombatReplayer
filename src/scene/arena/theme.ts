@@ -20,8 +20,8 @@ export interface Theme {
   fog: { color: number; near: number; far: number };
   sun: { color: number; intensity: number; direction: [number, number, number] };
   ambient: { sky: number; ground: number; intensity: number };
-  /** What is around and below the platform, and how much lower in inches. A whirl is water that flows around it. A ground can rise further away, in meters. */
-  below: { kind: "water" | "whirl" | "ground" | "clouds" | "void" | "lava"; color: number; depth: number; rise?: number };
+  /** What is around and below the platform, and how much lower in inches. A whirl is water that flows around it. A ground can rise further away, in meters, and something else can cover parts of it. */
+  below: { kind: "water" | "whirl" | "ground" | "clouds" | "void" | "lava"; color: number; depth: number; rise?: number; patches?: { color: number; amount: number; size?: number } };
   props: Prop[];
   scenery?: Scenery[];
   particles: { color: number; size: number; rise: number } | undefined;

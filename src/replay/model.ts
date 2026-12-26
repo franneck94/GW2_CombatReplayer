@@ -73,6 +73,8 @@ export interface SkillBar {
 }
 
 export type Side = "squad" | "enemy" | "friendly";
+/** What somebody is, for choosing who is visible. Pets are also all other minions of players, adds are all enemies except for the boss, and friends are everybody else, also what belongs to the arena. */
+export type ActorRole = "player" | "illusion" | "pet" | "spirit" | "boss" | "add" | "friend";
 export const LifeState = { Alive: 0, Down: 1, Dead: 2 } as const;
 export const DefianceState = { Active: 0, Recover: 1, Immune: 2, None: 3 } as const;
 
@@ -89,6 +91,7 @@ export interface Actor {
   id: number;
   kind: "player" | "npc" | "gadget";
   side: Side;
+  role: ActorRole;
   speciesId: number;
   name: string;
   account: string;

@@ -14,12 +14,13 @@ export class EventFeed {
   constructor(
     private readonly replay: Replay,
     private readonly nameOf: (actor: Actor) => string,
+    private readonly isWanted: (actor: number) => boolean,
     private readonly onSeek: (time: number) => void,
   ) {
     this.times = Int32Array.from(replay.messages, (message) => message.time);
   }
 
-  /** Forces it to write everything again, for other names. */
+  /** Forces it to write everything again, for other names or other actors. */
   refresh(): void {
     this.shown = "";
   }
@@ -27,7 +28,10 @@ export class EventFeed {
   update(time: number): void {
     const last = indexAt(this.times, time);
     const visible: Message[] = [];
-    for (let index = last; index >= 0 && visible.length < SHOWN && this.times[index] > time - DURATION; index--) visible.unshift(this.replay.messages[index]);
+    for (let index = last; index >= 0 && visible.length < SHOWN && this.times[index] > time - DURATION; index--) {
+      const message = this.replay.messages[index];
+      if (this.isWanted(message.actor)) visible.unshift(message);
+    }
     const key = `${last} ${visible.length}`;
     if (key === this.shown) return;
     this.shown = key;

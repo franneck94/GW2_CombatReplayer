@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buffs, effects, encounters, iconUrl, instantCasts, professions, skills, specs } from "../src/data/index.ts";
+import { buffs, effects, encounters, iconUrl, instantCasts, minions, professions, skills, specs } from "../src/data/index.ts";
 import { encounterModules } from "../src/encounters/index.ts";
 
 describe("generated data", () => {
@@ -23,6 +23,15 @@ describe("generated data", () => {
   it("knows the size of effects and how to find instant skills", () => {
     expect(Object.values(effects).filter((effect) => effect?.encounters || effect?.skill).length).toBeGreaterThan(350);
     expect(instantCasts.length).toBeGreaterThan(300);
+  });
+
+  it("knows the minions of players", () => {
+    expect([minions[8111], minions[6369], minions[23549]]).toEqual(["illusion", "spirit", "pet"]);
+  });
+
+  it("knows the fights with more than one boss", () => {
+    expect(encounters[21105]!.bosses).toEqual(expect.arrayContaining([21105, 21089]));
+    expect(encounters[17194]!.bosses).toBeUndefined();
   });
 
   it("only has modules for encounters that exist", () => {

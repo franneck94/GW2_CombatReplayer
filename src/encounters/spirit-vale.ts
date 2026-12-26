@@ -53,6 +53,10 @@ export const sabetha: EncounterModule = {
   isRelevant: (agent, events) => agent.kind === "gadget" && events.histories.get(agent)?.maxHealth === CANNON_HEALTH,
 
   adjust({ replay }) {
-    for (const actor of replay.actors) if (actor.kind === "gadget" && [CANNON_HEALTH, TURRET_HEALTH].includes(actor.maxHealth)) actor.look = "cannon";
+    for (const actor of replay.actors) {
+      if (actor.kind !== "gadget" || ![CANNON_HEALTH, TURRET_HEALTH].includes(actor.maxHealth)) continue;
+      actor.look = "cannon";
+      if (actor.maxHealth === CANNON_HEALTH) actor.role = "friend";
+    }
   },
 };

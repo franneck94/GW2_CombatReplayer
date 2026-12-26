@@ -123,7 +123,7 @@ function buildHills(site: Site): BufferGeometry {
 export function buildSurface(theme: Theme, site: Site, noise: Texture): Surface {
   noise.wrapS = noise.wrapT = RepeatWrapping;
   if (theme.below.kind === "ground") {
-    const material = addRelief(new MeshStandardMaterial({ color: theme.below.color, roughness: 1 }), { contrast: 0.9 });
+    const material = addRelief(new MeshStandardMaterial({ color: theme.below.color, roughness: 1 }), { contrast: 0.9, cover: theme.below.patches });
     const object = new Mesh(buildHills(site), material);
     object.receiveShadow = true;
     return { object, update: () => {} };

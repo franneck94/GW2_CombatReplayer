@@ -6,6 +6,7 @@ import { cutOut, polygonBlueprint, roundBlueprint, type Blueprint, type Outline 
 import { buildCourtyard, buildDebris } from "./courtyard.ts";
 import { buildRings } from "./fixtures/rings.ts";
 import { buildLedge } from "./ledge.ts";
+import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import type { Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
@@ -38,6 +39,10 @@ const LIFT_HEIGHT = 15;
 /** The corners of the place where Samarog fights, and the round entrance in the west */
 const SAMAROG_CORNERS: Outline = [[-5022, 1604], [-2857, 1525], [-2724, 4760], [-4888, 4841], [-4937, 3680]];
 const SAMAROG_ENTRANCE = { x: -5867, y: 3050, radius: 630 };
+
+const SABETHA_MIDDLE = { x: -5090, y: 3319 };
+/** The size of the round plates at the sides, in meters */
+const PLATE = 4.3;
 
 function planDeimos(stages: Sample[][]): StagePlan[] {
   return stages.map((samples): StagePlan => {
@@ -79,6 +84,24 @@ function samarogBlueprint(): Blueprint {
   return polygonBlueprint([...SAMAROG_CORNERS, ...entrance, [-4989, 2420]]);
 }
 
+/** An octagon with four round plates at its sides. Its picture shows only a rough shape, but the four towers around it are right there. */
+function sabethaBlueprint(picture: Blueprint): Blueprint {
+  const { x, y } = SABETHA_MIDDLE;
+  const place = (radius: number, angle: number): [number, number] => [x + (Math.cos(angle) * radius) / METERS, y - (Math.sin(angle) * radius) / METERS];
+  const corners = Array.from({ length: 8 }, (_, side) => {
+    const angle = TURN - (side * Math.PI) / 4;
+    const corner = place(OUTER / Math.cos(Math.PI / 8), angle - Math.PI / 8);
+    if (side % 2 === 1) return [corner];
+    /* half a circle that starts and ends at the side */
+    const plate = Array.from({ length: 9 }, (_, step) => {
+      const [middle, turn] = [place(OUTER, angle), angle + Math.PI / 2 - (step / 8) * Math.PI];
+      return [middle[0] + (Math.cos(turn) * PLATE) / METERS, middle[1] - (Math.sin(turn) * PLATE) / METERS] as [number, number];
+    });
+    return [...plate, corner];
+  });
+  return { ...picture, outlines: [...polygonBlueprint(corners.flat()).outlines, ...picture.outlines.slice(1)] };
+}
+
 function heightsOf(fixtures: Fixture[]): number[] {
   return fixtures.flatMap(({ path }) => [...path.points].filter((_, index) => index % 3 === 2));
 }
@@ -109,6 +132,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     }
     case "Samarog":
       return only(samarogBlueprint());
+    case "Sabetha":
+      return picture && only(sabethaBlueprint(picture));
     case "Gorseval":
       return only(disc(false));
     case "KeepConstruct":

@@ -3,18 +3,23 @@ import { Matrix4, Vector3, type Texture } from "three";
 import type { Parts } from "./fixtures/parts.ts";
 import { buildHall, circle, rectangle, type HallLook } from "./hall.ts";
 import { createRandom } from "./random.ts";
+import { buildBastion, type Bastion } from "./scenery/bastion.ts";
 import { buildBraziers, type Braziers } from "./scenery/braziers.ts";
 import { buildChains, type Chains } from "./scenery/chains.ts";
 import { buildCliffs, type Cliffs } from "./scenery/cliffs.ts";
 import { buildColossi, type Colossi } from "./scenery/colossi.ts";
 import { buildComets, type Comets } from "./scenery/comets.ts";
+import { buildCrypt, type Crypt } from "./scenery/crypt.ts";
 import { buildEye, type Eye } from "./scenery/eye.ts";
 import { buildGargoyles, type Gargoyles } from "./scenery/gargoyles.ts";
 import { buildHideout, type Hideout } from "./scenery/hideout.ts";
+import { buildHoard, type Hoard } from "./scenery/hoard.ts";
 import { buildObservatory, type Observatory } from "./scenery/observatory.ts";
 import { buildPagodas, type Pagodas } from "./scenery/pagodas.ts";
 import { buildPalace, type Palace } from "./scenery/palace.ts";
+import { buildRibbons, type Ribbons } from "./scenery/ribbons.ts";
 import { buildRoots, type Roots } from "./scenery/roots.ts";
+import { buildRotunda, type Rotunda } from "./scenery/rotunda.ts";
 import { buildRuins, type Ruins } from "./scenery/ruins.ts";
 import { buildScaffolds, type Scaffolds } from "./scenery/scaffolds.ts";
 import { buildShelves, type Shelves } from "./scenery/shelves.ts";
@@ -48,7 +53,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Braziers | Chains | Cliffs | Colossi | Comets | Eye | Gargoyles | Hall | Hideout | Observatory | Pagodas | Palace | Roots | Ruins | Scaffolds | Shelves | Spears | Streams | Torrents | Trunks | Veil | Wisps;
+export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Observatory | Pagodas | Palace | Ribbons | Roots | Rotunda | Ruins | Scaffolds | Shelves | Spears | Streams | Torrents | Trunks | Veil | Wisps;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -75,19 +80,24 @@ function buildStreams({ stream: kind, color, count, gap, width, height, start }:
 type Builder<Plan> = (plan: Plan, site: Site, detail: Texture) => Parts;
 
 const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Kind }>> } = {
+  bastion: buildBastion,
   braziers: buildBraziers,
   chains: buildChains,
   cliffs: buildCliffs,
   colossi: buildColossi,
   comets: buildComets,
+  crypt: buildCrypt,
   eye: buildEye,
   gargoyles: buildGargoyles,
   hall: buildWalls,
   hideout: buildHideout,
+  hoard: buildHoard,
   observatory: buildObservatory,
   pagodas: buildPagodas,
   palace: buildPalace,
+  ribbons: buildRibbons,
   roots: buildRoots,
+  rotunda: buildRotunda,
   ruins: buildRuins,
   scaffolds: buildScaffolds,
   shelves: buildShelves,

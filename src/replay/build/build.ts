@@ -1,7 +1,7 @@
-import { encounters, PROFESSION_COLORS, skills, type EncounterInfo } from "../../data/index.ts";
+import { encounters, minions, PROFESSION_COLORS, skills, type EncounterInfo } from "../../data/index.ts";
 import { encounterModules } from "../../encounters/index.ts";
 import type { RawLog } from "../../evtc/reader.ts";
-import { DefianceState, LifeState, type Actor, type Hits, type Message, type Phase, type Replay, type Side } from "../model.ts";
+import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type Message, type Phase, type Replay, type Side } from "../model.ts";
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
@@ -17,7 +17,7 @@ const INVULNERABLE_BUFFS = new Set([757, 762, 895]);
 const MIN_PHASE = 3000;
 const MIN_BOSS_CAST = 500;
 
-/** Everybody who takes part in the fight, without pets that only follow and critters */
+/** Everybody who takes part in the fight, without miniatures and critters */
 class Participants {
   private readonly attackers = new Set<Agent>();
   private readonly foes = new Set<Agent>();
@@ -42,7 +42,7 @@ class Participants {
     if (encounterModules[this.info?.key ?? ""]?.isRelevant?.(agent, this.events)) return true;
     if (!this.events.histories.get(agent)?.pathTimes.length) return false;
     if (agent.kind === "npc" && this.species.has(agent.speciesId)) return true;
-    if (ownerOf(agent).kind === "player") return agent.kind === "npc" && this.attackers.has(agent);
+    if (ownerOf(agent).kind === "player") return agent.kind === "npc" && (this.attackers.has(agent) || agent.speciesId in minions);
     return this.foes.has(agent);
   }
 
@@ -51,6 +51,13 @@ class Participants {
     if (this.info?.friendly.includes(agent.speciesId)) return "friendly";
     return this.foes.has(agent) || this.info?.targets.includes(agent.speciesId) || this.info?.trash.includes(agent.speciesId) ? "enemy" : "friendly";
   }
+}
+
+/** All enemies are adds until the bosses are known. */
+function roleOf(agent: Agent, side: Side): ActorRole {
+  if (agent.kind === "player") return "player";
+  if (side === "squad") return minions[agent.speciesId] ?? "pet";
+  return side === "enemy" ? "add" : "friend";
 }
 
 function presenceTrack(agent: Agent, origin: number) {
@@ -73,6 +80,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     id,
     kind: agent.kind,
     side,
+    role: roleOf(agent, side),
     speciesId: agent.speciesId,
     name: isPlaceholder(agent.name) ? "" : agent.name,
     account: agent.account,
@@ -128,6 +136,16 @@ function findBosses(actors: Actor[], hits: Hits, info: EncounterInfo | undefined
     })
     .sort((a, b) => rank(b) - rank(a))
     .map((actor) => actor.id);
+}
+
+/** Everything that is the boss itself and not only one of its helpers. Some fights have two or three bosses. */
+function markBosses(actors: Actor[], bosses: number[], species: Set<number>): void {
+  const names = new Set(bosses.map((id) => actors[id]).filter((actor) => species.has(actor.speciesId)).map((actor) => actor.name));
+  for (const actor of actors) {
+    /* the numbers of gadgets do not mean anything */
+    const isBoss = bosses.includes(actor.id) ? species.has(actor.speciesId) || names.has(actor.name) : actor.kind === "npc" && species.has(actor.speciesId);
+    if (isBoss && actor.side === "enemy") actor.role = "boss";
+  }
 }
 
 /** Bosses are invulnerable between their phases. */
@@ -220,6 +238,7 @@ export function buildReplay(log: RawLog): Replay {
   const hits = buildHits(events, idOf);
   const bosses = findBosses(actors, hits, info, log.bossId);
   hideHelpers(actors, bosses);
+  markBosses(actors, bosses, new Set([log.bossId, ...(info?.bosses ?? []), ...(encounterModule?.bosses ?? [])]));
   const usedSkills = new Set([...actors.flatMap((actor) => actor.casts.map((cast) => cast.skill)), ...events.hits.map((hit) => hit.skill), ...actors.flatMap((actor) => actor.buffs.map((buff) => buff.buff))]);
 
   const replay: Replay = {

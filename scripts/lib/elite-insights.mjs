@@ -1,6 +1,6 @@
 /*
  * Reads what the replay needs from the source of Elite Insights (MIT License, https://github.com/baaron4/GW2-Elite-Insights-Parser):
- * arenas, bosses, buffs, the size of ground effects, and how to detect skills without an animation.
+ * arenas, bosses, what players can summon, buffs, the size of ground effects, and how to detect skills without an animation.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -302,9 +302,11 @@ function readEncounters(sources, constants) {
     const imagesIn = (part) => [...part.matchAll(/\bCombatReplay\w+/g)].map((name) => name[0]).filter((name) => constants.images.has(name));
     const image = map && (imagesIn(text.slice(map.end, map.end + 700))[0] ?? imagesIn(text.slice(0, map.start))[0]);
     const [size, rect] = (map?.args ?? []).map((arg) => splitArguments(arg.replace(/^\(|\)$/g, "")).map(Number));
+    const bosses = readSpeciesList(text, "GetSuccessCheckIDs", constants);
     const encounter = {
       key: className,
       folder: path.split("/").slice(1, -1).filter((part) => part !== "Bosses").join("/"),
+      bosses: bosses.length > 0 ? bosses : undefined,
       targets: readSpeciesList(text, "GetTargetsIDs", constants),
       trash: readSpeciesList(text, "GetTrashMobsIDs", constants),
       friendly: readSpeciesList(text, "GetFriendlyNPCIDs", constants),
@@ -316,6 +318,13 @@ function readEncounters(sources, constants) {
     }
   }
   return encounters;
+}
+
+/** Everything that players can summon. What is neither an illusion nor a spirit is a pet or another minion. */
+function readMinions(constants) {
+  const prefix = "MinionID.";
+  const kindOf = (name) => (/^(?:Clone|Illusionary)|Afterimage$/.test(name) ? "illusion" : /Spirit/.test(name) ? "spirit" : "pet");
+  return Object.fromEntries([...constants.numbers].filter(([name, id]) => name.startsWith(prefix) && id > 0).map(([name, id]) => [id, kindOf(name.slice(prefix.length))]));
 }
 
 function readSpeciesIcons(sources, constants) {
@@ -338,6 +347,7 @@ export function readEliteInsights(repository) {
     instantCasts: readInstantCasts(sources, constants),
     effects: readEffects(sources, constants),
     encounters: readEncounters(sources, constants),
+    minions: readMinions(constants),
     speciesIcons: readSpeciesIcons(sources, constants),
   };
 }

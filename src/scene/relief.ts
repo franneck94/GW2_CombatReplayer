@@ -14,8 +14,8 @@ export interface Relief {
   depth?: number;
   /** It moves with the surface, as it is a body. Otherwise it has its place in the scene. */
   isBody?: boolean;
-  /** Something that lies or grows on what faces up, like moss, sand or snow. The amount is from 0 to 1. */
-  cover?: { color: number; amount: number };
+  /** Something that lies or grows on what faces up, like moss, sand or snow. The amount is from 0 to 1, and the size is that of its patches in meters. */
+  cover?: { color: number; amount: number; size?: number };
   /** Horizontal layers in another color, each as high as the size in meters */
   layers?: { color: number; size: number };
   /** Smaller numbers stretch everything in this direction, like the grain of wood. */
@@ -71,6 +71,7 @@ const COMMON = /* glsl */ `
   uniform float reliefOnBody;
   uniform vec3 coverColor;
   uniform float coverAmount;
+  uniform float coverSize;
   uniform vec3 layerColor;
   uniform float layerSize;
   uniform vec3 reliefGrain;
@@ -102,7 +103,8 @@ const NORMAL = /* glsl */ `
   vec3 slopeInView = reliefToView(reliefSlope);
   if (coverAmount > 0.0) {
     float facesUp = dot(normal, normalize(reliefToView(vec3(0.0, 1.0, 0.0))));
-    float cover = smoothstep(0.0, 0.16, facesUp - 1.0 + coverAmount + (reliefLarge.a + reliefMiddle.a - 1.0) * 0.45);
+    float coverNoise = texture(reliefMap, reliefPlace / coverSize + 0.37).a + texture(reliefMap, reliefPlace / (coverSize * 0.26) + 0.71, -0.5).a - 1.0;
+    float cover = smoothstep(0.0, 0.16, facesUp - 1.0 + coverAmount + coverNoise * 0.45);
     diffuseColor.rgb = mix(diffuseColor.rgb, coverColor * (0.72 + reliefFine.a * 0.56), cover);
     slopeInView *= 1.0 - cover * 0.5;
   }
@@ -118,6 +120,7 @@ export function addRelief(material: MeshStandardMaterial, { contrast = 0.55, dep
       reliefOnBody: { value: Number(isBody) },
       coverColor: { value: new Color(cover?.color ?? 0) },
       coverAmount: { value: cover?.amount ?? 0 },
+      coverSize: { value: cover?.size ?? 5.3 },
       layerColor: { value: new Color(layers?.color ?? 0) },
       layerSize: { value: layers?.size ?? 0 },
       reliefGrain: { value: grain },

@@ -3,6 +3,7 @@ import effectData from "./effects.json" with { type: "json" };
 import encounterData from "./encounters.json" with { type: "json" };
 import instantCastData from "./instant-casts.json" with { type: "json" };
 import legendData from "./legends.json" with { type: "json" };
+import minionData from "./minions.json" with { type: "json" };
 import professionData from "./professions.json" with { type: "json" };
 import skillData from "./skills.json" with { type: "json" };
 import specData from "./specs.json" with { type: "json" };
@@ -124,6 +125,8 @@ export interface InstantCastRule {
 export interface EncounterInfo {
   key: string;
   folder: string;
+  /** Those that have to die, if it is not only the one that the log is about */
+  bosses?: number[];
   targets: number[];
   trash: number[];
   friendly: number[];
@@ -139,6 +142,8 @@ export const effects = effectData as unknown as Record<string, EffectInfo | unde
 export const encounters = encounterData as unknown as Record<string, EncounterInfo | undefined>;
 export const instantCasts = instantCastData as InstantCastRule[];
 export const speciesIcons = speciesIconData as Record<string, string | undefined>;
+/** What players can summon, by the species */
+export const minions = minionData as Record<string, "illusion" | "pet" | "spirit" | undefined>;
 
 export const PROFESSION_NAMES = Object.fromEntries(Object.entries(professions).map(([name, { code }]) => [code, name])) as Record<number, string>;
 

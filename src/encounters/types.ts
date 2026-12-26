@@ -14,6 +14,8 @@ export interface EncounterContext {
 
 /** What is special about a boss. Everything else works without one of these. */
 export interface EncounterModule {
+  /** Species that are the boss itself in one of its phases, besides the ones in src/data/encounters.json */
+  bosses?: number[];
   /** The names of effects that this module shows itself */
   effects?: string[];
   /** Another look for the shapes of these effects, by their names */

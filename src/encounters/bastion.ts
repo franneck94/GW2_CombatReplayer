@@ -36,6 +36,6 @@ export const samarog: EncounterModule = {
   isRelevant: (agent, events) => agent.kind === "gadget" && events.histories.get(agent)?.maxHealth === SPEAR_HEALTH,
 
   adjust({ replay }) {
-    for (const actor of replay.actors) if (actor.kind === "gadget") actor.look = actor.maxHealth === SPEAR_HEALTH ? "spear" : "hidden";
+    for (const actor of replay.actors) if (actor.kind === "gadget") Object.assign(actor, actor.maxHealth === SPEAR_HEALTH ? { look: "spear", role: "friend" } : { look: "hidden" });
   },
 };

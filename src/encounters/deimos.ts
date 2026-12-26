@@ -163,7 +163,7 @@ export const deimos: EncounterModule = {
     const boss = find(DEIMOS);
     const giant = replay.actors.find((actor) => actor.maxHealth === GIANT_HEALTH);
     const saul = find(SAUL);
-    if (saul) saul.side = "friendly";
+    if (saul) [saul.side, saul.role] = ["friendly", "friend"];
 
     const lastPhase = giant && awakeTime(giant);
     const end = giant?.health.times.at(-1) ?? replay.end;
@@ -172,7 +172,7 @@ export const deimos: EncounterModule = {
       giant.look = "deimos-giant";
       placeGiant(giant);
       addShockWaves(context, giant);
-      giant.side = "enemy";
+      [giant.side, giant.role] = ["enemy", "boss"];
       giant.start = lastPhase ?? giant.end;
       giant.presence = { times: Int32Array.of(giant.start), values: Float32Array.of(1) };
       replay.isSuccess = valueAt(giant.health, replay.end, 100) < 0.5;

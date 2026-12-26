@@ -8,7 +8,7 @@ import { painted } from "../../actors/creature.ts";
 
 const COUNT = 6;
 const RISE_SECONDS = 0.35;
-const LIGHT: Gradient = [[0, 0xffc21a], [0.35, 0xc87a10], [0.6, 0x2c1a10], [1, 0x1a1210]];
+const LIGHT: Gradient = [[0, 0xffd84a], [0.42, 0xf0a818], [0.62, 0x4a2a0c], [0.8, 0x18120f], [1, 0x120e0d]];
 const UP = new Vector3(0, 1, 0);
 
 function bundle() {
@@ -23,7 +23,7 @@ function bundle() {
 }
 
 export function buildThorns(fixtures: Fixture[]): Parts {
-  const material = painted({ roughness: 0.6, emissive: 0x5a3000, emissiveIntensity: 0.5 }, { contrast: 0.5 });
+  const material = painted({ roughness: 0.6, emissive: 0x7a4a00, emissiveIntensity: 0.75 }, { contrast: 0.5 });
   const object: InstancedMesh = instances(bundle(), material, fixtures.map(() => new Matrix4()));
   const [matrix, place, turn, size] = [new Matrix4(), new Vector3(), new Quaternion(), new Vector3()];
   return {

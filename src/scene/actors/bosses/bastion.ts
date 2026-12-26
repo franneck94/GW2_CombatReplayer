@@ -128,7 +128,7 @@ export function bond(scale: number): Sculpture {
 }
 
 export const BASTION: LookTable = [
-  [[17194, 17106], { build: cairn, scale: 1.9 }],
+  [[17194], { build: cairn, scale: 1.9 }],
   [[17172], { build: overseer, scale: 2.55 }],
   [[17181], { build: jadeScout, scale: 1 }],
   [[17188], { build: samarog, scale: 2.1 }],

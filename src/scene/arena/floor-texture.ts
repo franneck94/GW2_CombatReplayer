@@ -1,9 +1,12 @@
 /* Paints the ground: paved with stones, with the markings of the blueprint on top, and cut to its outline. */
 import { CanvasTexture, Color, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
+import { METERS } from "../space.ts";
 import { walkOutline, type Blueprint } from "./blueprint.ts";
 import { paintFiligree } from "./filigree.ts";
 import { paintFlower, paintFragment, paintPeerless } from "./mosaic.ts";
 import { holesOf, traceFrame, traceLeaves } from "./grates.ts";
+import { Carver, type Patches } from "./floors/carver.ts";
+import { floorOf, type FloorName } from "./floors/index.ts";
 import { createCloudNoise, createRandom } from "./random.ts";
 import { paintScrollwork } from "./scrollwork.ts";
 
@@ -23,8 +26,8 @@ const LEAVES = 24;
 /** From this size on, a mosaic has a pattern, in inches */
 const LARGE_MOSAIC = 1500;
 
-/** Grates are plates of metal with holes. A lattice has bright bands around dark fields that stand on their corners. Filigree is black metal with panes of glass, scrollwork a golden frame around a hexagon of glass, and a mosaic the floor of a palace. */
-export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice" | "filigree" | "scrollwork" | "mosaic";
+/** Usually it is one of the kinds that can have any shape, or the floor of a certain arena. Grates are plates of metal with holes. A lattice has bright bands around dark fields that stand on their corners. Filigree is black metal with panes of glass, scrollwork a golden frame around a hexagon of glass, and a mosaic the floor of a palace. */
+export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice" | "filigree" | "scrollwork" | "mosaic" | FloorName;
 
 interface Pattern {
   paving: Paving;
@@ -34,6 +37,8 @@ interface Pattern {
   stone: number;
   /** Where the corner of a grate is in the game */
   corner?: [x: number, y: number];
+  /** Where the middle of the pattern is in the game, if it is not that of the blueprint */
+  middle?: [x: number, y: number];
 }
 
 interface Stain {
@@ -53,6 +58,8 @@ export interface FloorLook extends Pattern {
   glow?: string;
   /** How dirty it is, usually 1 */
   dirt?: number;
+  /** What lies or grows on it in patches, like gravel, earth or moss */
+  layers?: Patches[];
   /** Grows in patches on the stones */
   moss?: string;
   /** Curved streaks in this color, as if somebody had stirred the ground */
@@ -108,6 +115,8 @@ class FloorPainter {
   private readonly height: number;
   private color: Context;
   private bump: Context;
+  /** Only for floors that shine */
+  private light?: Context;
   private readonly random = createRandom(11);
 
   constructor(
@@ -132,10 +141,11 @@ class FloorPainter {
   }
 
   paint(): FloorTextures {
-    const { glow, markings, moss, scratches, stains, swirls, whorl } = this.look;
+    const { glow, layers, markings, moss, scratches, stains, swirls, whorl } = this.look;
     this.paintStones(this.look);
     this.paintBorder();
     this.addDirt();
+    if (layers) this.addLayers(layers);
     if (moss) this.addMoss(moss);
     if (swirls) this.addSwirls(swirls);
     if (scratches) this.addScratches(scratches);
@@ -150,12 +160,10 @@ class FloorPainter {
     };
     const color = texture(this.color);
     color.colorSpace = SRGBColorSpace;
-    let glowTexture: Texture | undefined;
-    if (glow) {
-      glowTexture = texture(this.paintCracks(glow));
-      glowTexture.colorSpace = SRGBColorSpace;
-    }
-    return { color, bump: texture(this.bump), glow: glowTexture };
+    const light = glow ? this.paintCracks(glow) : this.light;
+    const shine = light && texture(light);
+    if (shine) shine.colorSpace = SRGBColorSpace;
+    return { color, bump: texture(this.bump), glow: shine };
   }
 
   private paintBorder(): void {
@@ -235,7 +243,36 @@ class FloorPainter {
     this.bump.fill();
   }
 
-  private paintStones({ stone, paving, color, corner }: Pattern): void {
+  /** The special floors know their own colors and sizes. */
+  private paintSpecial(name: string, middle?: Pattern["middle"]): boolean {
+    const floor = floorOf(name);
+    if (!floor) return false;
+    if (floor.isShining) {
+      this.light = this.createCanvas();
+      this.light.fillRect(0, 0, this.width, this.height);
+    }
+    /* the largest one is the first */
+    for (const outline of floor.isOnEach ? this.blueprint.outlines : this.blueprint.outlines.slice(0, 1)) {
+      const [xs, ys] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
+      const [minX, minY, maxX, maxY] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      const [x, y] = this.toPixel(...(middle ?? [(minX + maxX) / 2, (minY + maxY) / 2]));
+      const reach = Math.max(maxX - minX, maxY - minY) / 2;
+      const radius = floor.radius ?? reach * METERS;
+      const contexts = [this.color, this.bump, ...(this.light ? [this.light] : [])];
+      for (const context of contexts) {
+        context.save();
+        context.beginPath();
+        for (const point of floor.isOnEach ? outline : []) context.lineTo(...this.toPixel(...point));
+        if (floor.isOnEach) context.clip();
+      }
+      floor.paint({ color: this.color, bump: this.bump, glow: this.light, random: this.random, x, y, unit: (reach * this.scale) / radius, radius });
+      for (const context of contexts) context.restore();
+    }
+    return true;
+  }
+
+  private paintStones({ stone, paving, color, corner, middle }: Pattern): void {
+    if (this.paintSpecial(paving, middle)) return;
     for (const [context, style] of [[this.color, this.look.joint], [this.bump, "#383838"]] as const) {
       context.fillStyle = style;
       context.fillRect(0, 0, this.width, this.height);
@@ -431,6 +468,13 @@ class FloorPainter {
     }
     this.color.globalCompositeOperation = "source-over";
     this.color.globalAlpha = 1;
+  }
+
+  private addLayers(layers: Patches[]): void {
+    const unit = this.scale / METERS;
+    const carver = new Carver({ color: this.color, bump: this.bump, random: this.random, x: this.width / 2, y: this.height / 2, unit, radius: Math.max(this.width, this.height) / 2 / unit });
+    for (const layer of layers) carver.patches(layer);
+    carver.finish();
   }
 
   private addMoss(color: string): void {
