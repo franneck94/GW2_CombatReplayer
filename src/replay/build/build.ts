@@ -5,6 +5,7 @@ import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type M
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
+import { findGliding } from "./gliding.ts";
 import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
 import { buildLinks } from "./links.ts";
 import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
@@ -76,6 +77,7 @@ function presenceTrack(agent: Agent, origin: number) {
 const isPlaceholder = (name: string) => /^(?:ch|gd|at)\d+-\d+/.test(name);
 
 function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side, events: Events): Omit<Actor, "casts" | "master"> {
+  const path = history.buildPath();
   return {
     id,
     kind: agent.kind,
@@ -95,7 +97,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     end: agent.end - events.origin,
     presence: presenceTrack(agent, events.origin),
     maxHealth: history.maxHealth,
-    path: history.buildPath(),
+    path,
     facing: history.facing.build(),
     health: history.health.build(),
     barrier: history.barrier.build(),
@@ -104,6 +106,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     life: history.life.build(),
     targetable: history.targetable.build(),
     weaponSet: history.weaponSet.build(),
+    gliding: agent.kind === "player" ? findGliding(path, history.glider.build(), events.end) : undefined,
     states: history.states.times.length > 0 ? history.states : undefined,
     buffs: [...history.buffs.values()].map((stacks) => stacks.build()).filter((track) => track.times.length > 0),
   };

@@ -177,10 +177,11 @@ export class Minimap {
     const { context } = this;
     const placeOf = (end: LinkEnd) => (typeof end === "number" ? views[end]?.place.isVisible && this.place(views[end]) : this.view.toMap(end[0], end[1]));
     context.globalAlpha = 0.8;
-    for (const { from, to, start, end, color, width } of this.replay.links) {
+    for (const { from, to, start, end, color, width, sweep } of this.replay.links) {
       if (start > time) break;
       const [first, second] = [placeOf(from), placeOf(to)];
-      if (time > end || !first || !second) continue;
+      /* one that turns also has an area on the ground */
+      if (time > end || sweep || !first || !second) continue;
       context.strokeStyle = color;
       context.lineWidth = Math.max(1.2, width * this.view.scale);
       context.beginPath();
