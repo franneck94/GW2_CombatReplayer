@@ -1,37 +1,9 @@
 /* The place of the Vale Guardian: dark slate with red veins and moss. Carved lines divide it into three sectors, each of them with its own sign, and a golden plate is in the middle. */
-import { arc, band, Carver, circle, lines, polar, type Ground, type Point } from "./carver.ts";
+import { band, Carver, circle, lines, polar, type Ground, type Point } from "./carver.ts";
+import { labyrinth, SECTOR, SOUTH } from "./labyrinth.ts";
 
-const SECTOR = (Math.PI * 2) / 3;
 const LINE = "#17191b";
-/** The first sector is that in the south. */
-const SOUTH = Math.PI / 2;
-/** As parts of the radius */
-const RINGS = [0.25, 0.36, 0.455, 0.57, 0.69, 0.855, 0.975];
 const SIGN = 0.575;
-
-/** Between the rings are walls at some angles, like in a labyrinth. Here and there a part of a ring is missing. */
-function paintLabyrinth(carver: Carver, radius: number): void {
-  const reach = SECTOR / 2 - 0.02;
-  for (const [index, part] of RINGS.entries()) {
-    const own = part * radius;
-    if (part === SIGN) continue;
-    let angle = -reach;
-    while (angle < reach) {
-      const length = (2.5 + carver.random() * 9) / own;
-      const end = Math.min(reach, angle + length);
-      if (carver.random() < 0.88 || index > 4) carver.groove(arc(own, angle, end), 0.2, LINE);
-      angle = end + (index > 4 ? 0 : 0.9 / own);
-    }
-    const next = (RINGS[index + 1] ?? 1) * radius;
-    for (let wall = -reach + 0.1; wall < reach; wall += (2.2 + carver.random() * 4) / own) {
-      if (Math.abs(wall) < 0.17 && part > 0.4 && part < 0.6) continue;
-      const middle = own + (next - own) * (0.35 + carver.random() * 0.4);
-      const isWhole = carver.random() < 0.55;
-      carver.groove(lines([polar(own, wall), polar(isWhole ? next : middle, wall)]), 0.17, LINE);
-      if (!isWhole) carver.groove(arc(middle, wall, wall + 1.8 / middle), 0.17, LINE);
-    }
-  }
-}
 
 /** One, two or three bars. The third sign is a star. */
 function paintSign(carver: Carver, count: number, radius: number): void {
@@ -72,7 +44,7 @@ export function paintGuardian(ground: Ground): void {
   carver.cracks({ count: 260, length: [0.6, 4], width: 0.08, color: "#1b1c1f" });
   for (let sector = 0; sector < 3; sector++) {
     carver.at(0, 0, SOUTH + sector * SECTOR, () => {
-      paintLabyrinth(carver, radius);
+      for (const wall of labyrinth(radius, sector)) carver.groove(lines(wall), 0.19, LINE);
       paintSign(carver, [3, 1, 2][sector], radius);
       /* the border to the next one */
       carver.groove(lines([[4, 0], [radius, 0]].map(([x]) => polar(x, SECTOR / 2))), 0.3, LINE);

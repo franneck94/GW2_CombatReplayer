@@ -149,7 +149,7 @@ export const SPIRIT_VALE: LookTable = [
   [[15420], { build: guardian(0x3ce860), scale: 1.5 }],
   [[15431], { build: guardian(0x3a92ff), scale: 1.5 }],
   [[15433], { build: guardian(0xff3a2c), scale: 1.5 }],
-  [[15426], { kind: "orb", ...colors(0x2a4a30, 0x1a2e1e, 0x6cff7a), scale: 1.2 }],
+  [[15426], { kind: "orb", ...colors(0x7a1420, 0x3a0a12, 0xff3a4a), scale: 1 }],
   [[15429], { build: gorseval, scale: 3.4 }],
   [[15434], { costume: CHARGED_SOUL, scale: 1.5, opacity: 0.85 }],
   [[16024, 16005, 15414, 15410, 15389, 15409, 15390, 15425], SPIRIT],
