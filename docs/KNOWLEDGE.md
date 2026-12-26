@@ -131,11 +131,14 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Matthias
 
-**Done:** shards of rage with their warning, the gaze, the blood shield, corruption, unstable blood and its wells, benediction, sacrifice, ice, clouds, spirits and tornados with their circles. New body, a black and brown floor, and the open temple with twelve arches, hooded statues, a spiked fence, cages and red cloths (`scenery/temple.ts`).
+**Done:** shards of rage with their warning, the gaze, the blood shield, corruption, unstable blood and its wells, benediction, sacrifice, ice, clouds, spirits and tornados with their circles, the orb of the Oppressive Gaze with its way, the blood shards, and his growth at 40 %. New body, a black and brown floor, and the open temple with twelve arches, hooded statues, a spiked fence, cages and red cloths (`scenery/temple.ts`).
 
 **Found out**
 - Shards of Rage 34404 and 34411: warning r 300, shards `0D219284…` r 120, 3 s.
 - Oppressive Gaze 34380 and 34371: 1 s of warning, 4000 x 130.
+- Oppressive Gaze is a missile (34380, 34371 as abomination): it starts 1.2 to 1.36 s after the cast, flies 2000 inches at 2400 per second, in the direction where he looks 1 s after the cast started. Logs without missiles only show the warning.
+- Blood Shards 34480 and 34440 are missiles at 1200 per second, also those that players send back.
+- At 40 % he casts 34427 (2.5 s) and then Unstable 34423 (6.7 s), where he starts to grow. The log has no size, and his box stays at 70. The factor 1.55 is a guess.
 - Blood shield: buffs 34518 and 34376 on the boss.
 - On players: corruption 34416 and 34473 (r 180), unstable blood 34450 (r 120, 9 s, then the well `9BEF037F…` r 300 for 90 s), sacrifice 34442 (10 s, the player is lifted), unbalanced 34367.
 - Zealous Benediction 34511: r 180, 5 s.

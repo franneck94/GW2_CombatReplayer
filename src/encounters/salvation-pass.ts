@@ -1,5 +1,6 @@
 /* Salvation Pass: Slothasor and Matthias */
-import type { GroundShape } from "../replay/model.ts";
+import type { Actor, GroundShape, Missile, Replay } from "../replay/model.ts";
+import { positionAt } from "../replay/tracks.ts";
 import { areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, placeFixtures, timesIn, timesWith, toFixture, type Place, type TimeSpan } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
@@ -27,6 +28,13 @@ const FOUNTAINS: Place[] = [
 ];
 const SHARDS_OF_RAGE = [34404, 34411];
 const OPPRESSIVE_GAZES = [34380, 34371];
+/** A large orb of blood that flies 2000 inches in the direction where he looks, about 1.2 s after his cast started */
+const GAZE = { radius: 65, width: 130, color: "#ff1438", tail: 3, delay: 45 };
+/** What he shoots from inside of his shield, and what players send back at him */
+const BLOOD_SHARDS = [34480, 34440];
+const BLOOD_SHARD_RADIUS = 22;
+/** At 40 % he turns into an abomination, which is much larger. The log does not have its size, so this is a guess. */
+const ABOMINATION = { cast: 34423, size: 1.55 };
 const BLOOD_SHIELDS = [34518, 34376];
 /** What is around those who come in his fight */
 const ADDS: { species: number[]; look: Pick<GroundShape, "size" | "color"> & Partial<GroundShape> }[] = [
@@ -49,6 +57,32 @@ function merge(spans: TimeSpan[], pause: number): TimeSpan[] {
     else merged.push({ ...span });
   }
   return merged;
+}
+
+/** The warning shows the way of the orb until it starts, and the orb pulls a tail of smaller ones behind it. Without missiles in the log there is only the warning. */
+function addGazes(replay: Replay, boss: Actor[]): void {
+  const tails: Missile[] = [];
+  const place = { x: 0, y: 0, z: 0 };
+  for (const { actor, cast } of castsOf(boss, ...OPPRESSIVE_GAZES)) {
+    const orb = replay.missiles.find((missile) => missile.source === actor.id && OPPRESSIVE_GAZES.includes(missile.skill) && missile.start >= cast.start && missile.start < cast.start + 3000);
+    const strip = { kind: "rectangle", color: "#ff3a2a" } satisfies Partial<GroundShape>;
+    if (!orb || !positionAt(actor.path, orb.start, place)) {
+      replay.shapes.push(areaAhead(actor, cast, 0, 1200, { ...strip, size: [2000, GAZE.width], ahead: 1000, opacity: 0.35, isGrowing: true }));
+      continue;
+    }
+    const [x, y] = orb.from;
+    const length = Math.hypot(orb.to[0] - x, orb.to[1] - y);
+    const way = { ...strip, size: [length, GAZE.width], ahead: length / 2, point: [x, y, place.z] as [number, number, number], rotation: Math.atan2(orb.to[1] - y, orb.to[0] - x) };
+    replay.shapes.push(area({ ...way, start: cast.start, end: orb.start, opacity: 0.4, isGrowing: true }));
+    replay.shapes.push(area({ ...way, start: orb.start, end: orb.end, opacity: 0.75 }));
+    orb.look = { style: "ball", color: GAZE.color, radius: GAZE.radius };
+    for (let part = 1; part <= GAZE.tail; part++) {
+      const delay = part * GAZE.delay;
+      tails.push({ ...orb, start: orb.start + delay, end: orb.end + delay, look: { style: "ball", color: GAZE.color, radius: GAZE.radius * (1 - part * 0.22) } });
+    }
+  }
+  replay.missiles.push(...tails);
+  replay.missiles.sort((a, b) => a.start - b.start);
 }
 
 export const slothasor: EncounterModule = {
@@ -100,7 +134,12 @@ export const matthias: EncounterModule = {
     replay.fixtures.push(...placeFixtures(events, "fountain", FOUNTAINS));
     const boss = npcsOf(replay, MATTHIAS);
     for (const { actor, cast } of castsOf(boss, ...SHARDS_OF_RAGE)) shapes.push(areaAhead(actor, cast, 0, cast.end - cast.start, { size: [300], color: "#ff2a2a", opacity: 0.3, isGrowing: true }));
-    for (const { actor, cast } of castsOf(boss, ...OPPRESSIVE_GAZES)) shapes.push(areaAhead(actor, cast, 0, 1000, { kind: "rectangle", size: [4000, 130], ahead: 2000, color: "#ff5a2a", opacity: 0.3 }));
+    addGazes(replay, boss);
+    for (const missile of replay.missiles) if (BLOOD_SHARDS.includes(missile.skill)) missile.look = { style: "ball", color: "#ff2a5a", radius: BLOOD_SHARD_RADIUS };
+    for (const actor of boss) {
+      const change = actor.casts.find((cast) => cast.skill === ABOMINATION.cast);
+      if (change) actor.size = { times: Int32Array.of(actor.start, change.start), values: Float32Array.of(1, ABOMINATION.size) };
+    }
     for (const actor of boss) for (const shield of BLOOD_SHIELDS) for (const span of timesWith(actor, shield)) shapes.push(areaAt(actor, span, { size: [140], color: "#e04ac8", opacity: 0.3, style: "dome" }));
     for (const { species, look } of ADDS) for (const add of npcsOf(replay, ...species)) shapes.push(areaAt(add, add, look));
     for (const player of playersOf(replay)) {

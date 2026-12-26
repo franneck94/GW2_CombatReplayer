@@ -142,6 +142,8 @@ export interface Actor {
   buffs: BuffTrack[];
   /** Only for those whose encounter knows them, in the order of their time */
   leaps?: Leap[];
+  /** Only for those who change their size: how many times their usual one they are, from that time on */
+  size?: StepTrack;
   /** Only for players */
   skillBar?: SkillBar;
   /** Only for gadgets, and only in logs since November 2026 */
