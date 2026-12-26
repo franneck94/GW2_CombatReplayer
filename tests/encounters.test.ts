@@ -56,3 +56,27 @@ describe("Samarog", () => {
     expect(ofBoss(shapes).map(({ size, start, end }) => [size[0], start, end])).toEqual([[300, 2000, 8000], [80, 2000, 8000]]);
   });
 });
+
+describe("Dhuum", () => {
+  const atThrone = () => fight(19450, -6225).move(START, BOSS, 16964, 669, -6225);
+
+  it("sits on his throne until he stands up, and walks down to the floor", () => {
+    const log = atThrone().event(...cast(47489, 5000, 15_000)).move(START + 16_000, BOSS, 16900, 800, -6225);
+    const boss = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 19450)!;
+    expect([...boss.sitting!.times]).toEqual([0, 8000]);
+    expect([...boss.sitting!.values]).toEqual([1, 0]);
+    expect([...boss.path.points.subarray(0, 3)]).toEqual([18070, 660, -6465]);
+    const last = [...boss.path.times].indexOf(15_000);
+    expect([...boss.path.points.subarray(last * 3, last * 3 + 3)]).toEqual([16964, 669, -6225]);
+  });
+
+  it("shows the bomb above the head until it goes off", () => {
+    const { actors } = buildReplay(atThrone().event(gain(PLAYER, 47646, 2000, 13_000), lose(PLAYER, 47646, 9000)).read());
+    expect(actors.find((actor) => actor.kind === "player")!.countdowns).toEqual([{ start: 2000, end: 9000, zero: 15_000, title: "Bomb" }]);
+  });
+
+  it("has a pillar of light while somebody is a spirit above the arena", () => {
+    const { fixtures } = buildReplay(atThrone().event(gain(PLAYER, 48281, 3000, 15_000), lose(PLAYER, 48281, 12_000)).read());
+    expect(fixtures.filter((fixture) => fixture.kind === "pillar").map((fixture) => fixture.states)).toEqual([{ times: [3000, 12_000], names: ["on", "off"] }]);
+  });
+});

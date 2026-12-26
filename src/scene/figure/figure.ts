@@ -15,7 +15,7 @@ const JOG_SPEED = 5.2;
 const SPRINT_SPEED = 7.6;
 const WALK_SPEED = 1.6;
 
-export type BodyAnimation = "Idle_Loop" | "Walk_Loop" | "Jog_Fwd_Loop" | "Sprint_Loop" | "Crouch_Idle_Loop" | "Crouch_Fwd_Loop" | "Roll" | "Death01" | "Fixing_Kneeling" | "Jump_Loop" | "Swim_Idle_Loop";
+export type BodyAnimation = "Idle_Loop" | "Walk_Loop" | "Jog_Fwd_Loop" | "Sprint_Loop" | "Crouch_Idle_Loop" | "Crouch_Fwd_Loop" | "Roll" | "Death01" | "Fixing_Kneeling" | "Jump_Loop" | "Swim_Idle_Loop" | "Sitting_Idle_Loop";
 export type UpperAnimation = "Sword_Attack" | "Sword_Idle" | "Spell_Simple_Enter" | "Spell_Simple_Shoot" | "Spell_Simple_Idle_Loop" | "Pistol_Idle_Loop" | "Pistol_Shoot" | "Punch_Cross" | "Punch_Jab" | "Interact" | "Hit_Chest";
 
 export interface FigurePose {

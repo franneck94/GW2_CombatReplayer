@@ -83,7 +83,7 @@ export class Humanoid implements Body {
     this.figure.setOpacity(opacity);
   }
 
-  private toFigurePose({ speed, moveAngle, life, lifeTime, action, isFighting, isFalling, isGliding }: ActorPose): FigurePose {
+  private toFigurePose({ speed, moveAngle, life, lifeTime, action, isFighting, isFalling, isGliding, isSitting }: ActorPose): FigurePose {
     /* large figures make larger steps */
     const pace = speed / this.root.scale.x;
     const base = { speed: pace, moveAngle };
@@ -91,6 +91,7 @@ export class Humanoid implements Body {
     if (life === "down") return { ...base, body: pace > 0.3 ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", ...this.upperOf(action) };
     if (action?.kind === "roll") return { ...base, body: "Roll", bodyProgress: 0.05 + action.progress * 0.8 };
     if (action?.kind === "revive") return { ...base, body: "Fixing_Kneeling" };
+    if (isSitting) return { ...base, speed: 0, body: "Sitting_Idle_Loop" };
     if (this.floats !== undefined) return { ...base, speed: 0, body: "Idle_Loop", ...this.upperOf(action) };
     if (isGliding || isFalling) return { ...base, body: "Jump_Loop" };
     const body = pace > SPRINT_SPEED ? "Sprint_Loop" : pace > RUN_SPEED ? "Jog_Fwd_Loop" : pace > 0.35 ? "Walk_Loop" : "Idle_Loop";

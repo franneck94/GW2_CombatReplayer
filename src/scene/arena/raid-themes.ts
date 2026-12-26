@@ -273,11 +273,7 @@ const DHUUM: Theme = {
   ambient: { sky: 0x5aa294, ground: 0x1c2b28, intensity: 1.25 },
   below: { kind: "ground", color: 0x131d1c, depth: 10 },
   props: [],
-  scenery: [{
-    kind: "crypt", origin: [15630, 815], light: 0x35ffb8,
-    pillars: [[-13, 47], [-46, 21], [-48, -20], [-18, -49], [26, 45], [20, -51], [51, 17], [49, -25]],
-    arches: [[52, -4], [-52, 0]],
-  }],
+  scenery: [{ kind: "crypt", light: 0x35ffb8 }],
   particles: { color: 0x4dffb0, size: 0.07, rise: 0.5 },
 };
 
