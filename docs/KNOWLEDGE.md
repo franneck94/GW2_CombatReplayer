@@ -397,7 +397,17 @@ _No notes yet._
 
 #### Aetherblade Hideout
 
-_No notes yet._
+**Done:** the laser puzzle of the normal mode at 60 and 20 % (`encounters/cantha.ts`): three circles that travel around the echo, the safe one in green, the warning of the laser and the laser.
+
+**Found out**
+- `AetherbladeHideoutPuzzleNormalMode` (D4E5ED06, 8.8 s) comes from the Scarlet Phantom 24396, which stands north of the arena at (2576, 2399) and looks south. Its Flanking Shot 65205 starts when the effect ends. Then the circles burst (`9417F62F`, rings from r 160 to 480) at 375 from the middle: east, south-west and north-west.
+- As in Elite Insights, the first circle makes a whole turn, the second one 240° after a third of the time, the third one 120° after two thirds. So the first one ends at the side of the middle that the laser does not cross. In the log of 23.12.2026 the squad waited exactly there, both times.
+- Elite Insights draws the laser 1600 long and 300 wide, with a warning 1.52 s before it.
+
+**Guesses and missing**
+- That the circles turn counterclockwise comes from Elite Insights and guides, the log only has the places at the end.
+- The colors of the laser. The game does not mark the safe circle, the green one is a help.
+- The bomb puzzle of the challenge mode (Mag Beam) is not shown, there is no log of it.
 
 #### Xunlai Jade Junkyard
 
@@ -417,7 +427,14 @@ _No notes yet._
 
 #### Cosmic Observatory
 
-_No notes yet._
+**Done:** for the Shooting Stars a green arrow above the target and one from Dagda to it, and the large circle in the middle while the Tormented are there (`encounters/observatory.ts`, `scene/effects/head-marks.ts`).
+
+**Found out**
+- The middle of the arena is (305, 921), Dagda stands at (313, 953).
+- Shooting Stars 69560: the target has the buff 70026 for 8 s. `CosmicObservatoryShootingStarsGreenArrow` (046AFA0B, about 7 s) is on Dagda, then one missile flies to the target. The arcdps markers of overhead icons do not have it.
+- Demonic Blast 71082 at 75, 50 and 25 % is followed about 3 s later by the buff 70516, until the Tormented are dead. All this time the circle r 800 (Elite Insights) is dangerous, the squad waits outside of it. The first blast, at 90 %, has none of this.
+
+**Missing:** Demonic Fever (orange spreads, `BDF70822`) still has the look of the same effect at Decima.
 
 #### Guardian's Glade
 

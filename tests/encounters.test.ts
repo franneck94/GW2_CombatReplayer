@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { StateChange } from "../src/evtc/statechange.ts";
+import { ContentType, StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
+import { guidOf } from "../src/replay/build/shapes.ts";
 import type { GroundShape } from "../src/replay/model.ts";
 import { LogBuilder } from "./log-builder.ts";
 
@@ -54,5 +55,38 @@ describe("Samarog", () => {
   it("has a large and a small green circle that somebody carries", () => {
     const { shapes } = buildReplay(fight(17188, -5100).event(gain(PLAYER, 37966, 2000, 6000), gain(PLAYER, 38247, 2000, 6000)).read());
     expect(ofBoss(shapes).map(({ size, start, end }) => [size[0], start, end])).toEqual([[300, 2000, 8000], [80, 2000, 8000]]);
+  });
+});
+
+describe("Dagda", () => {
+  it("has the large circle while the Tormented are there, but not for the blast before them", () => {
+    const log = fight(25705, -5962).event(...cast(71082, 2000, 5000), ...cast(71082, 10_000, 13_000), gain(BOSS, 70516, 13_000, 60_000), lose(BOSS, 70516, 20_000));
+    const circles = ofBoss(buildReplay(log.read()).shapes).map(({ size, start, end }) => [size[0], start, end]);
+    expect(circles).toEqual([[800, 10_000, 11_900], [800, 11_900, 20_000]]);
+  });
+
+  it("marks the target of the Shooting Stars", () => {
+    const { actors } = buildReplay(fight(25705, -5962).event(gain(PLAYER, 70026, 2000, 8000), lose(PLAYER, 70026, 10_000)).read());
+    expect(actors.find((actor) => actor.kind === "player")!.marks).toMatchObject([{ start: 2000, end: 10_000 }]);
+  });
+});
+
+describe("Captain Mai Trin", () => {
+  it("has the safe circle on the side of the echo that the laser does not cross", () => {
+    const PHANTOM = 3000;
+    const guid = guidOf("AetherbladeHideoutPuzzleNormalMode")!;
+    const log = fight(24033, -1801)
+      .agent({ address: PHANTOM, name: "Phantom", species: 24396 })
+      .move(START, PHANTOM, 2576, 2399, -1801)
+      .event(
+        { time: START, state: StateChange.Facing, source: PHANTOM, floats: [16, 0, -1] },
+        { time: START, state: StateChange.IdToGuid, skill: 7, overstack: ContentType.Effect, bytes: [8, Uint8Array.from(guid.match(/../g)!, (byte) => parseInt(byte, 16))] },
+        { time: START + 5000, state: StateChange.EffectGroundCreate, source: PHANTOM, skill: 7, shorts: [16, 257, 0, -181], bytes: [48, new Uint8Array(Uint32Array.of(9000).buffer)] },
+      );
+    const { shapes } = buildReplay(log.read());
+    const safe = shapes.find((shape) => shape.color === "#40ff70")!;
+    /* to the east of the middle, as the laser is to the west of it and goes from north to south */
+    expect([safe.point.slice(0, 2), safe.ahead, safe.rotation]).toEqual([[2764, 1624], 375, expect.closeTo(0, 5)]);
+    expect([safe.start, safe.end]).toEqual([5000, 14_000]);
   });
 });
