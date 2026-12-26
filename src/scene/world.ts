@@ -64,6 +64,8 @@ export class World {
   private readonly observer: ResizeObserver;
   private quality: Quality = { bloom: true, shadows: true, resolution: 1 };
   private lastTime = Number.NaN;
+  /** Those with their hitbox on the ground, which shows where they are better than the ring of the target */
+  private readonly bordered: Set<number>;
   /** Of the canvas on the page, as asking for it is slow */
   private readonly size = new Vector2(1, 1);
 
@@ -90,6 +92,7 @@ export class World {
     this.scene.environmentIntensity = 0.28;
     generator.dispose();
 
+    this.bordered = new Set(replay.shapes.filter((shape) => shape.style === "border").map((shape) => shape.anchor));
     this.environment = new Environment(this.scene, arena.noise);
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
     this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), arena.drape);
@@ -177,7 +180,7 @@ export class World {
     this.headMarks.update(time, (actor) => this.anchorOf(actor), this.camera.camera);
     this.markers.update(time);
     this.placeRing(this.selection, followed?.place, 0.75);
-    this.placeRing(this.targetRing, target >= 0 ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
+    this.placeRing(this.targetRing, target >= 0 && !this.bordered.has(target) ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
     this.map.update(time, stage, height);
     this.composer.render();
   }

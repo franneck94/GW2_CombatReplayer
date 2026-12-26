@@ -15,7 +15,7 @@ const DRAPE_PARTS = 22;
 const DRAPE_LIFT = 0.07;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28, border: 30 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -104,7 +104,15 @@ const FRAGMENT = /* glsl */ `
     vec3 color = vTint.rgb;
     float alpha;
 
-    if (vLook.y > 0.5 && vLook.y < 1.5) {
+    if (vLook.y > 29.5) {
+      /* border: the hitbox of a boss, a bright line between two dark ones with four notches, so that it differs from the areas of attacks */
+      float thin = max(0.11, soft * 1.8);
+      float notch = smoothstep(thin * 0.75 + soft, thin * 0.75, min(abs(vPlace.x), abs(vPlace.y))) * step(-thin * 6.0, d);
+      float line = max(smoothstep(-thin - soft, -thin + soft, d), notch);
+      float edge = smoothstep(-thin * 2.0 - soft, -thin * 2.0 + soft, d);
+      color = mix(vec3(0.015), color, line);
+      alpha = max(line, edge * 0.7);
+    } else if (vLook.y > 0.5 && vLook.y < 1.5) {
       /* oil: black and thick, with a ragged edge that is a bit red */
       float ragged = d / vSize.x + (clouds - 0.5) * 0.34 + (texture2D(noise, vGround * 0.9).r - 0.5) * 0.1;
       color = mix(vec3(0.006, 0.003, 0.006), vec3(0.075, 0.014, 0.02), smoothstep(0.5, 0.8, clouds));

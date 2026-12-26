@@ -4,7 +4,7 @@ import { element } from "../hud/dom.ts";
 const STORAGE_KEY = "gw2-combat-replayer";
 
 export interface Settings {
-  /** Shows the specialization instead of the name, for sharing the screen */
+  /** Shows the other players as "Player 1 (group 1)", for sharing the screen */
   hidesNames: boolean;
   showsLabels: boolean;
   /** Clones and phantasms */
@@ -82,7 +82,7 @@ export function buildSettings(settings: Settings, onChange: () => void): HTMLEle
   };
   const panel = element(
     ".settings-panel",
-    checkbox("Hide names", settings.hidesNames, change("hidesNames")),
+    checkbox("Hide names of others", settings.hidesNames, change("hidesNames"), "Shows the other players as Player 1 (group 1) and so on, for sharing. Your own name stays."),
     checkbox("Names above the heads", settings.showsLabels, change("showsLabels")),
     element(
       "fieldset.shown",

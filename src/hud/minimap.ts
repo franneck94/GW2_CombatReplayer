@@ -143,7 +143,7 @@ export class Minimap {
   private drawShapes(time: number, height: number): void {
     const { context } = this;
     const { shapes } = this.replay;
-    const isLarge = (shape: GroundShape) => !shape.isPlayerSkill && shape.anchor < 0 && Math.max(...shape.size.slice(0, shape.kind === "pie" ? 1 : 2)) > MIN_SHAPE;
+    const isLarge = (shape: GroundShape) => !shape.isPlayerSkill && shape.style !== "border" && shape.anchor < 0 && Math.max(...shape.size.slice(0, shape.kind === "pie" ? 1 : 2)) > MIN_SHAPE;
     for (let index = indexAt(this.shapeTimes, time), seen = 0; index >= 0 && seen < 400; index--, seen++) {
       const shape = shapes[index];
       if (time > shape.end || !isLarge(shape)) continue;

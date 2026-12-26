@@ -75,6 +75,13 @@ The mech of a mechanist and the flesh golem of a necromancer have their own bodi
 
 Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 48042 (yellow), messenger 47702. Keep Construct statues 34912, 34925. Samarog fixation 37868. Temple of Febe Malicious Intent 70245, 70675. Whisper chains 59120 (warning), 59100. Ankka lich 66075, fixation 66140. Old Lion's Court noxious blade 68401. Freezie Icy Barrier 53510.
 
+## Hitboxes and the border of a boss
+
+- The `hitbox width` of the log is the **radius** in inches, not the width: players have 24, and Elite Insights doubles it. The distances of players to Decima (375) stop at 400, which is her radius and theirs.
+- A red line with four notches shows it for every boss (`src/replay/build/borders.ts`), only while it can be attacked: targetable, alive, seen by the recording player, and without the buffs 757, 762 or 895. That the game hides its own ring while a boss is invulnerable is not known, this is a choice of the replay.
+- Gadgets like the Conjured Amalgamate or the Dragonvoid have 8 or 50 there, which is not their size. Their **attack targets** (state change 23) have the real one, with their own place and targetable state: Amalgamate 835 and arms 250, Dragonvoid 400, Deimos gadget 264, Demonic Bonds 115.
+- Gadgets with less than 20 and no attack target get none.
+
 ## State of each boss
 
 Each section says what is done, what was found out (GUIDs, ids, sizes, times), and what is still missing.

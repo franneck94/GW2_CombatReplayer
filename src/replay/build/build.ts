@@ -4,6 +4,7 @@ import type { RawLog } from "../../evtc/reader.ts";
 import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type Message, type Phase, type Replay, type Side } from "../model.ts";
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
+import { buildBorders, INVULNERABLE_BUFFS } from "./borders.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
 import { findGliding } from "./gliding.ts";
 import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
@@ -13,8 +14,6 @@ import { buildSkillBar } from "./skill-bar.ts";
 
 const ENEMY_COLOR = "#ff5a3c";
 const NEUTRAL_COLOR = "#e0d8c8";
-/** Determined and invulnerability, bosses have them between their phases. */
-const INVULNERABLE_BUFFS = new Set([757, 762, 895]);
 const MIN_PHASE = 3000;
 const MIN_BOSS_CAST = 500;
 
@@ -269,6 +268,7 @@ export function buildReplay(log: RawLog): Replay {
     skillNames: Object.fromEntries([...usedSkills].map((id) => [id, nameOf(id, log)])),
   };
   encounterModule?.adjust?.({ events, replay, guidOf, actorOf: (agent) => actors[idOf(agent)] });
+  replay.shapes.push(...buildBorders(actors, agents, events, replay.end));
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);
   replay.messages = findMessages(replay);

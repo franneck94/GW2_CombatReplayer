@@ -16,8 +16,8 @@ export interface TestAgent {
   /** For everybody else */
   species?: number;
   isGadget?: boolean;
-  /** Of the hitbox */
-  width?: number;
+  /** 24 without it, like players */
+  hitbox?: number;
 }
 
 export interface TestEvent {
@@ -99,7 +99,7 @@ export class LogBuilder {
       view.setBigUint64(offset, BigInt(agent.address), true);
       view.setUint32(offset + 8, isPlayer ? agent.profession! : ((agent.isGadget ? 0xffff0000 : 0) | (agent.species ?? 0)) >>> 0, true);
       view.setUint32(offset + 12, isPlayer ? (agent.elite ?? 0) : 0xffffffff, true);
-      view.setUint16(offset + 22, agent.width ?? 24, true);
+      view.setUint16(offset + 22, agent.hitbox ?? 24, true);
       const name = isPlayer ? `${agent.name}\0:${agent.name}.1234\0${agent.subgroup ?? 1}` : agent.name;
       encoder.encodeInto(name, bytes.subarray(offset + 28, offset + 92));
       offset += AGENT_SIZE;

@@ -118,6 +118,8 @@ export class Figure {
   /** The names of both weapons */
   private held = "";
   private legTurn = 0;
+  /** The bones that the legs were turned with, as the animation had left them */
+  private readonly unturned = new Map<Object3D, Quaternion>();
 
   constructor(
     private readonly source: FigureModel,
@@ -202,9 +204,12 @@ export class Figure {
     return action;
   }
 
-  /** The time is in seconds, and is 0 while the replay is paused. */
+  /** The time is in seconds. It is 0 while the replay is paused and after a jump in time, then the pose is taken at once. */
   update(pose: FigurePose, elapsed: number): void {
-    const blend = Math.min(1, elapsed * BLEND_SPEED);
+    const blend = elapsed > 0 ? Math.min(1, elapsed * BLEND_SPEED) : 1;
+    /* the mixer only writes bones whose animation changed, so without this the turns of each frame would add up */
+    for (const [bone, rotation] of this.unturned) bone.quaternion.copy(rotation);
+    this.unturned.clear();
     this.blend(this.source.clips, this.bodyActions, pose.body, pose.bodyProgress, 1, blend, this.playbackSpeed(pose));
     this.blend(this.source.upperClips, this.upperActions, pose.upper, pose.upperProgress, UPPER_WEIGHT, blend, 1);
     this.mixer.update(elapsed);
@@ -244,7 +249,7 @@ export class Figure {
     const isBackward = Math.abs(moveAngle) > Math.PI * 0.6;
     const angle = isBackward ? moveAngle - Math.sign(moveAngle) * Math.PI : moveAngle;
     const target = speed > 0.5 && body.endsWith("_Loop") ? Math.max(-1.1, Math.min(1.1, angle)) : 0;
-    this.legTurn += (target - this.legTurn) * Math.min(1, blend || 1);
+    this.legTurn += (target - this.legTurn) * blend;
     if (Math.abs(this.legTurn) < 0.01) return;
     this.turnBone("hips", this.legTurn);
     this.turnBone("spine001", -this.legTurn);
@@ -258,6 +263,7 @@ export class Figure {
     const parentRotation = bone.parent.getWorldQuaternion(new Quaternion());
     const rootRotation = this.root.getWorldQuaternion(new Quaternion());
     const axis = new Vector3(0, 1, 0).applyQuaternion(rootRotation).applyQuaternion(parentRotation.invert());
+    this.unturned.set(bone, bone.quaternion.clone());
     bone.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis.normalize(), angle));
   }
 
