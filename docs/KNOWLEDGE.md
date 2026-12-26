@@ -33,7 +33,7 @@ Without a model of their own, because they are dressed people: Matthias, Xera, M
 In meters (1 inch of the game is 0.0254 m).
 
 - **Vale Guardian** r 39.5, plate r 4.8, signs at 0.575 r, borders of the sectors at N, 30° and 150°
-- **Gorseval** island r 36, ring of pale water 8 to 10 m wide around it, land bridge in the west
+- **Gorseval** bowl of earth r 38 (1500 inches), rim of stone to r 45.7, lake 19 m below
 - **Sabetha** steel octagon 19.85 to its sides, wood 28.05, cannon discs r 4.3
 - **Matthias** r 35 with 12 sectors, rows of 6.87, plate r 2.25, 4 fountains r 3.7 at the diagonals, 32.5 from the middle
 - **Keep Construct** r 32, 12 windows, statues at r 36.8 every 30° from 15°
@@ -89,7 +89,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Gorseval
 
-**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The island has moss, bones and earth, with a ring of pale light, a way and the old gate in the west (`moat.ts`, `floors/wilds.ts`).
+**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The arena is the real basin: a dished floor of earth and moss, a broad rim of mossy stone with two low parapets of rock, walls down into a lake that turns around it, updrafts at the diagonals, high trunks and cliffs (`moat.ts`, `floors/wilds.ts`).
 
 **Found out**
 - Dark orbs are gadgets named "Spectral Darkness" with 29,880 health. The state `launch` is their start, `destroy` their end. Without the second one they stay until the boss is dead. One comes every 6 s from his second phase on. Many of them never fight, so they are no actors.
@@ -97,6 +97,13 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Ghastly Rampage has one effect for each ring, each 360 wide: layer 0 `029CD345…` is a circle, layer 1 `D9F8F612…`, 2 `7D9FC827…`, 3 `94776998…`, 4 `A0CB3F87…` are rings up to 1800. The middle is (1657, -4483.6). 3 s of warning.
 - World Eater 31616: r 600, 10 s. Spectral Impact 31875: hits after 1.2 s, r 320. Protective Shadow 31877 is a buff on the boss: r 300.
 - Charged Soul 15434: r 220. Ghastly Prison `16BBFDBE…`: r 80, 2 s. Spectral Prison has 44,820 health.
+
+**The arena** (from the Spirit Vale map in Gw2.dat, the wiki map and the logs; the earlier island with a way and a gate in the west was wrong)
+- Middle (1624, -4462). The rim is one model (1151267, scale 1.16) from r 1500 to 1800, its top at z -1997 and its bottom at -1864. The floor is terrain: a bowl, from z -1910 in the middle to -1992 at r 1500, as players stood in 12 logs. Players also walk on the rim.
+- 8 Spirit Barriers stand at r 1830 to 1920.
+- Updrafts are gadgets at r 2400 to 2600, z -1219 (770 below the rim), at the four diagonals: (3190, -2636), (-333, -2887), (-169, -6347), (3383, -6442). They are on until the boss is dead. Two more, in the west and north, turn on then.
+- Players come from the north (by an updraft far out), not over a bridge.
+- The heights of the parapets, the water level and everything further out are estimates.
 
 **Missing:** the updrafts at the edge and the white sky while the platform breaks.
 

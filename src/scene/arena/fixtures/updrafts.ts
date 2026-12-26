@@ -1,5 +1,6 @@
 /* Winds that go up at the edge of a platform and carry the players to the next one, as at Sabir */
 import { DoubleSide, Group, Matrix4, Mesh, RingGeometry, Vector3 } from "three";
+import { METERS } from "../../space.ts";
 import { buildStream } from "../streams.ts";
 import { createHeat } from "./heat.ts";
 import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
@@ -32,7 +33,8 @@ export const buildUpdrafts: FixtureBuilder = (fixtures, { detail }) => {
         const { name, since } = stateOf(fixture, time);
         group.visible = name === "on";
         if (!group.visible) continue;
-        group.scale.y = ease(since / RISE_SECONDS);
+        /* some are higher than the others */
+        group.scale.y = ease(since / RISE_SECONDS) * (fixture.radius ? (fixture.radius * METERS) / HEIGHT : 1);
         group.rotation.y = time / 500;
         material.uniforms.time.value = time / 1000;
         material.uniforms.strength.value = 0.8;

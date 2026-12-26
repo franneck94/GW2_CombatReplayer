@@ -10,10 +10,10 @@ import { buildLedge } from "./ledge.ts";
 import { planRiver } from "./river.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
-import type { Sample } from "./heights.ts";
+import { Floor, type Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
 import { planLamp } from "./lamp.ts";
-import { buildMoat } from "./moat.ts";
+import { bowlHeight, buildBasin, RIM } from "./moat.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
@@ -25,7 +25,7 @@ import { buildLifts } from "./water-jets.ts";
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
-  Gorseval: { x: 1569, y: -4500, radius: 1420 },
+  Gorseval: { x: 1624, y: -4462, radius: RIM.outer },
   KeepConstruct: { x: -3876, y: 9341, radius: 1236 },
   SoullessHorror: { x: -10613, y: 854, radius: 1521 },
   Qadim: { x: -7418, y: 12078, radius: 3300 },
@@ -81,6 +81,19 @@ function planLargos(replay: Replay, theme: Theme, samples: Sample[], picture: Bl
       return { object: lifts.object, update: (time) => lifts.update(time / 1000) };
     },
   };
+}
+
+/** The floor is a flat bowl, whose height is known, with a rim of rocks around it. */
+function gorsevalBasin(blueprint: Blueprint): Partial<StagePlan> {
+  const { x, y, radius } = DISCS.Gorseval;
+  const samples: Sample[] = [];
+  for (let east = -radius; east <= radius; east += 40) {
+    for (let north = -radius; north <= radius; north += 40) {
+      const distance = Math.hypot(east, north);
+      if (distance <= radius) samples.push([x + east, y + north, bowlHeight(distance)]);
+    }
+  }
+  return { floor: new Floor(samples, blueprint), decorate: ({ detail }, surface) => buildBasin(new Vector3(x * METERS, surface, -y * METERS), detail) };
 }
 
 /** In the picture the edge is hidden by the spears around it. */
@@ -161,10 +174,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       return only(samarogBlueprint());
     case "Sabetha":
       return picture && [planSabetha(replay, theme, stages[0], picture)];
-    case "Gorseval": {
-      const { x, y, radius } = DISCS.Gorseval;
-      return only(disc(false), { decorate: ({ detail }, surface) => buildMoat(new Vector3(x * METERS, surface, -y * METERS), radius * METERS, theme.below.depth * METERS, detail) });
-    }
+    case "Gorseval":
+      return only(disc(false), gorsevalBasin(disc(false)));
     case "KeepConstruct":
     case "CosmicObservatory":
       return only(disc());
