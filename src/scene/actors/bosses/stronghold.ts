@@ -133,6 +133,7 @@ export const STRONGHOLD: LookTable = [
   [[16259], { outfit: "Mesmer", ...colors(0xffffff, 0xcfc8d8, 0xffffff), weapons: ["Sword", ""], opacity: 0.6 }],
   [[16237], { costume: XERA, weapons: ["Scepter", ""], opacity: 0.6 }],
   [[16246, 16286], { costume: XERA, weapons: ["Scepter", ""], scale: 1.6 }],
+  [[16232], { kind: "orb", ...colors(0xffc8f4, 0xc86ad0, 0xff9cf0), scale: 0.9 }],
   [[16253, 16241, 16234], { ...WHITE_MANTLE, weapons: ["Hammer", ""], scale: 1.4 }],
   [[16220, 16265, 16281, 16272, 16288, 16240], WHITE_MANTLE],
   [[16222], { kind: "beast", ...colors(0x4a4038, 0x201b17, 0xff9a4a), scale: 1.2 }],

@@ -1,4 +1,4 @@
-/* Stronghold of the Faithful: Keep Construct and Xera */
+/* Stronghold of the Faithful: Keep Construct */
 import type { Actor, Fixture } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { area, isNear, placeFixtures, timesWith, type Place } from "./tools.ts";
@@ -9,8 +9,6 @@ const CONSTRUCT = 16235;
 const CORE = 16261;
 /** They want to have the core, and more and more of them pull it. */
 const RETRIEVER = 16249;
-/** Watches how the squad gets to the arena */
-const EARLY_XERA = 16289;
 
 const HEIGHT = -5911;
 const CENTER = [-3876, 9341];
@@ -130,5 +128,3 @@ export const keepConstruct: EncounterModule = {
     replay.links.sort((a, b) => a.start - b.start);
   },
 };
-
-export const xera: EncounterModule = { bosses: [EARLY_XERA] };

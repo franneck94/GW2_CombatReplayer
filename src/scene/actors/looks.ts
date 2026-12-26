@@ -15,6 +15,7 @@ import { bloodstone, STRONGHOLD } from "./bosses/stronghold.ts";
 import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
 import { prison, STRIKES_NORTH } from "./bosses/strikes-north.ts";
+import { giantXera, phantomXera } from "./bosses/xera.ts";
 import type { CreatureColors } from "./creature.ts";
 import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
 import { dress } from "./costume.ts";
@@ -65,6 +66,8 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "sulfuric-geyser": { build: geyser(0xf0c83a), scale: 2.6 },
   "titanspawn-geyser": { build: geyser(0xff7a3a), scale: 2.4 },
   dragon: { build: (scale) => new DragonHead(scale), scale: 7 },
+  "giant-xera": { build: giantXera, scale: 13.5 },
+  "phantom-xera": { build: phantomXera, scale: 10 },
 };
 const ICE = prison(0x8fc6ea, 0x3a86c8);
 /** Gadgets have no number that stays the same, so this only works with the English game. Without an entry they are stones. */

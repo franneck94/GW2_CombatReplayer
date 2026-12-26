@@ -11,8 +11,9 @@ import { qadimThePeerless } from "./peerless.ts";
 import { sabir } from "./sabir.ts";
 import { matthias, slothasor } from "./salvation-pass.ts";
 import { gorseval, sabetha, valeGuardian } from "./spirit-vale.ts";
-import { keepConstruct, xera } from "./stronghold.ts";
+import { keepConstruct } from "./stronghold.ts";
 import type { EncounterModule } from "./types.ts";
+import { xera } from "./xera.ts";
 
 /** By the names in src/data/encounters.json */
 export const encounterModules: Record<string, EncounterModule | undefined> = {
