@@ -434,10 +434,12 @@ const GREER: Theme = {
 /* Wet slate in the rain of a storm, between brown cliffs */
 const DECIMA: Theme = {
   platform: {
-    floor: stone(23, 40, 19, { paving: "ground", stone: 130, dirt: 0.7, stains: [{ on: 380, color: "#4a4a1e", strength: 0.8 }], layers: [
-      { colors: ["#2c1c12", "#4e3320"], amount: 0.6, size: 9, soft: 0.5, grain: 0.3, height: 140 },
-      { colors: ["#1f292b", "#35454a"], amount: 0.42, size: 14, soft: 0.45, strength: 0.88, grain: 0.8, height: 110 },
-      { colors: ["#12181a", "#232e31"], amount: 0.24, size: 7, soft: 0.3, strength: 0.8, grain: 0.5 },
+    /* after the ground of the map: reddish brown gravel, patches of pitted blue gray rock with sharp edges, and heaps of pale pebbles */
+    floor: stone(14, 21, 31, { paving: "ground", stone: 45, dirt: 0.3, stains: [{ on: 380, color: "#4a4a1e", strength: 0.8 }], layers: [
+      { colors: ["#4a302a", "#8a675a"], amount: 0.62, size: 1.3, soft: 0.6, strength: 0.6, grain: 0.14, height: 140 },
+      { colors: ["#313b44", "#6b7682"], amount: 0.4, size: 9, soft: 0.04, strength: 0.96, grain: 0.55, height: 190 },
+      { colors: ["#222b33", "#56626d"], amount: 0.13, size: 1.1, soft: 0.1, strength: 0.55, grain: 0.25, height: 90 },
+      { colors: ["#776650", "#ab9a7e"], amount: 0.08, size: 4.5, soft: 0.08, strength: 0.92, grain: 0.22, height: 210 },
     ] }),
     wall: 0x2c2a28, depth: 60,
   },
