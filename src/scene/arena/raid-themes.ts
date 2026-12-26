@@ -149,22 +149,22 @@ const XERA: Theme = {
 
 /* Bastion of the Penitent: an overgrown prison */
 const CAIRN: Theme = {
-  platform: { floor: stone(206, 9, 48, { paving: "emblem", markings: 0, dirt: 0.15 }), isFlat: true, wall: 0x55615a, depth: 170 },
+  platform: { floor: stone(206, 9, 48, { paving: "emblem", markings: 0, dirt: 0.15 }), isFlat: true, wall: 0x55615a, depth: 170, hanging: { color: 0x4a534f, depth: 0.45 } },
   sky: [0x131d24, 0x46606c, 0x1a221c],
   clouds: 0x5f7f8c,
-  fog: { color: 0x38504f, near: 40, far: 220 },
+  fog: { color: 0x54767c, near: 60, far: 250 },
   sun: { color: 0xffe6c0, intensity: 2.1, direction: [0.35, 1, 0.3] },
   ambient: { sky: 0x93aab6, ground: 0x4c4c28, intensity: 1 },
-  below: { kind: "ground", color: 0x4c5c18, depth: 420, rise: 5, patches: { color: 0x5e5838, amount: 0.05, size: 16 } },
+  below: { kind: "ground", color: 0x4c5c18, depth: 4200, patches: { color: 0x5e5838, amount: 0.05, size: 16 } },
+  /* it floats high above the ground */
   props: [
-    { kind: "rocks", count: 26, color: 0x4d565a, distance: [6, 24] },
-    { kind: "rubble", count: 14, color: 0xb3ab8c, distance: [5, 22] },
-    { kind: "ferns", count: 46, color: 0x5d8a2a, distance: [4, 24] },
-    { kind: "ferns", count: 26, color: 0xa8452a, distance: [8, 24] },
+    { kind: "rocks", count: 60, color: 0x4d565a, distance: [-30, 40] },
+    { kind: "palms", count: 70, color: 0x3f6a2c, distance: [-30, 36] },
+    { kind: "ferns", count: 60, color: 0x5d8a2a, distance: [-30, 40] },
   ],
   scenery: [
     { kind: "chains", color: 0x333c44, count: 4 },
-    { kind: "cliffs", color: 0x434e57, moss: 0x66751f, growth: 0.36, grain: [1, 0.32, 1], gap: 21, height: 46, stretch: 2.1, vines: { color: 0x3c5222, count: 90 }, rim: [{ kind: "ferns", color: 0xa8482c, count: 70 }, { kind: "ferns", color: 0x5f8a2c, count: 60 }, { kind: "palms", color: 0x4f7a2c, count: 16 }] },
+    { kind: "cliffs", color: 0x434e57, moss: 0x66751f, growth: 0.36, grain: [1, 0.32, 1], gap: 52, height: 46, stretch: 2.1, vines: { color: 0x3c5222, count: 90 }, rim: [{ kind: "ferns", color: 0xa8482c, count: 70 }, { kind: "ferns", color: 0x5f8a2c, count: 60 }, { kind: "palms", color: 0x4f7a2c, count: 16 }] },
   ],
   particles: { color: 0xeef0c0, size: 0.05, rise: 0.06 },
 };
