@@ -2,6 +2,7 @@
 import type { Events } from "../replay/build/events.ts";
 import type { Actor, Fixture, PathTrack, StateTrack } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
+import { addAttacks, ATTACK_EFFECTS } from "./qadim-attacks.ts";
 import { findGadgets, isNear, placeFixtures, standing, type Place, type TimeSpan } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -158,8 +159,11 @@ function findPassages(visits: Visit[]): Fixture[] {
 }
 
 export const qadim: EncounterModule = {
+  effects: ATTACK_EFFECTS,
+
   adjust({ events, replay }) {
     replay.fixtures.push(...placeFixtures(events, "triangle", PLATFORMS));
+    addAttacks(events, replay);
     const players = replay.actors.filter((actor) => actor.kind === "player");
     const visits = players.flatMap((player) => visitsOf(player.path));
     if (visits.length === 0) return;

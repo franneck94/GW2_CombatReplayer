@@ -221,7 +221,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "burst" | "petals";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "burst" | "petals" | "shockwave";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;

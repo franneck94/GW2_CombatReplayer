@@ -11,7 +11,7 @@ const LIFT = 0.035;
 const FADE = 180;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, burst: 18, petals: 23 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, burst: 18, petals: 23, shockwave: 28 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -102,7 +102,14 @@ const FRAGMENT = /* glsl */ `
       float white = smoothstep(0.44, 0.66, foam + smoothstep(-1.6, 0.0, d) * 0.12);
       color = mix(color * 0.5, vec3(0.8, 0.94, 1.0), white * 0.85);
       alpha = 0.42 + white * 0.46 + border * 0.35;
-    } else if (vLook.y > 22.5) {
+    } else if (vLook.y > 27.5 && vLook.y < 28.5) {
+      /* shockwave: flames that run away over the ground, with a glow behind them */
+      float behind = -d + (texture2D(noise, normalize(vPlace + 0.001) * 2.3 + time * 0.25).r - 0.5) * 1.6;
+      float front = smoothstep(1.7, 0.5, behind) * smoothstep(-0.35, 0.25, behind);
+      float trail = exp(-max(0.0, behind) * 0.42) * (0.25 + clouds * 0.5);
+      color = mix(color, vec3(1.0, 0.86, 0.5) * 1.25, front * 0.75);
+      alpha = max(front * 0.95, trail * 0.55);
+    } else if (vLook.y > 22.5 && vLook.y < 23.5) {
       /* petals: something dark that turns like the petals of a flower, with glowing edges */
       float radius = length(vPlace) / vSize.x;
       float turn = atan(vPlace.y, vPlace.x) + radius * 1.6 - time * 0.25;
