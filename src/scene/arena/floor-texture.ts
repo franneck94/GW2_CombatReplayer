@@ -3,7 +3,7 @@ import { CanvasTexture, Color, RepeatWrapping, SRGBColorSpace, type Texture } fr
 import { METERS } from "../space.ts";
 import { walkOutline, type Blueprint } from "./blueprint.ts";
 import { paintFlower, paintFragment, paintPeerless } from "./mosaic.ts";
-import { holesOf, traceFrame, traceLeaves } from "./grates.ts";
+import { BORDER, holesOf, traceFrame, traceLeaves } from "./grates.ts";
 import { Carver, type Patches } from "./floors/carver.ts";
 import { floorOf, type FloorName } from "./floors/index.ts";
 import { createCloudNoise, createRandom } from "./random.ts";
@@ -352,7 +352,10 @@ class FloorPainter {
     const holes = holesOf(size);
     for (let top = startY; top < this.height; top += size) {
       for (let left = startX; left < this.width; left += size) {
-        this.stone((context) => context.rect(left + 1, top + 1, size - 2, size - 2), color);
+        /* a border of bright stone around the iron */
+        const inset = BORDER * size;
+        this.stone((context) => context.rect(left + 1, top + 1, size - 2, size - 2), [36, 7, 32]);
+        this.stone((context) => context.rect(left + inset, top + inset, size - inset * 2, size - inset * 2), color);
         /* the engraved lines have a bright edge at one side */
         const lines = [
           { context: this.color, shift: 0.0028, style: "rgba(176, 160, 124, 0.34)", width: 0.0045 },

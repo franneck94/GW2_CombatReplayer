@@ -171,7 +171,7 @@ const CAIRN: Theme = {
 };
 
 const MURSAAT_OVERSEER: Theme = {
-  platform: { floor: stone(58, 10, 19, { paving: "grates", stone: 628, corner: [1386, 2730], markings: 0, joint: "#0c0a07", dirt: 0.55 }), isFlat: true, wall: 0x2e2a22, depth: 40, rim: { width: 24, height: 7, color: 0x4a4030 } },
+  platform: { floor: stone(42, 17, 18, { paving: "grates", stone: 628, corner: [1386, 2730], markings: 0, joint: "#0c0a07", dirt: 0.55 }), isFlat: true, wall: 0x2e2a22, depth: 40, rim: { width: 24, height: 7, color: 0x4a4030 } },
   sky: [0x0a1114, 0x24383a, 0x0d1210],
   clouds: 0x3f5c5e,
   fog: { color: 0x172426, near: 34, far: 150 },
@@ -407,7 +407,11 @@ const QADIM_THE_PEERLESS: Theme = {
 /* Mount Balrior: the volcano of the titans */
 const GREER: Theme = {
   platform: {
-    floor: stone(24, 40, 24, { paving: "ground", stone: 120, dirt: 0.45, stains: [{ on: 420, color: "#6c6420", strength: 0.9 }, { on: "#60dec0", color: "#3f8f6a" }, { on: "#b4a28a", color: "#6a4a2c" }, { on: "#908472", color: "#5a4530" }, { on: "#baae9c", color: "#7a5030" }] }),
+    floor: stone(33, 20, 27, { paving: "ground", stone: 120, dirt: 0.5, stains: [{ on: 420, color: "#6a6330", strength: 0.75 }, { on: "#60dec0", color: "#2f7a66" }], layers: [
+      { colors: ["#2e2c28", "#4c4a43"], amount: 0.36, size: 11, soft: 0.45, strength: 0.85, grain: 0.9, height: 120 },
+      { colors: ["#6e6654", "#958b74"], amount: 0.2, size: 9, soft: 0.5, strength: 0.6, grain: 0.3 },
+      { colors: ["#5a3a20", "#8a5c34"], amount: 0.44, size: 15, soft: 0.45, strength: 0.88, grain: 0.3, height: 100 },
+    ] }),
     wall: 0x4a2f1e, depth: 60,
   },
   sky: [0x4a7a9c, 0xb9b28c, 0x3a2f20],
@@ -417,7 +421,7 @@ const GREER: Theme = {
   fog: { color: 0x8a7448, near: 45, far: 250 },
   sun: { color: 0xffe9c0, intensity: 2.9, direction: [0.5, 1, 0.25] },
   ambient: { sky: 0xb9bba0, ground: 0x6a4024, intensity: 1.1 },
-  below: { kind: "ground", color: 0x7a6a24, depth: 10 },
+  below: { kind: "ground", color: 0x75653a, depth: 10 },
   props: [
     { kind: "grass", count: 700, color: 0x9a8a2c, distance: [0.3, 12] },
     { kind: "rocks", count: 34, color: 0x7d4a2a, distance: [1, 13] },
@@ -425,7 +429,9 @@ const GREER: Theme = {
     { kind: "deadTrees", count: 16, color: 0x7d7060, distance: [3, 12] },
   ],
   scenery: [
-    { kind: "cliffs", color: 0xa4552a, moss: 0x7c6a2c, growth: 0.32, layers: { color: 0x7a3c20, size: 11 }, gap: 14, height: 30, stretch: 1.2, rim: [{ kind: "conifers", color: 0x2c3a1e, count: 90 }], trunks: { color: 0xb4a994, count: 90 } },
+    /* white rock from the west to the north, and an orange slope full of dead trunks on the other side */
+    { kind: "cliffs", color: 0xb4b4ac, moss: 0x5c5a34, growth: 0.16, grain: [1, 0.5, 1], gap: 14, height: 36, stretch: 2, open: [[-0.08, 0.3]], rim: [{ kind: "conifers", color: 0x2c3a1e, count: 90 }], trunks: { color: 0x54483a, count: 26 } },
+    { kind: "cliffs", color: 0xa8683a, moss: 0x8a7a4a, growth: 0.24, layers: { color: 0x84502e, size: 11 }, gap: 13, height: 25, stretch: 1, open: [[0.33, 0.89]], rim: [{ kind: "deadTrees", color: 0x8d8272, count: 60 }, { kind: "conifers", color: 0x2c3a1e, count: 30 }], trunks: { color: 0xb4a994, count: 190 } },
   ],
   particles: { color: 0xe8c860, size: 0.06, rise: 0.12 },
 };
@@ -433,24 +439,32 @@ const GREER: Theme = {
 /* Wet slate in the rain of a storm, between brown cliffs */
 const DECIMA: Theme = {
   platform: {
-    floor: stone(28, 14, 17, { paving: "ground", stone: 130, dirt: 0.6, stains: [{ on: 380, color: "#3a3a28", strength: 0.8 }], swirls: "#2b3238" }),
+    floor: stone(23, 40, 19, { paving: "ground", stone: 130, dirt: 0.7, stains: [{ on: 380, color: "#4a4a1e", strength: 0.8 }], layers: [
+      { colors: ["#2c1c12", "#4e3320"], amount: 0.6, size: 9, soft: 0.5, grain: 0.3, height: 140 },
+      { colors: ["#1f292b", "#35454a"], amount: 0.42, size: 14, soft: 0.45, strength: 0.88, grain: 0.8, height: 110 },
+      { colors: ["#12181a", "#232e31"], amount: 0.24, size: 7, soft: 0.3, strength: 0.8, grain: 0.5 },
+    ] }),
     wall: 0x2c2a28, depth: 60,
   },
   sky: [0x1c2c38, 0x5a7278, 0x1c2024],
   clouds: 0x7d9096,
   cloudiness: 0.95,
   far: [{ color: 0x4a3c30, height: 0.2 }, { color: 0x4a5860, height: 0.34 }],
-  fog: { color: 0x3f5258, near: 38, far: 220 },
+  fog: { color: 0x3a5a62, near: 34, far: 210 },
   sun: { color: 0xdce8f0, intensity: 2.2, direction: [0.4, 1, 0.3] },
-  ambient: { sky: 0x9ab4c0, ground: 0x4a4238, intensity: 1.3 },
+  ambient: { sky: 0x8cb8c0, ground: 0x4a4238, intensity: 1.3 },
   below: { kind: "ground", color: 0x3a3a26, depth: 10 },
   props: [
     { kind: "grass", count: 420, color: 0x6a6a34, distance: [0.3, 12] },
     { kind: "rocks", count: 40, color: 0x4a4038, distance: [1, 13] },
-    { kind: "spires", count: 16, color: 0x2e3034, distance: [6, 14] },
-    { kind: "conifers", count: 26, color: 0x28341f, distance: [5, 14] },
+    { kind: "deadTrees", count: 14, color: 0x3a3430, distance: [4, 12] },
+    { kind: "conifers", count: 14, color: 0x28341f, distance: [8, 14] },
   ],
-  scenery: [{ kind: "cliffs", color: 0x7a4e30, moss: 0x55562c, growth: 0.35, layers: { color: 0x4e3a30, size: 10 }, gap: 15, height: 34, stretch: 1.25, rim: [{ kind: "conifers", color: 0x263220, count: 90 }], trunks: { color: 0x8a8478, count: 30 } }],
+  scenery: [
+    { kind: "cliffs", color: 0xa8a598, moss: 0x55562c, growth: 0.18, grain: [1, 0.5, 1], gap: 17, height: 36, stretch: 1.9, rim: [{ kind: "conifers", color: 0x263220, count: 90 }], trunks: { color: 0x8a8478, count: 16 } },
+    /* heaps of red boulders in front of the white rock */
+    { kind: "cliffs", color: 0x8c4c30, moss: 0x5a5c2c, growth: 0.14, gap: 12, height: 13, stretch: 0.85, open: [[-0.12, 0.12], [0.24, 0.32], [0.5, 0.56], [0.72, 0.8]] },
+  ],
   /* rain */
   particles: { color: 0xbcd4ff, size: 0.035, rise: -14 },
 };
@@ -458,21 +472,22 @@ const DECIMA: Theme = {
 /* Sulfur sand with dark mud, next to cliffs with yellow flowstone and an open plain */
 const URA: Theme = {
   platform: {
-    floor: stone(47, 54, 28, { paving: "ground", stone: 120, dirt: 0.32, stains: [{ on: "#ccc4b4", color: "#38200f", strength: 0.95 }, { on: "#dcd2c0", color: "#54340f", strength: 0.8 }, { on: "#ded2ba", color: "#7a5c12", strength: 0.75 }, { on: "#b9e2e0", color: "#2f8a78" }] }),
+    floor: stone(44, 26, 29, { paving: "ground", stone: 120, dirt: 0.32, layers: [{ colors: ["#6a5a1c", "#a38a26"], amount: 0.2, size: 9, soft: 0.7, strength: 0.6 }], stains: [{ on: "#ccc4b4", color: "#2c1f1a", strength: 0.95 }, { on: "#dcd2c0", color: "#3b2a22", strength: 0.9 }, { on: "#ded2ba", color: "#7a6428", strength: 0.75 }, { on: "#b9e2e0", color: "#2f8a78" }] }),
     wall: 0x6e4a1c, depth: 60,
   },
   sky: [0x3e5f7a, 0xa9b3a4, 0x6a4a1e],
   clouds: 0xd9d6cc,
   cloudiness: 0.72,
   far: [{ color: 0x8a6a1c, height: 0.07 }, { color: 0x573f1e, height: 0.19, isFlat: true }],
-  fog: { color: 0x9a8440, near: 45, far: 260 },
+  fog: { color: 0x958658, near: 45, far: 260 },
   sun: { color: 0xfff0c8, intensity: 3.1, direction: [0.55, 1, 0.3] },
   ambient: { sky: 0xb9c2b4, ground: 0x7a4a18, intensity: 1.05 },
-  below: { kind: "ground", color: 0xa8741a, depth: 12 },
+  below: { kind: "ground", color: 0x86682c, depth: 12 },
   props: [{ kind: "rocks", count: 46, color: 0x8f7a2c, distance: [1, 16] }],
   scenery: [
     { kind: "cliffs", color: 0x7c6a34, moss: 0xb59a24, growth: 0.3, layers: { color: 0x5b5a34, size: 9 }, gap: 12, height: 46, stretch: 1.3, open: [[0.02, 0.4]] },
     { kind: "cliffs", color: 0xc79a2a, grain: [1, 0.16, 1], gap: 8, height: 17, stretch: 3.2, open: [[-0.12, 0.62], [0.72, 0.8]] },
+    { kind: "sinters", terraces: [[0.44, 15], [0.5, 11], [0.62, 19], [0.655, 13], [0.74, 16], [0.88, 12]], gap: 8, knobs: 90 },
     { kind: "streams", stream: "steam", color: 0xf5efd8, count: 16, gap: [3, 15], width: 5, height: 20, start: -1 },
   ],
   particles: { color: 0xffe08a, size: 0.05, rise: 0.4 },

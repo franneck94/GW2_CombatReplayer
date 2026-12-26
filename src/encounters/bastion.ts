@@ -1,5 +1,6 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
 import type { Actor } from "../replay/model.ts";
+import { areaAt, castsOf, npcsOf } from "./casts.ts";
 import { area, findGadgets, standing, timesIn, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -13,6 +14,11 @@ const SPIKES = { warning: "areas", strike: "impacts" };
 const OVERSEER_X = 2636.6;
 /** They are already lit when the fight starts. */
 const FIRST_LIGHT = 5000;
+
+/** From him over the whole arena, every three seconds */
+const SHOCKWAVE = { effect: "MursaarOverseerShockwave", radius: 1800, width: 90 };
+/** Jade scouts have a shield until it is dispelled, and explode at the end. */
+const SCOUT = { species: 17181, shield: 38155, shieldRadius: 100, explosion: 37788, explosionRadius: 1200, delay: 1350 };
 
 const SAMAROG = 17188;
 const SPEAR_HEALTH = 104_580;
@@ -43,7 +49,17 @@ const BETRAYAL_DURATION = 6000;
 
 /** The tiles that belong to the boss hurt everybody without protection. */
 export const mursaatOverseer: EncounterModule = {
-  adjust({ events, replay }) {
+  effects: [SHOCKWAVE.effect],
+
+  adjust({ events, replay, actorOf, guidOf }) {
+    const shockwave = guidOf(SHOCKWAVE.effect);
+    for (const { guid, time, end, anchor, source } of events.effects) {
+      const boss = guid === shockwave && actorOf(anchor ?? source);
+      if (boss) replay.shapes.push(areaAt(boss, { start: time, end }, { kind: "doughnut", size: [SHOCKWAVE.radius - SHOCKWAVE.width, SHOCKWAVE.radius], startRadius: SHOCKWAVE.width, color: "#ffb0d8", opacity: 0.2 }));
+    }
+    const scouts = npcsOf(replay, SCOUT.species);
+    for (const scout of scouts) for (const span of timesWith(scout, SCOUT.shield)) replay.shapes.push(areaAt(scout, span, { size: [SCOUT.shieldRadius], color: "#ffd83a", style: "dome" }));
+    for (const { actor, cast: { start } } of castsOf(scouts, SCOUT.explosion)) replay.shapes.push(areaAt(actor, { start, end: start + SCOUT.delay }, { size: [SCOUT.explosionRadius], color: "#ff2a1a", opacity: 0.12, isGrowing: true }));
     for (const { history, point } of findGadgets(events, ({ agent, history }) => agent.hitboxWidth === CLAIM_SIZE && history.states.times.length > 0)) {
       const { times, names } = history.states;
       /* all of them end with the fight, but only his side starts with claimed tiles */

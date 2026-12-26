@@ -1,4 +1,5 @@
 import type { Object3D } from "three";
+import type { LeapState } from "../../replay/tracks.ts";
 
 export type ActionKind = "swing" | "thrust" | "shoot" | "spell" | "roll" | "revive";
 
@@ -19,6 +20,8 @@ export interface ActorPose {
   /** Faster up or down than somebody walks */
   isFalling: boolean;
   isGliding: boolean;
+  /** While it jumps, see leapAt in src/replay/tracks.ts */
+  leap?: LeapState;
 }
 
 /** The visible part of an actor, standing on the origin of its root and looking along +z */

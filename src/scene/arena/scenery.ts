@@ -14,6 +14,7 @@ import { buildEye, type Eye } from "./scenery/eye.ts";
 import { buildGargoyles, type Gargoyles } from "./scenery/gargoyles.ts";
 import { buildHideout, type Hideout } from "./scenery/hideout.ts";
 import { buildHoard, type Hoard } from "./scenery/hoard.ts";
+import { buildIslets, type Islets } from "./scenery/islets.ts";
 import { buildObservatory, type Observatory } from "./scenery/observatory.ts";
 import { buildPagodas, type Pagodas } from "./scenery/pagodas.ts";
 import { buildPalace, type Palace } from "./scenery/palace.ts";
@@ -22,6 +23,7 @@ import { buildRotunda, type Rotunda } from "./scenery/rotunda.ts";
 import { buildRuins, type Ruins } from "./scenery/ruins.ts";
 import { buildScaffolds, type Scaffolds } from "./scenery/scaffolds.ts";
 import { buildShelves, type Shelves } from "./scenery/shelves.ts";
+import { buildSinters, type Sinters } from "./scenery/sinters.ts";
 import { buildSpears, type Spears } from "./scenery/spears.ts";
 import { facingCenter, still } from "./scenery/tools.ts";
 import { buildTemple, type Temple } from "./scenery/temple.ts";
@@ -54,7 +56,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Scaffolds | Shelves | Spears | Streams | Temple | Toadstools | Torrents | Trunks | Veil | Wisps;
+export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Islets | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Scaffolds | Shelves | Sinters | Spears | Streams | Temple | Toadstools | Torrents | Trunks | Veil | Wisps;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -93,6 +95,7 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   hall: buildWalls,
   hideout: buildHideout,
   hoard: buildHoard,
+  islets: buildIslets,
   observatory: buildObservatory,
   pagodas: buildPagodas,
   palace: buildPalace,
@@ -101,6 +104,7 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   ruins: buildRuins,
   scaffolds: buildScaffolds,
   shelves: buildShelves,
+  sinters: buildSinters,
   spears: buildSpears,
   streams: buildStreams,
   temple: buildTemple,

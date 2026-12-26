@@ -1,12 +1,12 @@
 /* The areas on the ground: warnings before an attack, puddles, and the wells and symbols of players */
 import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3, type Texture } from "three";
 import type { GroundShape } from "../../replay/model.ts";
-import { radiusAt, turnAt } from "../../replay/shapes.ts";
+import { doughnutAt, radiusAt, turnAt } from "../../replay/shapes.ts";
 import { indexAt } from "../../replay/tracks.ts";
 import type { Drape } from "../arena/drape.ts";
 import { METERS } from "../space.ts";
 
-const MAX_SHAPES = 512;
+const MAX_SHAPES = 1024;
 /** Slightly above the ground, each one a bit higher than the one before */
 const LIFT = 0.035;
 const FADE = 180;
@@ -15,7 +15,7 @@ const DRAPE_PARTS = 22;
 const DRAPE_LIFT = 0.07;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, burst: 18, petals: 23, shockwave: 28 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -126,6 +126,17 @@ const FRAGMENT = /* glsl */ `
       float white = smoothstep(0.44, 0.66, foam + smoothstep(-1.6, 0.0, d) * 0.12);
       color = mix(color * 0.5, vec3(0.8, 0.94, 1.0), white * 0.85);
       alpha = 0.42 + white * 0.46 + border * 0.35;
+    } else if (vLook.y > 16.5 && vLook.y < 17.5) {
+      /* spring: hot water, blue in the middle, then green, with a yellow and a brown rim */
+      float angle = atan(vPlace.y, vPlace.x);
+      float away = length(vPlace) / vSize.x + (clouds - 0.5) * 0.22 + 0.05 * sin(angle * 3.0 + 1.0);
+      float ripples = 0.5 + 0.5 * sin(length(vPlace) * 5.0 - time * 3.0 + clouds * 7.0);
+      color = mix(vec3(0.01, 0.075, 0.36), vec3(0.01, 0.3, 0.36), smoothstep(0.2, 0.48, away));
+      color = mix(color, vec3(0.12, 0.42, 0.12), smoothstep(0.45, 0.62, away));
+      color = mix(color, vec3(0.85, 0.55, 0.06), smoothstep(0.6, 0.74, away));
+      color = mix(color, vec3(0.42, 0.14, 0.03), smoothstep(0.76, 0.92, away));
+      color += vec3(0.25, 0.4, 0.42) * smoothstep(0.75, 1.0, ripples) * smoothstep(0.7, 0.3, away) * 0.5;
+      alpha = smoothstep(1.0, 0.8, away) * 0.92;
     } else if (vLook.y > 27.5 && vLook.y < 28.5) {
       /* shockwave: flames that run away over the ground, with a glow behind them */
       float behind = -d + (texture2D(noise, normalize(vPlace + 0.001) * 2.3 + time * 0.25).r - 0.5) * 1.6;
@@ -356,9 +367,10 @@ export class GroundShapes {
 
     const isRound = shape.kind === "circle" || shape.kind === "pie" || shape.kind === "hexagon";
     const progress = (time - shape.start) / Math.max(1, shape.end - shape.start);
-    const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? radiusAt(shape, time) : second) * METERS;
+    const [hole, edge] = shape.kind === "doughnut" ? doughnutAt(shape, time) : [0, 0];
+    const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? radiusAt(shape, time) : edge) * METERS;
     const halfHeight = shape.kind === "rectangle" ? (second / 2) * METERS : outer;
-    const inner = shape.kind === "doughnut" ? first * METERS : 0;
+    const inner = hole * METERS;
     this.size.setXYZW(index, outer, halfHeight, inner, shape.kind === "pie" ? (second * Math.PI) / 360 : 0);
 
     const color = this.colorOf(shape.color);

@@ -83,9 +83,17 @@ export type ActorLook =
   | "hidden" | "bond" | "deimos-giant" | "cannon" | "spear"
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
-  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser"
+  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "bloodstone-shard"
   | "dragon"
   | "giant-xera" | "phantom-xera";
+
+/** A jump, as the log only has the way over the ground */
+export interface Leap {
+  start: number;
+  end: number;
+  /** Of the highest point, in inches. Below zero it dives into the ground and comes out again. */
+  height: number;
+}
 
 export interface Actor {
   /** The index in the list of actors */
@@ -132,6 +140,8 @@ export interface Actor {
   gliding?: StepTrack;
   casts: Cast[];
   buffs: BuffTrack[];
+  /** Only for those whose encounter knows them, in the order of their time */
+  leaps?: Leap[];
   /** Only for players */
   skillBar?: SkillBar;
   /** Only for gadgets, and only in logs since November 2026 */
@@ -143,7 +153,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "statue" | "thorns";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -229,7 +239,7 @@ export interface GroundShape {
   kind: ShapeKind;
   /** circle and hexagon: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
   size: number[];
-  /** Of a circle that gets larger until its end */
+  /** Of a circle that gets larger until its end. A doughnut keeps its width, so this is its outer radius at the start. */
   startRadius?: number;
   start: number;
   end: number;
@@ -238,7 +248,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "shards" | "burst" | "petals" | "shockwave";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "spring" | "shards" | "burst" | "petals" | "shockwave";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
