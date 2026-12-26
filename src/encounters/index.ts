@@ -4,6 +4,7 @@ import { mursaatOverseer, samarog } from "./bastion.ts";
 import { fraenirOfJormag } from "./bjora.ts";
 import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard } from "./cantha.ts";
 import { deimos } from "./deimos.ts";
+import { greer } from "./greer.ts";
 import { dhuum, soullessHorror } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
 import { conjuredAmalgamate, qadim, twinLargos } from "./mythwright.ts";
@@ -35,6 +36,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   Adina: adina,
   Sabir: sabir,
   QadimThePeerless: qadimThePeerless,
+  GreerTheBlightbringer: greer,
   DecimaTheStormsinger: decima,
   UraTheSteamshrieker: ura,
   FraenirOfJormag: fraenirOfJormag,

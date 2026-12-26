@@ -1,13 +1,14 @@
 /* Mount Balrior: the three titans, and what they bring with them */
 import { Color, type BufferGeometry } from "three";
 import { createRandom } from "../../arena/random.ts";
-import { ball, boulder, box, cone, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
-import { burning, glowing, rough, smooth } from "../creature.ts";
+import { ball, boulder, box, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { glowing, rough, smooth } from "../creature.ts";
 import type { LookTable } from "../look.ts";
-import { all, around, both, crawling, floating, nodding, Sculpture, turning, type Limb, type Motion } from "../sculpture.ts";
-import { mirrored, stones, type Point } from "./bones.ts";
+import { all, around, floating, Sculpture, turning, type Limb, type Motion } from "../sculpture.ts";
+import type { Point } from "./bones.ts";
 import { decima } from "./decima.ts";
 import { greer } from "./greer.ts";
+import { blightBeast, fumaroller, ventshot } from "./titanspawn.ts";
 import { ura } from "./ura.ts";
 
 /** Its columns grow on the rock */
@@ -98,19 +99,6 @@ function chargedBoulder(scale: number): Sculpture {
   }, scale);
 }
 
-/** A lizard of stones with a hot chimney on its back */
-function fumaroller(scale: number): Sculpture {
-  const [skin, fire] = [rough(0x7a5e42), burning(0xffb818, 0x8a2440)];
-  return new Sculpture({
-    height: 1.4,
-    limbs: [
-      { shapes: [[skin, ...stones([[0, 0.55, -0.6], [0, 0.72, 0], [0, 0.62, 0.55]], [0.3, 0.46, 0.3], 4, 36), turned([[0.34, 1.02], [0.24, 1.34], [0.16, 1.34], [0.14, 1.2]], 9)], [fire, tube([[0, 0.55, -0.6], [0, 0.72, 0], [0, 0.62, 0.55]], [0.24, 0.38, 0.24], 7), rod(0.15, 0.15, 0.03, 9).translate(0, 1.26, 0)]] },
-      { at: [0, 0.62, 0.72], motion: nodding(0.5), shapes: [[skin, boulder(0.42, 0.3, 0.5, 361).translate(0, 0, 0.14), ...both((side) => cone(0.06, 0.24, 4).rotateZ(-side * 0.7).translate(side * 0.18, 0.2, 0))], [fire, ...both((side) => ball(0.04).translate(side * 0.13, 0.07, 0.34))]] },
-      ...both((side) => [0.34, -0.36].map((z, index): Limb => ({ at: [side * 0.3, 0.6, z], motion: crawling(index * Math.PI + (side > 0 ? Math.PI : 0), side), shapes: [[skin, ...stones(mirrored([[0, 0, 0], [0.28, 0, 0.05], [0.4, -0.5, 0.1]], side), [0.17, 0.15, 0.11], 3, 365 + index)]] }))).flat(),
-    ],
-  }, scale);
-}
-
 export const BALRIOR: LookTable = [
   [[26725], { build: greer({ bark: 0x3c3226, fibers: 0x8f7e5e, fungus: 0x6f5c80 }), scale: 2.9 }],
   [[26742, 26859], { build: greer({ bark: 0x40331f, fibers: 0x9a7844, fungus: 0x7a4f86, hasCurl: true }), scale: 2.2 }],
@@ -120,7 +108,11 @@ export const BALRIOR: LookTable = [
   [[26798, 26884, 26783, 26813, 26727, 26871], { build: green, scale: 1 }],
   [[26856], { build: chargedBoulder, scale: 2.6 }],
   [[26712], { build: ura, scale: 3.4 }],
-  [[26744, 26797, 26766, 26795, 26799], { build: fumaroller, scale: 1.6 }],
+  /* the large one, and the small ones that come with the geysers */
+  [[26744], { build: fumaroller, scale: 2.1 }],
+  [[26797, 26766, 26795, 26799], { build: fumaroller, scale: 1.35 }],
+  [[26824], { build: ventshot, scale: 2 }],
+  [[26776], { build: blightBeast, scale: 1.7 }],
   /* the ends of beams */
   [[26708, 26793, 26858, 26845], { kind: "none" }],
   /* it is where the gadget of the titanspawn geyser is */
