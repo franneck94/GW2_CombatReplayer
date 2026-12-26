@@ -6,6 +6,7 @@ import { cutOut, polygonBlueprint, roundBlueprint, type Blueprint, type Outline 
 import { buildCourtyard, buildDebris } from "./courtyard.ts";
 import { buildRings } from "./fixtures/rings.ts";
 import { buildLedge } from "./ledge.ts";
+import { planRiver } from "./river.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import type { Sample } from "./heights.ts";
@@ -139,6 +140,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "KeepConstruct":
     case "CosmicObservatory":
       return only(disc());
+    case "River":
+      return [planRiver(theme)];
     case "SoullessHorror": {
       const blueprint = disc(false);
       const rings = replay.fixtures.filter((fixture) => fixture.kind === "ring");

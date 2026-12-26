@@ -41,6 +41,8 @@ export interface Stage {
   /** In meters */
   radius: number;
   floor: Floor;
+  /** It is one of several parts of a long way. */
+  isOnWay?: boolean;
   /** Whether there is a floor at a place in the game */
   isGround(x: number, y: number): boolean;
   /** The height of the ground at a place in the scene */
@@ -73,8 +75,8 @@ export class Arena {
   }
 
   /** Returns the first part of the platform. */
-  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms }: StagePlan): Stage {
-    const floor = new Floor(samples, blueprint, theme.platform.isFlat);
+  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms, isWay, floor: known }: StagePlan): Stage {
+    const floor = known ?? new Floor(samples, blueprint, theme.platform.isFlat);
     const [minX, minY, maxX, maxY] = blueprint.rect;
     if (buildGround) this.addParts(buildGround(floor.level, { theme, detail: this.noise }));
     else this.group.add(buildPlatform(blueprint, floor, theme.platform));
@@ -83,7 +85,7 @@ export class Arena {
     const onGround = samples.filter(([x, y]) => blueprint.isGround(x, y));
     const areas = rooms ?? [areaOf(onGround.length > 0 ? onGround : samples)];
     const stages = areas.map(({ x, y, radius }): Stage => ({
-      theme, floor, isGround: blueprint.isGround, center: toScene([x, y, rooms ? floor.at(x, y) : floor.level]), radius: Math.min(radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS,
+      theme, floor, isOnWay: isWay, isGround: blueprint.isGround, center: toScene([x, y, rooms ? floor.at(x, y) : floor.level]), radius: Math.min(radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS,
       bottomAt: (sceneX, sceneZ) => -(lowest ?? floor.at(sceneX / METERS, -sceneZ / METERS)) * METERS,
     }));
     this.stages.push(...stages);
@@ -140,6 +142,12 @@ export class Arena {
     return () => fixed;
   }
 
+  /** How much the ground rises to the east and to the south at a place in the scene. All arenas but a long way are almost flat. */
+  slopeAt(x: number, z: number): [east: number, south: number] {
+    const { isOnWay, bottomAt } = this.stages[0];
+    return isOnWay ? [(bottomAt(x + 1, z) - bottomAt(x - 1, z)) / 2, (bottomAt(x, z + 1) - bottomAt(x, z - 1)) / 2] : [0, 0];
+  }
+
   /** How much lower than it was logged something on the ground is, in meters */
   sinkAt(point: Point, start: number, time: number): number {
     const ground = this.grounds.length > 0 ? this.movingGround(point, start) : undefined;
@@ -152,9 +160,10 @@ export class Arena {
     return Math.max(height, this.stageAt(height).center.y, ...grounds);
   }
 
-  /** The one at this height in the scene */
-  stageAt(height: number): Stage {
-    return this.stages.reduce((nearest, stage) => (Math.abs(stage.center.y - height) < Math.abs(nearest.center.y - height) ? stage : nearest));
+  /** The one at this height in the scene. On a long way the nearest part to a place counts. */
+  stageAt(height: number, place?: { x: number; z: number }): Stage {
+    const distanceTo = ({ center, isOnWay }: Stage) => Math.abs(center.y - height) + (isOnWay && place ? Math.hypot(center.x - place.x, center.z - place.z) : 0);
+    return this.stages.reduce((nearest, stage) => (distanceTo(stage) < distanceTo(nearest) ? stage : nearest));
   }
 
   /** The time is in seconds, and the clear view is how much further away the fog starts. */

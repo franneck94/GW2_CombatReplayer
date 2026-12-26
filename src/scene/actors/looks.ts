@@ -15,6 +15,7 @@ import { bloodstone, STRONGHOLD } from "./bosses/stronghold.ts";
 import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
 import { prison, STRIKES_NORTH } from "./bosses/strikes-north.ts";
+import { restlessSoul } from "./bosses/undead.ts";
 import type { CreatureColors } from "./creature.ts";
 import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
 import { dress } from "./costume.ts";
@@ -75,7 +76,7 @@ const GADGETS: Record<string, Look | undefined> = {
   "Bloodstone Shard": { build: bloodstone, scale: 2.2 },
   "Bloodstone Fragment": { build: bloodstone, scale: 1.2 },
   "Charged Bloodstone": { build: bloodstone, scale: 2.8 },
-  "Volatile Soul": { kind: "orb", ...SOUL, scale: 1.3 },
+  "Volatile Soul": { build: restlessSoul, scale: 1.3 },
   "Pure Oblivion": { kind: "none" },
   "Qadim's Lamp": { build: lamp, scale: 2.4 },
   "Ice Block": { build: ICE, scale: 1.3 },

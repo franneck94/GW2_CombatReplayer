@@ -8,6 +8,7 @@ import { dhuum } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
 import { conjuredAmalgamate, qadim, twinLargos } from "./mythwright.ts";
 import { qadimThePeerless } from "./peerless.ts";
+import { riverOfSouls } from "./river-of-souls.ts";
 import { sabir } from "./sabir.ts";
 import { matthias, slothasor } from "./salvation-pass.ts";
 import { soullessHorror } from "./soulless-horror.ts";
@@ -28,6 +29,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   Samarog: samarog,
   Deimos: deimos,
   SoullessHorror: soullessHorror,
+  River: riverOfSouls,
   Dhuum: dhuum,
   ConjuredAmalgamate: conjuredAmalgamate,
   TwinLargos: twinLargos,

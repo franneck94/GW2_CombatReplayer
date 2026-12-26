@@ -88,7 +88,7 @@ export class World {
 
     this.environment = new Environment(this.scene, arena.noise);
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
-    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start));
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z));
     this.links = new Links(replay.links, arena.noise);
     this.domes = new Domes(arena.noise);
     this.markers = new SquadMarkers(replay.squadMarkers);
@@ -155,8 +155,9 @@ export class World {
     for (const view of this.views) view.update(time, isJump ? 0 : step / 1000, isJump);
 
     const followed = this.views[selected];
-    const height = this.stageHeight(followed);
-    const stage = this.arena.stageAt(height);
+    const place = this.stagePlace(followed);
+    const height = place?.y ?? 0;
+    const stage = this.arena.stageAt(height, place);
     this.environment.apply(stage.theme);
     const targetPlace = this.views[target]?.place;
     this.camera.update(elapsed, followed?.place, targetPlace?.isVisible ? targetPlace : undefined, stage);
@@ -174,11 +175,11 @@ export class World {
     this.composer.render();
   }
 
-  /** The stage of the followed player, and in the overview the one where most of them are */
-  private stageHeight(followed: ActorView | undefined): number {
-    if (this.camera.currentMode === "follow" && followed?.place.isVisible) return followed.place.position.y;
-    const heights = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position.y);
-    return heights.sort((a, b) => a - b)[Math.floor(heights.length / 2)] ?? 0;
+  /** The place of the followed player, and in the overview that of one in the middle of them */
+  private stagePlace(followed: ActorView | undefined): Vector3 | undefined {
+    if (this.camera.currentMode === "follow" && followed?.place.isVisible) return followed.place.position;
+    const places = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position);
+    return places.sort((a, b) => a.y - b.y)[Math.floor(places.length / 2)];
   }
 
   private anchorOf(actor: number): ActorPlace | undefined {

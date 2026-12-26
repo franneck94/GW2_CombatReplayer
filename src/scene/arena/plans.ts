@@ -3,7 +3,7 @@ import { encounters } from "../../data/index.ts";
 import type { Replay } from "../../replay/model.ts";
 import { loadBlueprint, roundBlueprint, type Blueprint } from "./blueprint.ts";
 import type { FixtureStyle, Parts } from "./fixtures/parts.ts";
-import { collectSamples, splitStages, type Sample } from "./heights.ts";
+import { collectSamples, splitStages, type Floor, type Sample } from "./heights.ts";
 import { planSpecial } from "./special-plans.ts";
 import type { StackedPlatform } from "./stacked-platforms.ts";
 import type { Theme } from "./theme.ts";
@@ -24,6 +24,8 @@ export interface StagePlan {
   blueprint: Blueprint;
   theme: Theme;
   samples: Sample[];
+  /** If the height of the ground is known. Usually it is found from the samples. */
+  floor?: Floor;
   /** For what is around it, which can be more than this platform. Without it there is nothing. */
   surroundings?: Blueprint;
   /** Instead of the usual platform, at the level of the floor. It has nothing if the fixtures of the replay are the ground. */
@@ -36,6 +38,8 @@ export interface StagePlan {
   lowest?: number;
   /** The parts of a large platform, each one with an overview of its own. Usually it shows where the players were most of the time. */
   rooms?: Disc[];
+  /** The players go from one room to the next, so that the overview goes with them. */
+  isWay?: boolean;
 }
 
 /** The circle where the players were almost all of the time */

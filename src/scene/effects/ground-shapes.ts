@@ -20,6 +20,7 @@ const VERTEX = /* glsl */ `
   attribute vec4 look;      /* kind, style, progress or -1, rotation */
   attribute float fill;     /* the opacity inside of the edge */
   attribute vec3 limit;     /* the middle and the radius of the floor where it ends, or 0 */
+  attribute vec2 slope;     /* how much the ground rises to the east and to the south */
   varying vec2 vPlace;
   varying vec2 vGround;     /* the place in the scene */
   varying vec4 vSize;
@@ -40,7 +41,7 @@ const VERTEX = /* glsl */ `
     /* x to the east and y to the north, as in the game */
     vec2 turned = vec2(place.x * c - place.y * s, place.x * s + place.y * c);
     vGround = vec2(center.x + turned.x, center.z - turned.y);
-    gl_Position = projectionMatrix * viewMatrix * vec4(vGround.x, center.y, vGround.y, 1.0);
+    gl_Position = projectionMatrix * viewMatrix * vec4(vGround.x, center.y + dot(vec2(turned.x, -turned.y), slope), vGround.y, 1.0);
   }`;
 
 const FRAGMENT = /* glsl */ `
@@ -228,6 +229,7 @@ export class GroundShapes {
   private readonly look = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 4), 4);
   private readonly fill = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES), 1);
   private readonly limit = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 3), 3);
+  private readonly slope = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 2), 2);
   private readonly material: ShaderMaterial;
   private readonly colors = new Map<string, Color>();
   /** The height of the ground below each shape at a time, in the scene */
@@ -238,6 +240,8 @@ export class GroundShapes {
     noise: Texture,
     /** For something at a point of the game that starts at a time */
     groundAt: (point: [number, number, number], start: number) => (time: number) => number,
+    /** At a place in the scene */
+    private readonly slopeAt: (x: number, z: number) => [east: number, south: number],
   ) {
     this.times = Int32Array.from(shapes, (shape) => shape.start);
     this.heights = shapes.map((shape) => (shape.anchor >= 0 ? () => 0 : groundAt(shape.point, shape.start)));
@@ -245,7 +249,7 @@ export class GroundShapes {
     const plane = new PlaneGeometry(2, 2);
     this.geometry.index = plane.index;
     this.geometry.setAttribute("position", plane.attributes.position);
-    for (const [name, attribute] of Object.entries({ center: this.center, size: this.size, tint: this.tint, look: this.look, fill: this.fill, limit: this.limit })) this.geometry.setAttribute(name, attribute);
+    for (const [name, attribute] of Object.entries({ center: this.center, size: this.size, tint: this.tint, look: this.look, fill: this.fill, limit: this.limit, slope: this.slope })) this.geometry.setAttribute(name, attribute);
     this.material = new ShaderMaterial({ uniforms: { noise: { value: noise }, time: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, blending: NormalBlending });
     this.mesh = new Mesh(this.geometry, this.material);
     this.mesh.frustumCulled = false;
@@ -266,7 +270,7 @@ export class GroundShapes {
       this.write(count++, shape, time, anchor, this.heights[index](time));
     }
     this.geometry.instanceCount = count;
-    for (const attribute of [this.center, this.size, this.tint, this.look, this.fill, this.limit]) attribute.needsUpdate = true;
+    for (const attribute of [this.center, this.size, this.tint, this.look, this.fill, this.limit, this.slope]) attribute.needsUpdate = true;
     return domes;
   }
 
@@ -282,6 +286,7 @@ export class GroundShapes {
     const ahead = (shape.ahead ?? 0) * METERS;
     const rotation = shape.rotation === "facing" ? (anchor?.facing ?? 0) : turnAt(shape, time);
     const [x, z] = anchor ? [anchor.position.x, anchor.position.z] : [shape.point[0] * METERS, -shape.point[1] * METERS];
+    this.slope.setXY(index, ...this.slopeAt(x, z));
     this.center.setXYZ(index, x + Math.cos(rotation) * ahead, (anchor ? anchor.position.y : height) + lift, z - Math.sin(rotation) * ahead);
 
     const isRound = shape.kind === "circle" || shape.kind === "pie" || shape.kind === "hexagon";
