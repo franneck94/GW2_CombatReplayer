@@ -11,6 +11,7 @@ import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import type { Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
+import { buildMoat } from "./moat.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
@@ -22,7 +23,7 @@ import { buildLifts } from "./water-jets.ts";
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
-  Gorseval: { x: 1569, y: -4500, radius: 1905 },
+  Gorseval: { x: 1569, y: -4500, radius: 1420 },
   KeepConstruct: { x: -3876, y: 9341, radius: 1236 },
   SoullessHorror: { x: -10613, y: 854, radius: 1640 },
   Qadim: { x: -7418, y: 12078, radius: 3300 },
@@ -156,8 +157,10 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       return only(samarogBlueprint());
     case "Sabetha":
       return picture && [planSabetha(replay, theme, stages[0], picture)];
-    case "Gorseval":
-      return only(disc(false));
+    case "Gorseval": {
+      const { x, y, radius } = DISCS.Gorseval;
+      return only(disc(false), { decorate: ({ detail }, surface) => buildMoat(new Vector3(x * METERS, surface, -y * METERS), radius * METERS, theme.below.depth * METERS, detail) });
+    }
     case "KeepConstruct":
     case "CosmicObservatory":
       return only(disc());
