@@ -51,8 +51,8 @@ const FRAGMENT = /* glsl */ `
       light = ball(vTint.rgb, 0.4) + vec4(vec3(ring), ring * 0.9);
       light += vec4(vec3(0.85, 0.95, 1.0), 0.6) * 0.16 * smoothstep(0.84, 0.76, away);
     } else {
-      float ray = exp(-abs(vPlace.x) * 26.0) * smoothstep(2.6, 0.0, abs(vPlace.y)) + exp(-abs(vPlace.y) * 26.0) * smoothstep(1.0, 0.0, abs(vPlace.x));
-      light = ball(vTint.rgb, 0.52) * smoothstep(1.0, 0.8, away) + vec4(mix(vTint.rgb, vec3(1.0), 0.7), 0.8) * min(1.0, ray);
+      float ray = exp(-abs(vPlace.x) * 15.0) * smoothstep(2.6, 0.0, abs(vPlace.y)) + exp(-abs(vPlace.y) * 26.0) * smoothstep(1.0, 0.0, abs(vPlace.x));
+      light = ball(vTint.rgb, 0.6) * smoothstep(1.0, 0.8, away) + vec4(mix(vTint.rgb, vec3(1.0), 0.75), 0.9) * min(1.0, ray * 1.3);
     }
     gl_FragColor = vec4(light.rgb, min(1.0, light.a)) * vStrength;
     #include <colorspace_fragment>

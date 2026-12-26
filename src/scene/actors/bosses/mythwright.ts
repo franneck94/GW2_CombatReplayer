@@ -3,7 +3,7 @@ import { ball, boulder, box, cone, join, plate, ring, rod, shard, tube, turned }
 import { burning, glowing, rough, smooth } from "../creature.ts";
 import type { Costume, LookTable } from "../look.ts";
 import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
-import { conjuredShield, conjuredSword } from "./amalgamate.ts";
+import { conjuredShield, conjuredSword } from "./conjured.ts";
 import { QADIM } from "./djinn.ts";
 import { KENUT, NIKARE } from "./largos.ts";
 import { wyvern } from "./wyvern.ts";
