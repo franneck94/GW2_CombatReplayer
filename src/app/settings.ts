@@ -1,10 +1,11 @@
 import type { CombatTextMode } from "../hud/combat-text.ts";
+import type { MeterMode } from "../hud/damage-meter.ts";
 import { element } from "../hud/dom.ts";
 
 const STORAGE_KEY = "gw2-combat-replayer";
 
 export interface Settings {
-  /** Shows the specialization instead of the name, for sharing the screen */
+  /** Shows the other players as "Player 1 (group 1)", for sharing the screen */
   hidesNames: boolean;
   showsLabels: boolean;
   /** Clones and phantasms */
@@ -16,6 +17,7 @@ export interface Settings {
   showsAdds: boolean;
   showsPlayerSkills: boolean;
   combatText: CombatTextMode;
+  damageMeter: MeterMode;
   bloom: boolean;
   shadows: boolean;
   resolution: number;
@@ -31,6 +33,7 @@ const DEFAULTS: Settings = {
   showsAdds: true,
   showsPlayerSkills: true,
   combatText: "selected",
+  damageMeter: "boss",
   bloom: true,
   shadows: true,
   resolution: 1,
@@ -73,16 +76,25 @@ const KEYS: [key: string, action: string][] = [
   ["F", "Full screen"],
 ];
 
+const METER_MODES: [MeterMode, string][] = [["boss", "Boss"], ["all", "Everything"], ["off", "Off"]];
+
+export interface SettingsView {
+  root: HTMLElement;
+  /** For the damage meter, which has its own buttons */
+  setDamageMeter(mode: MeterMode): void;
+}
+
 /** A button that opens the settings. They are saved right away. */
-export function buildSettings(settings: Settings, onChange: () => void): HTMLElement {
+export function buildSettings(settings: Settings, onChange: () => void): SettingsView {
   const change = <K extends keyof Settings>(key: K) => (value: Settings[K]) => {
     settings[key] = value;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     onChange();
   };
+  const meter = choice("Damage meter", settings.damageMeter, METER_MODES, change("damageMeter"));
   const panel = element(
     ".settings-panel",
-    checkbox("Hide names", settings.hidesNames, change("hidesNames")),
+    checkbox("Hide names of others", settings.hidesNames, change("hidesNames"), "Shows the other players as Player 1 (group 1) and so on, for sharing. Your own name stays."),
     checkbox("Names above the heads", settings.showsLabels, change("showsLabels")),
     element(
       "fieldset.shown",
@@ -94,6 +106,7 @@ export function buildSettings(settings: Settings, onChange: () => void): HTMLEle
       checkbox("Wells, symbols and fields of players", settings.showsPlayerSkills, change("showsPlayerSkills")),
     ),
     choice("Damage numbers", settings.combatText, [["selected", "Selected player"], ["squad", "Whole squad"], ["off", "Off"]], change("combatText")),
+    meter,
     choice("Size of the interface", settings.interfaceSize, [[0.8, "Small"], [1, "Normal"], [1.2, "Large"], [1.4, "Larger"]], change("interfaceSize")),
     checkbox("Shining lights", settings.bloom, change("bloom")),
     checkbox("Shadows", settings.shadows, change("shadows")),
@@ -104,5 +117,9 @@ export function buildSettings(settings: Settings, onChange: () => void): HTMLEle
   const button = element("button.settings-button", "⚙");
   button.title = "Settings and keys";
   button.onclick = () => (panel.hidden = !panel.hidden);
-  return element(".settings", button, panel);
+  const setDamageMeter = (mode: MeterMode) => {
+    meter.querySelector("select")!.selectedIndex = METER_MODES.findIndex(([option]) => option === mode);
+    change("damageMeter")(mode);
+  };
+  return { root: element(".settings", button, panel), setDamageMeter };
 }

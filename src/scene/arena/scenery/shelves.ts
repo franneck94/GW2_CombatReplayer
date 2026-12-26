@@ -17,12 +17,16 @@ export interface Shelves {
   gap: [from: number, to: number];
   /** Of a stack */
   height: [from: number, to: number];
+  /** Angles where a path leads to the arena, from the east to the south. No stack stands in its way. */
+  paths?: number[];
 }
 
 const VARIANTS = 5;
 const CORNERS = 11;
 /** The slabs right at the edge, which hide that it is round */
 const RIM = 46;
+/** Half of the width of a path, in radians */
+const PATH = 0.2;
 
 /** One meter wide and high, with its top at the origin */
 function slab(seed: number): BufferGeometry {
@@ -52,7 +56,7 @@ function slab(seed: number): BufferGeometry {
   return soften(geometry, 0.9);
 }
 
-export function buildShelves({ color, cover, layers, count, gap, height }: Shelves, site: Site): Parts {
+export function buildShelves({ color, cover, layers, count, gap, height, paths = [] }: Shelves, site: Site): Parts {
   const random = createRandom(311 + count);
   const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.85, cover, layers }), site.center);
   const places: Matrix4[][] = Array.from({ length: VARIANTS }, () => []);
@@ -69,6 +73,7 @@ export function buildShelves({ color, cover, layers, count, gap, height }: Shelv
   }
   for (let index = 0; index < count; index++) {
     const angle = ((index + random() * 0.6) / count) * Math.PI * 2;
+    if (paths.some((path) => Math.abs(Math.atan2(Math.sin(angle - path), Math.cos(angle - path))) < PATH)) continue;
     const [distance, top] = [gap[0] + random() * (gap[1] - gap[0]), height[0] + random() ** 1.6 * (height[1] - height[0])];
     let [width, up] = [10 + random() * 11, -0.8];
     const place = site.at(angle, distance + width * 0.4, 0);

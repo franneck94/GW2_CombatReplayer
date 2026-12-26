@@ -37,6 +37,7 @@ If you paste a link from Wingman or dps.report into the search, you get the same
 | Input | Action |
 | --- | --- |
 | Click on a player, `1` to `0`, `Tab` | Watch this player |
+| Click on the icon of a player in the squad list | Hide this player with their pets and skills, click again to show them |
 | Click on an enemy | Keep it as the target, click again to undo |
 | `Space` | Play or pause |
 | `←` `→` | 5 seconds back or forward, with `Shift` 1 second |
@@ -50,6 +51,8 @@ If you paste a link from Wingman or dps.report into the search, you get the same
 | `F` | Full screen |
 
 The timeline shows the phases, the health of the boss, and who was downed or died. The settings are behind the gear at the top right.
+
+The damage meter on the right shows the damage, the damage per second since the start of the fight and the share of each player up to the moment of the replay, on the bosses or on everything. It counts like [Elite Insights](https://github.com/baaron4/GW2-Elite-Insights-Parser), and can be closed there or in the settings.
 
 ## What is real and what is estimated
 
@@ -71,7 +74,7 @@ Logs are read on your computer and are not uploaded. The list of local logs is o
 
 The page loads icons, map pictures and descriptions of skills from the internet: from the servers of Guild Wars 2 and its wiki, from Imgur, and a few icons from i.postimg.cc and assets.gw2dat.com. They can see which pictures and skills are requested, but no names from the log.
 
-Logs contain the names of other players. Before you share your screen or a screenshot, turn on **Hide names** in the settings, which shows the specializations instead.
+Logs contain the names of other players. Before you share your screen or a screenshot, turn on **Hide names of others** in the settings, which shows the other players as "Player 1 (group 1)" and so on.
 
 ## Development
 
@@ -82,7 +85,7 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `npm run build` | Builds the page into `dist`. It works on any web server, but there only opened or dropped files can be watched. |
 | `npm run preview` | Shows the built page together with the local logs |
 | `npm run desktop` | Builds the desktop app and starts it |
-| `npm run package` | Builds the two `.exe` files of the desktop app into `release` |
+| `npm run package` | Builds the two `.exe` files of the desktop app into `release`, and removes older ones there |
 | `npm run update-data` | Updates `src/data` from the GW2 API and the source of Elite Insights, after a balance patch or for new bosses. It needs git. |
 
 | Folder | |

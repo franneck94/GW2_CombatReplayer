@@ -38,6 +38,21 @@ function paintBranches(carver: Carver, from: number, to: number, count: number, 
   }
 }
 
+/** In meters to the east and the south of the middle of the hall, from inches of the game */
+const fromGame = (x: number, y: number): Point => [(x - 15630) * 0.0254, (815 - y) * 0.0254];
+
+/** Bands of dark stone around the door in the west and before the dais in the east, and the ring in front of the throne */
+function paintEnds(carver: Carver): void {
+  const [doorX, doorY] = fromGame(13730, 805);
+  for (const [radius, width] of [[16.4, 0.5], [18.2, 1.2]]) carver.line(arc(radius, -Math.PI * 0.42, Math.PI * 0.42, doorX, doorY), width, "#232424", 120);
+  const [daisX, daisY] = fromGame(18285, 660);
+  for (const [radius, width] of [[25.6, 1.1], [28.4, 0.45]]) carver.line(arc(radius, Math.PI * 0.6, Math.PI * 1.4, daisX, daisY), width, "#232424", 120);
+  const [ringX, ringY] = fromGame(16862, 665);
+  carver.fill(circle(8.5, ringX, ringY), "#56585a", 165);
+  carver.line(circle(8.5, ringX, ringY), 0.75, "#202122", 110);
+  carver.line(circle(8.05, ringX, ringY), 0.16, "#8a8c8a", 200);
+}
+
 export function paintDhuum(ground: Ground): void {
   const carver = new Carver(ground);
   const size = Math.max(ground.color.canvas.width, ground.color.canvas.height) / ground.unit * 1.5;
@@ -69,5 +84,6 @@ export function paintDhuum(ground: Ground): void {
     carver.around(ARMS, () => carver.line(lines(OPENING, true), 0.16, "#a08a58", 225), HALF);
     carver.line(lines(star, true), 0.32, "#5f5c5c", 215);
   });
+  paintEnds(carver);
   carver.finish();
 }

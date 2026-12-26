@@ -2,17 +2,24 @@
 import { Vector3 } from "three";
 import type { Fixture, Replay } from "../../replay/model.ts";
 import { METERS } from "../space.ts";
-import { cutOut, polygonBlueprint, roundBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
+import { cutOut, outlineBlueprint, polygonBlueprint, roundBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
 import { buildCourtyard, buildDebris } from "./courtyard.ts";
+import { buildGangway } from "./gangway.ts";
 import { buildRings } from "./fixtures/rings.ts";
 import { buildLedge } from "./ledge.ts";
+import { planRiver } from "./river.ts";
+import { HALL_OUTLINE } from "./dhuum-hall.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
-import type { Sample } from "./heights.ts";
+import { Floor, median, type Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
+import { planLamp } from "./lamp.ts";
+import { bowlHeight, buildBasin, RIM } from "./moat.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
+import { buildUraWall } from "./ura-wall.ts";
+import { buildJunkyard } from "./scenery/junkyard.ts";
 import { still } from "./scenery/tools.ts";
 import type { Theme } from "./theme.ts";
 import { SABIR_HEIGHTS } from "./raid-themes.ts";
@@ -21,9 +28,9 @@ import { buildLifts } from "./water-jets.ts";
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
-  Gorseval: { x: 1569, y: -4500, radius: 1905 },
+  Gorseval: { x: 1624, y: -4462, radius: RIM.outer },
   KeepConstruct: { x: -3876, y: 9341, radius: 1236 },
-  SoullessHorror: { x: -10613, y: 854, radius: 1640 },
+  SoullessHorror: { x: -10613, y: 854, radius: 1521 },
   Qadim: { x: -7418, y: 12078, radius: 3300 },
   CosmicObservatory: { x: 302, y: 916, radius: 1478 },
 };
@@ -41,6 +48,11 @@ const SAMAROG_CORNERS: Outline = [[-5022, 1604], [-2857, 1525], [-2724, 4760], [
 const SAMAROG_ENTRANCE = { x: -5867, y: 3050, radius: 630 };
 
 const SABETHA_MIDDLE = { x: -5090, y: 3319 };
+/** Everything below this height is in the lamp. */
+const QADIM_LAMP = -2500;
+const SABETHA_FLOOR = -2457;
+/** The height of the cannons, if nothing is known about them */
+const CANNON_LEVEL = -3035;
 /** The size of the round plates at the sides, in meters */
 const PLATE = 4.3;
 
@@ -74,6 +86,19 @@ function planLargos(replay: Replay, theme: Theme, samples: Sample[], picture: Bl
   };
 }
 
+/** The floor is a flat bowl, whose height is known, with a rim of rocks around it. */
+function gorsevalBasin(blueprint: Blueprint): Partial<StagePlan> {
+  const { x, y, radius } = DISCS.Gorseval;
+  const samples: Sample[] = [];
+  for (let east = -radius; east <= radius; east += 40) {
+    for (let north = -radius; north <= radius; north += 40) {
+      const distance = Math.hypot(east, north);
+      if (distance <= radius) samples.push([x + east, y + north, bowlHeight(distance)]);
+    }
+  }
+  return { floor: new Floor(samples, blueprint), decorate: ({ detail }, surface) => buildBasin(new Vector3(x * METERS, surface, -y * METERS), detail) };
+}
+
 /** In the picture the edge is hidden by the spears around it. */
 function samarogBlueprint(): Blueprint {
   const { x, y, radius } = SAMAROG_ENTRANCE;
@@ -99,7 +124,25 @@ function sabethaBlueprint(picture: Blueprint): Blueprint {
     });
     return [...plate, corner];
   });
-  return { ...picture, outlines: [...polygonBlueprint(corners.flat()).outlines, ...picture.outlines.slice(1)] };
+  return { ...picture, outlines: polygonBlueprint(corners.flat()).outlines };
+}
+
+/** The cannons stand on small round plates that are much higher than the platform. */
+function planSabetha(replay: Replay, theme: Theme, samples: Sample[], picture: Blueprint): StagePlan {
+  const plates = picture.outlines.slice(1).map((outline) => {
+    const blueprint = outlineBlueprint(outline);
+    const [x, y] = [(blueprint.rect[0] + blueprint.rect[2]) / 2, (blueprint.rect[1] + blueprint.rect[3]) / 2];
+    const cannon = replay.actors.find((actor) => actor.look === "cannon" && blueprint.isGround(actor.path.points[0], actor.path.points[1]));
+    return { blueprint, samples: [[x, y, cannon?.path.points[2] ?? CANNON_LEVEL] as Sample] };
+  });
+  return {
+    blueprint: sabethaBlueprint(picture),
+    surroundings: picture,
+    theme,
+    samples,
+    further: plates,
+    decorate: () => still(buildGangway(new Vector3(SABETHA_MIDDLE.x * METERS, -SABETHA_FLOOR * METERS, -SABETHA_MIDDLE.y * METERS))),
+  };
 }
 
 function heightsOf(fixtures: Fixture[]): number[] {
@@ -132,13 +175,17 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     }
     case "Samarog":
       return only(samarogBlueprint());
+    case "Dhuum":
+      return only(polygonBlueprint(HALL_OUTLINE));
     case "Sabetha":
-      return picture && only(sabethaBlueprint(picture));
+      return picture && [planSabetha(replay, theme, stages[0], picture)];
     case "Gorseval":
-      return only(disc(false));
+      return only(disc(false), gorsevalBasin(disc(false)));
     case "KeepConstruct":
     case "CosmicObservatory":
       return only(disc());
+    case "River":
+      return [planRiver(theme)];
     case "SoullessHorror": {
       const blueprint = disc(false);
       const rings = replay.fixtures.filter((fixture) => fixture.kind === "ring");
@@ -148,13 +195,23 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       });
     }
     case "Qadim":
-      return only(disc(false), { samples, lowest: Math.max(...heightsOf(replay.fixtures)), buildGround: () => undefined });
+      return [
+        ...only(disc(false), { samples: samples.filter(([, , z]) => z < QADIM_LAMP), lowest: Math.max(...heightsOf(replay.fixtures.filter(({ kind }) => kind === "triangle"))), buildGround: () => undefined }),
+        ...(has("passage") ? [planLamp()] : []),
+      ];
     case "Adina":
       return picture && has("tile") ? only(picture, { buildGround: () => undefined }) : undefined;
-    case "XunlaiJadeJunkyard":
-      return picture && only(picture, { rooms: JUNKYARD_ROOMS });
+    case "XunlaiJadeJunkyard": {
+      if (!picture) return undefined;
+      const floor = new Floor(samples, picture);
+      return only(picture, { rooms: JUNKYARD_ROOMS, floor, decorate: () => buildJunkyard(picture, floor, JUNKYARD_ROOMS) });
+    }
     case "KainengOverlook":
       return [planKaineng(theme, samples, picture)];
+    case "UraTheSteamshrieker": {
+      const level = median(stages[0].map((sample) => sample[2]));
+      return picture && only(picture, { decorate: () => buildUraWall(level) });
+    }
     default:
       return undefined;
   }

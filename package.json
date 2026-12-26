@@ -1,6 +1,6 @@
 {
   "name": "gw2-combat-replayer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Watch arcdps logs of Guild Wars 2 as a 3D replay with the interface of the game",
   "private": true,
   "type": "module",
@@ -19,7 +19,8 @@
     "update-data": "node scripts/update-game-data.mjs",
     "build:desktop": "npm run build && vite build --config desktop/vite.config.ts",
     "desktop": "npm run build:desktop && electron .",
-    "package": "npm run build:desktop && electron-builder --win --publish never"
+    "clean:release": "node -e \"fs.rmSync('release', { recursive: true, force: true, maxRetries: 5 })\"",
+    "package": "npm run build:desktop && npm run clean:release && electron-builder --win --publish never"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",

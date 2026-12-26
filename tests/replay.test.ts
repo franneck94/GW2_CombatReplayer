@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { effects } from "../src/data/index.ts";
 import { StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
+import { PORTAL_EFFECTS } from "../src/replay/build/portals.ts";
 import { HitKind, Slot } from "../src/replay/model.ts";
 import { valueAt } from "../src/replay/tracks.ts";
 import { LogBuilder } from "./log-builder.ts";
@@ -116,7 +117,8 @@ describe("buffs", () => {
 
 describe("effects", () => {
   const WELL = "93814D6A5B2E4B8A8C7F0E1D2C3B4A59";
-  const known = Object.entries(effects).find(([, effect]) => effect?.skill?.shapes.some((shape) => shape.shape === "circle" && !shape.onAgent))![0];
+  /* portals have a shape of their own */
+  const known = Object.entries(effects).find(([guid, effect]) => !PORTAL_EFFECTS.includes(guid) && effect?.skill?.shapes.some((shape) => shape.shape === "circle" && !shape.onAgent))![0];
   const guidBytes = (guid: string) => Uint8Array.from(guid.match(/../g)!, (byte) => Number.parseInt(byte, 16));
   const define = (id: number, guid: string) => ({ time: 0, state: StateChange.IdToGuid, skill: id, bytes: [8, guidBytes(guid)] as [number, Uint8Array] });
 
@@ -128,6 +130,12 @@ describe("effects", () => {
     const { shapes, sparks } = buildReplay(log.read());
     expect(shapes[0]).toMatchObject({ kind: "circle", start: 500, point: [120, -340, 50], isPlayerSkill: true });
     expect([...sparks.points]).toEqual([120, -340, 50]);
+  });
+
+  it("belong to the one who has it, and not to the one who made it", () => {
+    const log = guardianLog().event(define(2, WELL), hit(10, 1), { time: START + 500, state: StateChange.EffectAgentCreate, source: BOSS, target: PLAYER, skill: 2, id: 1 });
+    const { actors, sparks } = buildReplay(log.read());
+    expect([sparks.sources[0], sparks.anchors[0]].map((id) => actors[id].kind)).toEqual(["npc", "player"]);
   });
 
   it("are left out if they belong to somebody who is not there", () => {

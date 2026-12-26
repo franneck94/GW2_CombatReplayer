@@ -3,36 +3,11 @@ import { pair } from "../../figure/armor.ts";
 import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { glowing, rough } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
-import { around, both, crawling, nodding, Sculpture, stepping, striking, type Limb } from "../sculpture.ts";
+import { around, both, crawling, Sculpture, type Limb } from "../sculpture.ts";
+import { cerus } from "./cerus.ts";
 import { belt, bladeFan, boots, eyes, gloves, petals, top, trousers } from "./clothes.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
 import { aspect, cosmic, vloxx } from "./vloxx.ts";
-
-/** A demon with black antlers, whose hands are claws as large as himself */
-function cerus(scale: number): Sculpture {
-  const [skin, horn, claw, cloth, light] = [rough(0x7d3b30), rough(0x17131a), rough(0x6a3a34, { roughness: 0.8 }), rough(0x1d1618), glowing(0xff6a2a, 1.6)];
-  const antler = (side: 1 | -1) => join(
-    tube([[side * 0.08, 0.2, 0.02], [side * 0.4, 0.3, 0], [side * 0.74, 0.28, 0.06], [side * 1, 0.5, 0.14], [side * 0.96, 0.78, 0.16]], [0.1, 0.12, 0.1, 0.07, 0.006], 6),
-    ...[[0.2, 0.62, 0.16], [0.42, 0.72, 0.3], [0.64, 0.6, 0.36]].map(([x, y, out]) => tube([[side * x, 0.28, 0], [side * (x + out * 0.2), 0.28 + (y - 0.28) * 0.6, -0.04], [side * (x + out * 0.1), y, 0.04]], [0.08, 0.06, 0.005], 5)),
-    ...[[0.5, -0.02], [0.8, 0.04]].map(([x, y]) => tube([[side * x, 0.28, 0.04], [side * (x + 0.08), 0.14, 0.12], [side * (x + 0.02), y, 0.2]], [0.06, 0.045, 0.005], 5)),
-  );
-  return new Sculpture({
-    height: 2.4,
-    limbs: [
-      { shapes: [[skin, tube([[0, 0.98, -0.02], [0, 1.2, 0], [0, 1.5, 0.02], [0, 1.72, 0.04]], [0.2, 0.22, 0.33, 0.24], 10), ...both((side) => join(ball(0.2, 2).scale(1.1, 0.72, 0.6).translate(side * 0.15, 1.54, 0.24), ball(0.25, 2).scale(1.1, 0.9, 1).translate(side * 0.4, 1.66, 0), ...[1.34, 1.24, 1.14].map((y) => ball(0.075, 1).scale(1.1, 0.7, 0.6).translate(side * 0.075, y, 0.2))))], [cloth, turned([[0.24, 1.06], [0.27, 0.9], [0.3, 0.74]], 11), plate([[-0.1, 0], [0.1, 0], [0.06, -0.5], [-0.05, -0.42]], 0.02).translate(0, 1, 0.24)], [horn, ring(0.23, 0.04).rotateX(Math.PI / 2).translate(0, 1.05, 0), ...[1.66, 1.5, 1.34].map((y, index) => cone(0.05, 0.3, 4).rotateX(-1).translate(0, y, -0.34 + index * 0.04))]] },
-      { at: [0, 1.76, 0.2], motion: nodding(0.35), shapes: [[skin, ball(0.17, 2).scale(0.9, 1.15, 1).translate(0, 0.06, 0.02), plate([[-0.08, 0.02], [0.08, 0.02], [0.04, -0.12], [-0.04, -0.12]], 0.08).translate(0, -0.06, 0.1)], [horn, ...both(antler), plate([[-0.12, 0.05], [0.12, 0.05], [0, -0.08]], 0.05).translate(0, 0.2, 0.13)], [light, ...both((side) => ball(0.027).translate(side * 0.065, 0.085, 0.17))]] },
-      ...both((side): Limb => ({
-        at: [side * 0.52, 1.64, 0], motion: striking(side, 1.5),
-        shapes: [
-          [skin, tube([[0, 0, 0], [side * 0.17, -0.24, -0.03], [side * 0.24, -0.5, 0.06]], [0.17, 0.15, 0.12], 8)],
-          [claw, tube([[side * 0.2, -0.4, 0.04], [side * 0.36, -0.7, 0.12], [side * 0.36, -1.02, 0.2]], [0.16, 0.27, 0.25], 7), ...[[-0.17, 0.1], [-0.05, 0.24], [0.09, 0.24], [0.21, 0.1]].map(([x, z]) => tube([[side * 0.36 + x, -1.02, 0.14 + z], [side * 0.36 + x * 1.25, -1.28, 0.2 + z * 1.3], [side * 0.34 + x * 0.9, -1.58, 0.16 + z]], [0.085, 0.07, 0.008], 5)), ...[-0.5, -0.8].map((y) => tube([[side * 0.42, y, -0.04], [side * 0.62, y + 0.12, -0.12], [side * 0.72, y + 0.36, -0.12]], [0.08, 0.055, 0.005], 5))],
-          [light, ...[-0.62, -0.78, -0.94].map((y, index) => box(0.02, 0.12, 0.03).rotateZ(index % 2 ? 0.5 : -0.4).translate(side * 0.34, y, 0.4))],
-        ],
-      })),
-      ...both((side): Limb => ({ at: [side * 0.19, 0.94, 0], motion: stepping(side > 0 ? 0 : 1, 0.45), shapes: [[cloth, tube([[0, 0.02, 0], [side * 0.07, -0.3, 0.08], [side * 0.06, -0.6, -0.04], [side * 0.06, -0.82, 0]], [0.18, 0.16, 0.1, 0.08], 8)], [horn, box(0.15, 0.1, 0.24).translate(side * 0.06, -0.88, 0.04), ...[-0.3, 0, 0.3].map((angle) => cone(0.03, 0.18, 4).rotateX(Math.PI / 2 + 0.1).translate(0, -0.9, 0.22).rotateY(angle).translate(side * 0.06, 0, 0))]] })),
-    ],
-  }, scale);
-}
 
 /** A wizard with blue skin, in a dark dress with silver */
 const DAGDA: Costume = {
@@ -86,6 +61,8 @@ function kela(scale: number): Sculpture {
 export const STRIKES_ISLES: LookTable = [
   [[25989], { build: cerus, scale: 3 }],
   [[25967, 26049, 26034, 25677, 25700, 25686, 25979], { build: cerus, scale: 1.7 }],
+  /* Malicious Shadow */
+  [[25747], { kind: "ghost", ...colors(0x2a1a24, 0x120a10, 0xff3a4c), scale: 1.5 }],
   [[25705], { costume: DAGDA, scale: 2.1 }],
   [[25829], { build: fleshGolem(0x3a2c44, 0x8a7a94, 0xff5ab0), scale: 0.95 }],
   [[26000], { build: fleshGolem(0x3a2c44, 0x8a7a94, 0xff5ab0), scale: 1.4 }],
@@ -96,7 +73,9 @@ export const STRIKES_ISLES: LookTable = [
   [[28107], { build: aspect("sword"), scale: 2.2 }],
   [[27929], { build: cosmic("piercer"), scale: 1.3 }],
   [[28065], { build: cosmic("bulwark"), scale: 1.3 }],
-  [[27958, 28056], { build: cosmic("piercer"), scale: 1.8 }],
+  [[27958], { build: cosmic("piercer"), scale: 1.8 }],
+  /* invisible in the game too */
+  [[28056], { kind: "none" }],
   [[27934], { build: cosmic("bulwark"), scale: 1.8 }],
   [[27933], { build: cosmic("sunderer"), scale: 1.8 }],
   [[25413, 25414], { costume: prototype(0xff3a2c), weapons: ["Greatsword", ""], scale: 2.3 }],

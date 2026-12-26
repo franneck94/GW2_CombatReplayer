@@ -23,7 +23,19 @@ interface Label {
   fill: HTMLElement;
   skill: HTMLImageElement;
   skillFrame: HTMLElement;
+  /** Only for those who have a countdown at some time */
+  countdown?: HTMLElement;
   castTimes: Int32Array;
+}
+
+/** The seconds that are left, in a circle that fills up */
+function updateCountdown(root: HTMLElement, { countdowns }: Actor, time: number): void {
+  const active = countdowns?.find(({ start, end }) => time >= start && time < end);
+  root.classList.toggle("visible", active !== undefined);
+  if (!active) return;
+  setText(root, String(Math.max(1, Math.ceil((active.zero - time) / 1000))));
+  setStyle(root, "--progress", Math.min(1, (time - active.start) / Math.max(1, active.zero - active.start)).toFixed(2));
+  root.title = active.title;
 }
 
 export class Labels {
@@ -49,8 +61,10 @@ export class Labels {
     const head = element(".title", isPlayer ? icon(specIcon(actor.spec, actor.profession), "spec") : undefined, name);
     const root = element(`.label.${isPlayer ? "player" : isBoss ? "boss" : "enemy"}`, skillFrame, head, element(".health", fill));
     root.dataset.profession = actor.profession;
+    const countdown = actor.countdowns && element(".countdown");
+    if (countdown) root.prepend(countdown);
     this.root.append(root);
-    return { actor, root, name, fill, skill, skillFrame, castTimes: Int32Array.from(actor.casts, (cast) => cast.start) };
+    return { actor, root, name, fill, skill, skillFrame, countdown, castTimes: Int32Array.from(actor.casts, (cast) => cast.start) };
   }
 
   setNames(nameOf: (actor: Actor) => string): void {
@@ -72,6 +86,7 @@ export class Labels {
       label.root.classList.toggle("selected", label.actor.id === selected);
       label.root.classList.toggle("far", distance > NAME_DISTANCE);
       this.updateState(label, time);
+      if (label.countdown) updateCountdown(label.countdown, label.actor, time);
     }
   }
 

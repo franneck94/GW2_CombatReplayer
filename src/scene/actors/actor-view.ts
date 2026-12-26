@@ -1,9 +1,9 @@
 import { Vector3, type Scene } from "three";
-import { valueAt } from "../../replay/tracks.ts";
+import { smoothValueAt, valueAt } from "../../replay/tracks.ts";
 import type { Actor } from "../../replay/model.ts";
 import type { ActorPlace } from "../effects/skill-lights.ts";
 import type { FigureModel } from "../figure/figure.ts";
-import { toHeading, toScene } from "../space.ts";
+import { METERS, toHeading, toScene } from "../space.ts";
 import type { ActorPose } from "./body.ts";
 import { Humanoid } from "./humanoid.ts";
 import { buildBody, buildPlayer, type BuiltBody } from "./looks.ts";
@@ -16,6 +16,9 @@ const CORPSE_SECONDS = 3.5;
 const LOST_OPACITY = 0.35;
 const PLAYER_HEIGHT = 1.83;
 const LARGE_BODY = 3;
+/** How long somebody takes to grow, in milliseconds */
+const GROWING = 2000;
+const EMPTY_HANDS = { mainHand: "", offHand: "" };
 
 /** One actor in the scene. Its body is only built when it is needed. */
 export class ActorView {
@@ -25,10 +28,14 @@ export class ActorView {
   isPresent = false;
   /** Whether the user wants to see it */
   isWanted = true;
+  /** Hidden with its player in the squad panel. Its place is still known, as the camera can follow it. */
+  isConcealed = false;
   private readonly reader: PoseReader;
   private built: BuiltBody | undefined;
   private isBuilt = false;
   private opacity = 0;
+  /** Of its body before it grows */
+  private usualScale = 1;
   /** Large bodies fade when the camera is inside of them. */
   private clearness = 1;
 
@@ -51,9 +58,9 @@ export class ActorView {
   update(time: number, elapsed: number, isJump: boolean): void {
     const target = this.isHidden || !this.isWanted ? 0 : this.targetOpacity(time);
     this.pose = target > 0 ? this.reader.read(time) : undefined;
-    const goal = this.pose ? target : 0;
+    const goal = this.pose && !this.isConcealed ? target : 0;
     this.opacity = isJump ? goal : this.opacity + Math.sign(goal - this.opacity) * Math.min(Math.abs(goal - this.opacity), elapsed * FADE_SPEED);
-    this.place.isVisible = this.pose !== undefined;
+    this.place.isVisible = this.pose !== undefined && !this.isConcealed;
     if (!this.pose) {
       this.hide();
       return;
@@ -61,15 +68,22 @@ export class ActorView {
 
     toScene(this.reader.position, this.place.position);
     this.place.facing = this.reader.facing;
+    if (this.isConcealed) {
+      this.hide();
+      return;
+    }
     const body = this.build();
     if (!body) return;
     body.root.visible = true;
     body.root.position.copy(this.place.position);
+    /* only the body, as its place on the ground is what others have to avoid */
+    body.root.position.y += (this.pose.leap?.height ?? 0) * METERS;
     body.root.rotation.y = toHeading(this.reader.facing);
     if (body instanceof Humanoid && this.actor.kind === "player") {
-      const { mainHand, offHand } = heldAt(this.actor, time);
+      const { mainHand, offHand } = this.pose.isGliding ? EMPTY_HANDS : heldAt(this.actor, time);
       body.hold(mainHand, offHand);
     }
+    if (this.actor.size) this.resize(body, smoothValueAt(this.actor.size, time, 1, GROWING));
     body.update(this.pose, elapsed);
     body.setOpacity(this.opacity * this.clearness * this.built!.opacity);
   }
@@ -80,6 +94,11 @@ export class ActorView {
     const isInside = Math.hypot(camera.x - position.x, camera.z - position.z) < height * 0.45 && camera.y < position.y + height * 1.1;
     const goal = isInside ? 0.18 : 1;
     this.clearness += (goal - this.clearness) * Math.min(1, elapsed * FADE_SPEED);
+  }
+
+  private resize(body: BuiltBody["body"], factor: number): void {
+    body.root.scale.setScalar(this.usualScale * factor);
+    this.place.height = body.height * factor;
   }
 
   private hide(): void {
@@ -96,6 +115,7 @@ export class ActorView {
         this.scene.add(this.built.body.root);
         if (this.built.body.loose) this.scene.add(this.built.body.loose);
         this.place.height = this.built.body.height;
+        this.usualScale = this.built.body.root.scale.x;
       }
     }
     if (this.body?.loose) this.body.loose.visible = true;

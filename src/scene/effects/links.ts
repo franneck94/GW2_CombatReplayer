@@ -1,6 +1,7 @@
 /* What goes from one actor to another: beams, chains and walls of lightning. They always turn to the camera. */
 import { Color, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type Texture } from "three";
 import type { Link, LinkEnd, LinkKind } from "../../replay/model.ts";
+import { sweepAt } from "../../replay/shapes.ts";
 import { indexAt } from "../../replay/tracks.ts";
 import { METERS, toScene } from "../space.ts";
 import type { ActorPlace } from "./skill-lights.ts";
@@ -12,7 +13,7 @@ const FADE = 140;
 /** In meters */
 const PLACE_HEIGHT = 1.2;
 const MAX_HEIGHT = 2.6;
-const KINDS: Record<LinkKind, number> = { beam: 0, chain: 1, lightning: 2, warning: 3, arrow: 4, braid: 5, curtain: 6 };
+const KINDS: Record<LinkKind, number> = { beam: 0, chain: 1, lightning: 2, warning: 3, arrow: 4, braid: 5, curtain: 6, thorns: 7 };
 
 const VERTEX = /* glsl */ `
   attribute vec3 start;
@@ -83,6 +84,18 @@ const FRAGMENT = /* glsl */ `
     } else if (vLook.y < 3.5) {
       color = mix(color, vec3(1.0), exp(-side * side * 420.0) * 0.8);
       alpha = smoothstep(1.0, 0.82, side) * 0.42 + exp(-side * side * 420.0) * 0.5;
+    } else if (vLook.y > 6.5) {
+      /* a red veil that hangs from a place above the start, with black branches in it that lie on the ground further away */
+      float high = (vPlace.y * 0.5 + 0.5) * vLook.x * 2.0;
+      float fan = log((vLook.x * 2.0 - high + 0.4) / (vPlace.x + 2.5));
+      float fold = wander(vec2(fan * 0.13, vPlace.x * 0.012 - time * 0.05)) + wander(vec2(fan * 0.41 + 0.3, vPlace.x * 0.03 - time * 0.09)) * 0.6;
+      float branch = exp(-abs(wander(vec2(fan * 0.31 + 0.7, vPlace.x * 0.021 + time * 0.012))) * 17.0) + exp(-abs(wander(vec2(fan * 0.55 + 0.1, vPlace.x * 0.05 - time * 0.016))) * 15.0) * 0.9;
+      float tangle = smoothstep(0.02, 0.14, wander(vec2(vPlace.x * 0.1, high * 0.16 + time * 0.02)) + wander(vec2(vPlace.x * 0.27 + 0.4, high * 0.33)) * 0.7) * smoothstep(1.9, 0.3, high);
+      float dark = clamp(branch * smoothstep(-0.2, 0.25, wander(vec2(vPlace.x * 0.04, high * 0.05)) + 0.2) + tangle, 0.0, 1.0);
+      float light = smoothstep(0.1, 0.5, abs(fold)) + exp(-vPlace.x * 0.5) * 0.7;
+      color = mix(color * (0.42 + light * 0.6) + vec3(1.0, 0.4, 0.46) * light * 0.3, vec3(0.022, 0.006, 0.01), dark * 0.95);
+      float top = smoothstep(1.0, 0.55, vPlace.y + fold * 0.5);
+      alpha = max((0.4 + light * 0.4) * top, dark * smoothstep(1.02, 0.8, vPlace.y)) * smoothstep(vLook.z, vLook.z - 3.0, vPlace.x);
     } else if (vLook.y > 5.5) {
       /* thin light that rises from a bright line on the ground */
       float up = vPlace.y * 0.5 + 0.5;
@@ -120,6 +133,7 @@ export class Links {
   private readonly material: ShaderMaterial;
   private readonly from = new Vector3();
   private readonly to = new Vector3();
+  private readonly turned = new Vector3();
 
   constructor(
     private readonly links: Link[],
@@ -143,6 +157,8 @@ export class Links {
     for (let index = indexAt(this.times, time); index >= 0 && this.times[index] >= time - this.maxDuration && count < MAX_LINKS; index--) {
       const link = this.links[index];
       if (time > link.end || !this.place(link.from, link.kind, placeOf, this.from) || !this.place(link.to, link.kind, placeOf, this.to)) continue;
+      const turned = sweepAt(link, time);
+      if (turned) this.to.copy(this.from).add(this.turned.set(turned.x * METERS, 0, -turned.y * METERS));
       this.start.setXYZ(count, ...this.from.toArray());
       this.end.setXYZ(count, ...this.to.toArray());
       const { r, g, b } = this.colorOf(link.color);
@@ -162,7 +178,7 @@ export class Links {
     }
     const place = placeOf(end);
     if (!place?.isVisible) return false;
-    result.copy(place.position).y += Math.min(MAX_HEIGHT, place.height * 0.6);
+    result.copy(place.position).y += kind === "thorns" ? 0 : Math.min(MAX_HEIGHT, place.height * 0.6);
     return true;
   }
 

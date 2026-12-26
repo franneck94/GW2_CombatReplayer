@@ -45,6 +45,7 @@
 
 .hud button,
 .hud select,
+.hud .damage-meter,
 .hud [data-skill],
 .hud [data-buff],
 .hud .minimap,
@@ -216,6 +217,176 @@
 
 .member .skill.visible {
   visibility: visible;
+}
+
+.member .toggle {
+  position: relative;
+  display: flex;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.member .toggle:hover {
+  outline: 1px solid #ffd884;
+  background: rgba(255, 216, 132, 0.25);
+}
+
+/* hidden from the replay: a grey icon that is crossed out */
+.member.is-hidden .spec {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.member.is-hidden .toggle::after {
+  position: absolute;
+  top: 10px;
+  left: -1px;
+  width: 24px;
+  height: 2px;
+  background: #ff8f7a;
+  box-shadow: 0 0 2px #000;
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.member.is-hidden .bar {
+  opacity: 0.45;
+}
+
+.member.is-hidden .name {
+  font-style: italic;
+}
+
+/* Damage meter */
+.hud > .damage-meter {
+  top: 56px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 318px;
+  /* down to the minimap */
+  max-height: calc(100vh / var(--ui, 1) - 368px);
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: rgba(14, 11, 9, 0.8);
+  font-size: 14px;
+  text-shadow: var(--shadow);
+}
+
+.hud > .damage-meter[hidden] {
+  display: none;
+}
+
+.damage-meter .head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.damage-meter .title {
+  flex: 1;
+  padding-left: 3px;
+  color: #f7e6c0;
+  font: 600 17px/1 "Cormorant SC", serif;
+}
+
+.damage-meter .mode {
+  min-width: 22px;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.damage-meter .mode.selected {
+  border-color: #ffd884;
+  background: rgba(104, 74, 30, 0.9);
+}
+
+.damage-meter .mode:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.damage-meter .rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+
+.damage-meter .row,
+.damage-meter .columns {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud .damage-meter .row {
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  background: rgba(40, 32, 26, 0.55);
+  text-align: left;
+}
+
+.hud .damage-meter .row.selected {
+  border-color: #ffd884;
+}
+
+.damage-meter .row .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--part, 0);
+  background: var(--color);
+  opacity: 0.38;
+}
+
+.damage-meter .row .spec,
+.damage-meter .row .name,
+.damage-meter .row .number {
+  position: relative;
+}
+
+.damage-meter .spec {
+  width: 16px;
+  height: 16px;
+}
+
+.damage-meter .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.damage-meter .number {
+  flex: none;
+  width: 52px;
+  text-align: right;
+}
+
+.damage-meter .number:last-child {
+  width: 34px;
+}
+
+.damage-meter .columns {
+  justify-content: flex-end;
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hud .damage-meter .total {
+  border-top-color: var(--edge);
+  color: #f0dfb6;
+  font-weight: 700;
 }
 
 /* Target */
@@ -783,6 +954,27 @@
 
 .label:not(.player) .skill {
   display: none;
+}
+
+/* the time that is left, in a circle that fills up red */
+.label .countdown {
+  display: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 2px;
+  border: 2px solid #1a0502;
+  border-radius: 50%;
+  background: radial-gradient(#1c0b08 0 57%, transparent 58%), conic-gradient(#ff3b24 calc(var(--progress, 0) * 1turn), rgba(70, 30, 22, 0.9) 0);
+  box-shadow: 0 0 10px rgba(255, 60, 30, 0.8);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: var(--shadow);
+}
+
+.label .countdown.visible {
+  display: grid;
 }
 
 /* Tooltips */

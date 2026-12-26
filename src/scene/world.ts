@@ -6,16 +6,20 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import type { ActorRole, Replay } from "../replay/model.ts";
+import type { ActorRole, GroundShape, Replay } from "../replay/model.ts";
 import { ActorView } from "./actors/actor-view.ts";
 import { ArenaMap } from "./arena-map.ts";
 import { Arena } from "./arena/arena.ts";
 import { Environment } from "./arena/environment.ts";
 import { CameraRig } from "./camera-rig.ts";
 import { Domes } from "./effects/domes.ts";
+import { Orbs } from "./effects/orbs.ts";
 import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
+import { HeadMarks } from "./effects/head-marks.ts";
 import { Links } from "./effects/links.ts";
+import { Portals } from "./effects/portals.ts";
+import { ThrownThings } from "./effects/thrown.ts";
 import { SkillLights, type ActorPlace } from "./effects/skill-lights.ts";
 import { SquadMarkers } from "./effects/squad-markers.ts";
 import { FigureModel } from "./figure/figure.ts";
@@ -51,15 +55,21 @@ export class World {
   private readonly environment: Environment;
   private readonly shapes: GroundShapes;
   private readonly links: Links;
+  private readonly thrown: ThrownThings;
+  private readonly headMarks: HeadMarks;
   private readonly lights = new Lights();
+  private readonly orbs = new Orbs();
   private readonly skillLights: SkillLights;
   private readonly markers: SquadMarkers;
   private readonly domes: Domes;
+  private readonly portals: Portals;
   private readonly selection = createRing(0xffd884);
   private readonly targetRing = createRing(0xff4a34);
   private readonly observer: ResizeObserver;
   private quality: Quality = { bloom: true, shadows: true, resolution: 1 };
   private lastTime = Number.NaN;
+  /** Those with their hitbox on the ground, which shows where they are better than the ring of the target */
+  private readonly bordered: Set<number>;
   /** Of the canvas on the page, as asking for it is slow */
   private readonly size = new Vector2(1, 1);
 
@@ -86,20 +96,25 @@ export class World {
     this.scene.environmentIntensity = 0.28;
     generator.dispose();
 
+    this.bordered = new Set(replay.shapes.filter((shape) => shape.style === "border").map((shape) => shape.anchor));
     this.environment = new Environment(this.scene, arena.noise);
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
-    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start));
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), arena.drape);
     this.links = new Links(replay.links, arena.noise);
+    this.thrown = new ThrownThings(replay.thrown ?? []);
+    this.scene.add(this.thrown.group);
     this.domes = new Domes(arena.noise);
+    this.portals = new Portals((point, start) => arena.groundAt(point, start));
+    this.headMarks = new HeadMarks(replay.actors);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.selection, this.targetRing, this.domes.group);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group, this.portals.mesh, this.headMarks.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
       const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side !== "enemy" || actor.maxHealth > 0;
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
     });
-    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
+    this.skillLights = new SkillLights(replay, this.lights, this.orbs, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
@@ -114,15 +129,23 @@ export class World {
     this.resize();
   }
 
-  /** Leaves out everybody with one of these roles, and also what they do. */
-  hide(roles: ActorRole[]): void {
-    for (const view of this.views) view.isWanted = !roles.includes(view.actor.role);
+  /** Leaves out everybody with one of these roles, the players and their minions, and also what they all do. */
+  hide(roles: ActorRole[], players: ReadonlySet<number>): void {
+    for (const view of this.views) {
+      view.isWanted = !roles.includes(view.actor.role);
+      view.isConcealed = players.has(view.actor.id) || players.has(view.actor.master);
+    }
     /* like after a jump nobody fades, as nothing changes while the replay is paused */
     this.lastTime = Number.NaN;
   }
 
   isWanted(actor: number): boolean {
-    return this.views[actor]?.isWanted ?? true;
+    const view = this.views[actor];
+    return !view || (view.isWanted && !view.isConcealed);
+  }
+
+  isConcealed(actor: number): boolean {
+    return this.views[actor]?.isConcealed ?? false;
   }
 
   setQuality(quality: Quality): void {
@@ -155,35 +178,52 @@ export class World {
     for (const view of this.views) view.update(time, isJump ? 0 : step / 1000, isJump);
 
     const followed = this.views[selected];
-    const height = this.stageHeight(followed);
-    const stage = this.arena.stageAt(height);
+    const place = this.stagePlace(followed);
+    const height = place?.y ?? 0;
+    const stage = this.arena.stageAt(height, place);
     this.environment.apply(stage.theme);
+    this.arena.show(stage);
     const targetPlace = this.views[target]?.place;
     this.camera.update(elapsed, followed?.place, targetPlace?.isVisible ? targetPlace : undefined, stage);
     for (const view of this.views) view.keepViewClear(this.camera.camera.position, elapsed);
 
     this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
     this.arena.update(time / 1000, this.environment.clearView);
-    this.domes.update(this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills), time, (actor) => this.anchorOf(actor));
+    const standing = this.shapes.update(time, (actor) => this.groundAnchorOf(actor), this.showsPlayerSkills, (shape) => this.isHiddenShape(shape));
+    this.domes.update(standing.filter((shape) => shape.style !== "portal"), time, (actor) => this.groundAnchorOf(actor));
+    this.portals.update(standing.filter((shape) => shape.style === "portal"), time);
     this.links.update(time, (actor) => this.views[actor]?.place);
+    this.thrown.update(time, (actor) => this.isWanted(actor));
     this.skillLights.update(time);
+    this.headMarks.update(time, (actor) => this.anchorOf(actor), this.camera.camera);
     this.markers.update(time);
     this.placeRing(this.selection, followed?.place, 0.75);
-    this.placeRing(this.targetRing, target >= 0 ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
+    this.placeRing(this.targetRing, target >= 0 && !this.bordered.has(target) ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
     this.map.update(time, stage, height);
     this.composer.render();
   }
 
-  /** The stage of the followed player, and in the overview the one where most of them are */
-  private stageHeight(followed: ActorView | undefined): number {
-    if (this.camera.currentMode === "follow" && followed?.place.isVisible) return followed.place.position.y;
-    const heights = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position.y);
-    return heights.sort((a, b) => a - b)[Math.floor(heights.length / 2)] ?? 0;
+  /** The place of the followed player, and in the overview that of one in the middle of them */
+  private stagePlace(followed: ActorView | undefined): Vector3 | undefined {
+    if (this.camera.currentMode === "follow" && (followed?.place.isVisible || followed?.isConcealed)) return followed.place.position;
+    const places = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position);
+    return places.sort((a, b) => a.y - b.y)[Math.floor(places.length / 2)];
   }
 
   private anchorOf(actor: number): ActorPlace | undefined {
     const place = this.views[actor]?.place;
     return place?.isVisible ? place : undefined;
+  }
+
+  /** An area of the fight on a hidden player stays, as it is also dangerous for the others. */
+  private groundAnchorOf(actor: number): ActorPlace | undefined {
+    const view = this.views[actor];
+    return view?.place.isVisible || (view?.isConcealed && view.pose) ? view.place : undefined;
+  }
+
+  /** What the skills of a hidden player put on the ground */
+  private isHiddenShape({ source, anchor, isPlayerSkill }: GroundShape): boolean {
+    return (source !== undefined && this.isConcealed(source)) || (isPlayerSkill && this.isConcealed(anchor));
   }
 
   private placeRing(ring: Mesh, place: ActorPlace | undefined, radius: number): void {

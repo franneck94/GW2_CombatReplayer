@@ -3,7 +3,7 @@ import { Color, type MeshStandardMaterial } from "three";
 import { pair, skirt, type Part } from "../../figure/armor.ts";
 import { ball, boulder, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { burning, cracked, glowing, metal, rough, smooth } from "../creature.ts";
-import { colors, type Costume, type LookTable } from "../look.ts";
+import { colors, type Costume, type LookTable, type Move } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
 import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, largeEars, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
 import { PEERLESS } from "./djinn.ts";
@@ -62,6 +62,16 @@ const ANKKA: Costume = {
   ],
 };
 
+/** Grasping Horror, Death's Hand, also on her way, Death's Embrace, the Necrotic Ritual and her arrival at the last place */
+const ANKKA_MOVES: Record<number, Move> = {
+  66246: { bends: 0.35, during: [0.3, 1], upper: "Spell_Simple_Shoot" },
+  66564: { rises: 0.25, trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  66728: { trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  67160: { rises: 0.9, trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  65449: { rises: 1.1, trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  64754: { turns: 1, rises: 0.5 },
+};
+
 /** What everybody from the ministries wears: a split coat, a sash, and plates of metal */
 const ministry = (coat: number, metals: number, sash: number, head: Part[], other: Partial<Costume["colors"]>): Costume => ({
   colors: { ...SKIN, armor: metals, cloth: coat, accent: sash, ...other },
@@ -118,17 +128,6 @@ const voidHeap = (light: number) => (scale: number): Sculpture => {
       ...around(7, (angle, index): Limb => ({ at: [Math.sin(angle) * 0.56, 0.6 + (index % 3) * 0.2, Math.cos(angle) * 0.56], motion: all(waving("x", 0.22, 1.1, index * 1.7), waving("z", 0.18, 0.9, index)), shapes: [[skin, tube([[0, 0, 0], [0, 0.34, 0.34], [0, 0.3, 0.72], [0, 0.66, 0.92]], [0.17, 0.12, 0.075, 0.005], 6).rotateY(angle)]] })),
     ],
   }, scale);
-};
-
-/** One long arm that comes out of the ground */
-const tentacle = (skinColor: number, light: number) => (scale: number): Sculpture => {
-  const [skin, dark, glow] = [rough(skinColor), rough(0x2a2420), glowing(light, 1.5)];
-  const part = (length: number, bottom: number, end: number, seed: number, limbs: Limb[]): Limb => ({
-    at: [0, seed === 0 ? 0 : length, 0], motion: all(waving("x", 0.16, 1.1, seed), waving("z", 0.13, 0.8, seed * 1.4), (joint, { strike }) => void (joint.rotation.x += strike * 0.5)),
-    shapes: [[skin, rod(bottom, end, length * 1.06, 8).translate(0, length / 2, 0)], [glow, ...[0.25, 0.6].map((height, index) => ball(0.045, 1).translate((index - 0.5) * bottom, length * height, bottom * 0.86))], [dark, ...[0.3, 0.7].map((height, index) => cone(0.04, 0.2, 4).rotateX(-1).translate((index - 0.5) * 0.12, length * height, -bottom * 0.95))]], limbs,
-  });
-  const claw: Limb = { at: [0, 0.6, 0], motion: nodding(0.5), shapes: [[dark, ...around(3, (angle) => tube([[0, 0, 0.06], [0, 0.2, 0.2], [0, 0.44, 0.12]], [0.07, 0.055, 0.005], 5).rotateY(angle))]] };
-  return new Sculpture({ height: 2.4, limbs: [{ shapes: [[dark, ...around(8, (angle, index) => boulder(0.34, 0.2, 0.26, 510 + index).translate(0, 0.05, 0.4).rotateY(angle))]] }, part(0.6, 0.3, 0.24, 0, [part(0.6, 0.24, 0.18, 1, [part(0.6, 0.18, 0.12, 2, [claw])])])] }, scale);
 };
 
 const voidArmor = (light: number): Costume => ({
@@ -199,9 +198,7 @@ export const STRIKES_CANTHA: LookTable = [
   [[24768, 25247], { costume: SCARLET, scale: 3.2 }],
   [[24431, 23656, 24396, 25262], { costume: SCARLET, scale: 1.5, opacity: 0.8 }],
   [[24404], { costume: SCARLET, scale: 1.1, opacity: 0.6 }],
-  [[23957, 24634], { costume: ANKKA, weapons: ["Staff", ""], scale: 0.95 }],
-  [[24258, 24158, 24969], { costume: voidArmor(VOID_PURPLE), scale: 1.2, opacity: 0.7 }],
-  [[23839], { build: tentacle(0x4a4a34, 0xa8d84a), scale: 1.5 }],
+  [[23957, 24634], { costume: ANKKA, weapons: ["Staff", ""], scale: 0.95, moves: ANKKA_MOVES }],
   [[24485, 24266], { costume: MINISTER_LI, weapons: ["Sword", ""], scale: 1.7 }],
   [[24254, 25280], { costume: MINDBLADE, weapons: ["Sword", "Sword"], scale: 2.3 }],
   [[24261, 25236], { costume: ENFORCER, weapons: ["Greatsword", ""], scale: 2.3 }],

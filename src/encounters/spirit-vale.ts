@@ -1,16 +1,28 @@
 /* Spirit Vale: Vale Guardian, Gorseval and Sabetha */
-import { area, findGadgets, isNear, placeFixtures, timesIn, type Place } from "./tools.ts";
+import type { Fixture, GroundShape } from "../replay/model.ts";
+import { facingAt, positionAt } from "../replay/tracks.ts";
+import { areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
+import { area, findGadgets, isNear, placeFixtures, standing, timesIn, timesWith, type Place } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const GUARDIAN_CENTER: [number, number, number] = [-4757, -20606, -2400];
 const GUARDIAN_RADIUS = 1600;
 /** In the order in which the thirds of the floor around them become dangerous */
 const GUARDIAN_PYLONS: Place[] = [
-  { point: [-6189, -19830, -2421], degrees: -31, color: "#3fe268" },
-  { point: [-3354, -19795, -2419], degrees: -148, color: "#7cc4ff" },
-  { point: [-4776, -22273, -2406], degrees: 90, color: "#ff4a2a" },
+  { point: [-6189, -19830, -2421], degrees: -31, color: "#1fd84a" },
+  { point: [-3354, -19795, -2419], degrees: -148, color: "#22b4ff" },
+  { point: [-4776, -22273, -2406], degrees: 90, color: "#ff2416" },
 ];
 const MIN_SECTOR_SIZE = 1900;
+const SEEKER = 15426;
+/** Everybody in there gets hurt and pushed away. */
+const SEEKER_RADIUS = 180;
+const GREEN_EFFECT = "ValeGuardianDistributedMagic";
+/** The light above a green circle, in inches */
+const LANTERN = { height: 150, radius: 15 };
+/** Lightning hits the ground while his defiance bar is there. */
+const STRIKE_EFFECT = "4E547E3AAD823B4187989810D14D834B";
+const STRIKE = { height: 1100, duration: 320 };
 
 const SPIRIT_BARRIERS: Place[] = [
   { point: [1681, -2633, -1998], degrees: 88 },
@@ -23,40 +35,152 @@ const SPIRIT_BARRIERS: Place[] = [
   { point: [310, -3109, -2000], degrees: 131 },
 ];
 const SPIRIT_BARRIER_HEALTH = 522_900;
+/** Winds at the diagonals that carry those who fell off back up. They stand on the water and are on until the boss is dead. */
+const UPDRAFTS: Place[] = [{ point: [3190, -2636, -1219] }, { point: [-333, -2887, -1219] }, { point: [-169, -6347, -1219] }, { point: [3383, -6442, -1219] }];
+/** In inches, so that they reach above the floor */
+const UPDRAFT_HEIGHT = 1100;
+const GORSEVAL = 15429;
+const CHARGED_SOUL = 15434;
+const SOUL_RADIUS = 220;
+const SPECTRAL_IMPACT = 31875;
+const WORLD_EATER = 31616;
+const PROTECTIVE_SHADOW = 31877;
+/** The ground around him explodes in rings. Each layer has its own effect, from the inside to the outside. */
+const RAMPAGE = { name: "GorsevalGhastlyRampageLayer", layers: 5, width: 360, center: [1657, -4483.6, -1908.5] as [number, number, number], duration: 3500 };
+/** Black balls that appear since his second phase. The circle around them grows until somebody destroys them. */
+const DARKNESS_HEALTH = 29_880;
+const DARKNESS = { growth: 9.6, radius: 42, height: 60 };
 
+const SABETHA = 15375;
+const [KERNAN, KNUCKLES, KARDE, ARSONIST] = [15372, 15404, 15430, 15421];
 const CANNON_HEALTH = 74_700;
 const TURRET_HEALTH = 67_230;
+/** A wall of flames that starts where she looks and turns once around her. The numbers follow from the hits in many logs. */
+const FLAME_WALL = { skill: 31332, warning: 2780, duration: 9520, length: 1300, width: 60, spin: (Math.PI * 2) / 9.52 };
+const TIME_BOMB = 31485;
+const SAPPER_BOMB = 31473;
+const BULLET_HAIL = 31721;
+const BULLET_CONES = [28, 54, 81];
+const PLATFORM_QUAKE = 31763;
+const FLAME_BLASTS = [31761, 31664];
+/** Where a shot of the turrets hits, the planks burn in the middle of a black spot. */
+const FLAK = { name: "SabethaFlakShot", radius: 100, fire: 78, duration: 25_000 };
+const CANNON_SHIELD = "SabethaCannonBarrier";
+const CANNON_SHIELD_RADIUS = 170;
 
 export const valeGuardian: EncounterModule = {
-  adjust({ events, replay }) {
+  looks: {
+    [GREEN_EFFECT]: { color: "#46e23c", opacity: 1, isGrowing: false },
+    ValeGuardianMagicSpike: { color: "#a9c8ff", opacity: 0.35 },
+  },
+
+  adjust({ events, replay, guidOf }) {
     replay.fixtures.push(...placeFixtures(events, "beacon", GUARDIAN_PYLONS));
     const sectors = findGadgets(events, ({ agent, history, point }) => agent.hitboxWidth > MIN_SECTOR_SIZE && history.states.times.length > 0 && isNear(point, GUARDIAN_CENTER, 100));
     sectors.sort((a, b) => a.history.states.times[0] - b.history.states.times[0]);
     sectors.slice(0, GUARDIAN_PYLONS.length).forEach(({ history }, index) => {
       const { point, color = "" } = GUARDIAN_PYLONS[index];
       const rotation = Math.atan2(point[1] - GUARDIAN_CENTER[1], point[0] - GUARDIAN_CENTER[0]);
+      replay.fixtures.push({ kind: "maze", ...standing(GUARDIAN_CENTER, (rotation * 180) / Math.PI), states: history.states, radius: GUARDIAN_RADIUS, color });
       for (const span of timesIn(history.states, (name) => name === "on", replay.end)) {
-        replay.shapes.push(area({ ...span, kind: "pie", size: [GUARDIAN_RADIUS, 120], color, opacity: 0.45, style: "energy", point: GUARDIAN_CENTER, rotation }));
+        replay.shapes.push(area({ ...span, kind: "pie", size: [GUARDIAN_RADIUS, 120], color, opacity: 0.45, style: "energy", point: GUARDIAN_CENTER, rotation, isOnlyOnMap: true }));
       }
     });
+    for (const seeker of npcsOf(replay, SEEKER)) replay.shapes.push(areaAt(seeker, seeker, { size: [SEEKER_RADIUS], color: "#ff2430", opacity: 0.12 }));
+    const green = guidOf(GREEN_EFFECT);
+    for (const { guid, time: start, end, point: [x, y, z] } of events.effects) {
+      if (guid === green) {
+        const light: [number, number, number] = [x, y, z - LANTERN.height];
+        replay.fixtures.push({ kind: "orb", ...standing(light), states: { times: [start, end], names: ["on", "off"] }, radius: LANTERN.radius, color: "#6fd0ff", secondColor: "#e8fbff" });
+        replay.links.push({ kind: "lightning", from: [x, y, z - LANTERN.height + 45], to: [x, y, z + 45], start, end, color: "#7fd8ff", width: 34 });
+      } else if (guid === STRIKE_EFFECT) replay.links.push({ kind: "lightning", from: [x, y, z - STRIKE.height], to: [x, y, z + 45], start, end: start + STRIKE.duration, color: "#dfe8ff", width: 60 });
+    }
   },
 };
 
+/** Without a state that ends it, it stays until the boss is dead. */
+function darknessSpan(states: Fixture["states"], end: number) {
+  const destroyed = states.names.indexOf("destroy");
+  return { start: states.times[0], end: destroyed >= 0 ? states.times[destroyed] : end };
+}
+
 export const gorseval: EncounterModule = {
-  adjust({ events, replay }) {
+  effects: Array.from({ length: RAMPAGE.layers }, (_, layer) => RAMPAGE.name + layer),
+
+  adjust({ events, replay, guidOf }) {
     replay.fixtures.push(...placeFixtures(events, "barrier", SPIRIT_BARRIERS));
-    for (const actor of replay.actors) if (actor.kind === "gadget" && actor.maxHealth === SPIRIT_BARRIER_HEALTH) actor.look = "hidden";
+    for (const fixture of placeFixtures(events, "updraft", UPDRAFTS)) {
+      const off = fixture.states.times[fixture.states.names.indexOf("off")];
+      const states = off === undefined ? { times: [0], names: ["on"] } : { times: [0, off], names: ["on", "off"] };
+      replay.fixtures.push({ ...fixture, states, radius: UPDRAFT_HEIGHT });
+    }
+    const boss = npcsOf(replay, GORSEVAL);
+    const end = boss[0]?.end ?? replay.end;
+    for (const actor of replay.actors) if (actor.kind === "gadget" && (actor.maxHealth === SPIRIT_BARRIER_HEALTH || actor.maxHealth === DARKNESS_HEALTH)) actor.look = "hidden";
+    for (const { history: { states }, point } of findGadgets(events, ({ history }) => history.maxHealth === DARKNESS_HEALTH && history.states.names[0] === "launch")) {
+      const span = darknessSpan(states, end);
+      replay.fixtures.push({ kind: "orb", ...standing([point[0], point[1], point[2] - DARKNESS.height]), states: { times: [span.start, span.end], names: ["on", "off"] }, radius: DARKNESS.radius, color: "#35e6f0", secondColor: "#02161a" });
+      replay.shapes.push(area({ ...span, size: [((span.end - span.start) / 1000) * DARKNESS.growth], startRadius: 0, color: "#38d8e6", opacity: 0.22, style: "energy", point }));
+    }
+    for (let layer = 0; layer < RAMPAGE.layers; layer++) {
+      const guid = guidOf(RAMPAGE.name + layer);
+      const look = { color: "#28f0d8", opacity: 0.9, style: "cracks", isGrowing: true, point: RAMPAGE.center } satisfies Partial<GroundShape>;
+      const [inner, outer] = [layer * RAMPAGE.width, (layer + 1) * RAMPAGE.width];
+      for (const { time } of events.effects.filter((effect) => effect.guid === guid)) replay.shapes.push(area({ ...look, ...(layer === 0 ? { size: [outer] } : { kind: "doughnut", size: [inner, outer] }), start: time, end: time + RAMPAGE.duration }));
+    }
+    for (const { actor, cast } of castsOf(boss, SPECTRAL_IMPACT)) replay.shapes.push(areaAhead(actor, cast, 0, 1200, { size: [320], color: "#ff3a20", opacity: 0.35, isGrowing: true }));
+    for (const { actor, cast } of castsOf(boss, WORLD_EATER)) replay.shapes.push(areaAhead(actor, cast, 0, 10_000, { size: [600], color: "#ff7a1e", opacity: 0.45, isGrowing: true }));
+    for (const actor of boss) for (const span of timesWith(actor, PROTECTIVE_SHADOW)) replay.shapes.push(areaAt(actor, span, { size: [300], color: "#58c8ff", opacity: 0.25, style: "dome" }));
+    for (const soul of npcsOf(replay, CHARGED_SOUL)) replay.shapes.push(areaAt(soul, soul, { size: [SOUL_RADIUS], color: "#ff9a3c", opacity: 0.1 }));
   },
 };
 
 export const sabetha: EncounterModule = {
+  effects: [FLAK.name],
+  looks: {
+    SabethaCannonBarrage: { color: "#ffb84a", opacity: 0.12 },
+    SabethaPlatformCrush: { color: "#ff7a2a", opacity: 0.75 },
+  },
+
   isRelevant: (agent, events) => agent.kind === "gadget" && events.histories.get(agent)?.maxHealth === CANNON_HEALTH,
 
-  adjust({ replay }) {
+  adjust({ events, replay, guidOf, actorOf }) {
     for (const actor of replay.actors) {
       if (actor.kind !== "gadget" || ![CANNON_HEALTH, TURRET_HEALTH].includes(actor.maxHealth)) continue;
       actor.look = "cannon";
       if (actor.maxHealth === CANNON_HEALTH) actor.role = "friend";
+    }
+    const place = { x: 0, y: 0, z: 0 };
+    const { skill, warning, duration, length, width, spin } = FLAME_WALL;
+    for (const { actor, cast } of castsOf(npcsOf(replay, SABETHA), skill)) {
+      const [start, end] = [cast.start + warning, Math.min(cast.start + warning + duration, replay.end)];
+      if (!positionAt(actor.path, cast.start, place)) continue;
+      const rotation = facingAt(actor.facing, cast.start, 0);
+      const point: [number, number, number] = [place.x, place.y, place.z];
+      const ahead = (distance: number): [number, number, number] => [place.x + Math.cos(rotation) * distance, place.y + Math.sin(rotation) * distance, place.z + 45];
+      replay.links.push({ kind: "arrow", from: ahead(60), to: ahead(640), start: cast.start, end: start, color: "#ff9a2a", width: 130 });
+      replay.shapes.push(area({ start, end, kind: "rectangle", size: [length, width], ahead: length / 2, color: "#ff5a14", opacity: 0.5, point, rotation, spin }));
+      replay.fixtures.push({ kind: "flames", path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) }, facing: { times: Int32Array.of(start), values: Float32Array.of(rotation) }, states: { times: [start, end], names: ["on", "off"] }, radius: length, spin });
+    }
+    for (const player of playersOf(replay)) {
+      for (const { start } of timesWith(player, TIME_BOMB)) replay.shapes.push(areaAt(player, { start, end: start + 3000 }, { size: [280], color: "#ff4a2a", opacity: 0.3, isGrowing: true }));
+      for (const span of timesWith(player, SAPPER_BOMB)) replay.shapes.push(areaAt(player, span, { size: [180], color: "#b4ff4a", opacity: 0.3, isGrowing: true }));
+    }
+    for (const { actor, cast } of castsOf(npcsOf(replay, KERNAN), BULLET_HAIL)) {
+      BULLET_CONES.forEach((angle, index) => replay.shapes.push(areaAhead(actor, cast, index * 800, index * 800 + 700, { kind: "pie", size: [1500, angle], color: "#ffb04a", opacity: 0.35 })));
+    }
+    for (const { actor, cast } of castsOf(npcsOf(replay, KNUCKLES), PLATFORM_QUAKE)) replay.shapes.push(areaAhead(actor, cast, 0, cast.end - cast.start, { size: [180], color: "#6fd0ff", opacity: 0.4 }));
+    for (const { actor, cast } of castsOf(npcsOf(replay, KARDE, ARSONIST), ...FLAME_BLASTS)) {
+      replay.shapes.push(areaAhead(actor, cast, 0, Math.min(5000, cast.end - cast.start), { kind: "pie", size: [600, 60], color: "#ff8a1e", opacity: 0.6, style: "fire" }));
+    }
+    const [shield, flak] = [guidOf(CANNON_SHIELD), guidOf(FLAK.name)];
+    for (const effect of events.effects) {
+      if (effect.guid === flak) {
+        const spot = { start: effect.time, end: effect.time + FLAK.duration, point: effect.point, color: "#ff6a14" };
+        replay.shapes.push(area({ ...spot, size: [FLAK.radius], opacity: 0.9, style: "cracks" }), area({ ...spot, start: spot.start + 1, size: [FLAK.fire], opacity: 0.9, style: "fire" }));
+      }
+      const cannon = effect.guid === shield ? actorOf(effect.anchor) : undefined;
+      if (cannon) replay.shapes.push(areaAt(cannon, { start: effect.time, end: effect.end }, { size: [CANNON_SHIELD_RADIUS], color: "#6fb8ff", opacity: 0.2, style: "dome" }));
     }
   },
 };

@@ -15,7 +15,7 @@ const JOG_SPEED = 5.2;
 const SPRINT_SPEED = 7.6;
 const WALK_SPEED = 1.6;
 
-export type BodyAnimation = "Idle_Loop" | "Walk_Loop" | "Jog_Fwd_Loop" | "Sprint_Loop" | "Crouch_Idle_Loop" | "Crouch_Fwd_Loop" | "Roll" | "Death01" | "Fixing_Kneeling" | "Jump_Loop" | "Swim_Idle_Loop";
+export type BodyAnimation = "Idle_Loop" | "Walk_Loop" | "Jog_Fwd_Loop" | "Sprint_Loop" | "Crouch_Idle_Loop" | "Crouch_Fwd_Loop" | "Roll" | "Death01" | "Fixing_Kneeling" | "Jump_Loop" | "Swim_Idle_Loop" | "Sitting_Idle_Loop";
 export type UpperAnimation = "Sword_Attack" | "Sword_Idle" | "Spell_Simple_Enter" | "Spell_Simple_Shoot" | "Spell_Simple_Idle_Loop" | "Pistol_Idle_Loop" | "Pistol_Shoot" | "Punch_Cross" | "Punch_Jab" | "Interact" | "Hit_Chest";
 
 export interface FigurePose {
@@ -117,7 +117,11 @@ export class Figure {
   private weapons: Object3D[] = [];
   /** The names of both weapons */
   private held = "";
+  /** The main weapon while it stands beside somebody who sits */
+  private resting?: Object3D;
   private legTurn = 0;
+  /** The bones that the legs were turned with, as the animation had left them */
+  private readonly unturned = new Map<Object3D, Quaternion>();
 
   constructor(
     private readonly source: FigureModel,
@@ -158,10 +162,15 @@ export class Figure {
     this.bones.get(bone)?.add(object);
   }
 
-  /** Moves the body up within its root and bends it to the front. */
-  lift(height: number, lean: number): void {
+  /** Something on the back that moves and bends with the whole body */
+  wear(object: Object3D): void {
+    this.model.add(object);
+  }
+
+  /** Moves the body up within its root, bends it to the front and turns it. */
+  lift(height: number, lean: number, turn = 0): void {
     this.model.position.y = height;
-    this.model.rotation.x = lean;
+    this.model.rotation.set(lean, turn, 0, "YXZ");
   }
 
   bone(name: string): Object3D | undefined {
@@ -176,6 +185,24 @@ export class Figure {
     this.weapons = [];
     if (mainHand) this.holdWeapon(mainHand, holdOf(mainHand) !== "bow");
     if (offHand && !TWO_HANDED.has(mainHand)) this.holdWeapon(offHand, false);
+  }
+
+  /** While sitting, the main weapon stands upright beside the seat, with its blade to the front, instead of being in the hand. */
+  rest(isResting: boolean): void {
+    if (isResting === (this.resting !== undefined)) return;
+    const [main] = this.weapons;
+    if (!main) return;
+    if (isResting) {
+      this.resting = main.clone();
+      this.resting.position.set(-0.5, 0.98, 0.15);
+      this.resting.rotation.set(0, -Math.PI / 2, 0);
+      this.resting.scale.setScalar(1);
+      this.model.add(this.resting);
+    } else {
+      this.resting!.removeFromParent();
+      this.resting = undefined;
+    }
+    for (const weapon of this.weapons) weapon.visible = !isResting;
   }
 
   private holdWeapon(weapon: string, isRight: boolean): void {
@@ -197,9 +224,12 @@ export class Figure {
     return action;
   }
 
-  /** The time is in seconds, and is 0 while the replay is paused. */
+  /** The time is in seconds. It is 0 while the replay is paused and after a jump in time, then the pose is taken at once. */
   update(pose: FigurePose, elapsed: number): void {
-    const blend = Math.min(1, elapsed * BLEND_SPEED);
+    const blend = elapsed > 0 ? Math.min(1, elapsed * BLEND_SPEED) : 1;
+    /* the mixer only writes bones whose animation changed, so without this the turns of each frame would add up */
+    for (const [bone, rotation] of this.unturned) bone.quaternion.copy(rotation);
+    this.unturned.clear();
     this.blend(this.source.clips, this.bodyActions, pose.body, pose.bodyProgress, 1, blend, this.playbackSpeed(pose));
     this.blend(this.source.upperClips, this.upperActions, pose.upper, pose.upperProgress, UPPER_WEIGHT, blend, 1);
     this.mixer.update(elapsed);
@@ -239,7 +269,7 @@ export class Figure {
     const isBackward = Math.abs(moveAngle) > Math.PI * 0.6;
     const angle = isBackward ? moveAngle - Math.sign(moveAngle) * Math.PI : moveAngle;
     const target = speed > 0.5 && body.endsWith("_Loop") ? Math.max(-1.1, Math.min(1.1, angle)) : 0;
-    this.legTurn += (target - this.legTurn) * Math.min(1, blend || 1);
+    this.legTurn += (target - this.legTurn) * blend;
     if (Math.abs(this.legTurn) < 0.01) return;
     this.turnBone("hips", this.legTurn);
     this.turnBone("spine001", -this.legTurn);
@@ -253,6 +283,7 @@ export class Figure {
     const parentRotation = bone.parent.getWorldQuaternion(new Quaternion());
     const rootRotation = this.root.getWorldQuaternion(new Quaternion());
     const axis = new Vector3(0, 1, 0).applyQuaternion(rootRotation).applyQuaternion(parentRotation.invert());
+    this.unturned.set(bone, bone.quaternion.clone());
     bone.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis.normalize(), angle));
   }
 

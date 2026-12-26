@@ -1,7 +1,8 @@
 /* Qadim the Peerless: the pylons and who holds them, magma, and lightning that breaks the ground */
+import type { Events } from "../replay/build/events.ts";
 import type { Actor, Cast, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
-import { area, findGadgets, isNear } from "./tools.ts";
+import { area, findGadgets, isNear, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const PYLON = 21996;
@@ -18,6 +19,17 @@ const ROAD = { length: 2400, width: 360, gap: 200, pieces: 16, delay: 1500, spre
 /** Five rings after each other */
 const RINGS = { delay: 3200, step: 433, count: 5, time: 200 };
 const MAGMA = { delay: 3000, radius: 850, duration: 600_000 };
+/** Whoever is thrown into the air leaves magma where they land. */
+const MAGMA_DROP = { buff: 56475, radius: 420, delay: 4000 };
+/** A wide sweep of lightning over the platform */
+const ETHER_STRIKES = { length: 2600, angle: 60, delay: 300, duration: 700 };
+/** Up to three after each other, each one larger than the one before */
+const RAIN = { sizes: [210, 420, 680], within: 7000, duration: 3000 };
+const DISTORTION = 21973;
+const ENERGY_ORB = { species: 21946, radius: 200 };
+const TWISTER = { species: 21987, radius: 450 };
+/** This module shows them itself. The cone of Ether Strikes is much too short for him. */
+const EFFECTS = { rain: "D8259BFD4E6B8348AF15D862F7DBC8FA", magma: "E269977C2FC9474EAAD1051CDAFAD653", strikes: "ECD550A176BD9249A6925E8C2DD0CA30" };
 const LIGHTNING = "#ffb4dc";
 const FIRE = "#ff6a0a";
 
@@ -57,6 +69,34 @@ const REPERCUSSION_TIME = 2600;
 const CAUSTIC_CHAOS = 56332;
 const CHAOS_LENGTH = 2600;
 
+function addEffects({ effects }: Events, { shapes }: Replay): void {
+  const rains = effects.filter(({ guid }) => guid === EFFECTS.rain);
+  for (const { time, point } of rains) {
+    const before = rains.filter((other) => other.time < time && time - other.time < RAIN.within).length;
+    shapes.push(area({ size: [RAIN.sizes[Math.min(before, 2)]], start: time, end: time + RAIN.duration, color: "#b46cff", style: "energy", isGrowing: true, point }));
+  }
+  for (const { guid, time, point, rotation } of effects) {
+    if (guid === EFFECTS.magma) shapes.push(area({ size: [MAGMA_DROP.radius], start: time, end: time + MAGMA_DROP.delay, color: "#fa7800", isGrowing: true, point }));
+    /* without a rotation it leads to the north */
+    if (guid === EFFECTS.strikes) {
+      const cone = { kind: "pie" as const, size: [ETHER_STRIKES.length, ETHER_STRIKES.angle], point, rotation: rotation + Math.PI / 2 };
+      const hit = time + ETHER_STRIKES.delay;
+      shapes.push(area({ ...cone, start: time, end: hit, color: "#ff8a30", isGrowing: true }), area({ ...cone, start: hit, end: time + ETHER_STRIKES.duration, color: "#d79aff", opacity: 0.6, style: "energy" }));
+    }
+  }
+}
+
+/** Circles around whoever carries or is something */
+function addCircles({ actors, shapes }: Replay): void {
+  for (const actor of actors) {
+    for (const span of timesWith(actor, MAGMA_DROP.buff)) shapes.push(area({ ...span, size: [MAGMA_DROP.radius], color: FIRE, opacity: 0.25, isGrowing: true, anchor: actor.id }));
+    const span = { start: actor.start, end: actor.end, anchor: actor.id };
+    if (actor.speciesId === ENERGY_ORB.species) shapes.push(area({ ...span, size: [ENERGY_ORB.radius], color: "#5cff8a", style: "energy" }));
+    if (actor.speciesId === TWISTER.species) shapes.push(area({ ...span, size: [TWISTER.radius], color: "#ffd0ea", opacity: 0.16 }));
+    if (actor.speciesId === DISTORTION) shapes.push(area({ size: [actor.hitboxWidth / 2], start: actor.start - 5000, end: actor.start, color: "#ff3a2a", isGrowing: true, point: [actor.path.points[0], actor.path.points[1], actor.path.points[2]] }));
+  }
+}
+
 function addPeerlessAttacks(replay: Replay, boss: Actor, pylons: Actor[]): void {
   const place = { x: 0, y: 0, z: 0 };
   for (const cast of boss.casts) {
@@ -76,7 +116,6 @@ export const qadimThePeerless: EncounterModule = {
   looks: {
     QadimPeerlessMagmaDamagingAoE: { style: "fire", color: FIRE },
     QadimPeerlessResidualImpactFireAoE: { style: "fire", color: FIRE },
-    QadimPeerlessRainOfChaos: { style: "energy", color: "#b46cff", opacity: 0.3 },
     QadimPeerlessBrandstormLightning2: { style: "energy", color: "#b46cff", opacity: 0.2 },
     QadimPeerlessEtherStrikesAoEs: { style: "energy", color: "#e8b4ff", opacity: 0.3 },
   },
@@ -88,6 +127,7 @@ export const qadimThePeerless: EncounterModule = {
   ],
 
   bosses: [GIANT],
+  effects: Object.values(EFFECTS),
 
   adjust({ events, replay }) {
     const gadgets = findGadgets(events, ({ history }) => history.maxHealth === PYLON_HEALTH && history.states.times.length > 0);
@@ -98,6 +138,8 @@ export const qadimThePeerless: EncounterModule = {
       actor.role = "friend";
       actor.states = gadgets.find(({ point }) => isNear(point, [...actor.path.points], 40))?.history.states;
     }
+    addEffects(events, replay);
+    addCircles(replay);
     const boss = replay.actors.find((actor) => actor.speciesId === PEERLESS);
     if (boss) addPeerlessAttacks(replay, boss, replay.actors.filter((actor) => actor.speciesId === PYLON));
   },

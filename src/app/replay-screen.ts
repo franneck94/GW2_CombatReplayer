@@ -1,8 +1,10 @@
 import { CombatText } from "../hud/combat-text.ts";
+import { DamageMeter } from "../hud/damage-meter.ts";
 import { element, formatTime } from "../hud/dom.ts";
 import { EventFeed } from "../hud/event-feed.ts";
 import { Labels } from "../hud/labels.ts";
 import { Minimap } from "../hud/minimap.ts";
+import { aliasesOf } from "../hud/names.ts";
 import { SkillBarView } from "../hud/skill-bar-view.ts";
 import { buildSkillIcons } from "../hud/skill-icons.ts";
 import { SquadPanel } from "../hud/squad-panel.ts";
@@ -35,9 +37,13 @@ export class ReplayScreen {
   readonly root = element(".replay-screen");
   readonly player: Player;
   private readonly settings = loadSettings();
+  private readonly aliases: Map<number, string>;
   private readonly skillBar: SkillBarView;
   private readonly targetFrame: TargetFrame;
   private readonly squad: SquadPanel;
+  private readonly meter: DamageMeter;
+  /** The players that were clicked away in the squad panel */
+  private readonly hiddenPlayers = new Set<number>();
   private readonly minimap: Minimap;
   private readonly feed: EventFeed;
   private readonly timeline: Timeline;
@@ -74,17 +80,20 @@ export class ReplayScreen {
     onClose: () => void,
   ) {
     this.player = new Player(replay.start, replay.end);
+    this.aliases = aliasesOf(replay.actors);
     const skillName = (skill: number) => replay.skillNames[skill] ?? "";
     const seek = (time: number) => this.player.seek(time);
     const select = (actor: number) => this.select(actor);
     this.skillBar = new SkillBarView(skillName);
     this.targetFrame = new TargetFrame(skillName);
-    this.squad = new SquadPanel(replay, select);
+    this.squad = new SquadPanel(replay, select, (actor) => this.togglePlayer(actor));
     this.minimap = new Minimap(replay, world.arena, world.map, select);
     this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), (actor) => world.isWanted(actor), seek);
     this.labels = new Labels(world, replay.bosses);
     this.combatText = new CombatText(replay, world);
     this.timeline = new Timeline(replay, this.player, ...this.buildCameraButtons());
+    const settings = buildSettings(this.settings, () => this.applySettings());
+    this.meter = new DamageMeter(replay, (mode) => settings.setDamageMeter(mode), select);
 
     const close = element("button.close", "← Logs");
     close.onclick = onClose;
@@ -94,7 +103,8 @@ export class ReplayScreen {
       ".hud",
       element(".top-left", element(".log-title", close, element("strong", replay.name), result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root),
       this.targetFrame.root,
-      element(".top-right", buildSettings(this.settings, () => this.applySettings())),
+      element(".top-right", settings.root),
+      this.meter.root,
       element(".bottom-left", this.feed.root),
       this.skillBar.root,
       element(".bottom-right", this.minimap.root),
@@ -123,6 +133,7 @@ export class ReplayScreen {
     this.chosenTarget = -1;
     this.lastTargetSearch = Number.NaN;
     this.squad.select(id);
+    this.meter.select(id);
     this.skillBar.setActor(actor);
     this.world.camera.isAutomatic = true;
   }
@@ -141,22 +152,36 @@ export class ReplayScreen {
   }
 
   private nameOf(actor: Actor): string {
-    if (actor.kind !== "player") return actor.name;
-    return this.settings.hidesNames ? actor.spec : actor.name;
+    return (this.settings.hidesNames ? this.aliases.get(actor.id) : undefined) ?? actor.name;
   }
 
   private applySettings(): void {
     const { settings } = this;
     this.world.setQuality({ bloom: settings.bloom, shadows: settings.shadows, resolution: settings.resolution });
     this.world.showsPlayerSkills = settings.showsPlayerSkills;
-    this.world.hide(ROLES.flatMap(([setting, role]) => (settings[setting] ? [] : [role])));
-    /* the target can be hidden now */
-    this.lastTargetSearch = Number.NaN;
+    this.applyVisibility();
+    this.meter.setMode(settings.damageMeter);
     this.combatText.mode = settings.combatText;
     this.labels.root.hidden = !settings.showsLabels;
     this.root.style.setProperty("--ui", String(settings.interfaceSize));
     this.labels.setNames((actor) => this.nameOf(actor));
     this.squad.setNames((actor) => this.nameOf(actor));
+    this.meter.setNames((actor) => this.nameOf(actor));
+    this.feed.refresh();
+  }
+
+  private applyVisibility(): void {
+    const { settings } = this;
+    this.world.hide(ROLES.flatMap(([setting, role]) => (settings[setting] ? [] : [role])), this.hiddenPlayers);
+    /* the target can be hidden now */
+    this.lastTargetSearch = Number.NaN;
+  }
+
+  /** Takes a player out of the picture, or brings them back. The damage meter still counts them. */
+  private togglePlayer(id: number): void {
+    if (!this.hiddenPlayers.delete(id)) this.hiddenPlayers.add(id);
+    this.squad.setHidden(this.hiddenPlayers);
+    this.applyVisibility();
     this.feed.refresh();
   }
 
@@ -255,7 +280,8 @@ export class ReplayScreen {
     }
     this.skillBar.update(time);
     this.targetFrame.update(time, this.world.views[this.target]?.isPresent ?? false);
-    this.squad.update(time);
+    this.squad.update(time, this.meter.target);
+    this.meter.update(time);
     this.minimap.update(time, this.world.views, this.selected, this.replay.bosses);
     this.feed.update(time);
     this.timeline.update();

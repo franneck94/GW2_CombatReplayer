@@ -3,16 +3,29 @@ import type { Fixture, FixtureKind } from "../../../replay/model.ts";
 import { buildBarriers } from "./barriers.ts";
 import { buildBeacons } from "./beacons.ts";
 import { buildCage, buildChains } from "./cage.ts";
+import { buildChunks } from "./chunks.ts";
 import { buildFences } from "./fences.ts";
+import { buildFireWalls } from "./fire-walls.ts";
+import { buildFlames } from "./flames.ts";
 import { buildFountains } from "./fountains.ts";
 import { buildGrates, buildSpikes } from "./grates.ts";
+import { buildHands, buildLightColumns } from "./hands.ts";
+import { buildLeyLines } from "./leylines.ts";
+import { buildMazes } from "./maze.ts";
 import { buildMushrooms, buildShrooms } from "./mushrooms.ts";
 import { buildOrbs } from "./orbs.ts";
+import { buildPalisades } from "./palisade.ts";
+import { buildPassages } from "./passages.ts";
+import { buildPillars } from "./pillar.ts";
 import type { FixtureBuilder, FixtureStyle, Parts } from "./parts.ts";
+import { buildRibbons } from "./ribbons.ts";
+import { buildSandWalls } from "./sand-walls.ts";
+import { buildSplashes } from "./splashes.ts";
 import { buildStatues } from "./statues.ts";
 import { buildThorns } from "./thorns.ts";
 import { buildTiles } from "./tiles.ts";
 import { buildTriangles } from "./triangles.ts";
+import { buildUpdrafts } from "./updrafts.ts";
 
 const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   triangle: buildTriangles,
@@ -21,15 +34,29 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   beacon: buildBeacons,
   cage: buildCage,
   chain: buildChains,
+  chunks: buildChunks,
   fence: buildFences,
+  "fire-wall": buildFireWalls,
+  flames: buildFlames,
   fountain: buildFountains,
   grate: buildGrates,
+  hands: buildHands,
+  "light-column": buildLightColumns,
+  leyline: buildLeyLines,
+  maze: buildMazes,
   mushroom: buildMushrooms,
   orb: buildOrbs,
+  palisade: buildPalisades,
+  passage: buildPassages,
+  pillar: buildPillars,
+  ribbons: buildRibbons,
+  "sand-wall": buildSandWalls,
   shroom: buildShrooms,
   spikes: buildSpikes,
+  splash: buildSplashes,
   statue: buildStatues,
   thorns: buildThorns,
+  updraft: buildUpdrafts,
 };
 
 export function buildFixtures(fixtures: Fixture[], style: FixtureStyle): Parts[] {

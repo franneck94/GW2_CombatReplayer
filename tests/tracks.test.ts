@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { PathTrack } from "../src/replay/model.ts";
-import { angleBetween, facingAt, indexAt, positionAt, smoothValueAt, valueAt } from "../src/replay/tracks.ts";
+import { doughnutAt } from "../src/replay/shapes.ts";
+import type { GroundShape, PathTrack } from "../src/replay/model.ts";
+import { angleBetween, facingAt, indexAt, leapAt, positionAt, smoothValueAt, valueAt } from "../src/replay/tracks.ts";
 
 const path = (points: [time: number, x: number, y: number, z: number, jump?: 1][]): PathTrack => ({
   times: Int32Array.from(points, (point) => point[0]),
@@ -60,5 +61,27 @@ describe("facingAt", () => {
     const track = { times: Int32Array.of(0, 300), values: Float32Array.of(3, -3) };
     expect(Math.abs(facingAt(track, 150, 0))).toBeCloseTo(Math.PI);
     expect(angleBetween(3, -3)).toBeCloseTo(Math.PI * 2 - 6);
+  });
+});
+
+describe("leapAt", () => {
+  const leaps = [{ start: 1000, end: 3000, height: 400 }];
+
+  it("is highest in the middle of a jump", () => {
+    expect([1500, 2000, 2500].map((time) => leapAt(leaps, time)?.height)).toEqual([300, 400, 300]);
+  });
+
+  it("stays on the ground before and after it", () => {
+    expect(leapAt(leaps, 900)).toMatchObject({ height: 0 });
+    expect(leapAt(leaps, 900)!.progress).toBeLessThan(0);
+    expect(leapAt(leaps, 3100)!.progress).toBeGreaterThan(1);
+    expect(leapAt(leaps, 8000)).toBeUndefined();
+  });
+});
+
+describe("doughnutAt", () => {
+  it("keeps its width while it becomes larger", () => {
+    const wave = { size: [900, 1000], startRadius: 100, start: 0, end: 1000 } as GroundShape;
+    expect([0, 500, 1000].map((time) => doughnutAt(wave, time))).toEqual([[0, 100], [450, 550], [900, 1000]]);
   });
 });

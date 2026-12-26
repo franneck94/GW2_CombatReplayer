@@ -1,4 +1,5 @@
 import type { Object3D } from "three";
+import type { LeapState } from "../../replay/tracks.ts";
 
 export type ActionKind = "swing" | "thrust" | "shoot" | "spell" | "roll" | "revive";
 
@@ -11,12 +12,18 @@ export interface ActorPose {
   life: "alive" | "down" | "dead";
   /** The seconds since it is so */
   lifeTime: number;
-  action?: { kind: ActionKind; progress: number };
+  action?: { kind: ActionKind; progress: number; skill?: number };
   /** The recorded animation of a gadget, and since how many seconds it is played */
   state?: { name: string; since: number };
   /** In combat they hold their weapon ready. */
   isFighting: boolean;
+  /** Faster up or down than somebody walks */
+  isFalling: boolean;
   isGliding: boolean;
+  /** On a chair or a throne */
+  isSitting?: boolean;
+  /** While it jumps, see leapAt in src/replay/tracks.ts */
+  leap?: LeapState;
 }
 
 /** The visible part of an actor, standing on the origin of its root and looking along +z */

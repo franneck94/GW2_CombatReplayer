@@ -1,7 +1,7 @@
 /* Turns the effects of the log into areas on the ground, if their size is known, and otherwise into a glow. */
 import { effects, type EffectInfo, type EffectShape } from "../../data/index.ts";
 import type { GroundShape, Missile, Sparks } from "../model.ts";
-import type { Agent } from "./agents.ts";
+import { ownerOf, type Agent } from "./agents.ts";
 import type { Events, RawEffect, RawMissile } from "./events.ts";
 
 const DEFAULT_DURATION = 1500;
@@ -9,6 +9,8 @@ const DEFAULT_DURATION = 1500;
 const MAX_SPARK_DURATION = 6000;
 const MIN_SPARK_DURATION = 350;
 const MAX_MISSILE_DURATION = 4000;
+/** Of those that fly slowly to a place */
+const MAX_FLIGHT = 15_000;
 const DEFAULT_MISSILE_SPEED = 1200;
 
 const guidsByName = new Map(Object.entries(effects).map(([guid, info]) => [info!.name, guid]));
@@ -52,6 +54,7 @@ function toShape(effect: RawEffect, look: EffectShape, end: number, color: strin
     point: [x + forward * Math.cos(rotation) - side * Math.sin(rotation), y + forward * Math.sin(rotation) + side * Math.cos(rotation), z],
     rotation,
     isPlayerSkill: isPlayer,
+    ...(isPlayer ? { source: idOf(ownerOf(effect.source!)) } : {}),
   };
 }
 
@@ -96,6 +99,14 @@ function distance(from: number[], to: number[]): number {
   return Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
 }
 
+/** A missile to a place keeps its speed, so when it hits something on its way, it ends there. */
+function flightTo({ start, end, from, to, speed }: RawMissile): Pick<Missile, "end" | "to"> {
+  const flight = Math.max(1, (distance(from, to) / speed) * 1000);
+  const duration = Math.min(MAX_FLIGHT, end === Infinity ? flight : Math.min(end - start, Math.max(flight, MAX_MISSILE_DURATION)));
+  const part = Math.min(1, duration / flight);
+  return { end: start + duration, to: from.map((value, axis) => value + (to[axis] - value) * part) as Missile["to"] };
+}
+
 export function buildMissiles(missiles: RawMissile[], idOf: IdOf): Missile[] {
   return missiles
     .map((missile) => {
@@ -106,10 +117,11 @@ export function buildMissiles(missiles: RawMissile[], idOf: IdOf): Missile[] {
         skill: missile.skill,
         start: missile.start,
         /* some are never removed, for example when they leave the arena */
-        end: Math.min(missile.end, missile.start + Math.max(flight, missile.end === Infinity ? 0 : MAX_MISSILE_DURATION)),
+        end: Math.min(missile.end, missile.start + Math.max(flight, missile.end === Infinity ? 0 : MAX_FLIGHT)),
         from: missile.from,
         to: missile.to,
         target: idOf(missile.target),
+        ...(!missile.target && missile.speed > 0 ? flightTo(missile) : {}),
       };
     })
     .filter((missile) => missile.end > missile.start);

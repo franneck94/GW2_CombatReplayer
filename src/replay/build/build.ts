@@ -4,16 +4,18 @@ import type { RawLog } from "../../evtc/reader.ts";
 import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type Message, type Phase, type Replay, type Side } from "../model.ts";
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
+import { buildBorders, INVULNERABLE_BUFFS } from "./borders.ts";
+import { buildDamage } from "./damage.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
+import { findGliding } from "./gliding.ts";
 import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
 import { buildLinks } from "./links.ts";
+import { buildPortals, PORTAL_EFFECTS } from "./portals.ts";
 import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
 import { buildSkillBar } from "./skill-bar.ts";
 
 const ENEMY_COLOR = "#ff5a3c";
 const NEUTRAL_COLOR = "#e0d8c8";
-/** Determined and invulnerability, bosses have them between their phases. */
-const INVULNERABLE_BUFFS = new Set([757, 762, 895]);
 const MIN_PHASE = 3000;
 const MIN_BOSS_CAST = 500;
 
@@ -76,6 +78,7 @@ function presenceTrack(agent: Agent, origin: number) {
 const isPlaceholder = (name: string) => /^(?:ch|gd|at)\d+-\d+/.test(name);
 
 function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side, events: Events): Omit<Actor, "casts" | "master"> {
+  const path = history.buildPath();
   return {
     id,
     kind: agent.kind,
@@ -95,7 +98,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     end: agent.end - events.origin,
     presence: presenceTrack(agent, events.origin),
     maxHealth: history.maxHealth,
-    path: history.buildPath(),
+    path,
     facing: history.facing.build(),
     health: history.health.build(),
     barrier: history.barrier.build(),
@@ -104,6 +107,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     life: history.life.build(),
     targetable: history.targetable.build(),
     weaponSet: history.weaponSet.build(),
+    gliding: agent.kind === "player" ? findGliding(path, history.glider.build(), events.end) : undefined,
     states: history.states.times.length > 0 ? history.states : undefined,
     buffs: [...history.buffs.values()].map((stacks) => stacks.build()).filter((track) => track.times.length > 0),
   };
@@ -232,7 +236,7 @@ export function buildReplay(log: RawLog): Replay {
     if (!agent) return NEUTRAL_COLOR;
     return PROFESSION_COLORS[professionOf(ownerOf(agent))] ?? (participants.sideOf(agent) === "enemy" ? ENEMY_COLOR : NEUTRAL_COLOR);
   };
-  const ignoredEffects = new Set((encounterModule?.effects ?? []).map(guidOf).filter((guid) => guid !== undefined));
+  const ignoredEffects = new Set([...PORTAL_EFFECTS, ...(encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect)]);
   const looks = new Map(Object.entries(encounterModule?.looks ?? {}).map(([name, look]) => [guidOf(name) ?? name, look]));
   const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks);
   const hits = buildHits(events, idOf);
@@ -256,6 +260,7 @@ export function buildReplay(log: RawLog): Replay {
     bosses,
     phases: findPhases(actors[bosses[0]], events.end),
     hits,
+    damage: [],
     sparks,
     shapes,
     links: buildLinks(events, encounterModule?.links ?? [], idOf),
@@ -266,9 +271,12 @@ export function buildReplay(log: RawLog): Replay {
     skillNames: Object.fromEntries([...usedSkills].map((id) => [id, nameOf(id, log)])),
   };
   encounterModule?.adjust?.({ events, replay, guidOf, actorOf: (agent) => actors[idOf(agent)] });
+  replay.shapes.push(...buildBorders(actors, agents, events, replay.end), ...buildPortals(events, idOf));
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);
   replay.messages = findMessages(replay);
+  /* after the encounter, as it can still change who is a boss */
+  replay.damage = buildDamage(events.hits, actors, idOf);
   return replay;
 }
 

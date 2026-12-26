@@ -110,6 +110,10 @@ export class EventCursor {
   get stateChange(): number {
     return this.view.getUint8(this.offset + 56);
   }
+  /** Whether a barrier took some of the damage */
+  get isShields(): number {
+    return this.view.getUint8(this.offset + 58);
+  }
   get isOffcycle(): number {
     return this.view.getUint8(this.offset + 59);
   }

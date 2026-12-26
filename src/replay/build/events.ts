@@ -41,6 +41,8 @@ export class AgentHistory {
   readonly life = new StepTrackBuilder();
   readonly targetable = new StepTrackBuilder();
   readonly weaponSet = new StepTrackBuilder();
+  /** 1 when the glider is opened */
+  readonly glider = new StepTrackBuilder(true);
   readonly casts: RawCast[] = [];
   readonly buffs = new Map<number, BuffStacks>();
   /** What a gadget does, by the names of its animations */
@@ -81,6 +83,10 @@ export interface RawHit {
   amount: number;
   kind: number;
   isFoe: boolean;
+  /** The target is on the same side as the source. It is neither that nor isFoe if arcdps does not know it. */
+  isFriend: boolean;
+  /** How much of the amount a barrier took */
+  barrier: number;
 }
 
 export interface RawBuffApply {
@@ -342,6 +348,9 @@ class EventCollector implements Events {
         weaponSet.push(this.timeOf(event), event.targetNumber);
         break;
       }
+      case StateChange.Glider:
+        this.history(agent).glider.push(this.timeOf(event), event.value === 1 ? 1 : 0);
+        break;
       case StateChange.Marker:
         if (event.value !== 0 && event.buff !== 0) this.history(agent).isCommander = true;
         break;
@@ -358,7 +367,7 @@ class EventCollector implements Events {
       }
       case StateChange.EffectAgentCreate: {
         const known = this.guids.get(event.skill);
-        this.addEffect(event, { guid: known?.guid ?? "", source: agent, anchor: agent, point: [0, 0, 0], rotation: 0, duration: event.uint32(48) || known?.duration || 0 });
+        this.addEffect(event, { guid: known?.guid ?? "", source: agent, anchor: this.agents.find(event.target) ?? agent, point: [0, 0, 0], rotation: 0, duration: event.uint32(48) || known?.duration || 0 });
         break;
       }
       case StateChange.AnimationStart:
@@ -399,18 +408,24 @@ class EventCollector implements Events {
     this.readHit(event, agent);
   }
 
-  private readHit(event: EventCursor, source: Agent | undefined): void {
+  private readHit(event: EventCursor, known: Agent | undefined): void {
     const time = this.timeOf(event);
-    const target = this.agents.find(event.target);
+    const source = known ?? this.agents.findByInstance(event.sourceInstance, event.time);
+    const target = this.agents.find(event.target) ?? this.agents.findByInstance(event.targetInstance, event.time);
     if (!source && !target) return;
     if (event.buff !== 0) {
       if (event.buffDamage <= 0) return;
-      this.hits.push({ time, source, target, skill: event.skill, amount: event.buffDamage, kind: HitKind.Condition, isFoe: event.iff === 1 });
+      /* since buffs have their own type, the part that the barrier took can be in the overstack */
+      const barrier = event.isShields ? (this.hasBuffStates && event.overstack) || event.buffDamage : 0;
+      this.hits.push({ time, source, target, skill: event.skill, amount: event.buffDamage, kind: HitKind.Condition, isFoe: event.iff === 1, isFriend: event.iff === 0, barrier });
       return;
     }
     const kind = hitKind(event);
     if (kind === undefined) return;
-    this.hits.push({ time, source, target, skill: event.skill, amount: Math.max(0, event.value), kind, isFoe: event.iff === 1 });
+    /* that somebody was killed or downed is not damage of its own */
+    const isSignal = event.result === Result.KillingBlow || event.result === Result.Downed;
+    const barrier = event.isShields ? event.overstack : 0;
+    this.hits.push({ time, source, target, skill: event.skill, amount: isSignal ? 0 : Math.max(0, event.value), kind, isFoe: event.iff === 1, isFriend: event.iff === 0, barrier });
   }
 
   private startCast(event: EventCursor, agent: Agent): void {

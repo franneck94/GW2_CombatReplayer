@@ -83,8 +83,33 @@ export type ActorLook =
   | "hidden" | "bond" | "deimos-giant" | "cannon" | "spear"
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
-  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser"
-  | "dragon";
+  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "bloodstone-shard"
+  | "dragon"
+  | "giant-xera" | "phantom-xera";
+
+/** Something that happens when its time is up, like a bomb that goes off. It can end earlier. */
+export interface Countdown {
+  start: number;
+  end: number;
+  /** When the time is up */
+  zero: number;
+  title: string;
+}
+
+/** A jump, as the log only has the way over the ground */
+export interface Leap {
+  start: number;
+  end: number;
+  /** Of the highest point, in inches. Below zero it dives into the ground and comes out again. */
+  height: number;
+}
+
+/** An arrow above the head of somebody who is the target of an attack */
+export interface HeadMark {
+  start: number;
+  end: number;
+  color: string;
+}
 
 export interface Actor {
   /** The index in the list of actors */
@@ -127,8 +152,19 @@ export interface Actor {
   targetable: StepTrack;
   /** 4 and 5 are the weapon sets on land, 2 is a kit or bundle, 3 is a transformation, 0 and 1 are under water. */
   weaponSet: StepTrack;
+  /** 1 while it glides. Only for those who did */
+  gliding?: StepTrack;
+  /** 1 while it sits on something. Only for those whose encounter knows that */
+  sitting?: StepTrack;
+  /** Times that run out above its head, only for those whose encounter knows them */
+  countdowns?: Countdown[];
   casts: Cast[];
   buffs: BuffTrack[];
+  /** Only for those whose encounter knows them, in the order of their time */
+  leaps?: Leap[];
+  /** Only for those who change their size: how many times their usual one they are, from that time on */
+  size?: StepTrack;
+  marks?: HeadMark[];
   /** Only for players */
   skillBar?: SkillBar;
   /** Only for gadgets, and only in logs since November 2026 */
@@ -140,7 +176,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "fountain" | "grate" | "mushroom" | "orb" | "shroom" | "spikes" | "statue" | "thorns";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "hands" | "leyline" | "light-column" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "pillar" | "ribbons" | "sand-wall" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -152,7 +188,11 @@ export interface Fixture {
   radius?: number;
   color?: string;
   secondColor?: string;
-  /** The other end of a chain */
+  /** In inches, how far each piece of it rises */
+  heights?: number[];
+  /** Turns it by this many radians in a second */
+  spin?: number;
+  /** The other end of a chain or a ley line, or the top of a pillar */
   to?: [number, number, number];
 }
 
@@ -180,6 +220,21 @@ export interface Hits {
   kinds: Uint8Array;
 }
 
+/** Instead of a player in a DamageSum: the swords that players throw at the Conjured Amalgamate */
+export const CONJURED_SWORD = -1;
+
+/** The damage of a player and their minions, added up over the fight */
+export interface DamageSum {
+  /** The id of the actor, or CONJURED_SWORD */
+  player: number;
+  /** When there was damage */
+  times: Int32Array;
+  /** All damage up to and including each of these times */
+  all: Float64Array;
+  /** Only that against the bosses */
+  boss: Float64Array;
+}
+
 /** Visual effects of which only the place and the duration are known */
 export interface Sparks {
   times: Int32Array;
@@ -192,6 +247,14 @@ export interface Sparks {
   points: Float32Array;
 }
 
+/** How a missile looks that everybody has to watch. `radius` is in inches. */
+export interface OrbLook {
+  /** A shining ball, a light in a white ring, or a light with a high flash */
+  style: "ball" | "ring" | "flash";
+  color: string;
+  radius: number;
+}
+
 export interface Missile {
   source: number;
   skill: number;
@@ -201,6 +264,31 @@ export interface Missile {
   to: [number, number, number];
   /** The actor it follows, or -1 */
   target: number;
+  /** If it is not that of its source */
+  color?: string;
+  /** Without it, it is a small light */
+  look?: OrbLook;
+}
+
+/** Something with a body that flies through the air: the sword that a player throws, or gold */
+export interface Thrown {
+  /** A heap of coins that flies from one place to another, or a wall of them that sweeps over the floor */
+  kind: "sword" | "coins" | "coin-wall";
+  start: number;
+  /** When it arrives */
+  hit: number;
+  end: number;
+  from: [number, number, number];
+  /** Of a wall, where this end of it is at the end */
+  to: [number, number, number];
+  /** Of a wall, its other end at the start and at the end */
+  wide?: [[number, number, number], [number, number, number]];
+  /** Of coins, in inches: how high they rise above the straight way, and how far they scatter where they land */
+  arc?: number;
+  spread?: number;
+  count?: number;
+  /** The actor who threw it, or -1 */
+  source: number;
 }
 
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";
@@ -210,8 +298,10 @@ export interface GroundShape {
   kind: ShapeKind;
   /** circle and hexagon: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
   size: number[];
-  /** Of a circle that gets larger until its end */
+  /** Of a circle that gets larger until its end. A doughnut keeps its width, so this is its outer radius at the start. */
   startRadius?: number;
+  /** In milliseconds, for a circle that reaches its size before its end */
+  growsFor?: number;
   start: number;
   end: number;
   color: string;
@@ -219,7 +309,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "spring" | "shards" | "burst" | "petals" | "shockwave" | "border" | "portal";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -230,13 +320,17 @@ export interface GroundShape {
   rotation: number | "facing";
   /** Turns it by this many radians in a second */
   spin?: number;
+  /** It ends at the edge of a round floor: the middle and the radius of it, in the game */
+  limit?: [x: number, y: number, radius: number];
   isPlayerSkill: boolean;
+  /** The player who made it with a skill, or with a minion of theirs */
+  source?: number;
   /** Something in the arena already shows it. */
   isOnlyOnMap?: boolean;
 }
 
-/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain stands on the ground. Its width is its height. */
-export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain";
+/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */
+export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain" | "thorns";
 
 /** An actor, or a place that does not move */
 export type LinkEnd = number | [number, number, number];
@@ -251,6 +345,8 @@ export interface Link {
   color: string;
   /** In inches */
   width: number;
+  /** It turns around its start instead of leading to its end: the length in inches, the direction at the start in radians, and radians in a second */
+  sweep?: { length: number; rotation: number; spin: number };
 }
 
 export interface Phase {
@@ -298,10 +394,14 @@ export interface Replay {
   bosses: number[];
   phases: Phase[];
   hits: Hits;
+  /** For each player, in the order of the actors, and for the conjured swords if they were thrown */
+  damage: DamageSum[];
   sparks: Sparks;
   shapes: GroundShape[];
   links: Link[];
   missiles: Missile[];
+  /** Only for those whose encounter knows them, in the order of their start */
+  thrown?: Thrown[];
   messages: Message[];
   squadMarkers: SquadMarker[];
   fixtures: Fixture[];

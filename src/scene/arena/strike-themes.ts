@@ -62,27 +62,22 @@ const AETHERBLADE_HIDEOUT: Theme = {
   particles: { color: 0xffb070, size: 0.05, rise: 0.12 },
 };
 
-/* A swamp below the petrified forest, with green light from the jade */
+/* A junkyard below the trees of the Echovald, in dark green light. Its walls are built by its plan. */
 const XUNLAI_JADE_JUNKYARD: Theme = {
-  platform: { floor: stone(178, 26, 17, { paving: "ground", stone: 120, markings: 0, moss: "#2a5a34" }), wall: 0x18241f, depth: 60 },
-  sky: [0x04120f, 0x15564c, 0x06120f],
-  clouds: 0x23877a,
-  fog: { color: 0x103f39, near: 26, far: 165 },
-  sun: { color: 0xa8f7e0, intensity: 2.2, direction: [0.3, 1, 0.4] },
-  ambient: { sky: 0x55b3a0, ground: 0x203020, intensity: 1.2 },
-  below: { kind: "ground", color: 0x1b3327, depth: 8, rise: 8 },
+  platform: { floor: stone(96, 18, 16, { paving: "ground", stone: 120, markings: 0, moss: "#2b5c31" }), wall: 0x18241f, depth: 60 },
+  sky: [0x061512, 0x2b6b64, 0x081612],
+  clouds: 0x3a8a84,
+  fog: { color: 0x14463f, near: 34, far: 185 },
+  sun: { color: 0xb4f7dc, intensity: 2.3, direction: [0.3, 1, 0.4] },
+  ambient: { sky: 0x6cc0ac, ground: 0x243420, intensity: 1.25 },
+  below: { kind: "ground", color: 0x1a2c22, depth: 8 },
   props: [
-    { kind: "ferns", count: 320, color: 0x2f6a34, distance: [-60, 14] },
-    { kind: "deadTrees", count: 70, color: 0x25302a, distance: [-55, 30] },
-    { kind: "trees", count: 60, color: 0x1d4a30, distance: [-50, 45] },
-    { kind: "crystals", count: 40, color: 0x35ff9a, distance: [-55, 16] },
-    { kind: "rocks", count: 90, color: 0x2c3b36, distance: [-60, 30] },
+    { kind: "ferns", count: 150, color: 0x2f6a34, distance: [-60, 3] },
+    { kind: "trees", count: 26, color: 0x1d4a30, distance: [22, 60] },
+    { kind: "crystals", count: 26, color: 0x35ff9a, distance: [-55, 6] },
+    { kind: "rocks", count: 40, color: 0x2c3b36, distance: [-60, 2] },
   ],
-  scenery: [
-    { kind: "ruins", style: "windows", color: 0x3f5550, count: 22, gap: [2.5, 7], glow: 0x2fe0c0 },
-    { kind: "ruins", style: "walls", color: 0x32443f, count: 18, gap: [5, 14] },
-    { kind: "trunks", color: 0x33443f, glow: 0x18a07a, count: 56, gap: [-60, 45], height: 30, isBroken: true },
-  ],
+  scenery: [{ kind: "trunks", color: 0x3b524c, glow: 0x18a07a, count: 44, gap: [22, 70], height: 46, isClear: true }],
   particles: { color: 0x5affc0, size: 0.06, rise: 0.2 },
 };
 
@@ -156,29 +151,26 @@ const COSMIC_OBSERVATORY: Theme = {
   particles: { color: 0xdff0a8, size: 0.05, rise: 0.12 },
 };
 
+/* A disc on a thick column in a high dark hall, with red roots that grow around it */
 const TEMPLE_OF_FEBE: Theme = {
-  platform: { floor: stone(345, 9, 45, { paving: "rings", stone: 230, markings: 0.95, joint: "#2a0b10", glow: "#8c0c16", dirt: 1.25 }), isFlat: true, wall: 0x3c2c35, depth: 60, rim: { width: 66, height: 10, color: 0x4d3d47 } },
-  sky: [0x120914, 0x64424f, 0x1d0f18],
-  clouds: 0x9a6a78,
-  fog: { color: 0x402a36, near: 28, far: 150 },
-  sun: { color: 0xffe6e2, intensity: 2.7, direction: [0.2, 1, 0.35] },
-  ambient: { sky: 0xb792a6, ground: 0x50242c, intensity: 1.15 },
-  below: { kind: "ground", color: 0x35242d, depth: 26 },
-  props: [
-    { kind: "spires", count: 20, color: 0x241822, distance: [3, 26] },
-    { kind: "deadTrees", count: 26, color: 0x2e1f28, distance: [2, 22] },
-    { kind: "rocks", count: 36, color: 0x4a3a44, distance: [1, 24] },
-  ],
+  platform: { floor: stone(300, 4, 30, { paving: "temple", markings: 0 }), isFlat: true, wall: 0x4a4046, depth: 900, rim: { width: 30, height: 5, color: 0x5d5257 } },
+  sky: [0x14181c, 0x2c3338, 0x15181b],
+  clouds: 0x353c42,
+  fog: { color: 0x2b3238, near: 26, far: 135 },
+  sun: { color: 0xffece8, intensity: 2.9, direction: [0.2, 1, 0.35] },
+  ambient: { sky: 0xa9a4b4, ground: 0x4c2c33, intensity: 1.15 },
+  below: { kind: "ground", color: 0x2a282d, depth: 900 },
+  props: [{ kind: "rocks", count: 30, color: 0x3a363c, distance: [1, 20] }],
   scenery: [
-    { kind: "trunks", color: 0x9c8793, glow: 0xd01424, count: 30, gap: [4.5, 48], height: 46 },
-    { kind: "cliffs", color: 0x33232d, gap: 58, height: 44 },
+    { kind: "sanctum", stone: 0x4f565c, gold: 0x8a6a34, glass: 0xe0241c, gap: 25, bays: 18 },
+    { kind: "roots", color: 0x6a1219, count: 11, gap: [6, 17], height: [9, 20] },
   ],
-  particles: { color: 0xff7a3c, size: 0.06, rise: 0.6 },
+  particles: { color: 0xff7a5c, size: 0.05, rise: 0.4 },
 };
 
 /* A basin of raked sand in the void, with broken shelves of rock around it */
 const NEXUS_OF_ETERNITY: Theme = {
-  platform: { floor: stone(38, 9, 24, { paving: "ground", stone: 150, markings: 0, stains: [{ on: 210, color: "#5f6066", strength: 0.75 }], whorl: "#aaa495", dirt: 0.5 }), isFlat: true, wall: 0x2c323c, depth: 260 },
+  platform: { floor: stone(40, 4, 31, { paving: "ground", stone: 150, markings: 0, layers: [{ colors: ["#4a463f", "#6e675c"], amount: 0.45, size: 8, soft: 0.8, strength: 0.6, grain: 1.2 }], stains: [{ on: 130, color: "#66635d", strength: 0.6 }], whorl: "#918d84", dirt: 0.5 }), isFlat: true, wall: 0x2c323c, depth: 260 },
   sky: [0x050b0b, 0x0e1a19, 0x060a0b],
   clouds: 0x14292a,
   cloudiness: 0.3,
@@ -190,7 +182,8 @@ const NEXUS_OF_ETERNITY: Theme = {
   below: { kind: "void", color: 0x0b2322, depth: 1500 },
   props: [{ kind: "floatingRocks", count: 40, color: 0x272d37, distance: [12, 60] }],
   scenery: [
-    { kind: "shelves", color: 0x3f4652, cover: { color: 0x4a505b, amount: 0.3 }, layers: { color: 0x323844, size: 1.6 }, count: 24, gap: [2, 14], height: [0.4, 7] },
+    { kind: "shelves", color: 0x75726c, cover: { color: 0x85827a, amount: 0.3 }, layers: { color: 0x54524e, size: 1.6 }, count: 22, gap: [1, 9], height: [0.4, 3.5], paths: [-3.01, -1.57, -0.76, 0.03, 1.57, 2.36] },
+    { kind: "islets" },
     { kind: "comets", color: 0x2fc9b4, count: 26, gap: [40, 190], length: 15 },
   ],
   particles: { color: 0x8fe4ff, size: 0.06, rise: 0.15 },
