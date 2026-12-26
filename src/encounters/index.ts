@@ -3,6 +3,7 @@ import { decima, ura } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
 import { fraenirOfJormag } from "./bjora.ts";
 import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard } from "./cantha.ts";
+import { cairn } from "./cairn.ts";
 import { deimos } from "./deimos.ts";
 import { dhuum, soullessHorror } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
@@ -24,6 +25,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   Matthias: matthias,
   KeepConstruct: keepConstruct,
   Xera: xera,
+  Cairn: cairn,
   MursaatOverseer: mursaatOverseer,
   Samarog: samarog,
   Deimos: deimos,
