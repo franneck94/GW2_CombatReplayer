@@ -74,7 +74,18 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Vale Guardian
 
-_No notes yet._
+**Done:** own body for the boss and the three split guardians (`vale-guardian.ts`), red seekers with their circle, green circles with the light and its bolt above them, lightning while his defiance bar is up, thirds of the floor as a shining labyrinth, pylons as pale obelisks that shine in the color of their guardian and sink when he dies.
+
+**Found out**
+- Seeker 15426: circle r 180, there for as long as the actor lives. In the game a pink-red ball of about 1 m with small white bolts below it.
+- Green circle `43FD7394…` (Distributed Magic): r 180, 6 s, with a light blue ball 3 to 4 m above it.
+- Blue teleport `55364633…` (Magic Spike): r 90, 2 s, then `E71EC900…` 1 s, a white-blue column.
+- Magic Storm 31419 (defiance bar): red circles `0D219284…` r 110 to 120, 3 s, then lightning `4E547E3A…`.
+- The thirds are gadgets with a hitbox of more than 1900 in the middle, states "on" and "off". In the order of their first "on": green (150°), blue (30°), red (270°).
+- Pylons are gadgets with the states `demogreen`, `demoblue`, `demored` at the end.
+- The circles with r 1500 that Elite Insights draws around the split guardians are not visible in the game, so they are left out.
+
+**Missing:** the ruins and the road at the edge, and the low wall of stones around the real floor.
 
 #### Gorseval
 
