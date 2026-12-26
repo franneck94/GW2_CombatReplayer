@@ -1,5 +1,7 @@
 /* The strikes of End of Dragons: the hideout of the Aetherblades, Ankka, Minister Li and the Dragonvoid */
 import type { Actor, Phase } from "../replay/model.ts";
+import { facingAt, positionAt } from "../replay/tracks.ts";
+import { castsOf } from "./casts.ts";
 import { area, findGadgets, isNear, toFixture, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -8,6 +10,10 @@ const HIDEOUT: [number, number, number] = [2764, 1624, -1801];
 const RING = [735, 765];
 /** Mai Trin while the echo of Scarlet fights */
 const MAI_TRIN_LATER = 23826;
+/** At 60 and 20 % a phantom outside of the arena aims a laser through it, while three circles travel around the echo and then burst. */
+const PUZZLE = { effect: "AetherbladeHideoutPuzzleNormalMode", away: 375, inner: 160, outer: 480, arena: 750 };
+/** The shot of the phantom. Its area on the ground warns a moment before. */
+const LASER = { skill: 65205, length: 1600, width: 300, warning: 1520, duration: 600 };
 
 /** Where the ways between the places of Ankka are closed until she runs away */
 const GATES = [[-1940, -588], [874, 3110]];
@@ -26,6 +32,44 @@ const MIN_DRAGON_HEALTH = 3e6;
 const TEMPLE = [605, -20398];
 /** The dragons rise before anybody can hit them. */
 const RISE = 1800;
+
+/** The first circle makes a whole turn, the others start after a third and two thirds of the time. So they end a third apart, and the first one where the laser does not reach. */
+function showPuzzle({ events, replay, actorOf, guidOf }: EncounterContext): void {
+  const guid = guidOf(PUZZLE.effect);
+  const [x, y] = HIDEOUT;
+  const limit: [number, number, number] = [x, y, PUZZLE.arena];
+  const place = { x: 0, y: 0, z: 0 };
+  for (const effect of events.effects) {
+    const phantom = actorOf(effect.source);
+    if (effect.guid !== guid || !phantom) continue;
+    positionAt(phantom.path, effect.time, place);
+    const from: [number, number, number] = [place.x, place.y, place.z];
+    const facing = facingAt(phantom.facing, effect.time + 100, -Math.PI / 2);
+    const [east, north] = [Math.cos(facing), Math.sin(facing)];
+    /* from the nearest point of the laser to the middle, and on in the same direction */
+    const along = (x - from[0]) * east + (y - from[1]) * north;
+    const safe = Math.atan2(y - (from[1] + along * north), x - (from[0] + along * east));
+    const duration = effect.end - effect.time;
+    const spin = (Math.PI * 2000) / duration;
+    for (let third = 0; third < 3; third++) {
+      const circle = { point: HIDEOUT, ahead: PUZZLE.away, rotation: safe, spin, start: effect.time + (duration * third) / 3, end: effect.end, limit };
+      replay.shapes.push(area({ ...circle, kind: "doughnut", size: [PUZZLE.inner, PUZZLE.outer], color: "#ff8a1e", opacity: 0.22 }));
+      /* only the first one is safe in the end, the laser crosses the others */
+      replay.shapes.push(area({ ...circle, size: [PUZZLE.inner], color: third === 0 ? "#40ff70" : "#ffffff", opacity: third === 0 ? 0.7 : 0.15 }));
+    }
+    for (const { cast } of castsOf([phantom], LASER.skill)) {
+      if (cast.start < effect.time || cast.start > effect.end + 1000) continue;
+      const way = { kind: "rectangle" as const, size: [LASER.length, LASER.width], point: from, ahead: LASER.length / 2, rotation: facing };
+      replay.shapes.push(area({ ...way, start: cast.start - LASER.warning, end: cast.start, color: "#ff5a1e", opacity: 0.5, isGrowing: true }));
+      replay.shapes.push(area({ ...way, start: cast.start, end: cast.start + LASER.duration, color: "#9fe0ff", opacity: 1, style: "energy" }));
+      /* the safe place stays while the laser fires */
+      replay.shapes.push(area({ point: HIDEOUT, ahead: PUZZLE.away, rotation: safe, size: [PUZZLE.inner], start: effect.end, end: cast.start + LASER.duration, color: "#40ff70", opacity: 0.7 }));
+      const to: [number, number, number] = [from[0] + east * LASER.length, from[1] + north * LASER.length, from[2]];
+      replay.links.push({ kind: "beam", from, to, start: cast.start, end: cast.start + LASER.duration, color: "#6fc8ff", width: LASER.width });
+    }
+  }
+  replay.links.sort((a, b) => a.start - b.start);
+}
 
 const nameOf = (dragon: string) => dragon.replace(/(^|-)[a-z]/g, (letter) => letter.toUpperCase());
 
@@ -54,9 +98,12 @@ function showDragons(gadget: Actor, spans: TimeSpan[], names: string[]): void {
 
 export const aetherbladeHideout: EncounterModule = {
   bosses: [MAI_TRIN_LATER],
+  effects: [PUZZLE.effect],
 
-  adjust({ replay }) {
+  adjust(context) {
+    const { replay } = context;
     replay.shapes.push(area({ kind: "doughnut", size: RING, start: 0, end: replay.end, color: "#ffd9b0", opacity: 0.3, point: HIDEOUT }));
+    showPuzzle(context);
   },
 };
 
