@@ -124,7 +124,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Gorseval
 
-**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The arena is the real basin: a dished floor of earth and moss, a broad rim of mossy stone with two low parapets of rock, walls down into a lake that turns around it, updrafts at the diagonals, high trunks and cliffs (`moat.ts`, `floors/wilds.ts`).
+**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The arena is the real basin: a dished floor of earth and moss, a broad rim of mossy stone with two low parapets of rock, walls down into a lake that turns around it, updrafts at the diagonals, high trunks and cliffs (`moat.ts`, `floors/wilds.ts`), and the 8 walls of spirits (`fixtures/barriers.ts`). They are drawn from both sides, and thinner seen from outside: with the one-sided water they were invisible from inside the arena.
 
 **Found out**
 - Dark orbs are gadgets named "Spectral Darkness" with 29,880 health. The state `launch` is their start, `destroy` their end. Without the second one they stay until the boss is dead. One comes every 6 s from his second phase on. Many of them never fight, so they are no actors.
@@ -153,6 +153,8 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Buffs on players: time bomb 31485 (r 280, 3 s), sapper bomb 31473 (r 180, 5 s).
 - Kernan 15372, Bullet Hail 31721: three cones of 28°, 54° and 81°, r 1500, one every 0.8 s. Knuckles 15404, 31763: r 180. Karde 15430, 31761 and arsonist 15421, 31664: cone of 60°, r 600.
 - Cannon shield `3C4BADFC…` is anchored to its cannon. Turret shot `1D17794F…`: r 100, 25 s. Cannon barrage `3ED61C8A…`: r 240.
+
+**The decks of the cannons** (`sabetha-decks.ts`, from the map): round iron plates (model 1151268 at scale 0.35, radius 335 inches), with a wooden gantry over the cannon (60600) and a stack of bombs (1151274). Middles: (-1969, 2992), (-5404, 166), (-4799, 6425), (-8258, 3644), players stand at z -3044, -3024, -3038, -3053, and nobody in 15 logs stood further than 331 from a middle. Effects above a deck are laid on it (`ledges` in `arena.ts`). The beams that hold the decks are a guess.
 
 **Missing:** the nets below the platform, and the state "damage" of the platform when it breaks at the end.
 
@@ -185,7 +187,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - On players: corruption 34416 and 34473 (r 180), unstable blood 34450 (r 120, 9 s, then the well `9BEF037F…` r 300 for 90 s), sacrifice 34442 (10 s, the player is lifted), unbalanced 34367.
 - Zealous Benediction 34511: r 180, 5 s.
 - Circles of others: cloud 16108 r 260, spirits 16105 and 16114 r 180, ice 16139 r 200, tornado 16068 r 90.
-- The fountains are at the diagonals and have the states "corrupt" and "purify".
+- The fountains are at the diagonals and have the states "corrupt" and "purify". In the game they are flat wells in the floor, not basins with a column.
 
 **Missing:** his own model was not found in the game files, so the body follows pictures of the fight. The dome is left out, as it would cover the view from above.
 
@@ -233,6 +235,8 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Green circle at the end of a dash `D2E6D55C…`: r 120. Crystals of the dash `BC98ABB2…`.
 - Shared Agony is the buff 38049: r 200.
 - Orbital Sweep 37631 and Gravity Wave 37910 follow Elite Insights. They were in none of the logs that were checked, so nobody has seen them in the replay yet.
+
+**Arena:** the disc floats: rock hangs below it, the ground is 107 m further down and the cliffs stand 52 m from its edge. These distances are chosen for the look, not measured.
 
 **Missing:** a check of Orbital Sweep and Gravity Wave with a long fight.
 
@@ -336,7 +340,7 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Found out**
 - The boss stands in the map as a prop, so photos of the arena show him: a head like a gate with a crown and two horns, chest plates with a mosaic of triangles, large drums as upper arms.
-- His model is file 2039006, placed three times (body and arms are permutations 1 to 3) at a scale of 16.76 in the map 2045250. One unit of the file is 0.43 m then. An arm, from the shoulder along itself: rocks to 6 m, a rock cone to 10 m, a drum of 10 m in diameter to 17.5 m, a ribbed collar with a golden lattice band at 16 to 21 m, a rock stub to 27 m, and the fingers to 38 m. **There is no palm:** two wedges of 7.6 m (3.5 m thick at the root) on a block and a drum of 3 m, and a thin thumb of 6 m below them at the inner side, all with gaps between them.
+- His model is file 2039006, placed three times (body and arms are permutations 1 to 3) at a scale of 16.76 in the map 2045250. One unit of the file is 0.43 m then. An arm, from the shoulder along itself: rocks to 6 m, a rock cone to 10 m, a drum of 10 m in diameter to 17.5 m, a ribbed collar with a golden lattice band at 16 to 21 m, a rock stub to 27 m, and the fingers to 38 m. **The hand:** a block of rock of about 7 by 6.5 m with an arch over it, then two wedges of 7.3 m (3.5 m thick at the root) on a block and a drum of 3 m. They are **parallel**, their middles 3.7 m apart, so that only half a meter is between them. A thin thumb of 6 m is below them at the inner side. Small gaps are between all parts.
 - The player's Conjured Slash (52325): 0.68 s after the cast, an effect `2276474B…` in the middle of the struck line, 400 ahead. A "Conjured Greatsword" (species 21237, its master is the player) casts 52370 and does the damage 1.04 s after the effect, with four effects `06152923…` 200 apart along the line. Elite Insights puts these hits on a helper called "Conjured Sword". 417 of 419 casts in 30 logs had the effect, the other two were cancelled.
 - Each time the state of the body is `throw`, junk falls 3 to 3.5 s later (10 effects `41F2FD55…`), and at no other time. So he throws up the gold that then rains down.
 - The orbs are missiles of the boss: balls 52086 (12 each second), swords 52105 and shields 51914 (one each second), 15 waves. They fly at 500 per second for about 6 s, from a half ring in the west to the boss. Missiles that players catch end about 0.7 s earlier.
@@ -407,7 +411,7 @@ _No notes yet._
 #### Decima
 
 **Done**
-- Ground: brown soil with patches of dark slate, for the Godsquall version too.
+- Ground after the terrain of the map: reddish brown gravel, patches of pitted blue gray rock with sharp edges and pale pebbles, for the Godsquall version too.
 - Surroundings: white rock with heaps of red boulders and dark trees. The black towers are gone, there are none in the game.
 - The cones of Mainshock and Foreshock have the right direction since the directions in `effects.json` are read correctly.
 
