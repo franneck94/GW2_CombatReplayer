@@ -270,6 +270,27 @@ export interface Missile {
   look?: OrbLook;
 }
 
+/** Something with a body that flies through the air: the sword that a player throws, or gold */
+export interface Thrown {
+  /** A heap of coins that flies from one place to another, or a wall of them that sweeps over the floor */
+  kind: "sword" | "coins" | "coin-wall";
+  start: number;
+  /** When it arrives */
+  hit: number;
+  end: number;
+  from: [number, number, number];
+  /** Of a wall, where this end of it is at the end */
+  to: [number, number, number];
+  /** Of a wall, its other end at the start and at the end */
+  wide?: [[number, number, number], [number, number, number]];
+  /** Of coins, in inches: how high they rise above the straight way, and how far they scatter where they land */
+  arc?: number;
+  spread?: number;
+  count?: number;
+  /** The actor who threw it, or -1 */
+  source: number;
+}
+
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";
 
 /** An area on the ground, with the sizes in the order that is usual for its kind */
@@ -379,6 +400,8 @@ export interface Replay {
   shapes: GroundShape[];
   links: Link[];
   missiles: Missile[];
+  /** Only for those whose encounter knows them, in the order of their start */
+  thrown?: Thrown[];
   messages: Message[];
   squadMarkers: SquadMarker[];
   fixtures: Fixture[];

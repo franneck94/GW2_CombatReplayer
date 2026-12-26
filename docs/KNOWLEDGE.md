@@ -332,10 +332,13 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 #### Conjured Amalgamate
 
-**Done:** body and arms after the real model, orbs of the collecting phase, white bubble around the boss and the conjured shields, bubble of the players' shield, arm smash with its tremor, falling junk, the wall that turns around him and the broken ground behind it. New file for the bodies that he calls (`conjured.ts`).
+**Done:** body and arms after the real model, orbs of the collecting phase, white bubble around the boss and the conjured shields, bubble of the players' shield, arm smash with its tremor, falling junk, the wall of gold that turns around him and the broken ground behind it, the gold that he throws, and the great swords of the players (`src/scene/effects/thrown.ts`, `replay.thrown`). New file for the bodies that he calls (`conjured.ts`).
 
 **Found out**
-- The boss stands in the map as a prop, so photos of the arena show him: a head like a gate with a crown and two horns, chest plates with a mosaic of triangles, large drums as upper arms, fingers like blades of pale green stone.
+- The boss stands in the map as a prop, so photos of the arena show him: a head like a gate with a crown and two horns, chest plates with a mosaic of triangles, large drums as upper arms.
+- His model is file 2039006, placed three times (body and arms are permutations 1 to 3) at a scale of 16.76 in the map 2045250. One unit of the file is 0.43 m then. An arm, from the shoulder along itself: rocks to 6 m, a rock cone to 10 m, a drum of 10 m in diameter to 17.5 m, a ribbed collar with a golden lattice band at 16 to 21 m, a rock stub to 27 m, and the fingers to 38 m. **There is no palm:** two wedges of 7.6 m (3.5 m thick at the root) on a block and a drum of 3 m, and a thin thumb of 6 m below them at the inner side, all with gaps between them.
+- The player's Conjured Slash (52325): 0.68 s after the cast, an effect `2276474B…` in the middle of the struck line, 400 ahead. A "Conjured Greatsword" (species 21237, its master is the player) casts 52370 and does the damage 1.04 s after the effect, with four effects `06152923…` 200 apart along the line. Elite Insights puts these hits on a helper called "Conjured Sword". 417 of 419 casts in 30 logs had the effect, the other two were cancelled.
+- Each time the state of the body is `throw`, junk falls 3 to 3.5 s later (10 effects `41F2FD55…`), and at no other time. So he throws up the gold that then rains down.
 - The orbs are missiles of the boss: balls 52086 (12 each second), swords 52105 and shields 51914 (one each second), 15 waves. They fly at 500 per second for about 6 s, from a half ring in the west to the boss. Missiles that players catch end about 0.7 s earlier.
 - Collected swords are buff 52667 and shields 52754 on players. Swords that reach him give him 52074 (Augmented Power), shields 53003. The bubble has r 800, that of a conjured shield (21170) r 100.
 - Arm smash: warning `C3B3FFF1…` at the start, hit and `B1AAD873…` after 1.72 s. Pulverize 52173 hits up to r 540, Tremor 52656 from there to r 1570. The state of the gadget is `smashlefta04` or `smashrighta04` from the same moment.
@@ -343,7 +346,9 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 - Junk Torrent 52150: rows of five effects `9884E51C…`, one row each 0.56 s, 8° further each time. The broken ground `A02A8002…` stays 2.7 s.
 - The players' shield 52780 gives buff 52973 for 10 s. Its radius of 360 is estimated from where players had the buff.
 
-**Missing:** the wall is a curtain of dust instead of flying junk. The size of the broken ground is estimated from the distance of its effects, as it never hit anybody in five logs.
+**Guesses:** how the sword moves (it rises over the player and flies along the line; the log only has where and when it strikes), its size of 11 m and the width of 200 of the struck line, how the gold looks and flies (Elite Insights and the log have no missiles for it), and the movement of the arms between the known places, as the animations of the model were not read. The size of the broken ground is estimated from the distance of its effects, as it never hit anybody in five logs.
+
+**Missing:** the body is still smaller than the model of the game, only the arms have its sizes. The orbs that bring swords and shields to him are lights, not swords and shields.
 
 #### Twin Largos
 

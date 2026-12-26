@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { StateChange } from "../src/evtc/statechange.ts";
+import { buildReplay } from "../src/replay/build/build.ts";
+import { LogBuilder } from "./log-builder.ts";
+
+const PLAYER = 1000;
+const SWORD = 1500;
+const BODY = 2000;
+const LEFT = 2001;
+const RIGHT = 2002;
+const START = 50_000;
+const FLOOR = -2064;
+
+/** The player stands 700 inches west of the place where the body can be hit, and looks to it. */
+const PLACE = [-4030, -12920] as const;
+
+function fight(): LogBuilder {
+  const log = new LogBuilder(20261115, 43974)
+    .agent({ address: PLAYER, name: "Tester", profession: 1, elite: 0 })
+    .agent({ address: SWORD, name: "Conjured Greatsword", species: 21237 })
+    .event({ time: START, state: StateChange.SquadCombatStart, value: 1_798_000_000 }, { time: START, state: StateChange.PointOfView, source: PLAYER })
+    .move(START, PLAYER, ...PLACE, FLOOR);
+  for (const [address, species, y] of [[BODY, 43974, -12914], [LEFT, 37464, -13349], [RIGHT, 10142, -12465]]) {
+    log
+      .agent({ address, name: "Conjured Amalgamate", species, isGadget: true })
+      .move(START, address, -2879, y, -2048)
+      .event({ time: START, state: StateChange.MaxHealth, source: address, target: 5_000_000 }, { time: START + 10, source: PLAYER, target: address, value: 5, iff: 1, skill: 9137, sourceInstance: 7 });
+  }
+  return log.event({ time: START + 30_000, source: PLAYER, target: BODY, value: 5, iff: 1, skill: 9137, sourceInstance: 7 });
+}
+
+const bytesOf = (guid: string) => Uint8Array.from(guid.match(/../g)!, (part) => Number.parseInt(part, 16));
+const known = (id: number, guid: string) => ({ time: START, state: StateChange.IdToGuid, skill: id, overstack: 0, bytes: [8, bytesOf(guid)] as [number, Uint8Array] });
+const effect = (id: number, time: number, x: number, y: number) => ({ time: START + time, state: StateChange.EffectGroundCreate, source: PLAYER, skill: id, shorts: [16, x / 10, y / 10, FLOOR / 10] as [number, number, number, number] });
+/** The names of the animations of gadgets are packed with five bits for each letter. */
+const animation = (name: string) => [...name].reduce((packed, letter, index) => packed + (letter.charCodeAt(0) - 96) * 32 ** index, 0);
+
+const SLASH = "2276474BB76B644F85FEC649D39448DA";
+const WALL = "9884E51CB78E7E458F7DB3768A3F469C";
+const JUNK = "41F2FD5523287D4AA3DABFF4948517A6";
+
+describe("Conjured Amalgamate", () => {
+  it("has the great sword of a player strike along a line", () => {
+    const { thrown, shapes, actors } = buildReplay(fight().event(known(1, SLASH), effect(1, 5000, -3630, -12920)).read());
+    const player = actors.find((actor) => actor.kind === "player")!;
+    expect(thrown).toMatchObject([{ kind: "sword", start: 4500, hit: 6040, source: player.id, from: [...PLACE, FLOOR] }]);
+    const line = shapes.find((shape) => shape.kind === "rectangle")!;
+    expect(line).toMatchObject({ start: 6040, size: [600, 200], isPlayerSkill: true });
+    expect(line.point[0]).toBeCloseTo(PLACE[0] + 400);
+  });
+
+  it("sends the sword into the body that it hits", () => {
+    const log = fight().event(
+      known(1, SLASH), effect(1, 5000, -3630, -12920),
+      { time: START + 6040, source: SWORD, target: BODY, value: 300_000, iff: 1, skill: 52370, sourceMaster: 7, sourceInstance: 9 },
+    );
+    expect(buildReplay(log.read()).thrown![0].to).toEqual([-3325, -12925, -2451]);
+  });
+
+  it("has a wall of gold that moves from one row of its effects to the next", () => {
+    const row = (time: number, y: number) => [0, 1, 2, 3, 4].map((part) => effect(2, time + part, -3200 - part * 300, y));
+    const { thrown, links } = buildReplay(fight().event(known(2, WALL), ...row(5000, -13000), ...row(5560, -13200)).read());
+    expect(thrown).toMatchObject([
+      { kind: "coin-wall", start: 5000, end: 5560, from: [-3200, -13000, -2060], to: [-3200, -13200, -2060], wide: [[-4400, -13000, -2060], [-4400, -13200, -2060]] },
+      { kind: "coin-wall", start: 5560, from: [-3200, -13200, -2060] },
+    ]);
+    expect(links.filter((link) => link.kind === "curtain")).toHaveLength(0);
+  });
+
+  it("has gold that only the throwing arm throws up, and that falls where the junk falls", () => {
+    const state = (source: number, time: number, name: string) => ({ time: START + time, state: StateChange.GadgetAnimation, source, target: animation(name) });
+    const log = fight().event(known(3, JUNK), state(BODY, 5000, "throw"), state(LEFT, 4900, "throw"), state(RIGHT, 5000, "ugmidle"), effect(3, 8100, -4000, -13000));
+    const thrown = buildReplay(log.read()).thrown!;
+    expect(thrown.every((entry) => entry.kind === "coins")).toBe(true);
+    /* a heap in the raised hand, the same one flying up, and one that falls */
+    expect(thrown.map(({ hit }) => hit)).toEqual([6500, 9150, 11_100]);
+    expect(thrown[0].from[1]).toBeLessThan(-13_349);
+    expect(thrown.at(-1)!.to).toEqual([-4000, -13000, -2060]);
+  });
+});

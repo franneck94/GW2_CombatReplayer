@@ -19,6 +19,7 @@ import { GroundShapes } from "./effects/ground-shapes.ts";
 import { HeadMarks } from "./effects/head-marks.ts";
 import { Links } from "./effects/links.ts";
 import { Portals } from "./effects/portals.ts";
+import { ThrownThings } from "./effects/thrown.ts";
 import { SkillLights, type ActorPlace } from "./effects/skill-lights.ts";
 import { SquadMarkers } from "./effects/squad-markers.ts";
 import { FigureModel } from "./figure/figure.ts";
@@ -54,6 +55,7 @@ export class World {
   private readonly environment: Environment;
   private readonly shapes: GroundShapes;
   private readonly links: Links;
+  private readonly thrown: ThrownThings;
   private readonly headMarks: HeadMarks;
   private readonly lights = new Lights();
   private readonly orbs = new Orbs();
@@ -99,6 +101,8 @@ export class World {
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
     this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), arena.drape);
     this.links = new Links(replay.links, arena.noise);
+    this.thrown = new ThrownThings(replay.thrown ?? []);
+    this.scene.add(this.thrown.group);
     this.domes = new Domes(arena.noise);
     this.portals = new Portals((point, start) => arena.groundAt(point, start));
     this.headMarks = new HeadMarks(replay.actors);
@@ -189,6 +193,7 @@ export class World {
     this.domes.update(standing.filter((shape) => shape.style !== "portal"), time, (actor) => this.groundAnchorOf(actor));
     this.portals.update(standing.filter((shape) => shape.style === "portal"), time);
     this.links.update(time, (actor) => this.views[actor]?.place);
+    this.thrown.update(time, (actor) => this.isWanted(actor));
     this.skillLights.update(time);
     this.headMarks.update(time, (actor) => this.anchorOf(actor), this.camera.camera);
     this.markers.update(time);
