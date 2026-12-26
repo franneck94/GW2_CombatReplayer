@@ -82,7 +82,8 @@ export class Domes {
       uniforms.color.value.set(shape.color);
       uniforms.hasSky.value = isSphere ? 1 : 0;
       uniforms.time.value = time / 1000;
-      uniforms.strength.value = Math.min(1, (time - shape.start) / FADE, (shape.end - time) / FADE);
+      /* where many are at the same place they would be too bright */
+      uniforms.strength.value = Math.min(1, (time - shape.start) / FADE, (shape.end - time) / FADE) * Math.min(1, shape.opacity / 0.22);
     });
   }
 }

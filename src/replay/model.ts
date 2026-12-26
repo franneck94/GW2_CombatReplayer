@@ -201,6 +201,10 @@ export interface Missile {
   to: [number, number, number];
   /** The actor it follows, or -1 */
   target: number;
+  /** If it is not that of its source */
+  color?: string;
+  /** Of a slow ball, in inches. The others are only light. */
+  radius?: number;
 }
 
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";

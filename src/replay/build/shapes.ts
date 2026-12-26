@@ -9,6 +9,8 @@ const DEFAULT_DURATION = 1500;
 const MAX_SPARK_DURATION = 6000;
 const MIN_SPARK_DURATION = 350;
 const MAX_MISSILE_DURATION = 4000;
+/** Slow ones whose end is known */
+const MAX_ORB_DURATION = 9000;
 const DEFAULT_MISSILE_SPEED = 1200;
 
 const guidsByName = new Map(Object.entries(effects).map(([guid, info]) => [info!.name, guid]));
@@ -106,7 +108,7 @@ export function buildMissiles(missiles: RawMissile[], idOf: IdOf): Missile[] {
         skill: missile.skill,
         start: missile.start,
         /* some are never removed, for example when they leave the arena */
-        end: Math.min(missile.end, missile.start + Math.max(flight, missile.end === Infinity ? 0 : MAX_MISSILE_DURATION)),
+        end: Math.min(missile.end, missile.start + Math.max(flight, missile.end === Infinity ? 0 : MAX_ORB_DURATION)),
         from: missile.from,
         to: missile.to,
         target: idOf(missile.target),
