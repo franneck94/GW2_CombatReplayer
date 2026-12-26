@@ -31,6 +31,8 @@ export interface Body {
   readonly root: Object3D;
   /** Parts that move on their own, so they are not in the root */
   readonly loose?: Object3D;
+  /** What can be clicked, if it reaches so far away from the root that the place of the actor does not tell where it is */
+  readonly clickable?: Object3D;
   /** In meters */
   readonly height: number;
   /** The seconds that passed in the replay */

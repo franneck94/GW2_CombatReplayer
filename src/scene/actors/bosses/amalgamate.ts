@@ -223,6 +223,8 @@ function along(steps: Step[], since: number): Place {
 }
 
 export class AmalgamateArm extends Creature {
+  /** The root is at the shoulder, but the hand strikes the balcony 35 m in front of it. */
+  readonly clickable = this.body;
   private readonly pieces: { group: Group; at: number; up: number; out: number }[];
   private readonly hand = new Group();
   private readonly fingers: { group: Group; turn: number; droop: number; root: Place }[];

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { Raycaster, Vector3 } from "three";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
+import type { ActorPose } from "../src/scene/actors/body.ts";
+import { AmalgamateArm } from "../src/scene/actors/bosses/amalgamate.ts";
 import { LogBuilder } from "./log-builder.ts";
 
 const PLAYER = 1000;
@@ -76,5 +79,37 @@ describe("Conjured Amalgamate", () => {
     expect(thrown.map(({ hit }) => hit)).toEqual([6500, 9150, 11_100]);
     expect(thrown[0].from[1]).toBeLessThan(-13_349);
     expect(thrown.at(-1)!.to).toEqual([-4000, -13000, -2060]);
+  });
+});
+
+describe("the arms of the Conjured Amalgamate", () => {
+  /* the patterns of the stones are drawn on a canvas, which only browsers have */
+  beforeAll(() => {
+    const context = { createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData: () => {} };
+    vi.stubGlobal("OffscreenCanvas", class { getContext = () => context; });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+
+  const pose = (state: ActorPose["state"]): ActorPose => ({ speed: 0, moveAngle: 0, life: "alive", lifeTime: 0, isFighting: true, isFalling: false, isGliding: false, state });
+  /** Whether a click from above on a finger of the hand that strikes finds the arm */
+  const isHit = (side: "left" | "right", state: ActorPose["state"]) => {
+    const arm = new AmalgamateArm(side);
+    arm.update(pose(state), 0);
+    arm.root.updateMatrixWorld(true);
+    const down = new Raycaster(new Vector3(2, 40, 38), new Vector3(0, -1, 0));
+    return arm.clickable.visible && down.intersectObject(arm.clickable).length > 0;
+  };
+
+  it("can be clicked where the hand lies, far away from the shoulder", () => {
+    for (const side of ["left", "right"] as const) {
+      expect(isHit(side, { name: `smash${side}a08`, since: 1 })).toBe(true);
+      expect(isHit(side, { name: "ugmidle", since: 1 })).toBe(false);
+    }
+  });
+
+  it("cannot be clicked while it is destroyed", () => {
+    const arm = new AmalgamateArm("left");
+    arm.update(pose({ name: "armlostla08", since: 1 }), 0);
+    expect(arm.clickable.visible).toBe(false);
   });
 });

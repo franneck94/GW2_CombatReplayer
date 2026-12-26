@@ -238,16 +238,11 @@ export class World {
     const raycaster = new Raycaster();
     raycaster.setFromCamera(new Vector2((x / this.size.x) * 2 - 1, 1 - (y / this.size.y) * 2), this.camera.camera);
     let nearest = { actor: -1, score: Infinity };
-    for (const { place, actor } of this.views) {
-      if (!place.isVisible) continue;
-      const middle = place.position.clone();
-      middle.y += place.height / 2;
-      const distance = middle.distanceTo(raycaster.ray.origin);
-      const reach = Math.max(place.height * 0.32, 0.55) + distance * 0.012;
-      const miss = raycaster.ray.distanceToPoint(middle) / (actor.kind === "player" ? 1.25 : 1);
+    for (const view of this.views) {
+      if (!view.place.isVisible) continue;
       /* players are more interesting than what stands around them */
-      const score = distance * (actor.kind === "player" ? 0.6 : 1);
-      if (miss < reach + place.height * 0.15 && score < nearest.score) nearest = { actor: actor.id, score };
+      const score = view.distanceAlong(raycaster) * (view.actor.kind === "player" ? 0.6 : 1);
+      if (score < nearest.score) nearest = { actor: view.actor.id, score };
     }
     return nearest.actor;
   }

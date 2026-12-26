@@ -1,4 +1,4 @@
-import { Vector3, type Scene } from "three";
+import { Vector3, type Raycaster, type Scene } from "three";
 import { smoothValueAt, valueAt } from "../../replay/tracks.ts";
 import type { Actor } from "../../replay/model.ts";
 import type { ActorPlace } from "../effects/skill-lights.ts";
@@ -52,6 +52,20 @@ export class ActorView {
 
   get body(): BuiltBody["body"] | undefined {
     return this.built?.body;
+  }
+
+  /** How far away a ray hits it, in meters. Infinity if it does not. */
+  distanceAlong(raycaster: Raycaster): number {
+    const clickable = this.body?.clickable;
+    /* a raycaster also finds what is not visible */
+    if (clickable) return clickable.visible ? (raycaster.intersectObject(clickable)[0]?.distance ?? Infinity) : Infinity;
+    const { position, height } = this.place;
+    const middle = position.clone();
+    middle.y += height / 2;
+    const distance = middle.distanceTo(raycaster.ray.origin);
+    const reach = Math.max(height * 0.32, 0.55) + distance * 0.012;
+    const miss = raycaster.ray.distanceToPoint(middle) / (this.actor.kind === "player" ? 1.25 : 1);
+    return miss < reach + height * 0.15 ? distance : Infinity;
   }
 
   /** The time is in milliseconds, the elapsed time in seconds. After a jump in time nothing fades. */
