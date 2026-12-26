@@ -86,8 +86,8 @@ export function paintCairn(ground: Ground): void {
     const distance = Math.hypot(x, y);
     return 0.05 + 0.62 * Math.max(0, 1 - Math.abs(distance - 10.4) / 4) + 0.24 * Math.max(0, 1 - Math.abs(distance - edge + 4) / 6) + (distance < 8 ? 0.14 : 0);
   };
-  carver.patches({ colors: ["#5f5c12", "#8b8420"], amount: (x, y) => moss(x, y) * 1.15, size: 2.4, soft: 0.45, strength: 0.75, grain: 0.3 });
-  carver.patches({ colors: ["#8c8a12", "#d2cd2e"], amount: moss, size: 1.7, soft: 0.3, strength: 0.9, height: 190, grain: 0.22 });
+  carver.patches({ colors: ["#3d4014", "#5f6322"], amount: (x, y) => moss(x, y) * 1.15, size: 2.4, soft: 0.45, strength: 0.75, grain: 0.3 });
+  carver.patches({ colors: ["#545a16", "#878b2c"], amount: moss, size: 1.7, soft: 0.3, strength: 0.9, height: 190, grain: 0.22 });
   carver.groove(circle(edge), 0.16);
   carver.patches({ colors: ["#25260d", "#5f6020"], amount: (x, y) => (Math.hypot(x, y) > edge ? 0.97 : 0), size: 1.6, soft: 0.2, strength: 0.9, height: 130, grain: 0.4 });
   carver.finish();
