@@ -61,7 +61,7 @@ export const decima: EncounterModule = {
     }
     for (const { time, end, point } of events.effects.filter(({ guid }) => guid === CHARGE_BALL.guid)) {
       const states: StateTrack = { times: [time, end], names: ["on", "off"] };
-      replay.fixtures.push({ kind: "orb", path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) }, facing: { times: Int32Array.of(0), values: Float32Array.of(0) }, states, radius: CHARGE_BALL.radius, color: "#c02cff", secondColor: "#ffe21e" });
+      replay.fixtures.push({ kind: "orb", path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) }, facing: { times: Int32Array.of(0), values: Float32Array.of(0) }, states, radius: CHARGE_BALL.radius, color: "#c02cff", secondColor: "#8f8210" });
     }
   },
 };

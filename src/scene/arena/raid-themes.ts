@@ -399,7 +399,11 @@ const QADIM_THE_PEERLESS: Theme = {
 /* Mount Balrior: the volcano of the titans */
 const GREER: Theme = {
   platform: {
-    floor: stone(24, 40, 24, { paving: "ground", stone: 120, dirt: 0.45, stains: [{ on: 420, color: "#6c6420", strength: 0.9 }, { on: "#60dec0", color: "#3f8f6a" }, { on: "#b4a28a", color: "#6a4a2c" }, { on: "#908472", color: "#5a4530" }, { on: "#baae9c", color: "#7a5030" }] }),
+    floor: stone(33, 20, 27, { paving: "ground", stone: 120, dirt: 0.5, stains: [{ on: 420, color: "#6a6330", strength: 0.75 }, { on: "#60dec0", color: "#2f7a66" }], layers: [
+      { colors: ["#2e2c28", "#4c4a43"], amount: 0.36, size: 11, soft: 0.45, strength: 0.85, grain: 0.9, height: 120 },
+      { colors: ["#6e6654", "#958b74"], amount: 0.2, size: 9, soft: 0.5, strength: 0.6, grain: 0.3 },
+      { colors: ["#5a3a20", "#8a5c34"], amount: 0.44, size: 15, soft: 0.45, strength: 0.88, grain: 0.3, height: 100 },
+    ] }),
     wall: 0x4a2f1e, depth: 60,
   },
   sky: [0x4a7a9c, 0xb9b28c, 0x3a2f20],
@@ -409,7 +413,7 @@ const GREER: Theme = {
   fog: { color: 0x8a7448, near: 45, far: 250 },
   sun: { color: 0xffe9c0, intensity: 2.9, direction: [0.5, 1, 0.25] },
   ambient: { sky: 0xb9bba0, ground: 0x6a4024, intensity: 1.1 },
-  below: { kind: "ground", color: 0x7a6a24, depth: 10 },
+  below: { kind: "ground", color: 0x75653a, depth: 10 },
   props: [
     { kind: "grass", count: 700, color: 0x9a8a2c, distance: [0.3, 12] },
     { kind: "rocks", count: 34, color: 0x7d4a2a, distance: [1, 13] },
@@ -417,7 +421,9 @@ const GREER: Theme = {
     { kind: "deadTrees", count: 16, color: 0x7d7060, distance: [3, 12] },
   ],
   scenery: [
-    { kind: "cliffs", color: 0xa4552a, moss: 0x7c6a2c, growth: 0.32, layers: { color: 0x7a3c20, size: 11 }, gap: 14, height: 30, stretch: 1.2, rim: [{ kind: "conifers", color: 0x2c3a1e, count: 90 }], trunks: { color: 0xb4a994, count: 90 } },
+    /* white rock from the west to the north, and an orange slope full of dead trunks on the other side */
+    { kind: "cliffs", color: 0xb4b4ac, moss: 0x5c5a34, growth: 0.16, grain: [1, 0.5, 1], gap: 14, height: 36, stretch: 2, open: [[-0.08, 0.3]], rim: [{ kind: "conifers", color: 0x2c3a1e, count: 90 }], trunks: { color: 0x54483a, count: 26 } },
+    { kind: "cliffs", color: 0xa8683a, moss: 0x8a7a4a, growth: 0.24, layers: { color: 0x84502e, size: 11 }, gap: 13, height: 25, stretch: 1, open: [[0.33, 0.89]], rim: [{ kind: "deadTrees", color: 0x8d8272, count: 60 }, { kind: "conifers", color: 0x2c3a1e, count: 30 }], trunks: { color: 0xb4a994, count: 190 } },
   ],
   particles: { color: 0xe8c860, size: 0.06, rise: 0.12 },
 };
@@ -443,10 +449,14 @@ const DECIMA: Theme = {
   props: [
     { kind: "grass", count: 420, color: 0x6a6a34, distance: [0.3, 12] },
     { kind: "rocks", count: 40, color: 0x4a4038, distance: [1, 13] },
-    { kind: "spires", count: 16, color: 0x2e3034, distance: [6, 14] },
-    { kind: "conifers", count: 26, color: 0x28341f, distance: [5, 14] },
+    { kind: "deadTrees", count: 14, color: 0x3a3430, distance: [4, 12] },
+    { kind: "conifers", count: 14, color: 0x28341f, distance: [8, 14] },
   ],
-  scenery: [{ kind: "cliffs", color: 0x7a4e30, moss: 0x55562c, growth: 0.35, layers: { color: 0x4e3a30, size: 10 }, gap: 15, height: 34, stretch: 1.25, rim: [{ kind: "conifers", color: 0x263220, count: 90 }], trunks: { color: 0x8a8478, count: 30 } }],
+  scenery: [
+    { kind: "cliffs", color: 0xa8a598, moss: 0x55562c, growth: 0.18, grain: [1, 0.5, 1], gap: 17, height: 36, stretch: 1.9, rim: [{ kind: "conifers", color: 0x263220, count: 90 }], trunks: { color: 0x8a8478, count: 16 } },
+    /* heaps of red boulders in front of the white rock */
+    { kind: "cliffs", color: 0x8c4c30, moss: 0x5a5c2c, growth: 0.14, gap: 12, height: 13, stretch: 0.85, open: [[-0.12, 0.12], [0.24, 0.32], [0.5, 0.56], [0.72, 0.8]] },
+  ],
   /* rain */
   particles: { color: 0xbcd4ff, size: 0.035, rise: -14 },
 };
@@ -469,6 +479,7 @@ const URA: Theme = {
   scenery: [
     { kind: "cliffs", color: 0x7c6a34, moss: 0xb59a24, growth: 0.3, layers: { color: 0x5b5a34, size: 9 }, gap: 12, height: 46, stretch: 1.3, open: [[0.02, 0.4]] },
     { kind: "cliffs", color: 0xc79a2a, grain: [1, 0.16, 1], gap: 8, height: 17, stretch: 3.2, open: [[-0.12, 0.62], [0.72, 0.8]] },
+    { kind: "sinters", terraces: [[0.44, 15], [0.5, 11], [0.62, 19], [0.655, 13], [0.74, 16], [0.88, 12]], gap: 8, knobs: 90 },
     { kind: "streams", stream: "steam", color: 0xf5efd8, count: 16, gap: [3, 15], width: 5, height: 20, start: -1 },
   ],
   particles: { color: 0xffe08a, size: 0.05, rise: 0.4 },
