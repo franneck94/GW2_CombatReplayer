@@ -184,8 +184,8 @@ function antipathy(scale: number): Sculpture {
 }
 
 export const ANKKA_ADDS: LookTable = [
-  [[24258], { build: krait, scale: 1.8, opacity: 0.78 }],
-  [[24158], { build: lich(0x1c3a2c, 0x5aff8a, false), scale: 1.9, opacity: 0.8 }],
+  [[24258], { build: krait, scale: 2.5, opacity: 0.8 }],
+  [[24158], { build: lich(0x1c3a2c, 0x5aff8a, false), scale: 2.4, opacity: 0.82 }],
   [[24969, 25289], { build: quaggan, scale: 1.3, opacity: 0.8 }],
   [[24976, 24171], { build: spider, scale: 1.2 }],
   [[24348], { build: spite, scale: 1.6 }],

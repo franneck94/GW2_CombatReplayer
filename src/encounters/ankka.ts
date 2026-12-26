@@ -105,8 +105,8 @@ function deathsHands(context: EncounterContext): void {
     const stays = areas.find((entry) => entry.time > time - 500 && entry.time - time < 1500 && isNear(entry.point, point, 40));
     const until = stays?.end ?? end;
     if (stays) {
-      const puddle = { point, size: [radius], start: time, end: until };
-      replay.shapes.push(area({ ...puddle, color: "#1f7a45", opacity: 0.75 }), area({ ...puddle, color: DANGER, opacity: 0.55, isOutline: true }));
+      const puddle = { point, start: time, end: until };
+      replay.shapes.push(area({ ...puddle, size: [radius], color: "#1f7a45", opacity: 0.75 }), area({ ...puddle, kind: "doughnut", size: [radius - 22, radius], color: DANGER, opacity: 0.9 }));
     }
     replay.shapes.push(area({ point, size: [radius], startRadius: radius * 0.4, start: time, end: time + 600, color: NECROTIC, opacity: 0.8, style: "burst" }));
     hands(context, point, radius, time, until);
@@ -196,7 +196,7 @@ export const ankka: EncounterModule = {
   ...xunlaiJadeJunkyard,
   effects: [...Object.values(EFFECT).filter((guid) => guid !== EFFECT.spawn)],
   /* in the file of the effects these are the marks of necromancers, which are much larger */
-  looks: { [EFFECT.spawn]: { size: [60], color: "#2fbf6a", opacity: 0.45, isOutline: false, icon: undefined } },
+  looks: { [EFFECT.spawn]: { size: [50], color: "#2fbf6a", opacity: 0.2, isOutline: false, icon: undefined } },
   links: [
     /* the spites give their energy to her, the lich and the hatred hunt one player */
     { buffs: [63621], kind: "braid", color: "#5cff9e", width: 30 },

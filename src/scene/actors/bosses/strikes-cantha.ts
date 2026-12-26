@@ -3,7 +3,7 @@ import { Color, type MeshStandardMaterial } from "three";
 import { pair, skirt, type Part } from "../../figure/armor.ts";
 import { ball, boulder, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { burning, cracked, glowing, metal, rough, smooth } from "../creature.ts";
-import { colors, type Costume, type LookTable } from "../look.ts";
+import { colors, type Costume, type LookTable, type Move } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
 import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, largeEars, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
 import { PEERLESS } from "./djinn.ts";
@@ -60,6 +60,16 @@ const ANKKA: Costume = {
     { bone: "hips", finish: "cloth", build: () => petals(7, 0.28, 0.07) },
     ...pair("shin", "accent", () => join(box(0.05, 0.05, 0.03).translate(0.098, 0.46, 0.075), ring(0.076, 0.01).rotateX(Math.PI / 2).translate(0.098, 0.46, 0))),
   ],
+};
+
+/** Grasping Horror, Death's Hand, also on her way, Death's Embrace, the Necrotic Ritual and her arrival at the last place */
+const ANKKA_MOVES: Record<number, Move> = {
+  66246: { bends: 0.35, during: [0.3, 1], upper: "Spell_Simple_Shoot" },
+  66564: { rises: 0.25, trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  66728: { trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  67160: { rises: 0.9, trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  65449: { rises: 1.1, trembles: true, upper: "Spell_Simple_Idle_Loop" },
+  64754: { turns: 1, rises: 0.5 },
 };
 
 /** What everybody from the ministries wears: a split coat, a sash, and plates of metal */
@@ -188,7 +198,7 @@ export const STRIKES_CANTHA: LookTable = [
   [[24768, 25247], { costume: SCARLET, scale: 3.2 }],
   [[24431, 23656, 24396, 25262], { costume: SCARLET, scale: 1.5, opacity: 0.8 }],
   [[24404], { costume: SCARLET, scale: 1.1, opacity: 0.6 }],
-  [[23957, 24634], { costume: ANKKA, weapons: ["Staff", ""], scale: 0.95 }],
+  [[23957, 24634], { costume: ANKKA, weapons: ["Staff", ""], scale: 0.95, moves: ANKKA_MOVES }],
   [[24485, 24266], { costume: MINISTER_LI, weapons: ["Sword", ""], scale: 1.7 }],
   [[24254, 25280], { costume: MINDBLADE, weapons: ["Sword", "Sword"], scale: 2.3 }],
   [[24261, 25236], { costume: ENFORCER, weapons: ["Greatsword", ""], scale: 2.3 }],
