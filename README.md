@@ -71,7 +71,7 @@ Logs are read on your computer and are not uploaded. The list of local logs is o
 
 The page loads icons, map pictures and descriptions of skills from the internet: from the servers of Guild Wars 2 and its wiki, from Imgur, and a few icons from i.postimg.cc and assets.gw2dat.com. They can see which pictures and skills are requested, but no names from the log.
 
-Logs contain the names of other players. Before you share your screen or a screenshot, turn on **Hide names** in the settings, which shows the specializations instead.
+Logs contain the names of other players. Before you share your screen or a screenshot, turn on **Hide names of others** in the settings, which shows the other players as "Player 1 (group 1)" and so on.
 
 ## Development
 

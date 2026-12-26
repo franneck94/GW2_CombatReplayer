@@ -3,6 +3,7 @@ import { element, formatTime } from "../hud/dom.ts";
 import { EventFeed } from "../hud/event-feed.ts";
 import { Labels } from "../hud/labels.ts";
 import { Minimap } from "../hud/minimap.ts";
+import { aliasesOf } from "../hud/names.ts";
 import { SkillBarView } from "../hud/skill-bar-view.ts";
 import { buildSkillIcons } from "../hud/skill-icons.ts";
 import { SquadPanel } from "../hud/squad-panel.ts";
@@ -35,6 +36,7 @@ export class ReplayScreen {
   readonly root = element(".replay-screen");
   readonly player: Player;
   private readonly settings = loadSettings();
+  private readonly aliases: Map<number, string>;
   private readonly skillBar: SkillBarView;
   private readonly targetFrame: TargetFrame;
   private readonly squad: SquadPanel;
@@ -74,6 +76,7 @@ export class ReplayScreen {
     onClose: () => void,
   ) {
     this.player = new Player(replay.start, replay.end);
+    this.aliases = aliasesOf(replay.actors);
     const skillName = (skill: number) => replay.skillNames[skill] ?? "";
     const seek = (time: number) => this.player.seek(time);
     const select = (actor: number) => this.select(actor);
@@ -141,8 +144,7 @@ export class ReplayScreen {
   }
 
   private nameOf(actor: Actor): string {
-    if (actor.kind !== "player") return actor.name;
-    return this.settings.hidesNames ? actor.spec : actor.name;
+    return (this.settings.hidesNames ? this.aliases.get(actor.id) : undefined) ?? actor.name;
   }
 
   private applySettings(): void {
