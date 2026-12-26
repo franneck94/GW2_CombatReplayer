@@ -359,6 +359,7 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 - **Boons are only stripped by Kenut's Vapor Jet (51965).** In 60 logs, three or more boons of a player went at once only with it (and a few times with her Aquatic Barrage), never with a skill of Nikare. Feedback calls it the jump of Nikare.
 - She is teleported about 0.5 s before the cast starts, next to her target and looking at it (median 2° off at 0.1 s into the cast). The log has no stealth for it.
 - The jet: 500 long and 250 wide ahead of her (Elite Insights, and where players lose their boons), 1.27 s after the start of the cast.
+- **Aquatic Detainment (51755), the bubble:** the log does not lift its player, their height only follows the sinking platform, and no actor stands for the bubble. The replay lifts the path of the player itself (`liftInBubble`): 100 inches in 0.6 s, 150 more in the next 3.9 s, and down in 0.4 s when the buff ends. **This is a guess**, in height and speed.
 
 **Guesses:** the mist at both places (splashes of water) and the golden lights that fly from the players to her show what happens, not how the game draws it.
 

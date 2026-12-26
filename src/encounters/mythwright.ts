@@ -1,5 +1,5 @@
 /* Mythwright Gambit: Twin Largos. The other bosses have their own files. */
-import type { Actor, Cast, Missile, Replay } from "../replay/model.ts";
+import type { Actor, Cast, Missile, PathTrack, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, standing, timesWith, toFixture } from "./tools.ts";
@@ -11,6 +11,8 @@ const TIDAL_POOL = 53097;
 const POOL = { delay: 5000, duration: 83_000, startRadius: 100, radius: 500 };
 const AQUATIC_DETAINMENT = 51755;
 const BUBBLE_RADIUS = 65;
+/** The bubble carries its player up. The log does not have this, so height and speed are a guess: fast at first, then slowly, and back down when it bursts. */
+const LIFT = { first: 100, firstFor: 600, more: 150, moreFor: 3900, fall: 400, step: 100 };
 
 /** Kenut and Nikare. Only she casts the jet in the logs. */
 const LARGOS = [21089, 21105];
@@ -26,6 +28,35 @@ const STRIPPED = { from: 1000, to: 1600, boons: 2, margin: 90 };
 const BOONS = new Set([717, 718, 719, 725, 726, 740, 743, 873, 1122, 1187, 26980, 30328]);
 /** The stolen boons fly to her. */
 const STOLEN = { count: 4, apart: 90, flight: 550, color: "#ffd24a", radius: 22 };
+
+const smooth = (progress: number) => { const t = Math.min(1, Math.max(0, progress)); return t * t * (3 - 2 * t); };
+
+/** How high the bubble has carried its player, in inches, this long after it appeared and with this duration */
+function liftAt(since: number, duration: number): number {
+  const rise = (time: number) => LIFT.first * smooth(time / LIFT.firstFor) + LIFT.more * Math.min(1, Math.max(0, time - LIFT.firstFor) / LIFT.moreFor);
+  return since <= duration ? rise(since) : rise(duration) * (1 - Math.min(1, (since - duration) / LIFT.fall) ** 2);
+}
+
+/** The path with the flight in the bubble on top of it. Heights of the game get smaller higher up. */
+export function liftInBubble(path: PathTrack, start: number, end: number): PathTrack {
+  const added: number[] = [];
+  for (let time = start; time < end + LIFT.fall; time += LIFT.step) added.push(time);
+  added.push(end, end + LIFT.fall);
+  const times = Int32Array.from(new Set([...path.times, ...added])).sort();
+  const points = new Float32Array(times.length * 3);
+  const jumps = new Uint8Array(times.length);
+  const logged = new Map(Array.from(path.times, (time, index) => [time, index]));
+  const place = { x: 0, y: 0, z: 0 };
+  times.forEach((time, index) => {
+    const own = logged.get(time);
+    if (own === undefined) positionAt(path, time, place);
+    else [place.x, place.y, place.z] = path.points.subarray(own * 3, own * 3 + 3);
+    jumps[index] = own === undefined ? 0 : path.jumps[own];
+    const lift = time >= start && time <= end + LIFT.fall ? liftAt(time - start, end - start) : 0;
+    points.set([place.x, place.y, place.z - lift], index * 3);
+  });
+  return { times, points, jumps };
+}
 
 /** Where she leaves and where she appears */
 function mistOf(actor: Actor, { start }: Cast, replay: Replay): void {
@@ -77,7 +108,10 @@ export const twinLargos: EncounterModule = {
         if (!positionAt(player.path, span.end, place)) continue;
         replay.shapes.push(area({ size: [POOL.radius], startRadius: POOL.startRadius, start: span.end, end: span.start + POOL.duration, color: "#4aa4d4", opacity: 0.7, style: "water", point: [place.x, place.y, place.z] }));
       }
-      for (const span of timesWith(player, AQUATIC_DETAINMENT)) replay.shapes.push(areaAt(player, span, { size: [BUBBLE_RADIUS], color: "#9fe2ff", opacity: 0.4, style: "sphere" }));
+      for (const span of timesWith(player, AQUATIC_DETAINMENT)) {
+        replay.shapes.push(areaAt(player, span, { size: [BUBBLE_RADIUS], color: "#9fe2ff", opacity: 0.4, style: "sphere" }));
+        if (player.path.times.length > 0) player.path = liftInBubble(player.path, span.start, span.end);
+      }
     }
     for (const { actor, cast } of castsOf(npcsOf(replay, ...LARGOS), VAPOR_JET)) {
       mistOf(actor, cast, replay);
