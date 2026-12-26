@@ -154,7 +154,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Green phantasm 16237: r 210, 8 s. The beams meet high above the middle.
 - Overhead Smash 34902: r 400. Xera's Fury 35103: r 550 on a player. Tower Drop 35086: r 400.
 - Phantasmal Blades: 35064 has one beam, 35137 two and 34971 three. They turn by an eighth per second.
-- Orbs are buffs on the boss: 34914 white, 34972 red.
+- Orbs are missiles of the skills 34914 (white) and 34972 (red).
 
 **Missing:** the signs above players (fixation, colors of the orbs) and the jump of Tower Drop.
 
