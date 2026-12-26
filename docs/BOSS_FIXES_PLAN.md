@@ -110,3 +110,28 @@ Same rules as above. In addition:
 
 - A **damage meter like the arcdps add-on**: for the current moment of the replay, the damage and DPS of each player since the start of the fight, sorted, with bars and shares of the total. Like arcdps it can show the damage on the boss or on everything, counts the damage of minions for their owner, and can be switched off. The selection is remembered.
 - A **click on the icon of a player** in the squad list at the top left hides that player from the replay (figure, name, minimap, own areas, projectiles and minions). Another click brings them back. The list shows who is hidden. A click on the rest of the row does what it did before. The damage meter still counts hidden players.
+
+## Third round
+
+Findings of the user after looking at the merged result. Same rules as above. A still picture is not enough where something looked wrong before: look from the views of the user (player and arena camera) and over time.
+
+### N. Cairn, arena
+
+- The arena should look like it floats, far above the ground.
+
+### O. Conjured Amalgamate, hands
+
+- The hands still look odd, also after package J. Compare shape, size, pose and movement with the real ones again.
+
+### P. Decima, arena
+
+- The texture of the ground is wrong.
+
+### Q. Gorseval and Matthias
+
+- **Gorseval:** the spirit walls are missing.
+- **Matthias:** the wells are flatter in the game. (The feedback said "weels", which is probably the wells, the fountains. Say so if something else fits better.)
+
+### R. Sabetha
+
+- The platforms that players reach by being launched with the exploding bomb are not shown properly.
