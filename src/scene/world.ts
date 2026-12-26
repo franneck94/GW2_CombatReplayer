@@ -16,6 +16,7 @@ import { Domes } from "./effects/domes.ts";
 import { Orbs } from "./effects/orbs.ts";
 import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
+import { HeadMarks } from "./effects/head-marks.ts";
 import { Links } from "./effects/links.ts";
 import { SkillLights, type ActorPlace } from "./effects/skill-lights.ts";
 import { SquadMarkers } from "./effects/squad-markers.ts";
@@ -52,6 +53,7 @@ export class World {
   private readonly environment: Environment;
   private readonly shapes: GroundShapes;
   private readonly links: Links;
+  private readonly headMarks: HeadMarks;
   private readonly lights = new Lights();
   private readonly orbs = new Orbs();
   private readonly skillLights: SkillLights;
@@ -93,8 +95,9 @@ export class World {
     this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), arena.drape);
     this.links = new Links(replay.links, arena.noise);
     this.domes = new Domes(arena.noise);
+    this.headMarks = new HeadMarks(replay.actors);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group, this.headMarks.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
@@ -171,6 +174,7 @@ export class World {
     this.domes.update(this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills), time, (actor) => this.anchorOf(actor));
     this.links.update(time, (actor) => this.views[actor]?.place);
     this.skillLights.update(time);
+    this.headMarks.update(time, (actor) => this.anchorOf(actor), this.camera.camera);
     this.markers.update(time);
     this.placeRing(this.selection, followed?.place, 0.75);
     this.placeRing(this.targetRing, target >= 0 ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));

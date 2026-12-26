@@ -95,6 +95,13 @@ export interface Leap {
   height: number;
 }
 
+/** An arrow above the head of somebody who is the target of an attack */
+export interface HeadMark {
+  start: number;
+  end: number;
+  color: string;
+}
+
 export interface Actor {
   /** The index in the list of actors */
   id: number;
@@ -142,6 +149,7 @@ export interface Actor {
   buffs: BuffTrack[];
   /** Only for those whose encounter knows them, in the order of their time */
   leaps?: Leap[];
+  marks?: HeadMark[];
   /** Only for players */
   skillBar?: SkillBar;
   /** Only for gadgets, and only in logs since November 2026 */
