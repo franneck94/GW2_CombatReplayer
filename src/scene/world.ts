@@ -6,7 +6,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import type { ActorRole, Replay } from "../replay/model.ts";
+import type { ActorRole, GroundShape, Replay } from "../replay/model.ts";
 import { ActorView } from "./actors/actor-view.ts";
 import { ArenaMap } from "./arena-map.ts";
 import { Arena } from "./arena/arena.ts";
@@ -125,15 +125,23 @@ export class World {
     this.resize();
   }
 
-  /** Leaves out everybody with one of these roles, and also what they do. */
-  hide(roles: ActorRole[]): void {
-    for (const view of this.views) view.isWanted = !roles.includes(view.actor.role);
+  /** Leaves out everybody with one of these roles, the players and their minions, and also what they all do. */
+  hide(roles: ActorRole[], players: ReadonlySet<number>): void {
+    for (const view of this.views) {
+      view.isWanted = !roles.includes(view.actor.role);
+      view.isConcealed = players.has(view.actor.id) || players.has(view.actor.master);
+    }
     /* like after a jump nobody fades, as nothing changes while the replay is paused */
     this.lastTime = Number.NaN;
   }
 
   isWanted(actor: number): boolean {
-    return this.views[actor]?.isWanted ?? true;
+    const view = this.views[actor];
+    return !view || (view.isWanted && !view.isConcealed);
+  }
+
+  isConcealed(actor: number): boolean {
+    return this.views[actor]?.isConcealed ?? false;
   }
 
   setQuality(quality: Quality): void {
@@ -177,8 +185,8 @@ export class World {
 
     this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
     this.arena.update(time / 1000, this.environment.clearView);
-    const standing = this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills);
-    this.domes.update(standing.filter((shape) => shape.style !== "portal"), time, (actor) => this.anchorOf(actor));
+    const standing = this.shapes.update(time, (actor) => this.groundAnchorOf(actor), this.showsPlayerSkills, (shape) => this.isHiddenShape(shape));
+    this.domes.update(standing.filter((shape) => shape.style !== "portal"), time, (actor) => this.groundAnchorOf(actor));
     this.portals.update(standing.filter((shape) => shape.style === "portal"), time);
     this.links.update(time, (actor) => this.views[actor]?.place);
     this.skillLights.update(time);
@@ -192,7 +200,7 @@ export class World {
 
   /** The place of the followed player, and in the overview that of one in the middle of them */
   private stagePlace(followed: ActorView | undefined): Vector3 | undefined {
-    if (this.camera.currentMode === "follow" && followed?.place.isVisible) return followed.place.position;
+    if (this.camera.currentMode === "follow" && (followed?.place.isVisible || followed?.isConcealed)) return followed.place.position;
     const places = this.views.filter((view) => view.actor.kind === "player" && view.pose?.life !== "dead").map((view) => view.place.position);
     return places.sort((a, b) => a.y - b.y)[Math.floor(places.length / 2)];
   }
@@ -200,6 +208,17 @@ export class World {
   private anchorOf(actor: number): ActorPlace | undefined {
     const place = this.views[actor]?.place;
     return place?.isVisible ? place : undefined;
+  }
+
+  /** An area of the fight on a hidden player stays, as it is also dangerous for the others. */
+  private groundAnchorOf(actor: number): ActorPlace | undefined {
+    const view = this.views[actor];
+    return view?.place.isVisible || (view?.isConcealed && view.pose) ? view.place : undefined;
+  }
+
+  /** What the skills of a hidden player put on the ground */
+  private isHiddenShape({ source, anchor, isPlayerSkill }: GroundShape): boolean {
+    return (source !== undefined && this.isConcealed(source)) || (isPlayerSkill && this.isConcealed(anchor));
   }
 
   private placeRing(ring: Mesh, place: ActorPlace | undefined, radius: number): void {

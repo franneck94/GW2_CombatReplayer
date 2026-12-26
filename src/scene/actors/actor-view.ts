@@ -28,6 +28,8 @@ export class ActorView {
   isPresent = false;
   /** Whether the user wants to see it */
   isWanted = true;
+  /** Hidden with its player in the squad panel. Its place is still known, as the camera can follow it. */
+  isConcealed = false;
   private readonly reader: PoseReader;
   private built: BuiltBody | undefined;
   private isBuilt = false;
@@ -56,9 +58,9 @@ export class ActorView {
   update(time: number, elapsed: number, isJump: boolean): void {
     const target = this.isHidden || !this.isWanted ? 0 : this.targetOpacity(time);
     this.pose = target > 0 ? this.reader.read(time) : undefined;
-    const goal = this.pose ? target : 0;
+    const goal = this.pose && !this.isConcealed ? target : 0;
     this.opacity = isJump ? goal : this.opacity + Math.sign(goal - this.opacity) * Math.min(Math.abs(goal - this.opacity), elapsed * FADE_SPEED);
-    this.place.isVisible = this.pose !== undefined;
+    this.place.isVisible = this.pose !== undefined && !this.isConcealed;
     if (!this.pose) {
       this.hide();
       return;
@@ -66,6 +68,10 @@ export class ActorView {
 
     toScene(this.reader.position, this.place.position);
     this.place.facing = this.reader.facing;
+    if (this.isConcealed) {
+      this.hide();
+      return;
+    }
     const body = this.build();
     if (!body) return;
     body.root.visible = true;

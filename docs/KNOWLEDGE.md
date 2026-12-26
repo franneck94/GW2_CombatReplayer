@@ -92,6 +92,15 @@ Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 
 - Gadgets like the Conjured Amalgamate or the Dragonvoid have 8 or 50 there, which is not their size. Their **attack targets** (state change 23) have the real one, with their own place and targetable state: Amalgamate 835 and arms 250, Dragonvoid 400, Deimos gadget 264, Demonic Bonds 115.
 - Gadgets with less than 20 and no attack target get none.
 
+## Damage meter
+
+- What counts follows Elite Insights (`src/replay/build/damage.ts`): strikes, buff damage and life leech of a player and their minions, not against friends, not against the defiance bar. Results 8 and 9 (killing blow, downed) are only signs. Damage into a barrier counts, except on Nikare, Kenut and Cardinal Sabir. The swords thrown at the Conjured Amalgamate (skill 52370) are a row of their own.
+- arcdps in the game has no such rules for single bosses, so there it may show the sword and barrier damage for the player. This was not checked in the game.
+- A hit can have no source address, for example of a mech that is far away. It is found by the instance id within 300 ms of the time that the agent was there.
+- The time starts when the squad enters combat, as in arcdps. Elite Insights starts some fights later (Qadim 10 s, Xera and Conjured Amalgamate 2 s).
+- "Boss" is every actor with the role boss. Elite Insights also counts split guardians, hands and the like as targets of the full fight.
+- Checked against the reports of Elite Insights 3.27.1 for 13 logs: within the window of its fight every player has the same damage, except for one shot of a mech at Deimos.
+
 ## State of each boss
 
 Each section says what is done, what was found out (GUIDs, ids, sizes, times), and what is still missing.
