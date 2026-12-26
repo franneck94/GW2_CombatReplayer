@@ -67,7 +67,8 @@ const RING_EVERY = 700;
 
 type Point = [number, number, number];
 
-const overlaps = (spans: TimeSpan[], start: number, end: number) => spans.some((span) => span.start < end - 1000 && span.end > start + 1000);
+/** Whether one of the spans covers most of the time */
+const covers = (spans: TimeSpan[], start: number, end: number) => spans.some((span) => Math.min(span.end, end) - Math.max(span.start, start) > (end - start) / 2);
 
 function hands({ replay }: EncounterContext, point: Point, radius: number, start: number, end: number): void {
   if (end > start) replay.fixtures.push({ kind: "hands", ...standing(point), states: { times: [start, end], names: ["on", "off"] }, radius, color: HANDS });
@@ -185,8 +186,8 @@ function ankkaItself({ replay }: EncounterContext, ankka: Actor): void {
   const ritual = timesWith(ankka, BUFF.ritual);
   let [transitions, rituals] = [0, 0];
   replay.phases = replay.phases.map((phase) => {
-    if (overlaps(ritual, phase.start, phase.end)) return { ...phase, name: `Necrotic Ritual ${++rituals}` };
-    if (overlaps(changing, phase.start, phase.end)) return { ...phase, name: `Transition ${++transitions}` };
+    if (covers(ritual, phase.start, phase.end)) return { ...phase, name: `Necrotic Ritual ${++rituals}` };
+    if (covers(changing, phase.start, phase.end)) return { ...phase, name: `Transition ${++transitions}` };
     const health = valueAt(ankka.health, phase.start + 500, 100);
     return { ...phase, name: health > 75 ? "Phase 100-75%" : health > 40.5 ? "Phase 75-40%" : "Phase 40-0%" };
   });
@@ -202,6 +203,8 @@ export const ankka: EncounterModule = {
     { buffs: [63621], kind: "braid", color: "#5cff9e", width: 30 },
     { buffs: [66075], kind: "beam", color: "#4ac8ff", width: 16 },
     { buffs: [66140], kind: "beam", color: "#d04aff", width: 16 },
+    /* who a krait pulls towards it, for a second each time */
+    { buffs: [66395], kind: "beam", color: "#9a7aff", width: 7 },
   ],
 
   adjust(context) {
