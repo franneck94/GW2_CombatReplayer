@@ -44,6 +44,18 @@ describe("Cairn", () => {
   });
 });
 
+describe("Mursaat Overseer", () => {
+  it("has a bubble that unfolds out of the circle of Protect", () => {
+    const guid = Uint8Array.from("17BC358A51ED2D43BF2ABE8AB642B86B".match(/../g)!, (part) => Number.parseInt(part, 16));
+    const log = fight(17172, -4180).event(
+      { time: START, state: StateChange.IdToGuid, skill: 7, overstack: 0, bytes: [8, guid] },
+      { time: START + 2000, state: StateChange.EffectGroundCreate, source: PLAYER, skill: 7, shorts: [16, 0, 0, -418] },
+    );
+    const around = buildReplay(log.read()).shapes.filter((shape) => shape.size[0] === 180);
+    expect(around.map(({ style, startRadius, isPlayerSkill }) => [style, startRadius, isPlayerSkill])).toEqual(expect.arrayContaining([[undefined, undefined, false], ["dome", 0, false]]));
+  });
+});
+
 describe("Samarog", () => {
   it("jumps, stomps while his bar is there, and recovers after it", () => {
     const log = fight(17188, -5100).event(...cast(38136, 4000, 4900), ...cast(38013, 4900, 5900), ...cast(38013, 5900, 11_000), gain(BOSS, 38226, 4900, 60_000), lose(BOSS, 38226, 8000));

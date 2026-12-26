@@ -241,6 +241,8 @@ export interface GroundShape {
   size: number[];
   /** Of a circle that gets larger until its end. A doughnut keeps its width, so this is its outer radius at the start. */
   startRadius?: number;
+  /** In milliseconds, for a circle that reaches its size before its end */
+  growsFor?: number;
   start: number;
   end: number;
   color: string;

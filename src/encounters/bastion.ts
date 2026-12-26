@@ -17,6 +17,8 @@ const FIRST_LIGHT = 5000;
 
 /** From him over the whole arena, every three seconds */
 const SHOCKWAVE = { effect: "MursaarOverseerShockwave", radius: 1800, width: 90 };
+/** A player calls it with the special action key. Whoever is inside of its circle cannot be hurt. */
+const PROTECT = { effect: "MursaarOverseerProtectBubble", radius: 180, duration: 5000, unfolding: 450 };
 /** Jade scouts have a shield until it is dispelled, and explode at the end. */
 const SCOUT = { species: 17181, shield: 38155, shieldRadius: 100, explosion: 37788, explosionRadius: 1200, delay: 1350 };
 
@@ -63,8 +65,17 @@ const BETRAYAL_DURATION = 6000;
 /** The tiles that belong to the boss hurt everybody without protection. */
 export const mursaatOverseer: EncounterModule = {
   effects: [SHOCKWAVE.effect],
+  /* a player calls it, but it belongs to the fight and not to their skills */
+  looks: { [PROTECT.effect]: { isPlayerSkill: false, color: "#4ab4ff", opacity: 0.3 } },
 
   adjust({ events, replay, actorOf, guidOf }) {
+    const protect = guidOf(PROTECT.effect);
+    for (const { guid, time, end, point } of events.effects) {
+      if (guid !== protect) continue;
+      /* besides the circle on the ground, which comes with the effect */
+      const until = end > time ? Math.min(end, time + PROTECT.duration) : time + PROTECT.duration;
+      replay.shapes.push(area({ size: [PROTECT.radius], startRadius: 0, growsFor: PROTECT.unfolding, start: time, end: until, color: "#4ab4ff", opacity: 0.22, style: "dome", point }));
+    }
     const shockwave = guidOf(SHOCKWAVE.effect);
     for (const { guid, time, end, anchor, source } of events.effects) {
       const boss = guid === shockwave && actorOf(anchor ?? source);
