@@ -341,13 +341,13 @@ export class GroundShapes {
   }
 
   /** Shows the shapes of this moment. Returns those that also need a dome or a sphere. */
-  update(time: number, anchorOf: (actor: number) => { position: Vector3; facing: number } | undefined, showsPlayerSkills: boolean): GroundShape[] {
+  update(time: number, anchorOf: (actor: number) => { position: Vector3; facing: number } | undefined, showsPlayerSkills: boolean, isHidden: (shape: GroundShape) => boolean): GroundShape[] {
     this.material.uniforms.time.value = time / 1000;
     const domes: GroundShape[] = [];
     let count = 0;
     for (let index = indexAt(this.times, time); index >= 0 && this.times[index] >= time - this.maxDuration && count < MAX_SHAPES; index--) {
       const shape = this.shapes[index];
-      if (time > shape.end || shape.isOnlyOnMap || (shape.isPlayerSkill && !showsPlayerSkills)) continue;
+      if (time > shape.end || shape.isOnlyOnMap || (shape.isPlayerSkill && !showsPlayerSkills) || isHidden(shape)) continue;
       const anchor = shape.anchor >= 0 ? anchorOf(shape.anchor) : undefined;
       if (shape.anchor >= 0 && !anchor) continue;
       if (shape.style === "dome" || shape.style === "sphere") domes.push(shape);

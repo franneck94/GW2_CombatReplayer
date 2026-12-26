@@ -220,6 +220,21 @@ export interface Hits {
   kinds: Uint8Array;
 }
 
+/** Instead of a player in a DamageSum: the swords that players throw at the Conjured Amalgamate */
+export const CONJURED_SWORD = -1;
+
+/** The damage of a player and their minions, added up over the fight */
+export interface DamageSum {
+  /** The id of the actor, or CONJURED_SWORD */
+  player: number;
+  /** When there was damage */
+  times: Int32Array;
+  /** All damage up to and including each of these times */
+  all: Float64Array;
+  /** Only that against the bosses */
+  boss: Float64Array;
+}
+
 /** Visual effects of which only the place and the duration are known */
 export interface Sparks {
   times: Int32Array;
@@ -287,6 +302,8 @@ export interface GroundShape {
   /** It ends at the edge of a round floor: the middle and the radius of it, in the game */
   limit?: [x: number, y: number, radius: number];
   isPlayerSkill: boolean;
+  /** The player who made it with a skill, or with a minion of theirs */
+  source?: number;
   /** Something in the arena already shows it. */
   isOnlyOnMap?: boolean;
 }
@@ -356,6 +373,8 @@ export interface Replay {
   bosses: number[];
   phases: Phase[];
   hits: Hits;
+  /** For each player, in the order of the actors, and for the conjured swords if they were thrown */
+  damage: DamageSum[];
   sparks: Sparks;
   shapes: GroundShape[];
   links: Link[];

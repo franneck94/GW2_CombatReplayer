@@ -15,6 +15,8 @@ export interface Agent extends RawAgent {
 
 /** An agent can be gone for a moment before it comes back with a new address. */
 const PRESENCE_TOLERANCE = 100;
+/** A hit can be a bit before or after the other events of its agent, as in Elite Insights. */
+const HIT_TOLERANCE = 300;
 
 /** Events that are about the agent in their source */
 const SOURCE_IS_AGENT = new Set<number>([
@@ -43,6 +45,12 @@ export class AgentTable {
 
   find(address: bigint): Agent | undefined {
     return address === 0n ? undefined : this.byAddress.get(address);
+  }
+
+  /** For a hit without an address: arcdps then only has the id in the game, for example of a mech that is far away. */
+  findByInstance(instance: number, time: number): Agent | undefined {
+    if (instance === 0) return undefined;
+    return this.byInstance.get(instance)?.find((agent) => agent.presence.some(([start, end]) => start - HIT_TOLERANCE <= time && time <= end + HIT_TOLERANCE));
   }
 
   private readInstances(events: EventCursor): void {

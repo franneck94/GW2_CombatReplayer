@@ -5,6 +5,7 @@ import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type M
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { buildBorders, INVULNERABLE_BUFFS } from "./borders.ts";
+import { buildDamage } from "./damage.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
 import { findGliding } from "./gliding.ts";
 import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
@@ -258,6 +259,7 @@ export function buildReplay(log: RawLog): Replay {
     bosses,
     phases: findPhases(actors[bosses[0]], events.end),
     hits,
+    damage: [],
     sparks,
     shapes,
     links: buildLinks(events, encounterModule?.links ?? [], idOf),
@@ -272,6 +274,8 @@ export function buildReplay(log: RawLog): Replay {
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);
   replay.messages = findMessages(replay);
+  /* after the encounter, as it can still change who is a boss */
+  replay.damage = buildDamage(events.hits, actors, idOf);
   return replay;
 }
 

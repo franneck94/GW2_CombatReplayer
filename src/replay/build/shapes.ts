@@ -1,7 +1,7 @@
 /* Turns the effects of the log into areas on the ground, if their size is known, and otherwise into a glow. */
 import { effects, type EffectInfo, type EffectShape } from "../../data/index.ts";
 import type { GroundShape, Missile, Sparks } from "../model.ts";
-import type { Agent } from "./agents.ts";
+import { ownerOf, type Agent } from "./agents.ts";
 import type { Events, RawEffect, RawMissile } from "./events.ts";
 
 const DEFAULT_DURATION = 1500;
@@ -54,6 +54,7 @@ function toShape(effect: RawEffect, look: EffectShape, end: number, color: strin
     point: [x + forward * Math.cos(rotation) - side * Math.sin(rotation), y + forward * Math.sin(rotation) + side * Math.cos(rotation), z],
     rotation,
     isPlayerSkill: isPlayer,
+    ...(isPlayer ? { source: idOf(ownerOf(effect.source!)) } : {}),
   };
 }
 

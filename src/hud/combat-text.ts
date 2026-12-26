@@ -44,6 +44,7 @@ export class CombatText {
     for (let index = indexAt(times, time); index >= 0 && times[index] > time - DURATION && count < MAX_NUMBERS; index--) {
       const source = actors[sources[index]];
       if (!source) continue;
+      if (this.world.isConcealed(source.id)) continue;
       const owner = source.master >= 0 ? source.master : source.id;
       const isIncoming = targets[index] === selected && source.side === "enemy";
       const isOutgoing = this.mode === "squad" ? actors[owner]?.kind === "player" : owner === selected;
