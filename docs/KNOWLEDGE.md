@@ -40,7 +40,7 @@ In meters (1 inch of the game is 0.0254 m).
 - **Xera** main tower r 28.2, six towers r 17.8
 - **Cairn** r 34.2
 - **Conjured Amalgamate** ring from r 18.9 to 44.9
-- **Dhuum** star with 7 tips at 33
+- **Dhuum** star with 7 tips at 33, the walls 45 to 50 from the middle (15710, 705)
 - **Qadim** triangles with a side of 49, circle r 14 to 15.5, inner circle r 6.8
 
 ## What the real models look like
@@ -260,7 +260,22 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 #### Dhuum
 
-_No notes yet._
+**Done:** the walls of the hall after the real map, with the door and its stairs in the west and the dais with the throne in the east (`dhuum-hall.ts`, `scenery/crypt.ts`), Dhuum on his throne until he stands up, the pillar of light while somebody is a spirit (`fixtures/pillar.ts`), and the countdown above the head of whoever has the bomb.
+
+**Found out**
+- The walls and the dais are in the collision mesh of the map (Hall of Chains, model at (9987, 1016)). Of 178,770 positions of players on the floor in 174 logs, 12 are outside of the outline. Ribs with torches are props at 8 places along the walls.
+- The throne is part of the map: its seat is about 470 above the floor at (18150, 660), on a round dais around (18285, 660). Players walk up to x 17350, where the dais starts.
+- The log has Dhuum at (16964, 669, -6225) in front of the dais from the start, although he sits on the throne. He is untargetable until 130 s. He casts 47489 for 10 s from 120 s on (133 s in one log) and stands up with it. All 174 logs start like this.
+- The model in the game files (1891759) is 851 high, about 22 m, and the throne is made for that size. He is drawn at about half of it, so that he does not cover everything, and the seat is lower to fit him.
+- A player in spirit form has the buff Mortal Coil (48281) and flies 45 m above the floor. Nobody gets closer than about 200 to the middle up there: that is the pillar of light (wiki: "light pillar", touching it kills). Its radius of 190 comes from this.
+- Bomb: buff 47646, 13 s. It is gone earlier when the player uses Expel Energy.
+
+**Guesses**
+- The pillar is shown from the floor up to 2700 above it, and as long as anybody has Mortal Coil. Nothing in the log marks it, and its color and height are not known.
+- The way down from the throne (3 s to stand up, then down the stairs until the cast ends) is made up. The log has no movement there.
+- The shape of the throne follows pictures of the fight, not the model.
+
+**Missing:** the ritual at the start and the vortex of souls high above the hall.
 
 #### Conjured Amalgamate
 

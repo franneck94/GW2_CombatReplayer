@@ -117,6 +117,8 @@ export class Figure {
   private weapons: Object3D[] = [];
   /** The names of both weapons */
   private held = "";
+  /** The main weapon while it stands beside somebody who sits */
+  private resting?: Object3D;
   private legTurn = 0;
 
   constructor(
@@ -181,6 +183,24 @@ export class Figure {
     this.weapons = [];
     if (mainHand) this.holdWeapon(mainHand, holdOf(mainHand) !== "bow");
     if (offHand && !TWO_HANDED.has(mainHand)) this.holdWeapon(offHand, false);
+  }
+
+  /** While sitting, the main weapon stands upright beside the seat, with its blade to the front, instead of being in the hand. */
+  rest(isResting: boolean): void {
+    if (isResting === (this.resting !== undefined)) return;
+    const [main] = this.weapons;
+    if (!main) return;
+    if (isResting) {
+      this.resting = main.clone();
+      this.resting.position.set(-0.5, 0.98, 0.15);
+      this.resting.rotation.set(0, -Math.PI / 2, 0);
+      this.resting.scale.setScalar(1);
+      this.model.add(this.resting);
+    } else {
+      this.resting!.removeFromParent();
+      this.resting = undefined;
+    }
+    for (const weapon of this.weapons) weapon.visible = !isResting;
   }
 
   private holdWeapon(weapon: string, isRight: boolean): void {

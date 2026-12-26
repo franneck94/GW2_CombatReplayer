@@ -53,6 +53,7 @@ export class Humanoid implements Body {
 
   update(pose: ActorPose, elapsed: number): void {
     this.figure.update(this.toFigurePose(pose), elapsed);
+    this.figure.rest(pose.isSitting === true && pose.life === "alive");
     this.time += elapsed;
     if (this.glider) return this.glide(this.glider, pose, elapsed);
     const isUp = pose.life === "alive";
