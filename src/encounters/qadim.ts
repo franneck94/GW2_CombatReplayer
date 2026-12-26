@@ -84,7 +84,7 @@ function wallStates({ times, names }: StateTrack, trips: TimeSpan[]): StateTrack
 /** A wall between two rooms, at a half step in one of the directions */
 function wallAt(column: number, row: number, states: StateTrack): Fixture {
   const place = standing([ROOMS.x + column * ROOMS.size, ROOMS.y - row * ROOMS.size, LAMP_FLOOR], column % 1 !== 0 ? 0 : 90);
-  return { kind: "flames", ...place, radius: ROOMS.size / 2, states };
+  return { kind: "fire-wall", ...place, radius: ROOMS.size / 2, states };
 }
 
 function findWalls(events: Events, trips: TimeSpan[]): Fixture[] {

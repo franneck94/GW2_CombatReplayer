@@ -1,84 +1,102 @@
-/* The walls of fire between the rooms in Qadim's lamp */
-import { AdditiveBlending, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, UniformsLib, UniformsUtils } from "three";
-import type { Fixture } from "../../../replay/model.ts";
+/* The wall of flames that Sabetha turns once around herself: a jet that is low at her weapon and high at its end */
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, PointLight, ShaderMaterial } from "three";
 import { METERS } from "../../space.ts";
-import { LAMP_HEIGHT } from "../lamp.ts";
-import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
+import { follow, stateOf, type FixtureBuilder } from "./parts.ts";
 
-const OPEN_SECONDS = 0.8;
-/** So long the game warns that a wall is about to burn again. Until then its flames are low. */
-const KINDLE_SECONDS = 5;
+/** In meters. The height is that of the middle of the jet. */
+const [THIN, THICK] = [0.35, 1.5];
+const [LOW, HIGH] = [1.25, 1.5];
+/** How many planes go through its middle */
+const PLANES = 5;
+const GROW_SECONDS = 0.5;
+const FADE_SECONDS = 0.3;
+
+/** Planes through a line of the length 1, which get wider to its end. The uv goes along it and from one side to the other. */
+function jet(length: number): BufferGeometry {
+  const [positions, uvs, turns]: [number[], number[], number[]] = [[], [], []];
+  for (let plane = 0; plane < PLANES; plane++) {
+    const angle = (plane / PLANES) * Math.PI;
+    const corner = (along: number, side: number) => {
+      const reach = (THIN + (THICK - THIN) * along) * side;
+      positions.push(along * length, LOW + (HIGH - LOW) * along + Math.sin(angle) * reach, Math.cos(angle) * reach);
+      uvs.push(along, side);
+      turns.push(plane * 0.37);
+    };
+    const steps = 6;
+    for (let step = 0; step < steps; step++) {
+      const [from, to] = [step / steps, (step + 1) / steps];
+      for (const [along, side] of [[from, -1], [to, -1], [to, 1], [from, -1], [to, 1], [from, 1]]) corner(along, side);
+    }
+  }
+  return new BufferGeometry().setAttribute("position", new Float32BufferAttribute(positions, 3)).setAttribute("uv", new Float32BufferAttribute(uvs, 2)).setAttribute("turn", new Float32BufferAttribute(turns, 1));
+}
 
 const VERTEX = /* glsl */ `
-  varying vec2 vPlace;
-  #include <fog_pars_vertex>
+  attribute float turn;
+  varying vec2 vUv;
+  varying float vTurn;
   void main() {
-    /* the wall goes along z */
-    vPlace = position.zy;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
+    vUv = uv;
+    vTurn = turn;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 
-/** Low flames along the whole wall, high ones at the pillars, and a red glow above them. The place is in meters from the middle of its foot. */
 const FRAGMENT = /* glsl */ `
   uniform sampler2D noise;
   uniform float time;
+  uniform float reach;
   uniform float strength;
-  uniform vec2 size;
-  varying vec2 vPlace;
-  #include <common>
-  #include <fog_pars_fragment>
+  varying vec2 vUv;
+  varying float vTurn;
   void main() {
-    float toPillar = size.x - abs(vPlace.x);
-    float bend = texture2D(noise, vPlace * 0.05 + vec2(0.0, -time * 0.12)).r - 0.5;
-    vec2 place = vec2(vPlace.x + bend * 1.6, vPlace.y);
-    float tongues = texture2D(noise, place * vec2(0.13, 0.035) + vec2(0.0, -time * 0.22)).r * 0.6 + texture2D(noise, place * vec2(0.31, 0.08) + vec2(0.4, -time * 0.47)).r * 0.4;
-    float reach = (3.2 + 10.0 * exp(-max(0.0, toPillar - 1.4) * 0.8)) * strength;
-    float up = vPlace.y / max(0.1, reach);
-    float heat = smoothstep(0.1, 0.6, tongues * 1.35 - up * 0.62) * smoothstep(1.7, 0.6, up);
-    float veil = (0.05 + 0.13 * smoothstep(0.35, 0.75, tongues)) * strength * (1.0 - 0.65 * vPlace.y / size.y);
-    vec3 flame = mix(vec3(0.85, 0.1, 0.01), vec3(1.0, 0.62, 0.16), smoothstep(0.3, 0.95, heat));
-    gl_FragColor = vec4(flame * heat * 0.8 + vec3(0.9, 0.16, 0.04) * veil, 1.0);
-    #ifdef USE_FOG
-      gl_FragColor.rgb *= 1.0 - 0.7 * smoothstep(fogNear, fogFar, vFogDepth);
-    #endif
+    float side = vUv.y * (0.35 + vUv.x * 0.65);
+    float broad = texture2D(noise, vec2(vUv.x * 2.2 - time * 1.1, side * 0.35 + vTurn)).r;
+    float fine = texture2D(noise, vec2(vUv.x * 6.5 - time * 2.3, side * 0.9 + vTurn * 2.0)).r;
+    float body = 1.0 - abs(vUv.y);
+    float heat = body * 1.15 + (broad - 0.5) * 1.3 + (fine - 0.5) * 0.7;
+    float end = smoothstep(reach, reach - 0.06 - fine * 0.08, vUv.x);
+    float alpha = smoothstep(0.22, 0.62, heat) * smoothstep(0.0, 0.22, body) * end * strength;
+    if (alpha < 0.01) discard;
+    vec3 color = mix(vec3(0.85, 0.1, 0.01), vec3(1.0, 0.42, 0.04), smoothstep(0.35, 0.75, heat));
+    color = mix(color, vec3(1.35, 0.95, 0.35), smoothstep(0.8, 1.25, heat));
+    gl_FragColor = vec4(color, alpha * 0.8);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
 
-/** How high it burns, from 0 to 1 */
-function strengthOf(fixture: Fixture, time: number): number {
-  const { name, since } = stateOf(fixture, time);
-  if (name === "open") return 1 - ease(since / OPEN_SECONDS);
-  if (name === "kindle") return 0.08 + 0.3 * ease(since / KINDLE_SECONDS);
-  return 1;
-}
-
-/** Their x axis goes through the wall, and the radius is half of its length. */
 export const buildFlames: FixtureBuilder = (fixtures, { detail }) => {
   const object = new Group();
+  const time = { value: 0 };
   const walls = fixtures.map((fixture) => {
-    const half = (fixture.radius ?? 0) * METERS;
-    const material = new ShaderMaterial({
-      uniforms: { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: detail }, time: { value: 0 }, strength: { value: 1 }, size: { value: [half, LAMP_HEIGHT] } },
-      vertexShader: VERTEX, fragmentShader: FRAGMENT, fog: true, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
-    });
-    const mesh = new Mesh(new PlaneGeometry(half * 2, LAMP_HEIGHT).translate(0, LAMP_HEIGHT / 2, 0).rotateY(Math.PI / 2), material);
-    const group = new Group().add(mesh);
-    mesh.renderOrder = 1;
+    const length = (fixture.radius ?? 1300) * METERS;
+    const uniforms = { noise: { value: detail }, time, reach: { value: 0 }, strength: { value: 0 } };
+    const mesh = new Mesh(jet(length), new ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide }));
+    mesh.renderOrder = 2;
+    mesh.frustumCulled = false;
+    const group = new Group();
+    group.add(mesh);
     follow(group, fixture, 0);
     object.add(group);
-    return { fixture, group, uniforms: material.uniforms };
+    return { fixture, group, uniforms, length, turn: group.rotation.y };
   });
+  /* there is never more than one of them */
+  const light = new PointLight(0xff8a2a, 0, 30, 1.6);
+  object.add(light);
   return {
     object,
-    update: (time) => {
-      for (const { fixture, group, uniforms } of walls) {
-        const strength = strengthOf(fixture, time);
-        group.visible = strength > 0.01;
-        uniforms.strength.value = strength;
-        uniforms.time.value = time / 1000 + group.position.x;
+    update: (now) => {
+      time.value = now / 1000;
+      light.intensity = 0;
+      for (const { fixture, group, uniforms, length, turn } of walls) {
+        const { name, since } = stateOf(fixture, now);
+        group.visible = name === "on" || (name === "off" && since < FADE_SECONDS);
+        if (!group.visible) continue;
+        const [start, end = start] = fixture.states.times;
+        group.rotation.y = turn + ((fixture.spin ?? 0) * (Math.min(now, end) - start)) / 1000;
+        uniforms.reach.value = name === "on" ? Math.min(1.1, (since / GROW_SECONDS) * 1.1) : 1.1;
+        uniforms.strength.value = name === "on" ? 1 : 1 - since / FADE_SECONDS;
+        light.position.set(length * 0.55, 2.5, 0).applyEuler(group.rotation).add(group.position);
+        light.intensity = 260 * uniforms.strength.value;
       }
     },
   };

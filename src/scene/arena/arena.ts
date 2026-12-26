@@ -1,6 +1,7 @@
 import { Group, Mesh, Vector3, type Material } from "three";
 import type { Replay } from "../../replay/model.ts";
 import { METERS, toScene } from "../space.ts";
+import { createDrape, type Drape } from "./drape.ts";
 import { buildFixtures } from "./fixtures/index.ts";
 import { ease, type MovingGround, type Parts } from "./fixtures/parts.ts";
 import { createDetailTexture } from "./floor-texture.ts";
@@ -56,6 +57,8 @@ export class Arena {
   readonly group = new Group();
   readonly noise = createDetailTexture();
   readonly stages: Stage[] = [];
+  /** Only with an uneven floor that does not move */
+  drape?: Drape;
   private readonly surfaces: Surface[] = [];
   private readonly parts: Parts[] = [];
   private readonly grounds: MovingGround[] = [];
@@ -66,6 +69,7 @@ export class Arena {
     const stages = plans.map((plan) => arena.addStage(plan));
     plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index));
     for (const parts of buildFixtures(replay.fixtures, { theme: plans[0].theme, detail: arena.noise })) arena.addParts(parts);
+    if (arena.grounds.length === 0 && !plans[0].blueprint.hasIslands) arena.drape = createDrape(stages[0].floor, plans[0].blueprint);
     arena.update(0, 0);
     return arena;
   }
@@ -182,5 +186,6 @@ export class Arena {
       for (const material of [object.material].flat() as Material[]) material.dispose();
     });
     this.noise.dispose();
+    this.drape?.heights.dispose();
   }
 }

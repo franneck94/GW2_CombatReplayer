@@ -88,7 +88,7 @@ export class World {
 
     this.environment = new Environment(this.scene, arena.noise);
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
-    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start));
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), arena.drape);
     this.links = new Links(replay.links, arena.noise);
     this.domes = new Domes(arena.noise);
     this.markers = new SquadMarkers(replay.squadMarkers);

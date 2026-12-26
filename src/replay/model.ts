@@ -142,7 +142,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "flames" | "fountain" | "grate" | "mushroom" | "orb" | "passage" | "shroom" | "spikes" | "statue" | "thorns";
+  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "shroom" | "spikes" | "statue" | "thorns";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -154,6 +154,8 @@ export interface Fixture {
   radius?: number;
   color?: string;
   secondColor?: string;
+  /** Turns it by this many radians in a second */
+  spin?: number;
   /** The other end of a chain */
   to?: [number, number, number];
 }
@@ -221,7 +223,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "burst" | "petals" | "shockwave";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "burst" | "petals" | "shockwave";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
