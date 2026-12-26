@@ -120,17 +120,6 @@ const voidHeap = (light: number) => (scale: number): Sculpture => {
   }, scale);
 };
 
-/** One long arm that comes out of the ground */
-const tentacle = (skinColor: number, light: number) => (scale: number): Sculpture => {
-  const [skin, dark, glow] = [rough(skinColor), rough(0x2a2420), glowing(light, 1.5)];
-  const part = (length: number, bottom: number, end: number, seed: number, limbs: Limb[]): Limb => ({
-    at: [0, seed === 0 ? 0 : length, 0], motion: all(waving("x", 0.16, 1.1, seed), waving("z", 0.13, 0.8, seed * 1.4), (joint, { strike }) => void (joint.rotation.x += strike * 0.5)),
-    shapes: [[skin, rod(bottom, end, length * 1.06, 8).translate(0, length / 2, 0)], [glow, ...[0.25, 0.6].map((height, index) => ball(0.045, 1).translate((index - 0.5) * bottom, length * height, bottom * 0.86))], [dark, ...[0.3, 0.7].map((height, index) => cone(0.04, 0.2, 4).rotateX(-1).translate((index - 0.5) * 0.12, length * height, -bottom * 0.95))]], limbs,
-  });
-  const claw: Limb = { at: [0, 0.6, 0], motion: nodding(0.5), shapes: [[dark, ...around(3, (angle) => tube([[0, 0, 0.06], [0, 0.2, 0.2], [0, 0.44, 0.12]], [0.07, 0.055, 0.005], 5).rotateY(angle))]] };
-  return new Sculpture({ height: 2.4, limbs: [{ shapes: [[dark, ...around(8, (angle, index) => boulder(0.34, 0.2, 0.26, 510 + index).translate(0, 0.05, 0.4).rotateY(angle))]] }, part(0.6, 0.3, 0.24, 0, [part(0.6, 0.24, 0.18, 1, [part(0.6, 0.18, 0.12, 2, [claw])])])] }, scale);
-};
-
 const voidArmor = (light: number): Costume => ({
   colors: { body: 0x16141d, joints: 0x0c0a12, armor: 0x1f1c29, cloth: 0x14121b, accent: 0x2b2638, glow: light, shine: 1.2 },
   parts: [
@@ -200,8 +189,6 @@ export const STRIKES_CANTHA: LookTable = [
   [[24431, 23656, 24396, 25262], { costume: SCARLET, scale: 1.5, opacity: 0.8 }],
   [[24404], { costume: SCARLET, scale: 1.1, opacity: 0.6 }],
   [[23957, 24634], { costume: ANKKA, weapons: ["Staff", ""], scale: 0.95 }],
-  [[24258, 24158, 24969], { costume: voidArmor(VOID_PURPLE), scale: 1.2, opacity: 0.7 }],
-  [[23839], { build: tentacle(0x4a4a34, 0xa8d84a), scale: 1.5 }],
   [[24485, 24266], { costume: MINISTER_LI, weapons: ["Sword", ""], scale: 1.7 }],
   [[24254, 25280], { costume: MINDBLADE, weapons: ["Sword", "Sword"], scale: 2.3 }],
   [[24261, 25236], { costume: ENFORCER, weapons: ["Greatsword", ""], scale: 2.3 }],
