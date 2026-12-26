@@ -363,7 +363,7 @@ class EventCollector implements Events {
       }
       case StateChange.EffectAgentCreate: {
         const known = this.guids.get(event.skill);
-        this.addEffect(event, { guid: known?.guid ?? "", source: agent, anchor: agent, point: [0, 0, 0], rotation: 0, duration: event.uint32(48) || known?.duration || 0 });
+        this.addEffect(event, { guid: known?.guid ?? "", source: agent, anchor: this.agents.find(event.target) ?? agent, point: [0, 0, 0], rotation: 0, duration: event.uint32(48) || known?.duration || 0 });
         break;
       }
       case StateChange.AnimationStart:
