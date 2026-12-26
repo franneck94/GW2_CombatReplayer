@@ -59,6 +59,8 @@ const BULLET_HAIL = 31721;
 const BULLET_CONES = [28, 54, 81];
 const PLATFORM_QUAKE = 31763;
 const FLAME_BLASTS = [31761, 31664];
+/** Where a shot of the turrets hits, the planks burn in the middle of a black spot. */
+const FLAK = { name: "SabethaFlakShot", radius: 100, fire: 78, duration: 25_000 };
 const CANNON_SHIELD = "SabethaCannonBarrier";
 const CANNON_SHIELD_RADIUS = 170;
 
@@ -125,10 +127,10 @@ export const gorseval: EncounterModule = {
 };
 
 export const sabetha: EncounterModule = {
+  effects: [FLAK.name],
   looks: {
     SabethaCannonBarrage: { color: "#ffb84a", opacity: 0.12 },
     SabethaPlatformCrush: { color: "#ff7a2a", opacity: 0.75 },
-    SabethaFlakShot: { color: "#ff6a14", opacity: 0.9, style: "cracks" },
   },
 
   isRelevant: (agent, events) => agent.kind === "gadget" && events.histories.get(agent)?.maxHealth === CANNON_HEALTH,
@@ -162,8 +164,12 @@ export const sabetha: EncounterModule = {
     for (const { actor, cast } of castsOf(npcsOf(replay, KARDE, ARSONIST), ...FLAME_BLASTS)) {
       replay.shapes.push(areaAhead(actor, cast, 0, Math.min(5000, cast.end - cast.start), { kind: "pie", size: [600, 60], color: "#ff8a1e", opacity: 0.6, style: "fire" }));
     }
-    const shield = guidOf(CANNON_SHIELD);
+    const [shield, flak] = [guidOf(CANNON_SHIELD), guidOf(FLAK.name)];
     for (const effect of events.effects) {
+      if (effect.guid === flak) {
+        const spot = { start: effect.time, end: effect.time + FLAK.duration, point: effect.point, color: "#ff6a14" };
+        replay.shapes.push(area({ ...spot, size: [FLAK.radius], opacity: 0.9, style: "cracks" }), area({ ...spot, start: spot.start + 1, size: [FLAK.fire], opacity: 0.9, style: "fire" }));
+      }
       const cannon = effect.guid === shield ? actorOf(effect.anchor) : undefined;
       if (cannon) replay.shapes.push(areaAt(cannon, { start: effect.time, end: effect.end }, { size: [CANNON_SHIELD_RADIUS], color: "#6fb8ff", opacity: 0.2, style: "dome" }));
     }

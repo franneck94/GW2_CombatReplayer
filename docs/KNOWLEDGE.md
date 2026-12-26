@@ -102,7 +102,17 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Sabetha
 
-_No notes yet._
+**Done:** flame wall with its warning (`fixtures/flames.ts`), bridge from the stump of a tree in the north-east (`gangway.ts`), cannon plates at their real height, shields around the cannons, burning spots of the turrets, time bombs, sapper bombs, the cones of Kernan, the quake of Knuckles, the fire of Karde and the arsonists. New clothes for her, darker wood and violet-blue steel, large trees.
+
+**Found out**
+- Flame wall: cast 31332 (Firestorm), 12.8 s. For 2.75 s there is only an orange arrow in the direction where she looks at the start. Then the wall starts there and turns once counterclockwise in 9.5 s (0.66 rad/s). Length 1300, width 60. Her facing is not logged while she turns. The hits of players in 32 logs fit to this.
+- The bridge goes from (20, 19) to (34.5, 32.3) in meters east and north of the middle. Players start on it, 2 m higher than the platform.
+- The floor is at z -2457, the cannon plates are at about -3035.
+- Buffs on players: time bomb 31485 (r 280, 3 s), sapper bomb 31473 (r 180, 5 s).
+- Kernan 15372, Bullet Hail 31721: three cones of 28°, 54° and 81°, r 1500, one every 0.8 s. Knuckles 15404, 31763: r 180. Karde 15430, 31761 and arsonist 15421, 31664: cone of 60°, r 600.
+- Cannon shield `3C4BADFC…` is anchored to its cannon. Turret shot `1D17794F…`: r 100, 25 s. Cannon barrage `3ED61C8A…`: r 240.
+
+**Missing:** the nets below the platform, and the state "damage" of the platform when it breaks at the end.
 
 #### Slothasor
 
