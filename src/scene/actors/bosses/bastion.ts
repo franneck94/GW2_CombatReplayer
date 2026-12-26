@@ -4,7 +4,7 @@ import { ball, bowl, box, cone, join, plate, ring, rod, shard, tube } from "../.
 import type { Body } from "../body.ts";
 import { glowing, metal, rough } from "../creature.ts";
 import { colors, type LookTable } from "../look.ts";
-import { all, both, floating, nodding, Sculpture, striking, stepping, waving, type Limb } from "../sculpture.ts";
+import { all, both, floating, nodding, Sculpture, striking, stepping, waving, type Limb, type Motion } from "../sculpture.ts";
 import { DeimosBody } from "./deimos.ts";
 import { jadeScout, overseer } from "./overseer.ts";
 
@@ -54,6 +54,41 @@ const greatSpear = (length: number) => ({
   blade: () => join(shard(0.22, 0.95, 0.13).rotateZ(Math.PI).translate(0, 0.34, 0), shard(0.16, 0.5, 0.12).rotateZ(2.7).translate(0.1, 0.44, 0), shard(0.16, 0.5, 0.12).rotateZ(3.6).translate(-0.1, 0.52, 0)),
 });
 
+/** In a second, with both feet together */
+const STOMPS = 3;
+const rush = (share: number) => Math.min(1, Math.max(0, share));
+
+/** While he has somebody below him, he lifts one foot after the other and rams it into the ground. */
+const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
+  const isStomping = state?.name === "stomp";
+  const cycle = isStomping ? (state.since * STOMPS * 0.5 + (side > 0 ? 0 : 0.5)) % 1 : 1;
+  /* slowly up and fast down */
+  const lift = cycle < 0.36 ? Math.sin((cycle / 0.36) * Math.PI * 0.5) : cycle < 0.5 ? 1 - rush((cycle - 0.36) / 0.14) ** 2 : 0;
+  part.position.y = lift * 0.5;
+  part.position.z = lift * 0.14;
+  if (isStomping) part.rotation.x = -lift * 0.95;
+  if (state?.name === "jump") part.rotation.x = Math.sin(rush(state.since / 0.9) * Math.PI) * 0.8;
+};
+
+/** His whole body goes down with each of the stomps, jumps, or hangs forward after his bar is broken. */
+const brutalizing: Motion = (part, { time, pose: { state } }) => {
+  part.position.set(0, 0, 0);
+  part.rotation.set(0, 0, 0);
+  if (state?.name === "stomp") {
+    const beat = (state.since * STOMPS) % 1;
+    part.position.y = beat > 0.72 ? -0.08 : Math.sin((beat / 0.72) * Math.PI) * 0.1;
+    part.rotation.x = 0.16 + Math.sin(beat * Math.PI) * 0.05;
+    part.rotation.z = Math.sin(state.since * STOMPS * Math.PI) * 0.09;
+  } else if (state?.name === "jump") {
+    part.position.y = Math.sin(rush(state.since / 0.9) * Math.PI) * 1.5;
+    part.rotation.x = -0.25 + rush(state.since / 0.9) * 0.5;
+  } else if (state?.name === "stagger") {
+    const share = rush(state.since / 0.5);
+    part.position.y = -0.12 * share;
+    part.rotation.x = 0.28 * share + Math.sin(time * 2.2) * 0.03;
+  }
+};
+
 /** A huge beast with the horns of a ram and a spear in each hand */
 function samarog(scale: number): Sculpture {
   const [hide, armor, horn, blade, eyes] = [rough(0x6a4d44), metal(0x4a4c54), rough(0x9a8a74), rough(0xaebccb, { metalness: 0.3, roughness: 0.35 }), glowing(0xff7a2a, 2)];
@@ -67,7 +102,7 @@ function samarog(scale: number): Sculpture {
     ],
   }));
   const legs = both((side): Limb => ({
-    at: [side * 0.36, 1.1, -0.08], motion: stepping(side > 0 ? 0 : 1, 0.4),
+    at: [side * 0.36, 1.1, -0.08], motion: all(stepping(side > 0 ? 0 : 1, 0.4), stomping(side)),
     shapes: [
       [hide, tube([[0, 0.05, 0], [side * 0.1, -0.35, 0.22], [side * 0.12, -0.68, 0], [side * 0.12, -1, 0.08]], [0.29, 0.24, 0.13, 0.15], 8), ...[-0.1, 0.06, 0.2].map((x) => ball(0.09, 1).scale(1, 0.7, 1.7).translate(side * x, -1.03, 0.22))],
       [armor, plate([[-0.13, 0.14], [0.13, 0.14], [0.1, -0.16], [0, -0.26], [-0.1, -0.16]], 0.05).rotateX(0.2).translate(side * 0.11, -0.3, 0.44), cone(0.06, 0.24, 5).rotateX(1.2).translate(side * 0.11, -0.26, 0.56)],
@@ -77,6 +112,7 @@ function samarog(scale: number): Sculpture {
   const curl = (side: number) => tube(Array.from({ length: 8 }, (_, index): Place => { const angle = 0.9 + index * 0.72; const radius = 0.24 - index * 0.014; return [side * (0.12 + index * 0.035), 0.1 + Math.sin(angle) * radius, -0.16 - Math.cos(angle) * radius]; }), Array.from({ length: 29 }, (_, index) => (0.085 + (index % 2) * 0.014) * (1 - index / 33)), 7);
   return new Sculpture({
     height: 2.9,
+    motion: brutalizing,
     limbs: [
       { shapes: [
         [hide, tube([[0, 0.98, -0.42], [0, 1.2, -0.22], [0, 1.6, 0.08], [0, 1.7, 0.36]], [0.3, 0.42, 0.54, 0.3], 10)],

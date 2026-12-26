@@ -1,21 +1,25 @@
 import { adina } from "./adina.ts";
+import { cerus } from "./cerus.ts";
 import { decima, ura } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
 import { fraenirOfJormag } from "./bjora.ts";
 import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard } from "./cantha.ts";
+import { cairn } from "./cairn.ts";
 import { conjuredAmalgamate } from "./conjured-amalgamate.ts";
 import { deimos } from "./deimos.ts";
 import { dhuum } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
-import { qadim, twinLargos } from "./mythwright.ts";
+import { twinLargos } from "./mythwright.ts";
 import { qadimThePeerless } from "./peerless.ts";
+import { qadim } from "./qadim.ts";
 import { riverOfSouls } from "./river-of-souls.ts";
 import { sabir } from "./sabir.ts";
 import { matthias, slothasor } from "./salvation-pass.ts";
 import { soullessHorror } from "./soulless-horror.ts";
 import { gorseval, sabetha, valeGuardian } from "./spirit-vale.ts";
-import { keepConstruct, xera } from "./stronghold.ts";
+import { keepConstruct } from "./stronghold.ts";
 import type { EncounterModule } from "./types.ts";
+import { xera } from "./xera.ts";
 
 /** By the names in src/data/encounters.json */
 export const encounterModules: Record<string, EncounterModule | undefined> = {
@@ -26,6 +30,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   Matthias: matthias,
   KeepConstruct: keepConstruct,
   Xera: xera,
+  Cairn: cairn,
   MursaatOverseer: mursaatOverseer,
   Samarog: samarog,
   Deimos: deimos,
@@ -45,5 +50,6 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   XunlaiJadeJunkyard: xunlaiJadeJunkyard,
   KainengOverlook: kainengOverlook,
   HarvestTemple: harvestTemple,
+  TempleOfFebe: cerus,
   NexusOfEternity: vloxx,
 };

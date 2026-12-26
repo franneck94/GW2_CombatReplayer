@@ -4,6 +4,8 @@ import type { OrbLook } from "../../replay/model.ts";
 import { METERS } from "../space.ts";
 
 const MAX_ORBS = 600;
+/** Of the ball in its picture, as there is light around it */
+const BALL_PART = 0.68;
 const STYLES: Record<OrbLook["style"], number> = { ball: 0, ring: 1, flash: 2 };
 
 const VERTEX = /* glsl */ `
@@ -44,7 +46,7 @@ const FRAGMENT = /* glsl */ `
     float away = length(vPlace);
     float angle = atan(vPlace.y, vPlace.x);
     vec4 light;
-    if (vTint.a < 0.5) light = ball(vTint.rgb, 0.68);
+    if (vTint.a < 0.5) light = ball(vTint.rgb, ${BALL_PART});
     else if (vTint.a < 1.5) {
       float wave = 0.02 * sin(angle * 9.0 + time * 4.0) + 0.012 * sin(angle * 17.0 - time * 6.0);
       float ring = smoothstep(0.15, 0.04, abs(away - 0.8 + wave));
@@ -87,7 +89,7 @@ export class Orbs {
     if (this.count >= MAX_ORBS) return;
     const index = this.count++;
     this.color.set(look.color);
-    this.center.setXYZW(index, center.x, center.y, center.z, look.radius * METERS);
+    this.center.setXYZW(index, center.x, center.y, center.z, (look.radius * METERS) / (look.style === "ball" ? BALL_PART : 1));
     this.tint.setXYZW(index, this.color.r, this.color.g, this.color.b, STYLES[look.style]);
     this.strength.setX(index, strength);
   }

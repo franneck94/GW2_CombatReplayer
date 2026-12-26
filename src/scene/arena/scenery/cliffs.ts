@@ -6,6 +6,7 @@ import type { Parts } from "../fixtures/parts.ts";
 import { createCloudNoise, createRandom } from "../random.ts";
 import { scatter, sizeOf, type PropKind } from "../props.ts";
 import type { Site } from "../site.ts";
+import { addHoles } from "./holes.ts";
 import { clearView, still } from "./tools.ts";
 
 /** With peaks it looks like mountains. */
@@ -18,6 +19,8 @@ export interface Cliffs {
   growth?: number;
   /** Layers of rock in another color, like in a canyon */
   layers?: Relief["layers"];
+  /** Round holes in the rock. The size is that of large ones in meters. */
+  holes?: number;
   /** Smaller numbers stretch the structure of the rock in this direction. */
   grain?: Relief["grain"];
   gap: number;
@@ -180,13 +183,14 @@ function buildVines({ vines, height, open = [] }: Cliffs, place: ReturnType<type
 }
 
 export function buildCliffs(plan: Cliffs, site: Site): Parts {
-  const { color, moss, growth = 0.42, layers, grain, gap, height } = plan;
+  const { color, moss, growth = 0.42, layers, holes, grain, gap, height } = plan;
   const seed = Math.round(gap * 7 + height);
   const around = (site.radius + gap) * Math.PI * 2;
   const place = planWall(plan, site, seed);
   const surface = () => {
     const material = new MeshStandardMaterial({ color, roughness: 1 });
-    return clearView(addRelief(material, { contrast: 0.85, depth: 1.3, layers, grain, cover: moss === undefined ? undefined : { color: moss, amount: growth } }), site.center);
+    addRelief(material, { contrast: 0.85, depth: 1.3, layers, grain, cover: moss === undefined ? undefined : { color: moss, amount: growth } });
+    return clearView(holes ? addHoles(material, holes) : material, site.center);
   };
   const wall = new Mesh(buildWall(place, Math.min(420, Math.max(120, Math.round(around / 1.8))), height, site), surface());
   return still(wall, ...buildRocks(plan, place, site, around, surface(), seed), ...buildRim(plan, place, site, seed), ...buildTrunks(plan, place, site, seed), ...buildVines(plan, place, site, seed));

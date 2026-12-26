@@ -16,6 +16,8 @@ export interface ActorPose {
   state?: { name: string; since: number };
   /** In combat they hold their weapon ready. */
   isFighting: boolean;
+  /** Faster up or down than somebody walks */
+  isFalling: boolean;
   isGliding: boolean;
 }
 

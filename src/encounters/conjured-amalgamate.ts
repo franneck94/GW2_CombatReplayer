@@ -21,7 +21,7 @@ const IDLE = "ugmidle";
 
 /** What flies to the boss while it collects. Players have to catch the swords and shields, and the balls hurt them. */
 const ORBS: Record<number, OrbLook> = {
-  52086: { style: "ball", color: "#9a2cf0", radius: 38 },
+  52086: { style: "ball", color: "#9a2cf0", radius: 26 },
   52105: { style: "flash", color: "#1fc79a", radius: 46 },
   51914: { style: "ring", color: "#1fc79a", radius: 54 },
 };

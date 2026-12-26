@@ -93,7 +93,8 @@ export class PoseReader {
       action: this.actionAt(time),
       state: actor.states && stateAt(actor.states, time),
       isFighting: this.isFighting(time),
-      isGliding: !isTeleport && (Math.abs(z) * METERS) / seconds > FALL_SPEED,
+      isFalling: !isTeleport && (Math.abs(z) * METERS) / seconds > FALL_SPEED,
+      isGliding: actor.gliding !== undefined && valueAt(actor.gliding, time, 0) === 1,
     };
   }
 

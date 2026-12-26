@@ -116,7 +116,7 @@ export function buildMissiles(missiles: RawMissile[], idOf: IdOf): Missile[] {
         skill: missile.skill,
         start: missile.start,
         /* some are never removed, for example when they leave the arena */
-        end: Math.min(missile.end, missile.start + Math.max(flight, missile.end === Infinity ? 0 : MAX_MISSILE_DURATION)),
+        end: Math.min(missile.end, missile.start + Math.max(flight, missile.end === Infinity ? 0 : MAX_FLIGHT)),
         from: missile.from,
         to: missile.to,
         target: idOf(missile.target),

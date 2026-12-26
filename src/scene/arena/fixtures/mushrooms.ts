@@ -1,7 +1,7 @@
 /* The swamp of Slothasor: poisonous mushrooms that spit and can be eaten, and others that turn a player into a slubling */
 import { Group, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry } from "three";
 import type { Fixture } from "../../../replay/model.ts";
-import { ball, bowl, join, ring, turned } from "../../figure/geometry.ts";
+import { ball, bowl, join, turned } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import { toHeading, toScene } from "../../space.ts";
 import { ease, instances, stateOf, type FixtureBuilder } from "./parts.ts";
@@ -13,7 +13,7 @@ const UP = new Vector3(0, 1, 0);
 
 /** With a height of 1.6 meters. The parts are the stem, the cap, and what shines. */
 function mushroom(): [stem: BufferGeometry, cap: BufferGeometry, light: BufferGeometry] {
-  const small = [[0.62, 0.35, 0.5], [-0.5, 0.5, 0.42], [0.15, -0.68, 0.36]];
+  const small = [[0.72, 0.4, 0.36], [-0.55, 0.62, 0.28]];
   const stem = (size: number) => turned([[0.3, 0], [0.19, 0.3], [0.17, 0.8], [0.24, 1.15]], 9).scale(size, size, size);
   const cap = (size: number) => bowl(0.82, Math.PI * 0.52).scale(1, 0.72, 1).translate(0, 1.02, 0).scale(size, size, size);
   const gills = (size: number) => turned([[0.2, 1.08], [0.78, 1.0]], 16).scale(size, size, size);
@@ -45,13 +45,13 @@ const imbued: Growth = (fixture, time) => {
   return { size: name === "off" ? 1.5 * (1 - ease(since / EATEN_SECONDS)) : 0, stretch };
 };
 
-const growing = (growth: Growth, cap: number, glow: number): FixtureBuilder => (fixtures) => {
+const growing = (growth: Growth, cap: number, spots: number, shine: number): FixtureBuilder => (fixtures) => {
   const [stemShape, capShape, lightShape] = mushroom();
   const none = fixtures.map(() => new Matrix4());
   const surfaces = [
-    addRelief(new MeshStandardMaterial({ color: 0xb9ac86, roughness: 0.9 }), { contrast: 0.6 }),
+    addRelief(new MeshStandardMaterial({ color: 0x8a7a66, roughness: 0.9 }), { contrast: 0.6 }),
     addRelief(new MeshStandardMaterial({ color: cap, roughness: 0.6 }), { contrast: 0.5 }),
-    new MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.3, roughness: 0.5, side: 2 }),
+    new MeshStandardMaterial({ color: spots, emissive: spots, emissiveIntensity: shine, roughness: 0.5, side: 2 }),
   ];
   const meshes = [stemShape, capShape, lightShape].map((shape, index) => instances(shape, surfaces[index], none));
   const object = new Group();
@@ -71,17 +71,5 @@ const growing = (growth: Growth, cap: number, glow: number): FixtureBuilder => (
   };
 };
 
-export const buildMushrooms = growing(poisonous, 0x7d5a1c, 0xb8ff3a);
-export const buildShrooms: FixtureBuilder = (fixtures, style) => {
-  const parts = growing(imbued, 0x3a2a86, 0x8a7bff)(fixtures, style);
-  const marks = instances(ring(1.5, 0.05).rotateX(Math.PI / 2), new MeshStandardMaterial({ color: 0x8a7bff, emissive: 0x8a7bff, emissiveIntensity: 1.6 }), fixtures.map(({ path: { points } }) => new Matrix4().setPosition(toScene([points[0], points[1], points[2]]))));
-  marks.castShadow = false;
-  parts.object.add(marks);
-  return {
-    ...parts,
-    update: (time) => {
-      parts.update(time);
-      marks.visible = fixtures.some((fixture) => stateOf(fixture, time).name === "on");
-    },
-  };
-};
+export const buildMushrooms = growing(poisonous, 0x4a0f1e, 0xd8506e, 0.25);
+export const buildShrooms = growing(imbued, 0x3a2a86, 0x8a7bff, 1.3);

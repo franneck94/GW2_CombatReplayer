@@ -37,6 +37,7 @@ export class SkillLights {
   private readonly missileTimes: Int32Array;
   private readonly longestFlight: number;
   private readonly colors: Color[];
+  private readonly missileColors: (Color | undefined)[];
   private readonly point = new Vector3();
   private readonly end = new Vector3();
   private readonly before = new Vector3();
@@ -52,6 +53,7 @@ export class SkillLights {
   ) {
     this.missileTimes = Int32Array.from(replay.missiles, (missile) => missile.start);
     this.longestFlight = replay.missiles.reduce((longest, { start, end }) => Math.max(longest, end - start), 0);
+    this.missileColors = replay.missiles.map(({ color }) => (color ? new Color(color) : undefined));
     this.colors = replay.actors.map((actor) => this.colorOfActor(actor));
   }
 
@@ -127,9 +129,10 @@ export class SkillLights {
         this.orbs.add(this.point, missile.look, Math.min(1, (time - missile.start) / ORB_FADE, (missile.end - time) / ORB_FADE));
         continue;
       }
+      const color = this.missileColors[index] ?? this.colorOf(missile.source);
       this.placeMissile(missile, time - TAIL_SECONDS * 1000, this.before);
       const isEnemy = this.replay.actors[missile.source]?.side === "enemy";
-      this.lights.add(this.point, isEnemy ? 0.34 : 0.17, this.colorOf(missile.source), isEnemy ? 1 : 0.85, 1, this.before.sub(this.point));
+      this.lights.add(this.point, isEnemy ? 0.34 : 0.17, color, isEnemy ? 1 : 0.85, 1, this.before.sub(this.point));
     }
   }
 

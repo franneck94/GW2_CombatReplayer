@@ -1,6 +1,6 @@
-/* Mythwright Gambit: Twin Largos and Qadim. The Conjured Amalgamate has its own file. */
+/* Mythwright Gambit: Twin Largos. The other bosses have their own files. */
 import { positionAt } from "../replay/tracks.ts";
-import { area, findGadgets, placeFixtures, timesWith, toFixture, type Place } from "./tools.ts";
+import { area, findGadgets, timesWith, toFixture } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const LARGOS_PLATFORM_SIZE = 996;
@@ -10,11 +10,6 @@ const POOL = { delay: 5000, duration: 83_000, startRadius: 100, radius: 500 };
 const AQUATIC_DETAINMENT = 51755;
 const BUBBLE_RADIUS = 65;
 
-/** At the start they form a star. */
-const QADIM_PLATFORMS: Place[] = [
-  [-5171, 12077, 0], [-6296, 12077, 180], [-6298, 14023, 180], [-6856, 13047, 0], [-8540, 14023, 0], [-7981, 13047, 180],
-  [-9657, 12077, 180], [-8538, 12078, 0], [-8540, 10138, 0], [-7981, 11109, 180], [-6296, 10135, 180], [-6856, 11109, 0],
-].map(([x, y, degrees]) => ({ point: [x, y, -4729], degrees }));
 
 export const twinLargos: EncounterModule = {
   adjust({ events, replay }) {
@@ -28,11 +23,5 @@ export const twinLargos: EncounterModule = {
       }
       for (const span of timesWith(player, AQUATIC_DETAINMENT)) replay.shapes.push(area({ ...span, size: [BUBBLE_RADIUS], color: "#9fe2ff", opacity: 0.4, style: "sphere", anchor: player.id }));
     }
-  },
-};
-
-export const qadim: EncounterModule = {
-  adjust({ events, replay }) {
-    replay.fixtures.push(...placeFixtures(events, "triangle", QADIM_PLATFORMS));
   },
 };
