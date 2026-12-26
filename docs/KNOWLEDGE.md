@@ -305,7 +305,7 @@ _No notes yet._
 - Wave of Corruption (effect C8D276FD…): a ring that grows to 1500 in 3 s.
 - Infectious Rot (buffs 74900 and 74883): a red circle of 200 around the player.
 - Cage of Decay: the arrow effect 27563132… is at Greer and points to its rotation minus a quarter turn, to the circle of 360 (about 1415 away) that comes at the same time. It is drawn as one arrow with chevrons that run along it.
-- Invulnerable Barrier: effect BB1DBC24… around Greer, from the start until the end of the bubble. Drawn as a half ball of 600 (size from Elite Insights).
+- Invulnerable Barrier: effect BB1DBC24… around Greer, from the start until the end of the bubble. In 15 logs no hit reached Greer while it was there. Drawn as a half ball of 600 (size from Elite Insights).
 - Bodies for the Empowering Beast (26776, nine per log): splintered bark, a hole instead of a face, and four loose legs.
 - Arena: white rock from the west to the north, an orange slope with dead trunks in the east and south, gray gravel with orange sand.
 

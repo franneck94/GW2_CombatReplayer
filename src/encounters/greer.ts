@@ -41,7 +41,8 @@ function arrowTo({ time, end, point: [x, y, z], rotation }: RawEffect, distance:
   const at = (away: number): [number, number, number] => [x + Math.cos(way) * away, y + Math.sin(way) * away, z];
   /* a wedge that opens to where the arrow comes from, with its point ahead */
   const wedge = (tip: number, size: number, extra: Partial<GroundShape>) => area({ start: time, end, kind: "pie", size: [size, 70], color: ARROW.color, point: at(tip), rotation: way + Math.PI, opacity: 0.8, ...extra });
-  const length = distance - CAGE.radius - ARROW.start;
+  /* some cages are so near that there is only room for the head */
+  const length = Math.max(ARROW.head, distance - CAGE.radius - ARROW.start);
   const count = Math.floor((length - ARROW.head) / ARROW.spacing);
   return [
     area({ start: time, end, kind: "rectangle", size: [length - ARROW.head * 0.7, ARROW.width], color: ARROW.color, opacity: 0.25, point: at(ARROW.start + (length - ARROW.head * 0.7) / 2), rotation: way }),
