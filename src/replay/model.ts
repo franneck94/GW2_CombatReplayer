@@ -84,7 +84,8 @@ export type ActorLook =
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
   | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser"
-  | "dragon";
+  | "dragon"
+  | "giant-xera" | "phantom-xera";
 
 export interface Actor {
   /** The index in the list of actors */
@@ -142,7 +143,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "shroom" | "spikes" | "statue" | "thorns";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "statue" | "thorns";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -154,6 +155,8 @@ export interface Fixture {
   radius?: number;
   color?: string;
   secondColor?: string;
+  /** In inches, how far each piece of it rises */
+  heights?: number[];
   /** Turns it by this many radians in a second */
   spin?: number;
   /** The other end of a chain */
@@ -205,6 +208,10 @@ export interface Missile {
   to: [number, number, number];
   /** The actor it follows, or -1 */
   target: number;
+  /** If it is not that of its source */
+  color?: string;
+  /** Of a slow ball, in inches. The others are only light. */
+  radius?: number;
 }
 
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";

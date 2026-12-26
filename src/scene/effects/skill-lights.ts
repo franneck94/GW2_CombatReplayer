@@ -4,6 +4,7 @@ import { HitKind, type Actor, type Missile, type Replay } from "../../replay/mod
 import { indexAt } from "../../replay/tracks.ts";
 import { METERS, toScene } from "../space.ts";
 import type { Lights } from "./glow.ts";
+import type { Orbs } from "./orbs.ts";
 
 const HIT_DURATION = 220;
 const MAX_SPARK_DURATION = 6000;
@@ -35,6 +36,7 @@ export interface ActorPlace {
 export class SkillLights {
   private readonly missileTimes: Int32Array;
   private readonly colors: Color[];
+  private readonly missileColors: (Color | undefined)[];
   private readonly point = new Vector3();
   private readonly end = new Vector3();
   private readonly before = new Vector3();
@@ -42,12 +44,14 @@ export class SkillLights {
   constructor(
     private readonly replay: Replay,
     private readonly lights: Lights,
+    private readonly orbs: Orbs,
     private readonly placeOf: (actor: number) => ActorPlace | undefined,
     private readonly isWanted: (actor: number) => boolean,
     /** How far the ground below an effect moved down since then, in meters */
     private readonly sinkAt: (point: [number, number, number], start: number, time: number) => number,
   ) {
     this.missileTimes = Int32Array.from(replay.missiles, (missile) => missile.start);
+    this.missileColors = replay.missiles.map(({ color }) => (color ? new Color(color) : undefined));
     this.colors = replay.actors.map((actor) => this.colorOfActor(actor));
   }
 
@@ -63,10 +67,12 @@ export class SkillLights {
 
   update(time: number): void {
     this.lights.begin();
+    this.orbs.begin();
     this.addSparks(time);
     this.addHits(time);
     this.addMissiles(time);
     this.lights.end();
+    this.orbs.end();
   }
 
   private addSparks(time: number): void {
@@ -117,9 +123,14 @@ export class SkillLights {
       const missile = missiles[index];
       if (time > missile.end || !this.isWanted(missile.source)) continue;
       this.placeMissile(missile, time, this.point);
+      const color = this.missileColors[index] ?? this.colorOf(missile.source);
+      if (missile.radius) {
+        this.orbs.add(this.point, missile.radius * METERS, color);
+        continue;
+      }
       this.placeMissile(missile, time - TAIL_SECONDS * 1000, this.before);
       const isEnemy = this.replay.actors[missile.source]?.side === "enemy";
-      this.lights.add(this.point, isEnemy ? 0.34 : 0.17, this.colorOf(missile.source), isEnemy ? 1 : 0.85, 1, this.before.sub(this.point));
+      this.lights.add(this.point, isEnemy ? 0.34 : 0.17, color, isEnemy ? 1 : 0.85, 1, this.before.sub(this.point));
     }
   }
 
