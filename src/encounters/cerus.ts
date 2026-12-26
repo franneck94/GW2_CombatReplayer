@@ -26,9 +26,9 @@ const SMASHES_FROM = 25989;
 const EMBODIMENTS = new Set([25989, 25967, 26049, 26034, 25677, 25700, 25686]);
 
 /** The wall starts to turn shortly after it appears and needs this long for a full circle. The second one is faster. */
-const WALL = { length: 1100, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
+const WALL = { length: 2030, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
 const RAGE = { hit: 5520, radius: 1000, empoweredRadius: 1250, burst: 650, waves: 3 };
-const SMASH = { hit: 765, radius: 1100, burst: 700 };
+const SMASH = { hit: 765, radius: 2050, burst: 700 };
 
 const isOneOf = (cast: Cast, ...lists: number[][]) => lists.some((list) => list.includes(cast.skill));
 
