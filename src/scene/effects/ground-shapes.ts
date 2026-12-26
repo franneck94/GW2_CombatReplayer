@@ -15,7 +15,7 @@ const DRAPE_PARTS = 22;
 const DRAPE_LIFT = 0.07;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28, border: 30 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28, portal: 20, border: 30 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -112,6 +112,17 @@ const FRAGMENT = /* glsl */ `
       float edge = smoothstep(-thin * 2.0 - soft, -thin * 2.0 + soft, d);
       color = mix(vec3(0.015), color, line);
       alpha = max(line, edge * 0.7);
+    } else if (vLook.y > 19.5 && vLook.y < 20.5) {
+      /* portal: a bright ring around a dark pool that turns, much stronger once it leads somewhere */
+      float away = length(vPlace) / vSize.x;
+      float open = smoothstep(0.24, 0.38, vFill);
+      float turn = atan(vPlace.y, vPlace.x) + away * 5.5 - time * (0.9 + open * 1.8);
+      float arms = smoothstep(0.5, 1.0, sin(turn * 3.0 + (clouds - 0.5) * 2.5) * 0.5 + 0.5) * smoothstep(0.7, 0.45, away) * smoothstep(0.03, 0.2, away);
+      float rim = smoothstep(-0.24 - soft, -0.24 + soft, d);
+      float ring = exp(-abs(away - 0.68) * 34.0);
+      color = mix(vTint.rgb * 0.18, vTint.rgb * (0.8 + open * 0.5), max(arms, ring * 0.7));
+      color = mix(color, mix(vTint.rgb, vec3(1.0), 0.18 + open * 0.2) * (1.0 + open * 0.25), rim);
+      alpha = max(rim * (0.8 + open * 0.17), 0.45 + open * 0.2 + arms * 0.4 + ring * 0.35);
     } else if (vLook.y > 0.5 && vLook.y < 1.5) {
       /* oil: black and thick, with a ragged edge that is a bit red */
       float ragged = d / vSize.x + (clouds - 0.5) * 0.34 + (texture2D(noise, vGround * 0.9).r - 0.5) * 0.1;
@@ -340,7 +351,7 @@ export class GroundShapes {
     this.mesh.renderOrder = 1;
   }
 
-  /** Shows the shapes of this moment. Returns those that also need a dome or a sphere. */
+  /** Shows the shapes of this moment. Returns those that also need something that stands on them: a dome, a sphere or a portal. */
   update(time: number, anchorOf: (actor: number) => { position: Vector3; facing: number } | undefined, showsPlayerSkills: boolean): GroundShape[] {
     this.material.uniforms.time.value = time / 1000;
     const domes: GroundShape[] = [];
@@ -350,7 +361,7 @@ export class GroundShapes {
       if (time > shape.end || shape.isOnlyOnMap || (shape.isPlayerSkill && !showsPlayerSkills)) continue;
       const anchor = shape.anchor >= 0 ? anchorOf(shape.anchor) : undefined;
       if (shape.anchor >= 0 && !anchor) continue;
-      if (shape.style === "dome" || shape.style === "sphere") domes.push(shape);
+      if (shape.style === "dome" || shape.style === "sphere" || shape.style === "portal") domes.push(shape);
       this.write(count++, shape, time, anchor, this.heights[index](time));
     }
     this.geometry.instanceCount = count;

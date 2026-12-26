@@ -28,6 +28,16 @@ Rule of thumb: shapes and patterns from the game files, colors and mood from the
 
 Without a model of their own, because they are dressed people: Matthias, Xera, Mursaat Overseer, Soulless Horror, bandits, White Mantle, prisoners, the statues' people of Keep Construct.
 
+## Portals of players
+
+The entrance and exit of a mesmer are purple circles with an upright portal in them (`src/replay/build/portals.ts`, `src/scene/effects/portals.ts`).
+
+- Effects and sizes are those of Elite Insights: waiting entrance `F3CD4D9B…`, open `3C346BE3…`, r 90. The White Mantle device has `D43373FE…` and `388CF924…` with the same rules.
+- The waiting effect can stay in the log after the portal is gone. It ends when an open one starts at its place, when the player loses Portal Weaving (10198, device 34978), or after 60 s. When the exit is placed it has a waiting effect of its own for 1 s. Open ones are there for 10 s.
+- Dimensional Aperture: effect `9246D82C…` and a gadget "Portal" (species 47259) with buff 71890 until it despawns. Its radius is its hitbox, 120.
+- Guesses: how the portals look, and the blue of the White Mantle device, which none of the logs that were searched has.
+- Missing: they are not on the minimap, and the Shadow Portal of thieves still looks as before.
+
 ## Sizes of the arenas
 
 In meters (1 inch of the game is 0.0254 m).

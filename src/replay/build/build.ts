@@ -9,6 +9,7 @@ import { AgentHistory, collectEvents, type Events } from "./events.ts";
 import { findGliding } from "./gliding.ts";
 import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
 import { buildLinks } from "./links.ts";
+import { buildPortals, PORTAL_EFFECTS } from "./portals.ts";
 import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
 import { buildSkillBar } from "./skill-bar.ts";
 
@@ -234,7 +235,7 @@ export function buildReplay(log: RawLog): Replay {
     if (!agent) return NEUTRAL_COLOR;
     return PROFESSION_COLORS[professionOf(ownerOf(agent))] ?? (participants.sideOf(agent) === "enemy" ? ENEMY_COLOR : NEUTRAL_COLOR);
   };
-  const ignoredEffects = new Set((encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect));
+  const ignoredEffects = new Set([...PORTAL_EFFECTS, ...(encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect)]);
   const looks = new Map(Object.entries(encounterModule?.looks ?? {}).map(([name, look]) => [guidOf(name) ?? name, look]));
   const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks);
   const hits = buildHits(events, idOf);
@@ -268,7 +269,7 @@ export function buildReplay(log: RawLog): Replay {
     skillNames: Object.fromEntries([...usedSkills].map((id) => [id, nameOf(id, log)])),
   };
   encounterModule?.adjust?.({ events, replay, guidOf, actorOf: (agent) => actors[idOf(agent)] });
-  replay.shapes.push(...buildBorders(actors, agents, events, replay.end));
+  replay.shapes.push(...buildBorders(actors, agents, events, replay.end), ...buildPortals(events, idOf));
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);
   replay.messages = findMessages(replay);

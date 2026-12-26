@@ -18,6 +18,7 @@ import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
 import { HeadMarks } from "./effects/head-marks.ts";
 import { Links } from "./effects/links.ts";
+import { Portals } from "./effects/portals.ts";
 import { SkillLights, type ActorPlace } from "./effects/skill-lights.ts";
 import { SquadMarkers } from "./effects/squad-markers.ts";
 import { FigureModel } from "./figure/figure.ts";
@@ -59,6 +60,7 @@ export class World {
   private readonly skillLights: SkillLights;
   private readonly markers: SquadMarkers;
   private readonly domes: Domes;
+  private readonly portals: Portals;
   private readonly selection = createRing(0xffd884);
   private readonly targetRing = createRing(0xff4a34);
   private readonly observer: ResizeObserver;
@@ -98,9 +100,10 @@ export class World {
     this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), arena.drape);
     this.links = new Links(replay.links, arena.noise);
     this.domes = new Domes(arena.noise);
+    this.portals = new Portals((point, start) => arena.groundAt(point, start));
     this.headMarks = new HeadMarks(replay.actors);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group, this.headMarks.group);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group, this.portals.mesh, this.headMarks.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
@@ -174,7 +177,9 @@ export class World {
 
     this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
     this.arena.update(time / 1000, this.environment.clearView);
-    this.domes.update(this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills), time, (actor) => this.anchorOf(actor));
+    const standing = this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills);
+    this.domes.update(standing.filter((shape) => shape.style !== "portal"), time, (actor) => this.anchorOf(actor));
+    this.portals.update(standing.filter((shape) => shape.style === "portal"), time);
     this.links.update(time, (actor) => this.views[actor]?.place);
     this.skillLights.update(time);
     this.headMarks.update(time, (actor) => this.anchorOf(actor), this.camera.camera);
