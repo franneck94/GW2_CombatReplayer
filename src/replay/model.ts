@@ -192,6 +192,14 @@ export interface Sparks {
   points: Float32Array;
 }
 
+/** How a missile looks that everybody has to watch. `radius` is in inches. */
+export interface OrbLook {
+  /** A shining ball, a light in a white ring, or a light with a high flash */
+  style: "ball" | "ring" | "flash";
+  color: string;
+  radius: number;
+}
+
 export interface Missile {
   source: number;
   skill: number;
@@ -201,6 +209,8 @@ export interface Missile {
   to: [number, number, number];
   /** The actor it follows, or -1 */
   target: number;
+  /** Without it, it is a small light */
+  look?: OrbLook;
 }
 
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";

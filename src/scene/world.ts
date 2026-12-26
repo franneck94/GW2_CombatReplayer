@@ -16,6 +16,7 @@ import { Domes } from "./effects/domes.ts";
 import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
 import { Links } from "./effects/links.ts";
+import { Orbs } from "./effects/orbs.ts";
 import { SkillLights, type ActorPlace } from "./effects/skill-lights.ts";
 import { SquadMarkers } from "./effects/squad-markers.ts";
 import { FigureModel } from "./figure/figure.ts";
@@ -52,6 +53,7 @@ export class World {
   private readonly shapes: GroundShapes;
   private readonly links: Links;
   private readonly lights = new Lights();
+  private readonly orbs = new Orbs();
   private readonly skillLights: SkillLights;
   private readonly markers: SquadMarkers;
   private readonly domes: Domes;
@@ -92,14 +94,14 @@ export class World {
     this.links = new Links(replay.links, arena.noise);
     this.domes = new Domes(arena.noise);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.selection, this.targetRing, this.domes.group);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
       const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side !== "enemy" || actor.maxHealth > 0;
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
     });
-    this.skillLights = new SkillLights(replay, this.lights, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
+    this.skillLights = new SkillLights(replay, this.lights, this.orbs, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
