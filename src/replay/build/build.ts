@@ -232,7 +232,7 @@ export function buildReplay(log: RawLog): Replay {
     if (!agent) return NEUTRAL_COLOR;
     return PROFESSION_COLORS[professionOf(ownerOf(agent))] ?? (participants.sideOf(agent) === "enemy" ? ENEMY_COLOR : NEUTRAL_COLOR);
   };
-  const ignoredEffects = new Set((encounterModule?.effects ?? []).map(guidOf).filter((guid) => guid !== undefined));
+  const ignoredEffects = new Set((encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect));
   const looks = new Map(Object.entries(encounterModule?.looks ?? {}).map(([name, look]) => [guidOf(name) ?? name, look]));
   const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks);
   const hits = buildHits(events, idOf);
