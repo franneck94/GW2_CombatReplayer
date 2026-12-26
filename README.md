@@ -82,7 +82,7 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `npm run build` | Builds the page into `dist`. It works on any web server, but there only opened or dropped files can be watched. |
 | `npm run preview` | Shows the built page together with the local logs |
 | `npm run desktop` | Builds the desktop app and starts it |
-| `npm run package` | Builds the two `.exe` files of the desktop app into `release` |
+| `npm run package` | Builds the two `.exe` files of the desktop app into `release`, and removes older ones there |
 | `npm run update-data` | Updates `src/data` from the GW2 API and the source of Elite Insights, after a balance patch or for new bosses. It needs git. |
 
 | Folder | |
