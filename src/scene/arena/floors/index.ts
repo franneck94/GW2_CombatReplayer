@@ -7,6 +7,7 @@ import { paintDhuum } from "./dhuum.ts";
 import { paintGuardian } from "./guardian.ts";
 import { paintMatthias } from "./matthias.ts";
 import { paintSabetha } from "./sabetha.ts";
+import { paintIsland, paintSwamp } from "./wilds.ts";
 import { paintWindows } from "./windows.ts";
 import { paintXera } from "./xera.ts";
 
@@ -24,6 +25,7 @@ interface SpecialFloor {
 export const FLOORS = {
   arcs: { paint: paintAmalgamate },
   emblem: { paint: paintCairn, radius: 34.2 },
+  island: { paint: paintIsland, radius: 36 },
   labyrinth: { paint: paintGuardian, radius: 39.5 },
   marble: { paint: paintXera, radius: 28.2, isOnEach: true },
   meanders: { paint: paintConstruct, radius: 32, isShining: true },
@@ -31,6 +33,7 @@ export const FLOORS = {
   rhombs: { paint: paintMatthias, radius: 35 },
   star: { paint: paintDhuum },
   windows: { paint: paintWindows },
+  swamp: { paint: paintSwamp },
 } satisfies Record<string, SpecialFloor>;
 
 export type FloorName = keyof typeof FLOORS;

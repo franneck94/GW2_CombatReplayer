@@ -193,7 +193,7 @@ function readInstantCasts(sources, constants) {
 /* Written with a helper function in Elite Insights, so they are listed here. */
 const DEIMOS_OILS = Object.fromEntries([200, 300, 400, 500, 600, 700, 800, 900, 1000].map((radius) => [`DeimosRapidDecay${radius}Radius`, radius]));
 
-function readShape({ name, args, chain }, constants, number) {
+function readShape({ name, args, chain }, constants, number, before) {
   const kind = name.replace("new ", "").replace("Decoration", "");
   const sizes = { Circle: 1, Doughnut: 2, Pie: 2, Rectangle: 2 }[kind];
   if (!sizes) return undefined;
@@ -213,13 +213,20 @@ function readShape({ name, args, chain }, constants, number) {
     opacity: Number(opacity) || 0.2,
     outline: chain.some((call) => call.name === "UsingFilled" && call.args[0] === "false") || undefined,
     grows: chain.some((call) => call.name === "UsingGrowingEnd") || undefined,
-    ...readPlacement(args.at(-1), chain, number),
+    ...readPlacement(args.at(-1), chain, number, before),
   };
 }
 
-/** How the shape is turned and moved relative to the effect */
-function readPlacement(connector, chain, number) {
-  const angle = chain.find((call) => call.name === "UsingRotationConnector")?.args[0];
+/** Follows variables back to what they were set to, because connectors and angles are often kept in one. */
+function resolve(expression, before) {
+  const name = /^(?:new AngleConnector\()?([a-z]\w*)\)?$/.exec(expression ?? "")?.[1];
+  const value = name && [...before.matchAll(new RegExp(`\\b(?:var|float|AngleConnector) ${name} = ([^;]+);`, "g"))].at(-1)?.[1];
+  return value ? resolve(value, before) : expression;
+}
+
+/** How the shape is turned and moved relative to the effect. The text before it has its variables. */
+function readPlacement(connector, chain, number, before) {
+  const angle = resolve(chain.find((call) => call.name === "UsingRotationConnector")?.args[0], before);
   const turn = /Rotation\.Z\s*(?:([+-])\s*(\d+))?/.exec(angle ?? "");
   const [offset] = findCalls(connector, /WithOffset/);
   const values = offset && splitArguments(offset.args[0].replace(/^new(?: Vector3)?\(|\)$/g, "")).map((value) => number(value.replace(/^-/, "")) * (value.startsWith("-") ? -1 : 1));
@@ -253,7 +260,7 @@ function readEffects(sources, constants) {
       const duration = number(lifespan?.args[1]);
       const shapes = [];
       for (const call of findCalls(block, /new \w+Decoration/)) {
-        const shape = readShape(call, constants, number);
+        const shape = readShape(call, constants, number, block.slice(0, call.start));
         if (!shape) continue;
         const wrapper = block.slice(Math.max(0, call.start - 60), call.start);
         const isGrown = /AddWithGrowing\($/.test(wrapper.trimEnd());

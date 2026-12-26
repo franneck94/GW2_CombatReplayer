@@ -3,15 +3,19 @@ import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalB
 import type { GroundShape } from "../../replay/model.ts";
 import { radiusAt, turnAt } from "../../replay/shapes.ts";
 import { indexAt } from "../../replay/tracks.ts";
+import type { Drape } from "../arena/drape.ts";
 import { METERS } from "../space.ts";
 
 const MAX_SHAPES = 512;
 /** Slightly above the ground, each one a bit higher than the one before */
 const LIFT = 0.035;
 const FADE = 180;
+/** How many parts a shape has in each direction on an uneven floor, and how far it is above it */
+const DRAPE_PARTS = 22;
+const DRAPE_LIFT = 0.07;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, shards: 16 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -28,6 +32,14 @@ const VERTEX = /* glsl */ `
   varying vec4 vLook;
   varying float vFill;
   varying vec3 vLimit;
+  #ifdef DRAPE
+    uniform sampler2D heights;
+    uniform vec4 drape;     /* left, top, width, depth */
+    uniform float drapeBase;
+    float floorAt(vec2 place) {
+      return drapeBase + texture2D(heights, (place - drape.xy) / drape.zw).r;
+    }
+  #endif
   void main() {
     vLimit = limit;
     vSize = size;
@@ -41,7 +53,13 @@ const VERTEX = /* glsl */ `
     /* x to the east and y to the north, as in the game */
     vec2 turned = vec2(place.x * c - place.y * s, place.x * s + place.y * c);
     vGround = vec2(center.x + turned.x, center.z - turned.y);
-    gl_Position = projectionMatrix * viewMatrix * vec4(vGround.x, center.y + dot(vec2(turned.x, -turned.y), slope), vGround.y, 1.0);
+    float height = center.y;
+    #ifdef DRAPE
+      /* what is far above the floor stays flat */
+      float above = abs(center.y - floorAt(center.xz));
+      height = mix(floorAt(vGround) + DRAPE + fract(center.y * 7.0) * 0.02, height, smoothstep(2.5, 3.5, above));
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * vec4(vGround.x, height + dot(vec2(turned.x, -turned.y), slope), vGround.y, 1.0);
   }`;
 
 const FRAGMENT = /* glsl */ `
@@ -118,6 +136,23 @@ const FRAGMENT = /* glsl */ `
       float blade = smoothstep(0.53, 0.6, wide * 0.45 + thin * 0.55);
       color = mix(color * (0.2 + clouds * 0.5), vec3(0.9, 0.96, 1.0) * 1.15, blade);
       alpha = max(vFill * (0.5 + clouds * 0.6), blade * 0.92) + border * 0.8;
+    } else if (vLook.y > 13.5) {
+      /* cracks: the ground becomes black and breaks into pieces, with cold light between them that gets brighter */
+      vec2 cell = vGround * 0.42 + (texture2D(noise, vGround * 0.09).rg - 0.5) * 1.8;
+      vec2 corner = floor(cell);
+      float nearest = 9.0;
+      float second = 9.0;
+      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+        vec2 at = corner + vec2(float(i), float(j));
+        float own = length(at + fract(sin(vec2(dot(at, vec2(127.1, 311.7)), dot(at, vec2(269.5, 183.3)))) * 43758.5453) - cell);
+        second = own < nearest ? nearest : min(second, own);
+        nearest = min(nearest, own);
+      }
+      float gap = second - nearest;
+      float power = 0.5 + 0.5 * max(vLook.z, 0.0);
+      float light = (exp(-gap * 26.0) + exp(-gap * 5.0) * 0.22) * power * (0.4 + clouds);
+      color = mix(vec3(0.008, 0.014, 0.02), vTint.rgb, min(1.0, light + border)) + vTint.rgb * smoothstep(0.7, 1.2, light) * 0.4;
+      alpha = 0.82 + min(0.18, light);
     } else if (vLook.y > 12.5) {
       /* molten: the ground glows red, with thick yellow lines of light around it */
       float bend = texture2D(noise, vGround * 0.045 + time * 0.012).r - 0.5;
@@ -242,15 +277,17 @@ export class GroundShapes {
     groundAt: (point: [number, number, number], start: number) => (time: number) => number,
     /** At a place in the scene */
     private readonly slopeAt: (x: number, z: number) => [east: number, south: number],
+    drape?: Drape,
   ) {
     this.times = Int32Array.from(shapes, (shape) => shape.start);
     this.heights = shapes.map((shape) => (shape.anchor >= 0 ? () => 0 : groundAt(shape.point, shape.start)));
     this.maxDuration = shapes.reduce((longest, shape) => Math.max(longest, shape.end - shape.start), 0);
-    const plane = new PlaneGeometry(2, 2);
+    const parts = drape ? DRAPE_PARTS : 1;
+    const plane = new PlaneGeometry(2, 2, parts, parts);
     this.geometry.index = plane.index;
     this.geometry.setAttribute("position", plane.attributes.position);
     for (const [name, attribute] of Object.entries({ center: this.center, size: this.size, tint: this.tint, look: this.look, fill: this.fill, limit: this.limit, slope: this.slope })) this.geometry.setAttribute(name, attribute);
-    this.material = new ShaderMaterial({ uniforms: { noise: { value: noise }, time: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, blending: NormalBlending });
+    this.material = new ShaderMaterial({ uniforms: { noise: { value: noise }, time: { value: 0 }, heights: { value: drape?.heights }, drape: { value: drape?.rect }, drapeBase: { value: drape?.base } }, defines: drape ? { DRAPE: DRAPE_LIFT.toFixed(3) } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, blending: NormalBlending });
     this.mesh = new Mesh(this.geometry, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
