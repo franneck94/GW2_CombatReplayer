@@ -1,4 +1,5 @@
 import { adina } from "./adina.ts";
+import { cerus } from "./cerus.ts";
 import { decima, ura } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
 import { fraenirOfJormag } from "./bjora.ts";
@@ -41,5 +42,6 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   XunlaiJadeJunkyard: xunlaiJadeJunkyard,
   KainengOverlook: kainengOverlook,
   HarvestTemple: harvestTemple,
+  TempleOfFebe: cerus,
   NexusOfEternity: vloxx,
 };

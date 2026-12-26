@@ -158,6 +158,11 @@ export class Figure {
     this.bones.get(bone)?.add(object);
   }
 
+  /** Something on the back that moves and bends with the whole body */
+  wear(object: Object3D): void {
+    this.model.add(object);
+  }
+
   /** Moves the body up within its root and bends it to the front. */
   lift(height: number, lean: number): void {
     this.model.position.y = height;

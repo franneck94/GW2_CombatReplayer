@@ -127,6 +127,8 @@ export interface Actor {
   targetable: StepTrack;
   /** 4 and 5 are the weapon sets on land, 2 is a kit or bundle, 3 is a transformation, 0 and 1 are under water. */
   weaponSet: StepTrack;
+  /** 1 while it glides. Only for those who did */
+  gliding?: StepTrack;
   casts: Cast[];
   buffs: BuffTrack[];
   /** Only for players */
@@ -219,7 +221,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "burst" | "petals";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -235,8 +237,8 @@ export interface GroundShape {
   isOnlyOnMap?: boolean;
 }
 
-/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain stands on the ground. Its width is its height. */
-export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain";
+/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */
+export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain" | "thorns";
 
 /** An actor, or a place that does not move */
 export type LinkEnd = number | [number, number, number];
@@ -251,6 +253,8 @@ export interface Link {
   color: string;
   /** In inches */
   width: number;
+  /** It turns around its start instead of leading to its end: the length in inches, the direction at the start in radians, and radians in a second */
+  sweep?: { length: number; rotation: number; spin: number };
 }
 
 export interface Phase {

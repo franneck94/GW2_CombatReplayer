@@ -2,6 +2,7 @@
 import type { Actor } from "../../replay/model.ts";
 import { outfitOf, PALETTES } from "../figure/armor.ts";
 import type { FigureModel } from "../figure/figure.ts";
+import { Glider } from "../figure/glider.ts";
 import type { Body } from "./body.ts";
 import { AHDASHIM, earthHand, pylon } from "./bosses/ahdashim.ts";
 import { amalgamate, AmalgamateArm, scepter } from "./bosses/amalgamate.ts";
@@ -153,5 +154,6 @@ export function buildBody(actor: Actor, model: FigureModel): BuiltBody | undefin
 }
 
 export function buildPlayer(actor: Actor, model: FigureModel): Humanoid {
-  return dress(model, { colors: PALETTES[actor.profession] ?? PALETTES.Warrior, parts: outfitOf(actor.profession) }, 1);
+  const colors = PALETTES[actor.profession] ?? PALETTES.Warrior;
+  return dress(model, { colors, parts: outfitOf(actor.profession) }, 1, undefined, actor.gliding && new Glider(colors.armor, colors.accent));
 }

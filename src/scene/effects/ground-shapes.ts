@@ -11,7 +11,7 @@ const LIFT = 0.035;
 const FADE = 180;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, burst: 18, petals: 23 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -102,6 +102,27 @@ const FRAGMENT = /* glsl */ `
       float white = smoothstep(0.44, 0.66, foam + smoothstep(-1.6, 0.0, d) * 0.12);
       color = mix(color * 0.5, vec3(0.8, 0.94, 1.0), white * 0.85);
       alpha = 0.42 + white * 0.46 + border * 0.35;
+    } else if (vLook.y > 22.5) {
+      /* petals: something dark that turns like the petals of a flower, with glowing edges */
+      float radius = length(vPlace) / vSize.x;
+      float turn = atan(vPlace.y, vPlace.x) + radius * 1.6 - time * 0.25;
+      float bent = (texture2D(noise, vGround * 0.13).r - 0.5) * 2.6;
+      float petal = abs(sin(turn * 5.0 + bent * 1.5)) * 0.6 + abs(sin(turn * 9.0 - radius * 4.0 + bent * 2.0)) * 0.4;
+      float edge = smoothstep(0.55, 0.98, petal) * smoothstep(0.12, 0.45, radius);
+      float ragged = radius + (texture2D(noise, vGround * 0.5 + time * 0.01).r - 0.5) * 0.24 + petal * 0.05;
+      color = mix(vec3(0.05, 0.016, 0.014) + color * 0.16 * clouds, mix(color, vec3(1.0, 0.72, 0.6), 0.35) * 0.85, edge * (0.45 + clouds * 0.6));
+      color = mix(color, vTint.rgb, border * 0.8);
+      alpha = max(smoothstep(1.02, 0.92, ragged) * 0.9, border * 0.6);
+    } else if (vLook.y > 17.5 && vLook.y < 18.5) {
+      /* burst: white light from the middle with black splinters that fly to the outside */
+      float radius = length(vPlace);
+      vec2 way = vPlace / max(0.1, radius);
+      float rays = texture2D(noise, way * 1.3 + 0.37).r * 0.6 + texture2D(noise, way * 3.1 - 0.2).r * 0.4;
+      float splinters = smoothstep(0.56, 0.62, texture2D(noise, way * 2.2 + vec2(radius * 0.012 - time * 0.3)).r) * smoothstep(0.15, 0.35, radius / vSize.x);
+      float bright = exp(-radius / vSize.x * 2.2) + smoothstep(0.45, 0.7, rays) * 0.6;
+      color = mix(color, vec3(1.0, 0.95, 0.93) * 1.5, clamp(bright, 0.0, 1.0));
+      color = mix(color, vec3(0.03, 0.006, 0.01), splinters);
+      alpha = clamp(0.3 + bright * 0.7 + splinters + smoothstep(-1.6, 0.0, d) * 0.6, 0.0, 0.97) * smoothstep(1.0, 0.94, radius / vSize.x - (rays - 0.5) * 0.12);
     } else if (vLook.y > 12.5) {
       /* molten: the ground glows red, with thick yellow lines of light around it */
       float bend = texture2D(noise, vGround * 0.045 + time * 0.012).r - 0.5;
