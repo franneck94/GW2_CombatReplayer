@@ -18,6 +18,13 @@ export interface Parts {
   object: Object3D;
   update(time: number): void;
   grounds?: MovingGround[];
+  ledges?: Ledge[];
+}
+
+/** A small floor high above the main one, which does not move */
+export interface Ledge {
+  level: number;
+  contains(x: number, y: number): boolean;
 }
 
 export interface FixtureStyle {

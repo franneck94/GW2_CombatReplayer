@@ -2,7 +2,7 @@
 import { Vector3 } from "three";
 import type { Fixture, Replay } from "../../replay/model.ts";
 import { METERS } from "../space.ts";
-import { cutOut, outlineBlueprint, polygonBlueprint, roundBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
+import { cutOut, polygonBlueprint, roundBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
 import { buildCourtyard, buildDebris } from "./courtyard.ts";
 import { buildGangway } from "./gangway.ts";
 import { buildRings } from "./fixtures/rings.ts";
@@ -11,6 +11,7 @@ import { planRiver } from "./river.ts";
 import { HALL_OUTLINE } from "./dhuum-hall.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
+import { buildCannonDecks, DECK_LEDGES } from "./sabetha-decks.ts";
 import { Floor, median, type Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
 import { planLamp } from "./lamp.ts";
@@ -51,8 +52,6 @@ const SABETHA_MIDDLE = { x: -5090, y: 3319 };
 /** Everything below this height is in the lamp. */
 const QADIM_LAMP = -2500;
 const SABETHA_FLOOR = -2457;
-/** The height of the cannons, if nothing is known about them */
-const CANNON_LEVEL = -3035;
 /** The size of the round plates at the sides, in meters */
 const PLATE = 4.3;
 
@@ -127,21 +126,14 @@ function sabethaBlueprint(picture: Blueprint): Blueprint {
   return { ...picture, outlines: polygonBlueprint(corners.flat()).outlines };
 }
 
-/** The cannons stand on small round plates that are much higher than the platform. */
-function planSabetha(replay: Replay, theme: Theme, samples: Sample[], picture: Blueprint): StagePlan {
-  const plates = picture.outlines.slice(1).map((outline) => {
-    const blueprint = outlineBlueprint(outline);
-    const [x, y] = [(blueprint.rect[0] + blueprint.rect[2]) / 2, (blueprint.rect[1] + blueprint.rect[3]) / 2];
-    const cannon = replay.actors.find((actor) => actor.look === "cannon" && blueprint.isGround(actor.path.points[0], actor.path.points[1]));
-    return { blueprint, samples: [[x, y, cannon?.path.points[2] ?? CANNON_LEVEL] as Sample] };
-  });
+/** The cannons stand on decks of their own that are much higher than the platform. */
+function planSabetha(theme: Theme, samples: Sample[], picture: Blueprint): StagePlan {
   return {
     blueprint: sabethaBlueprint(picture),
     surroundings: picture,
     theme,
     samples,
-    further: plates,
-    decorate: () => still(buildGangway(new Vector3(SABETHA_MIDDLE.x * METERS, -SABETHA_FLOOR * METERS, -SABETHA_MIDDLE.y * METERS))),
+    decorate: () => ({ ...still(buildGangway(new Vector3(SABETHA_MIDDLE.x * METERS, -SABETHA_FLOOR * METERS, -SABETHA_MIDDLE.y * METERS)), buildCannonDecks()), ledges: DECK_LEDGES }),
   };
 }
 
@@ -178,7 +170,7 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "Dhuum":
       return only(polygonBlueprint(HALL_OUTLINE));
     case "Sabetha":
-      return picture && [planSabetha(replay, theme, stages[0], picture)];
+      return picture && [planSabetha(theme, stages[0], picture)];
     case "Gorseval":
       return only(disc(false), gorsevalBasin(disc(false)));
     case "KeepConstruct":

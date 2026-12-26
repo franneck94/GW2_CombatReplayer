@@ -3,7 +3,7 @@ import type { Replay } from "../../replay/model.ts";
 import { METERS, toScene } from "../space.ts";
 import { createDrape, type Drape } from "./drape.ts";
 import { buildFixtures } from "./fixtures/index.ts";
-import { ease, type MovingGround, type Parts } from "./fixtures/parts.ts";
+import { ease, type Ledge, type MovingGround, type Parts } from "./fixtures/parts.ts";
 import { createDetailTexture } from "./floor-texture.ts";
 import { Floor } from "./heights.ts";
 import { areaOf, planStages, type StagePlan } from "./plans.ts";
@@ -18,6 +18,8 @@ import type { Theme } from "./theme.ts";
 const FLOOR_TOLERANCE = 1;
 /** In inches */
 const GROUND_TOLERANCE = 45;
+/** How far below a ledge something can be logged that happens on it, also in inches. Above it, it falls like onto any floor. */
+const LEDGE_TOLERANCE = 200;
 /** Effects can be logged in the air, also in inches. On a platform that sinks this gets more over time. */
 const MAX_FALL = 1200;
 /** In meters. Platforms that are further above are not a part of the same floor. */
@@ -64,6 +66,7 @@ export class Arena {
   private readonly surfaces: Surface[] = [];
   private readonly parts: Parts[] = [];
   private readonly grounds: MovingGround[] = [];
+  private readonly ledges: Ledge[] = [];
 
   static async build(replay: Replay): Promise<Arena> {
     const arena = new Arena();
@@ -81,6 +84,7 @@ export class Arena {
     this.group.add(parts.object);
     this.parts.push(parts);
     this.grounds.push(...(parts.grounds ?? []));
+    this.ledges.push(...(parts.ledges ?? []));
   }
 
   /** Returns the first part of the platform. */
@@ -144,6 +148,8 @@ export class Arena {
   groundAt(point: Point, start: number): (time: number) => number {
     const ground = this.movingGround(point, start) ?? this.movingGroundBelow(point, start);
     if (ground) return (time) => -ground.heightAt(time) * METERS;
+    const ledge = this.ledges.find(({ level, contains }) => point[2] - level < LEDGE_TOLERANCE && level - point[2] < MAX_FALL && contains(point[0], point[1]));
+    if (ledge) return () => -ledge.level * METERS;
     const height = -point[2] * METERS;
     const { floor, isGround } = this.stageAt(height);
     const level = -floor.at(point[0], point[1]) * METERS;
