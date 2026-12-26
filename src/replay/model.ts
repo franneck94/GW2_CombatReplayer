@@ -87,6 +87,15 @@ export type ActorLook =
   | "dragon"
   | "giant-xera" | "phantom-xera";
 
+/** Something that happens when its time is up, like a bomb that goes off. It can end earlier. */
+export interface Countdown {
+  start: number;
+  end: number;
+  /** When the time is up */
+  zero: number;
+  title: string;
+}
+
 /** A jump, as the log only has the way over the ground */
 export interface Leap {
   start: number;
@@ -145,6 +154,10 @@ export interface Actor {
   weaponSet: StepTrack;
   /** 1 while it glides. Only for those who did */
   gliding?: StepTrack;
+  /** 1 while it sits on something. Only for those whose encounter knows that */
+  sitting?: StepTrack;
+  /** Times that run out above its head, only for those whose encounter knows them */
+  countdowns?: Countdown[];
   casts: Cast[];
   buffs: BuffTrack[];
   /** Only for those whose encounter knows them, in the order of their time */
@@ -163,7 +176,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "leyline" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "leyline" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "pillar" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -179,7 +192,7 @@ export interface Fixture {
   heights?: number[];
   /** Turns it by this many radians in a second */
   spin?: number;
-  /** The other end of a chain or a ley line */
+  /** The other end of a chain or a ley line, or the top of a pillar */
   to?: [number, number, number];
 }
 

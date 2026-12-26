@@ -785,6 +785,27 @@
   display: none;
 }
 
+/* the time that is left, in a circle that fills up red */
+.label .countdown {
+  display: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 2px;
+  border: 2px solid #1a0502;
+  border-radius: 50%;
+  background: radial-gradient(#1c0b08 0 57%, transparent 58%), conic-gradient(#ff3b24 calc(var(--progress, 0) * 1turn), rgba(70, 30, 22, 0.9) 0);
+  box-shadow: 0 0 10px rgba(255, 60, 30, 0.8);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: var(--shadow);
+}
+
+.label .countdown.visible {
+  display: grid;
+}
+
 /* Tooltips */
 .tooltip {
   position: absolute;

@@ -15,6 +15,7 @@ import { buildMushrooms, buildShrooms } from "./mushrooms.ts";
 import { buildOrbs } from "./orbs.ts";
 import { buildPalisades } from "./palisade.ts";
 import { buildPassages } from "./passages.ts";
+import { buildPillars } from "./pillar.ts";
 import type { FixtureBuilder, FixtureStyle, Parts } from "./parts.ts";
 import { buildRibbons } from "./ribbons.ts";
 import { buildSplashes } from "./splashes.ts";
@@ -43,6 +44,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   orb: buildOrbs,
   palisade: buildPalisades,
   passage: buildPassages,
+  pillar: buildPillars,
   ribbons: buildRibbons,
   shroom: buildShrooms,
   spikes: buildSpikes,

@@ -8,6 +8,7 @@ import { buildGangway } from "./gangway.ts";
 import { buildRings } from "./fixtures/rings.ts";
 import { buildLedge } from "./ledge.ts";
 import { planRiver } from "./river.ts";
+import { HALL_OUTLINE } from "./dhuum-hall.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import { Floor, median, type Sample } from "./heights.ts";
@@ -173,6 +174,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     }
     case "Samarog":
       return only(samarogBlueprint());
+    case "Dhuum":
+      return only(polygonBlueprint(HALL_OUTLINE));
     case "Sabetha":
       return picture && [planSabetha(replay, theme, stages[0], picture)];
     case "Gorseval":

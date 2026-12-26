@@ -20,6 +20,8 @@ export interface ActorPose {
   /** Faster up or down than somebody walks */
   isFalling: boolean;
   isGliding: boolean;
+  /** On a chair or a throne */
+  isSitting?: boolean;
   /** While it jumps, see leapAt in src/replay/tracks.ts */
   leap?: LeapState;
 }
