@@ -160,12 +160,13 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Xera
 
-**Done:** ribbons around the towers only while they are there (`fixtures/ribbons.ts`), towers that break and whose pieces rise again (`fixtures/chunks.ts`), giant Xeras and phantoms (`actors/bosses/xera.ts`), gravity wells on one half of the tower, shards with their pink shield, rifts, plates, red orbs of Temporal Shred.
+**Done:** ribbons around the towers only while they are there (`fixtures/ribbons.ts`), towers that break and whose pieces rise again (`fixtures/chunks.ts`), ley lines between the towers (`fixtures/leylines.ts`), giant Xeras and phantoms (`actors/bosses/xera.ts`), gravity wells on one half of the tower, shards with their pink shield, rifts, plates, red orbs of Temporal Shred.
 
 **Found out**
 - The ribbons are gadgets: they come with the state `warmupc` and are gone with `zeropose`. Older logs have no states, so there are no ribbons in them.
 - The pieces of the main tower rise while the squad glides (state `windstorm`). Their heights, up to 9.9 m, come from the positions of players in 3 logs.
 - Six giants at z -18812 and four phantoms at z -19075 are there from their first attack until the state `invis`. The phantom that casts reaches over its half of the tower: r 1150, 180°, 7 s.
+- The ley lines are gadgets at z -20237 with the states `on` and `off`: six between neighboring towers and one from the south west tower to the main one. Each turns on when the Charged Bloodstone before it is collected. In the opening, half of the squad goes around the other way, so the direction comes from where the players are. Players glide 50 to 160 inches above the floor, almost straight. The color is a guess.
 - Bloodstone shards are only dangerous while their state is `on`. The shield (r 230) ends when the rifts (r 75) are closed or the three plates (r 100) are pressed.
 - Summon Fragments 34887: r 180. Temporal Shred 35128: red orbs.
 - She has no model of her own in the game files because she is a dressed person. Her clothes come from pictures.

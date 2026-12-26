@@ -1,7 +1,8 @@
-/* Xera: towers above the clouds that she holds with her ribbons and breaks, and giant shapes of her around them */
+/* Xera: towers above the clouds that she holds with her ribbons and breaks, ley lines between them, and giant shapes of her around them */
 import type { Agent } from "../replay/build/agents.ts";
 import type { Events } from "../replay/build/events.ts";
 import type { Actor, Fixture } from "../replay/model.ts";
+import { positionAt } from "../replay/tracks.ts";
 import { area, findGadgets, isNear, standing, timesIn, toFixture, type Gadget, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -27,6 +28,23 @@ const TOWERS: { point: [number, number, number]; heights: number[] }[] = [
   { point: [-633, -3085, OUTER_FLOOR], heights: [268, 126, 390, 95, 157, 319, 390, 70, 126, 0, 0, 95, 154, 0, 70, 70, 0] },
   { point: [-1683, -5059, OUTER_FLOOR], heights: [268, 70, 70, 70, 95, 390, 0, 0, 0, 70, 146, 0, 70, 47, 0, 0, 0] },
 ];
+
+const MAIN_RADIUS = 1110;
+/**
+ * The ley lines: where their gadget is, and the towers at both ends. Six go around, clockwise from the south west, and the last
+ * one goes to the main tower, which is -1.
+ */
+const LEY_LINES: { gadget: [number, number]; ends: [number, number] }[] = [
+  { gadget: [-4788, -4015], ends: [0, 1] },
+  { gadget: [-4665, -2069], ends: [1, 2] },
+  { gadget: [-3540, -1268], ends: [2, 3] },
+  { gadget: [-1481, -1830], ends: [3, 4] },
+  { gadget: [-962, -3745], ends: [4, 5] },
+  { gadget: [-2383, -5181], ends: [5, 0] },
+  { gadget: [-3581, -4669], ends: [0, -1] },
+];
+/** Where the players glide, at the edges of the towers */
+const LEY_HEIGHT = -20250;
 
 const WELL_RADIUS = 1150;
 const WELL_DURATION = 7500;
@@ -59,6 +77,33 @@ function addTowers({ events, replay }: EncounterContext, storm: Gadget | undefin
   if (!storm) return;
   for (const { point, heights } of TOWERS) {
     if (heights.length > 0) replay.fixtures.push({ kind: "chunks", ...standing(point), states: storm.history.states, radius: TOWER_RADIUS, heights } satisfies Fixture);
+  }
+}
+
+/**
+ * A line is there while its gadget is on. It flows away from the end where more players are when it appears, as in the opening
+ * one half of the squad goes around the other way.
+ */
+function addLeyLines({ events, replay }: EncounterContext): void {
+  const players = replay.actors.filter((actor) => actor.kind === "player");
+  const position = { x: 0, y: 0, z: 0 };
+  for (const { gadget, ends } of LEY_LINES) {
+    const [found] = findGadgets(events, ({ point, history }) => history.states.names.includes("on") && isNear(point, gadget, 40));
+    if (!found) continue;
+    const towers = ends.map((index) => (index < 0 ? { point: CENTER, radius: MAIN_RADIUS } : { point: TOWERS[index].point, radius: TOWER_RADIUS }));
+    /* from the edge of one to the edge of the other */
+    const [from, to] = towers.map(({ point: [x, y], radius }, index): [number, number, number] => {
+      const [otherX, otherY] = towers[1 - index].point;
+      const share = radius / Math.hypot(otherX - x, otherY - y);
+      return [x + (otherX - x) * share, y + (otherY - y) * share, LEY_HEIGHT];
+    });
+    const { times, names } = found.history.states;
+    const states = names.map((name, index) => {
+      if (name !== "on") return "off";
+      const [first, second] = towers.map(({ point, radius }) => players.filter(({ path }) => positionAt(path, times[index], position) && isNear([position.x, position.y], point, radius)).length);
+      return second > first ? "back" : "on";
+    });
+    replay.fixtures.push({ kind: "leyline", ...standing(from), to, states: { times, names: states } });
   }
 }
 
@@ -130,6 +175,7 @@ export const xera: EncounterModule = {
 
   adjust(context) {
     addTowers(context, findStorm(context.events));
+    addLeyLines(context);
     showGiants(context);
     addOpening(context);
     addAttacks(context);

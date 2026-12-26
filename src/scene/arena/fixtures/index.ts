@@ -9,6 +9,7 @@ import { buildFireWalls } from "./fire-walls.ts";
 import { buildFlames } from "./flames.ts";
 import { buildFountains } from "./fountains.ts";
 import { buildGrates, buildSpikes } from "./grates.ts";
+import { buildLeyLines } from "./leylines.ts";
 import { buildMazes } from "./maze.ts";
 import { buildMushrooms, buildShrooms } from "./mushrooms.ts";
 import { buildOrbs } from "./orbs.ts";
@@ -35,6 +36,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   flames: buildFlames,
   fountain: buildFountains,
   grate: buildGrates,
+  leyline: buildLeyLines,
   maze: buildMazes,
   mushroom: buildMushrooms,
   orb: buildOrbs,

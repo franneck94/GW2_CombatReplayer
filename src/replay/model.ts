@@ -153,7 +153,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
+  | "barrier" | "beacon" | "cage" | "chain" | "chunks" | "fence" | "fire-wall" | "flames" | "fountain" | "grate" | "leyline" | "maze" | "mushroom" | "orb" | "passage" | "ribbons" | "shroom" | "spikes" | "splash" | "statue" | "thorns" | "updraft";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -169,7 +169,7 @@ export interface Fixture {
   heights?: number[];
   /** Turns it by this many radians in a second */
   spin?: number;
-  /** The other end of a chain */
+  /** The other end of a chain or a ley line */
   to?: [number, number, number];
 }
 
