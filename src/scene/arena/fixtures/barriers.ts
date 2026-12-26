@@ -1,4 +1,4 @@
-/* The curtain of light around Gorseval. Each part of it is there until somebody breaks it. */
+/* The walls of spirits around Gorseval. Each part of it is there until somebody breaks it. */
 import { Matrix4, Quaternion, Vector3 } from "three";
 import type { Fixture } from "../../../replay/model.ts";
 import { toHeading, toScene } from "../../space.ts";
@@ -11,7 +11,7 @@ const HEIGHT = 17;
 const RISE_SECONDS = 1.5;
 const FALL_SECONDS = 0.8;
 /** Several layers behind each other make it look thick. */
-const LAYERS = [0, 0.7, 1.5];
+const LAYERS = [0, 0.9];
 const UP = new Vector3(0, 1, 0);
 
 /** From 0 to 1 */
@@ -30,7 +30,7 @@ export const buildBarriers: FixtureBuilder = (fixtures, { detail }) => {
     const turn = new Quaternion().setFromAxisAngle(UP, toHeading(fixture.facing.values[0] ?? 0));
     return LAYERS.map((back) => ({ fixture, turn, place: toScene([x, y, z]).add(new Vector3(0, 0, back).applyQuaternion(turn)) }));
   });
-  const stream = buildStream("water", 0xa8ecff, parts.map(() => new Matrix4()), detail);
+  const stream = buildStream("spirit", 0x4fc8e8, parts.map(() => new Matrix4()), detail);
   stream.mesh.frustumCulled = false;
   const [matrix, scale] = [new Matrix4(), new Vector3()];
   return {

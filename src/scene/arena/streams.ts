@@ -1,9 +1,9 @@
-/* Falling water, rising steam, flames, beams of light and walls of energy: upright planes with a moving noise */
+/* Falling water, rising steam, flames, beams of light and walls of energy or of spirits: upright planes with a moving noise */
 import { AdditiveBlending, Color, DoubleSide, InstancedMesh, NormalBlending, PlaneGeometry, ShaderMaterial, UniformsLib, UniformsUtils, type Matrix4, type Texture } from "three";
 
 /** Light shines down from the top. */
-export type StreamKind = "water" | "steam" | "fire" | "light" | "energy";
-const SHINING: StreamKind[] = ["fire", "light", "energy"];
+export type StreamKind = "water" | "steam" | "fire" | "light" | "energy" | "spirit";
+const SHINING: StreamKind[] = ["fire", "light", "energy", "spirit"];
 
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -21,6 +21,11 @@ const VERTEX = /* glsl */ `
       vec2 toCamera = cameraPosition.xz - place[3].xz;
       float front = dot(toCamera, normalize(place[2].xz));
       vShare = smoothstep(0.4, 0.7, front / max(length(toCamera), 0.01)) * smoothstep(12.0, 18.0, front);
+    #endif
+    #ifdef SEE_THROUGH
+      /* the front of such a wall is its outer side */
+      vec2 outward = cameraPosition.xz - place[3].xz;
+      vShare = mix(1.0, 0.3, smoothstep(0.0, 8.0, dot(outward, normalize(place[2].xz))));
     #endif
     #include <fog_vertex>
   }`;
@@ -78,10 +83,22 @@ const FRAGMENTS: Record<StreamKind, string> = {
       float strength = 0.16 + smoothstep(0.45, 0.8, flow(vec2(1.6, 0.25), -0.12)) * 0.7 + bars * 0.5 + smoothstep(0.08, 0.0, vUv.y) * 0.8;
       finish(color, strength * smoothstep(1.0, 0.75, vUv.y) * 0.55);
     }`,
+  spirit: /* glsl */ `
+    void main() {
+      /* ghostly wisps that rise, with a bright seam on the ground and a ragged upper edge */
+      float wisps = smoothstep(0.42, 0.72, flow(vec2(2.6, 0.45), -0.09));
+      float veil = flow(vec2(0.8, 0.3), -0.04);
+      float top = smoothstep(1.0, 0.45, vUv.y + (veil - 0.5) * 0.5);
+      float seam = smoothstep(0.07, 0.0, vUv.y);
+      float strength = (0.14 + wisps * 0.6 * (1.0 - vUv.y * 0.5)) * top + seam * 0.7;
+      finish(color + seam * 0.25, strength * sides(0.04) * 0.75);
+    }`,
 };
 
 /** Water falls down a wall, so it is not visible from behind. From nearby or from the side it would cover too much. */
 const ONE_SIDED: StreamKind[] = ["water"];
+/** Walls around an arena that the camera can be behind. They get thinner then, so that they do not hide the fight. */
+const SEE_THROUGH: StreamKind[] = ["spirit"];
 
 export interface Stream {
   mesh: InstancedMesh;
@@ -94,7 +111,7 @@ export interface Stream {
 export function buildStream(kind: StreamKind, color: number, places: Matrix4[], noise: Texture): Stream {
   const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: noise }, color: { value: new Color(color) }, time: { value: 0 } };
   const material = new ShaderMaterial({
-    uniforms, defines: ONE_SIDED.includes(kind) ? { ONE_SIDED: "" } : {}, vertexShader: VERTEX.replace("varying vec2 vUv;", "#include <common>\nvarying vec2 vUv;"), fragmentShader: `#include <common>\n${COMMON}\n${FRAGMENTS[kind]}`,
+    uniforms, defines: { ...(ONE_SIDED.includes(kind) && { ONE_SIDED: "" }), ...(SEE_THROUGH.includes(kind) && { SEE_THROUGH: "" }) } as Record<string, string>, vertexShader: VERTEX.replace("varying vec2 vUv;", "#include <common>\nvarying vec2 vUv;"), fragmentShader: `#include <common>\n${COMMON}\n${FRAGMENTS[kind]}`,
     fog: true, transparent: true, depthWrite: false, side: DoubleSide, blending: SHINING.includes(kind) ? AdditiveBlending : NormalBlending,
   });
   const mesh = new InstancedMesh(new PlaneGeometry(1, 1).translate(0, 0.5, 0), material, places.length);
