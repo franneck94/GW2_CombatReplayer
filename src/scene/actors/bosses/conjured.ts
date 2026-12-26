@@ -1,4 +1,5 @@
 /* What the Conjured Amalgamate calls, and the scepters around it */
+import type { BufferGeometry, MeshStandardMaterial } from "three";
 import { ball, bowl, plate, ring, rod, tube } from "../../figure/geometry.ts";
 import { glowing, rough } from "../creature.ts";
 import { around, floating, Sculpture } from "../sculpture.ts";
@@ -15,19 +16,21 @@ export function scepter(scale: number): Sculpture {
   }, scale);
 }
 
+/** A great sword with its point up, from -0.95 to 1.1, and its materials */
+export function greatsword(): [MeshStandardMaterial, ...BufferGeometry[]][] {
+  const [gold, blade, light] = [rough(0xb8923c, { metalness: 0.6, roughness: 0.4 }), rough(0xd8c48a, { metalness: 0.7, roughness: 0.3 }), glowing(0xffb84a, 1.3)];
+  return [
+    [blade, plate([[-0.13, -0.3], [0.13, -0.3], [0.17, 0.2], [0.12, 0.7], [0, 1.1], [-0.12, 0.7], [-0.17, 0.2]], 0.04)],
+    [gold, plate([[-0.42, -0.24], [-0.1, -0.34], [0.1, -0.34], [0.42, -0.24], [0.2, -0.46], [-0.2, -0.46]], 0.07), rod(0.035, 0.035, 0.5, 8).translate(0, -0.66, 0), ball(0.075).translate(0, -0.95, 0), plate([[-0.035, -0.3], [0.035, -0.3], [0.02, 0.7], [-0.02, 0.7]], 0.075)],
+    [light, ball(0.07).scale(1, 1, 0.9).translate(0, -0.38, 0.05)],
+  ];
+}
+
 /** A sword that fights without anybody holding it */
 export function conjuredSword(scale: number): Sculpture {
-  const [gold, blade, light] = [rough(0xb8923c, { metalness: 0.6, roughness: 0.4 }), rough(0xd8c48a, { metalness: 0.7, roughness: 0.3 }), glowing(0xffb84a, 1.3)];
   return new Sculpture({
     height: 2.4,
-    limbs: [{
-      at: [0, 1.5, 0], motion: (part, { time, strike }) => { part.position.y = Math.sin(time * 1.6) * 0.08; part.rotation.x = 0.35 + strike * 1.5; },
-      shapes: [
-        [blade, plate([[-0.13, -0.3], [0.13, -0.3], [0.17, 0.2], [0.12, 0.7], [0, 1.1], [-0.12, 0.7], [-0.17, 0.2]], 0.04)],
-        [gold, plate([[-0.42, -0.24], [-0.1, -0.34], [0.1, -0.34], [0.42, -0.24], [0.2, -0.46], [-0.2, -0.46]], 0.07), rod(0.035, 0.035, 0.5, 8).translate(0, -0.66, 0), ball(0.075).translate(0, -0.95, 0), plate([[-0.035, -0.3], [0.035, -0.3], [0.02, 0.7], [-0.02, 0.7]], 0.075)],
-        [light, ball(0.07).scale(1, 1, 0.9).translate(0, -0.38, 0.05)],
-      ],
-    }],
+    limbs: [{ at: [0, 1.5, 0], motion: (part, { time, strike }) => { part.position.y = Math.sin(time * 1.6) * 0.08; part.rotation.x = 0.35 + strike * 1.5; }, shapes: greatsword() }],
   }, scale);
 }
 
