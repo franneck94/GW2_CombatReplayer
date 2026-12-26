@@ -1,55 +1,12 @@
 /* Vale Guardian, Gorseval, Sabetha, and those who are with them */
 import { ball, bowl, box, cone, join, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { pair, skirt } from "../../figure/armor.ts";
-import { glowing, rough, smooth } from "../creature.ts";
+import { glowing, rough } from "../creature.ts";
 import { boots, eyes, top, trousers } from "./clothes.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
-import { around, both, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
+import { around, both, Sculpture } from "../sculpture.ts";
+import { gorseval } from "./gorseval.ts";
 import { seeker, splitGuardian, valeGuardian } from "./vale-guardian.ts";
-
-/** Bones on a string, thick and thin in turns */
-const vertebrae = (count: number, thick: number) => Array.from({ length: count }, (_, index) => (index % 2 ? 0.45 : 1) * thick * (1 - (index / count) * 0.85));
-
-/** Bent over on long arms of twisted wood, with a mask of bone and tails of vertebrae */
-function gorseval(scale: number): Sculpture {
-  const [wood, bone, dark, tongue, light] = [rough(0x545674), rough(0xd6ccb8), rough(0x262838), smooth(0x9a2848, { roughness: 0.4 }), glowing(0x48e2ff, 2)];
-  const ribs = [-1.05, -0.7, -0.36, 0, 0.36, 0.7, 1.05].map((angle, index) =>
-    tube([[0, -0.34, 0.16], [Math.sin(angle) * 0.42, 0.06, 0.2 - Math.abs(angle) * 0.12], [Math.sin(angle) * 0.68, Math.cos(angle) * 0.7 + 0.02, -0.02 - Math.abs(angle) * 0.1], [Math.sin(angle) * (index % 2 ? 0.92 : 0.72), Math.cos(angle) * (index % 2 ? 1.12 : 0.86), -0.2]], [0.05, 0.13, 0.12, 0.02], 6));
-  const arms = both((side): Limb => ({
-    at: [side * 0.32, 1.42, 0.18], motion: striking(side, 0.7),
-    shapes: [
-      [wood, tube([[0, 0, 0], [side * 0.55, 0.12, 0.1], [side * 0.98, -0.16, 0.24], [side * 1.12, -0.75, 0.42], [side * 1.2, -1.3, 0.5]], [0.2, 0.17, 0.19, 0.13, 0.1]),
-        tube([[side * 0.1, 0.12, -0.05], [side * 0.6, 0.02, 0.2], [side * 1.02, -0.4, 0.22], [side * 1.16, -1.1, 0.4]], [0.05, 0.07, 0.06, 0.03], 5),
-        ...[-0.5, 0, 0.55].map((turn) => tube([[side * 1.2, -1.28, 0.5], [side * 1.2 + Math.sin(turn) * 0.22, -1.32, 0.5 + Math.cos(turn) * 0.24], [side * 1.2 + Math.sin(turn) * 0.34, -1.42, 0.5 + Math.cos(turn) * 0.42]], [0.07, 0.055, 0.01], 5)),
-        cone(0.05, 0.4, 5).rotateZ(-side * 0.3).translate(side * 1.0, 0.12, 0.2)],
-      [light, ...[[0.62, 0.06, 0.24], [1.08, -0.5, 0.42], [1.18, -1.02, 0.52]].map(([x, y, z]) => shard(0.07, 0.3, 0.05).rotateZ(-side * 0.4).translate(side * x, y, z))],
-    ],
-  }));
-  const legs = both((side): Limb => ({
-    at: [side * 0.2, 0.82, -0.42], motion: stepping(side > 0 ? 0 : 1, 0.35),
-    shapes: [[wood, tube([[0, 0, 0], [side * 0.4, 0.06, 0.14], [side * 0.46, -0.42, 0.02], [side * 0.5, -0.8, 0.12]], [0.18, 0.15, 0.1, 0.07]), ...[-0.4, 0.1, 0.6].map((turn) => tube([[side * 0.5, -0.76, 0.12], [side * 0.5 + Math.sin(turn) * 0.2, -0.8, 0.12 + Math.cos(turn) * 0.24]], [0.05, 0.01], 5))]],
-  }));
-  const tails = [[-0.42, 1.0], [0.42, 1.25], [-0.2, 1.5], [0.24, 0.85], [0, 1.75]].map(([lean, length], index): Limb => ({
-    at: [lean * 0.6, 1.12, -0.42], motion: waving(index % 2 ? "z" : "x", 0.16, 0.9 + index * 0.13, index * 1.3),
-    shapes: [[bone, tube([[0, 0, 0], [lean * 1.1, 0.25, -0.4], [lean * 2, length * 0.62, -0.62], [lean * 2.5, length * 0.9, -0.3], [lean * 2.2, length * 0.92, 0.05]], vertebrae(17, 0.085), 6)]],
-  }));
-  return new Sculpture({
-    height: 2.55,
-    limbs: [
-      { shapes: [[wood, tube([[0, 0.78, -0.62], [0, 1.02, -0.3], [0, 1.32, 0.1], [0, 1.46, 0.42]], [0.2, 0.32, 0.4, 0.2]), ...[-1, 1].flatMap((side) => [0, 1, 2].map((row) => tube([[side * 0.08, 1.46 - row * 0.16, 0.2 - row * 0.26], [side * 0.4, 1.3 - row * 0.14, 0.12 - row * 0.24], [side * 0.18, 0.98 - row * 0.1, 0.24 - row * 0.2]], [0.05, 0.07, 0.03], 5)))], [light, ball(0.19).translate(0, 1.06, 0.12)]] },
-      ...arms, ...legs, ...tails,
-      {
-        at: [0, 1.62, 0.52], motion: nodding(0.3),
-        shapes: [
-          [bone, ...ribs, ball(0.2, 2).scale(0.9, 0.8, 0.9).translate(0, -0.2, 0.2), ...[-0.12, -0.06, 0, 0.06, 0.12].map((x) => cone(0.022, 0.13, 4).rotateX(Math.PI).translate(x, -0.38, 0.3 - Math.abs(x) * 0.6))],
-          [dark, ball(0.17, 1).translate(0, -0.36, 0.1), ...[-1, 1].map((side) => ball(0.05).translate(side * 0.11, -0.18, 0.33))],
-          [tongue, tube([[0, -0.36, 0.16], [0.02, -0.5, 0.34], [0, -0.78, 0.36], [0.05, -1, 0.28]], [0.09, 0.1, 0.08, 0.02], 6)],
-          [light, ...[-1, 1].map((side) => ball(0.022).translate(side * 0.11, -0.17, 0.375))],
-        ],
-      },
-    ],
-  }, scale);
-}
 
 /** Black hair, a red corset, a long coat of leather, and a flamethrower instead of a hand */
 const SABETHA: Costume = {

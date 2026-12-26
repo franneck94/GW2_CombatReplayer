@@ -89,7 +89,16 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Gorseval
 
-_No notes yet._
+**Done:** own body (`gorseval.ts`: twisted roots, web of blue light on the back, crest with two halves, spines of vertebrae), dark orbs with their growing circle, Ghastly Rampage in its five rings, Spectral Impact, World Eater, shield, circles of the Charged Souls. The island has moss, bones and earth, with a ring of pale light, a way and the old gate in the west (`moat.ts`, `floors/wilds.ts`).
+
+**Found out**
+- Dark orbs are gadgets named "Spectral Darkness" with 29,880 health. The state `launch` is their start, `destroy` their end. Without the second one they stay until the boss is dead. One comes every 6 s from his second phase on. Many of them never fight, so they are no actors.
+- The circle around an orb grows by 9.6 inches per second, starting at 0. This was measured with the first hits of players in 90 logs: 166 after 15 s, 390 after 40 s, 713 after 77 s.
+- Ghastly Rampage has one effect for each ring, each 360 wide: layer 0 `029CD345…` is a circle, layer 1 `D9F8F612…`, 2 `7D9FC827…`, 3 `94776998…`, 4 `A0CB3F87…` are rings up to 1800. The middle is (1657, -4483.6). 3 s of warning.
+- World Eater 31616: r 600, 10 s. Spectral Impact 31875: hits after 1.2 s, r 320. Protective Shadow 31877 is a buff on the boss: r 300.
+- Charged Soul 15434: r 220. Ghastly Prison `16BBFDBE…`: r 80, 2 s. Spectral Prison has 44,820 health.
+
+**Missing:** the updrafts at the edge and the white sky while the platform breaks.
 
 #### Sabetha
 

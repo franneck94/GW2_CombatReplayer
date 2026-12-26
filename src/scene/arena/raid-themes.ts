@@ -25,19 +25,23 @@ const VALE_GUARDIAN: Theme = {
 };
 
 const GORSEVAL: Theme = {
-  platform: { floor: stone(88, 18, 17, { paving: "ground", stone: 100, markings: 0.25, moss: "#39501f" }), isFlat: true, wall: 0x4a4636, depth: 640 },
-  sky: [0x071318, 0x1f4d58, 0x08110f],
-  clouds: 0x2f7583,
-  fog: { color: 0x14343b, near: 28, far: 170 },
-  sun: { color: 0xb6e6ea, intensity: 2, direction: [0.3, 1, 0.45] },
-  ambient: { sky: 0x62a5b0, ground: 0x26331e, intensity: 1.15 },
-  below: { kind: "whirl", color: 0x0e3f66, depth: 560 },
-  props: [{ kind: "rocks", count: 30, color: 0x2f3b3a, distance: [6, 30] }],
-  scenery: [
-    { kind: "cliffs", color: 0x26393c, moss: 0x233a22, gap: 32, height: 44 },
-    { kind: "streams", stream: "water", color: 0x9fe4f0, count: 26, gap: [27, 31], width: 14, height: 58, start: -15 },
+  platform: { floor: stone(88, 18, 17, { paving: "island", markings: 0, dirt: 0 }), isFlat: true, wall: 0x3b3226, depth: 60 },
+  sky: [0x0c1a24, 0x3d6070, 0x0c1614],
+  clouds: 0x5f8b9a,
+  fog: { color: 0x243c47, near: 26, far: 150 },
+  sun: { color: 0xc4dcee, intensity: 2.1, direction: [0.3, 1, 0.45] },
+  ambient: { sky: 0x7d9fb8, ground: 0x2b3020, intensity: 1.1 },
+  below: { kind: "ground", color: 0x2d3522, depth: 56 },
+  props: [
+    { kind: "ferns", count: 110, color: 0x3d5a2a, distance: [10.5, 22] },
+    { kind: "rocks", count: 16, color: 0x4a5258, distance: [11, 18] },
   ],
-  particles: { color: 0x8ff0ff, size: 0.06, rise: 0.25 },
+  scenery: [
+    { kind: "trunks", color: 0x54474e, count: 15, gap: [14, 25], height: 62, isClear: true },
+    { kind: "cliffs", color: 0x35434a, moss: 0x2b4422, growth: 0.8, gap: 26, height: 46, stretch: 2.2, open: [[0.47, 0.53]], vines: { color: 0x34502a, count: 170 } },
+    { kind: "streams", stream: "light", color: 0x9cc4ea, count: 11, gap: [11, 21], width: 6, height: 46, start: -2 },
+  ],
+  particles: { color: 0x9fd8ff, size: 0.05, rise: 0.12 },
 };
 
 /* An octagon of metal plates with rusty wood around it, high above a burning camp */
