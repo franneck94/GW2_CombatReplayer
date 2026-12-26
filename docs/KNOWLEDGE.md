@@ -62,6 +62,15 @@ In meters (1 inch of the game is 0.0254 m).
 - **Cerus:** collar of dark horns, copper chest, arms of floating pieces, dark leg armor with spikes. **Dagda:** norn woman with blue skin, black mohawk, violet shining dress with dark metal. **Nexus of Eternity:** 28106 is a blue drop with a bubble and a small dark winged figure, 28017 a staff with a dark disc with a teal star, 28107 a blade of white-blue light.
 - **Strikes:** Ankka is an asura with a dark hood, red eyes and black leather. The Jade mech is white-gray with green horns and a round core. Old Lion's Court has slender red-black mechs with four curved wings. Icebrood Construct: gray rock with horns and one giant arm. Fraenir: norn with a horned helmet and an arm of cyan ice. Kodans: polar bears in dark gray armor with red straps. Kela: giant violet-red crab with golden tips.
 
+## Pets of players
+
+The mech of a mechanist and the flesh golem of a necromancer have their own bodies (`src/scene/actors/pets.ts`).
+
+- Jade Mech CJ-1 is species 23549, model 2502035, shown at half the size of the file (the number at byte 356 of the creature entry, read as its size factor): 3.35 m high and 3.7 m wide. Bronze plates over jade, four pipes on the back, crescents of jade on the shoulders, legs that bend backwards, parts that float.
+- Flesh Golem is species 1792, model 13989, at its own size: 3.05 m high. Thin legs, long arms with clubs of bone and a dark claw, an arched shell with pale stripes and one horn.
+- The logs have a hitbox of 30 and 24 wide without a height for them, so the sizes come from the files.
+- Guesses: that byte 356 is the size factor (it is 4 for Keep Construct and 1 for the golem and Dhuum, which fits), and the colors, which follow the textures of the files and were not compared with a video.
+
 ## Ids that are useful
 
 Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 48042 (yellow), messenger 47702. Keep Construct statues 34912, 34925. Samarog fixation 37868. Temple of Febe Malicious Intent 70245, 70675. Whisper chains 59120 (warning), 59100. Ankka lich 66075, fixation 66140. Old Lion's Court noxious blade 68401. Freezie Icy Barrier 53510.
