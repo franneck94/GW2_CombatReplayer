@@ -133,10 +133,12 @@ export function outfitOf(profession: string): Part[] {
 
 export function materialsOf(palette: Palette): Record<Finish, MeshStandardMaterial> {
   const glow = palette.glow ?? palette.accent;
+  /* drawn once, see fade.ts */
+  const sides = { side: DoubleSide, forceSinglePass: true };
   return {
-    armor: new MeshStandardMaterial({ color: palette.armor, metalness: 0.55, roughness: 0.45, side: DoubleSide }),
-    cloth: new MeshStandardMaterial({ color: palette.cloth, metalness: 0, roughness: 0.85, side: DoubleSide }),
-    accent: new MeshStandardMaterial({ color: palette.accent, metalness: 0.4, roughness: 0.4, side: DoubleSide }),
-    glow: new MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: palette.shine ?? 1.6, roughness: 0.4, side: DoubleSide }),
+    armor: new MeshStandardMaterial({ color: palette.armor, metalness: 0.55, roughness: 0.45, ...sides }),
+    cloth: new MeshStandardMaterial({ color: palette.cloth, metalness: 0, roughness: 0.85, ...sides }),
+    accent: new MeshStandardMaterial({ color: palette.accent, metalness: 0.4, roughness: 0.4, ...sides }),
+    glow: new MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: palette.shine ?? 1.6, roughness: 0.4, ...sides }),
   };
 }

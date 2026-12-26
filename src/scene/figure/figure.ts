@@ -4,6 +4,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
+import { setSeeThrough } from "../fade.ts";
 import type { Finish, Part } from "./armor.ts";
 import { Armory, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
 
@@ -292,9 +293,6 @@ export class Figure {
       if (!(object instanceof Mesh)) return;
       object.visible = opacity > 0.02;
     });
-    for (const material of [...this.bodyMaterials, ...Object.values(this.style.materials)]) {
-      material.transparent = opacity < 1;
-      material.opacity = opacity;
-    }
+    for (const material of [...this.bodyMaterials, ...Object.values(this.style.materials)]) setSeeThrough(material, opacity);
   }
 }

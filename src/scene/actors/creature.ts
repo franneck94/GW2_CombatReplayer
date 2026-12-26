@@ -1,6 +1,7 @@
 /* What all bodies have in common that do not move like a human. */
 import { Color, DoubleSide, Group, Mesh, MeshStandardMaterial, ShaderMaterial, type BufferGeometry, type Material, type Object3D } from "three";
 import { createDetailTexture } from "../arena/floor-texture.ts";
+import { setSeeThrough } from "../fade.ts";
 import { addRelief, type Relief } from "../relief.ts";
 import type { ActorPose, Body } from "./body.ts";
 
@@ -15,7 +16,7 @@ export interface CreatureColors {
 type Extra = Partial<{ emissive: number; emissiveIntensity: number; metalness: number; roughness: number; opacity: number; depthWrite: boolean }>;
 
 export function smooth(color: number, extra: Extra = {}): MeshStandardMaterial {
-  return new MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.15, side: DoubleSide, transparent: (extra.opacity ?? 1) < 1, ...extra });
+  return new MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.15, side: DoubleSide, forceSinglePass: true, transparent: (extra.opacity ?? 1) < 1, ...extra });
 }
 /** With fine structures, like stone, bark or fur */
 export const rough = (color: number, extra: Extra = {}, relief: Relief = {}) => addRelief(smooth(color, { roughness: 0.95, metalness: 0.05, ...extra }), { contrast: 0.75, isBody: true, ...relief });
@@ -31,7 +32,7 @@ export const glowing = (color: number, intensity = 1.4) => smooth(new Color(colo
 
 /** Light from the inside. The strength is a formula for the noise of a place, which is mostly between 0.3 and 0.7. */
 function shiningThrough(color: number, crust: number, size: number, strength: string): MeshStandardMaterial {
-  const material = new MeshStandardMaterial({ color: crust, emissive: color, emissiveIntensity: 1.5, roughness: 0.8, side: DoubleSide });
+  const material = new MeshStandardMaterial({ color: crust, emissive: color, emissiveIntensity: 1.5, roughness: 0.8, side: DoubleSide, forceSinglePass: true });
   const noise = createDetailTexture();
   material.onBeforeCompile = (shader) => {
     shader.uniforms.noiseMap = { value: noise };
@@ -128,10 +129,7 @@ export abstract class Creature implements Body {
 
   setOpacity(opacity: number): void {
     this.root.visible = opacity > 0.02;
-    for (const [surface, own] of this.materials) {
-      surface.opacity = opacity * own;
-      surface.transparent = surface.opacity < 1 || surface instanceof ShaderMaterial;
-    }
+    for (const [surface, own] of this.materials) setSeeThrough(surface, opacity * own, opacity * own < 1 || surface instanceof ShaderMaterial);
   }
 
   protected use(...surfaces: Material[]): void {

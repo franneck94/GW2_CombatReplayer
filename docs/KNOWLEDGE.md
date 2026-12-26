@@ -101,6 +101,12 @@ Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 
 - "Boss" is every actor with the role boss. Elite Insights also counts split guardians, hands and the like as targets of the full fight.
 - Checked against the reports of Elite Insights 3.27.1 for 13 logs: within the window of its fight every player has the same damage, except for one shot of a mech at Deimos.
 
+## Frame rate
+
+- Drawing is mostly limited by the processor: three.js draws 700 to 1,200 objects each on its own, most of them twice because of shadows. At Dhuum and Deimos the graphics chip inside the processor only reached 19 fps.
+- three.js draws a see-through surface with two sides twice and looks for its shader again both times. Clones, spirits and fading bodies are such surfaces, and there were up to 490 of them. They are drawn once now (`forceSinglePass`, `src/scene/fade.ts`), which saved about 40% of the frame at Dhuum and Deimos. In the picture a little more or less of the inner parts shows through them.
+- Because of that, `material.needsUpdate` has to be set when a body starts or stops to be see-through, or it does not fade.
+
 ## State of each boss
 
 Each section says what is done, what was found out (GUIDs, ids, sizes, times), and what is still missing.
