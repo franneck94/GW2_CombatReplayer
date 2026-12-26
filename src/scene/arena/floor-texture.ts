@@ -1,16 +1,30 @@
 /* Paints the ground: paved with stones, with the markings of the blueprint on top, and cut to its outline. */
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
-import type { Blueprint } from "./blueprint.ts";
+import { CanvasTexture, Color, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
+import { walkOutline, type Blueprint } from "./blueprint.ts";
+import { paintFiligree } from "./filigree.ts";
+import { paintFlower, paintFragment, paintPeerless } from "./mosaic.ts";
+import { holesOf, traceFrame, traceLeaves } from "./grates.ts";
 import { createCloudNoise, createRandom } from "./random.ts";
+import { paintScrollwork } from "./scrollwork.ts";
 
 const CANVAS_SIZE = 2048;
 /** Pixels per inch, enough for small platforms */
 const MAX_SCALE = 0.8;
 const NOISE_SIZE = 256;
 const DARK_GROUND = 110;
+/** Small enough to get soft edges from making it larger */
+const STAIN_SIZE = 620;
+/** How far the edges of stains go in and out, in inches */
+const RAGGED = 260;
+/** The largest difference between similar colors, with 255 for each part of them */
+const SAME_COLOR = 9;
+/** Of a whorl */
+const LEAVES = 24;
+/** From this size on, a mosaic has a pattern, in inches */
+const LARGE_MOSAIC = 1500;
 
-/** Grates are plates of metal with holes. A lattice has bright bands around dark fields that stand on their corners. */
-export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice";
+/** Grates are plates of metal with holes. A lattice has bright bands around dark fields that stand on their corners. Filigree is black metal with panes of glass, scrollwork a golden frame around a hexagon of glass, and a mosaic the floor of a palace. */
+export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice" | "filigree" | "scrollwork" | "mosaic";
 
 interface Pattern {
   paving: Paving;
@@ -18,6 +32,16 @@ interface Pattern {
   color: [number, number, number];
   /** The size of a stone in inches */
   stone: number;
+  /** Where the corner of a grate is in the game */
+  corner?: [x: number, y: number];
+}
+
+interface Stain {
+  /** The color in the blueprint, or how far it reaches from the edge of the floor in inches */
+  on: string | number;
+  color: string;
+  /** From 0 to 1, usually 0.85 */
+  strength?: number;
 }
 
 export interface FloorLook extends Pattern {
@@ -25,7 +49,7 @@ export interface FloorLook extends Pattern {
   joint: string;
   /** How strong the blueprint is, from 0 to 1 */
   markings: number;
-  /** Cracks that shine in this color, or the holes of grates */
+  /** Cracks that shine in this color */
   glow?: string;
   /** How dirty it is, usually 1 */
   dirt?: number;
@@ -33,8 +57,14 @@ export interface FloorLook extends Pattern {
   moss?: string;
   /** Curved streaks in this color, as if somebody had stirred the ground */
   swirls?: string;
-  /** Another floor along the edge, with a line between them. The width is in inches. */
-  border?: Pattern & { width: number; line: string };
+  /** Straight scratches in this color, as if heavy things had been dragged over the floor */
+  scratches?: string;
+  /** Curved lines in this color from the middle to the edge, as if somebody had raked the sand */
+  whorl?: string;
+  /** What the colors of the blueprint stand for, like mud or water. Everything else in it gets lost, as its lines are only for a map. */
+  stains?: Stain[];
+  /** Another floor along the edge, with a line between them. The width is in inches. It can have carved rings in a row. */
+  border?: Pattern & { width: number; line: string; medallions?: string };
 }
 
 export interface FloorTextures {
@@ -78,7 +108,6 @@ class FloorPainter {
   private readonly height: number;
   private color: Context;
   private bump: Context;
-  private readonly holes: [x: number, y: number, radius: number][] = [];
   private readonly random = createRandom(11);
 
   constructor(
@@ -103,13 +132,16 @@ class FloorPainter {
   }
 
   paint(): FloorTextures {
-    const { glow, markings, moss, swirls } = this.look;
+    const { glow, markings, moss, scratches, stains, swirls, whorl } = this.look;
     this.paintStones(this.look);
     this.paintBorder();
     this.addDirt();
     if (moss) this.addMoss(moss);
     if (swirls) this.addSwirls(swirls);
-    if (this.blueprint.image && markings > 0) this.addMarkings(this.blueprint.image, markings);
+    if (scratches) this.addScratches(scratches);
+    if (this.blueprint.image && stains) this.addStains(this.blueprint.image, stains);
+    else if (this.blueprint.image && markings > 0) this.addMarkings(this.blueprint.image, markings);
+    if (whorl) this.addWhorl(whorl);
     this.cutOut(this.color);
     const texture = (context: Context) => {
       const result = new CanvasTexture(context.canvas);
@@ -120,7 +152,7 @@ class FloorPainter {
     color.colorSpace = SRGBColorSpace;
     let glowTexture: Texture | undefined;
     if (glow) {
-      glowTexture = texture(this.holes.length > 0 ? this.paintHoles(glow) : this.paintCracks(glow));
+      glowTexture = texture(this.paintCracks(glow));
       glowTexture.colorSpace = SRGBColorSpace;
     }
     return { color, bump: texture(this.bump), glow: glowTexture };
@@ -145,6 +177,49 @@ class FloorPainter {
       below[index].drawImage(context.canvas, 0, 0);
     });
     [this.color, this.bump] = below;
+    if (border.medallions) this.addMedallions(border.width, border.medallions);
+  }
+
+  /** Two rings in each other with four arcs between them, and a bow to the next one */
+  private addMedallions(width: number, color: string): void {
+    const step = width * 1.32;
+    for (const outline of this.blueprint.outlines) {
+      const places = walkOutline(outline);
+      const count = Math.max(3, Math.round(places.at(-1)!.distance / step));
+      let index = 0;
+      for (let place = 0; place < count; place++) {
+        while (index < places.length - 2 && places[index + 1].distance < (place / count) * places.at(-1)!.distance) index++;
+        const [from, to] = [places[index], places[index + 1]];
+        const part = ((place / count) * places.at(-1)!.distance - from.distance) / (to.distance - from.distance || 1);
+        const [x, y] = this.toPixel(from.x + (to.x - from.x) * part - from.outX * width * 0.5, from.y + (to.y - from.y) * part - from.outY * width * 0.5);
+        const turn = Math.atan2(-from.outY, from.outX);
+        const size = width * this.scale;
+        /* light falls on one side of the carved lines */
+        for (const [context, style, shift, strength] of [[this.color, "rgba(0, 0, 0, 0.75)", 0.022, 1.25], [this.color, color, 0, 1], [this.bump, "#f4f4f4", 0, 1.1]] as const) {
+          context.save();
+          context.translate(x + shift * size, y + shift * size);
+          context.rotate(turn);
+          context.strokeStyle = style;
+          context.lineWidth = Math.max(1, size * 0.045 * strength);
+          context.beginPath();
+          for (const radius of [0.4, 0.17]) {
+            context.moveTo(radius * size, 0);
+            context.arc(0, 0, radius * size, 0, Math.PI * 2);
+          }
+          for (let side = 0; side < 4; side++) {
+            const angle = (side * Math.PI) / 2 + Math.PI / 4;
+            context.moveTo(Math.cos(angle - 0.7) * size * 0.4, Math.sin(angle - 0.7) * size * 0.4);
+            context.quadraticCurveTo(Math.cos(angle) * size * 0.1, Math.sin(angle) * size * 0.1, Math.cos(angle + 0.7) * size * 0.4, Math.sin(angle + 0.7) * size * 0.4);
+          }
+          for (const side of [-1, 1]) {
+            context.moveTo(side * size * 0.2, size * 0.42);
+            context.quadraticCurveTo(side * size * 0.52, size * 0.5, side * size * 0.42, size * 0.8);
+          }
+          context.stroke();
+          context.restore();
+        }
+      }
+    }
   }
 
   private stone(path: Path, [hue, saturation, lightness]: Pattern["color"]): void {
@@ -160,7 +235,7 @@ class FloorPainter {
     this.bump.fill();
   }
 
-  private paintStones({ stone, paving, color }: Pattern): void {
+  private paintStones({ stone, paving, color, corner }: Pattern): void {
     for (const [context, style] of [[this.color, this.look.joint], [this.bump, "#383838"]] as const) {
       context.fillStyle = style;
       context.fillRect(0, 0, this.width, this.height);
@@ -177,8 +252,19 @@ class FloorPainter {
       case "ground":
         this.paintGround(size, color);
         break;
+      case "filigree": {
+        const { x, y, radius } = this.blueprint.circle!;
+        paintFiligree(this.color, this.bump, ...this.toPixel(x, y), radius * this.scale);
+        break;
+      }
+      case "mosaic":
+        this.paintMosaic(size);
+        break;
+      case "scrollwork":
+        paintScrollwork(this.color, this.bump, this.random, this.width / 2, this.height / 2, this.width / 2);
+        break;
       case "grates":
-        this.paintGrates(size, gap / 2, color);
+        this.paintGrates(size, color, corner);
         break;
       case "lattice":
         this.paintLattice(size, gap * 0.4, color);
@@ -186,6 +272,14 @@ class FloorPainter {
       default:
         this.paintRows(size, gap, paving, color);
     }
+  }
+
+  /** The large round and square ones have a pattern around their middle. */
+  private paintMosaic(size: number): void {
+    const { circle } = this.blueprint;
+    if (circle && circle.radius > LARGE_MOSAIC) paintPeerless(this.color, this.bump, this.random, ...this.toPixel(circle.x, circle.y), circle.radius * this.scale);
+    else if (!circle && this.width > LARGE_MOSAIC * this.scale) paintFlower(this.color, this.bump, this.random, this.width / 2, this.height / 2, this.width / 2);
+    else paintFragment(this.color, this.bump, this.random, this.width, this.height, size);
   }
 
   private paintRings(size: number, gap: number, color: Pattern["color"]): void {
@@ -222,29 +316,34 @@ class FloorPainter {
     }
   }
 
-  /** Every plate has a frame. Some of them are lit from below. */
-  private paintGrates(size: number, gap: number, color: Pattern["color"]): void {
-    const holes = 10;
-    for (let row = 0; row * size < this.height; row++) {
-      for (let column = 0; column * size < this.width; column++) {
-        const [left, top] = [column * size, row * size];
-        this.stone((context) => context.rect(left + gap, top + gap, size - gap * 2, size - gap * 2), color);
-        for (const context of [this.color, this.bump]) {
-          context.strokeStyle = "rgba(0, 0, 0, 0.45)";
-          context.lineWidth = size * 0.012;
-          context.strokeRect(left + size * 0.06, top + size * 0.06, size * 0.88, size * 0.88);
-        }
-        const isLit = this.random() < 0.45;
-        for (let index = 0; index < holes * holes; index++) {
-          const x = left + size * (0.12 + ((index % holes) / (holes - 1)) * 0.76);
-          const y = top + size * (0.12 + (Math.floor(index / holes) / (holes - 1)) * 0.76);
-          for (const context of [this.color, this.bump]) {
-            context.fillStyle = "#050505";
+  private paintGrates(size: number, color: Pattern["color"], corner: Pattern["corner"]): void {
+    const [startX, startY] = corner ? this.toPixel(...corner).map((place) => (place % size) - size) : [0, 0];
+    const holes = holesOf(size);
+    for (let top = startY; top < this.height; top += size) {
+      for (let left = startX; left < this.width; left += size) {
+        this.stone((context) => context.rect(left + 1, top + 1, size - 2, size - 2), color);
+        /* the engraved lines have a bright edge at one side */
+        const lines = [
+          { context: this.color, shift: 0.0028, style: "rgba(176, 160, 124, 0.34)", width: 0.0045 },
+          { context: this.color, shift: 0, style: "rgba(6, 6, 4, 0.72)", width: 0.0052 },
+          { context: this.bump, shift: 0, style: "#303030", width: 0.006 },
+        ];
+        for (const { context, shift, style, width } of lines) {
+          context.save();
+          context.translate(left + shift * size, top + shift * size);
+          context.strokeStyle = style;
+          for (const [trace, strength] of [[traceFrame, 1.5], [traceLeaves, 1]] as const) {
+            trace(context, size);
+            context.lineWidth = Math.max(1, width * size * strength);
+            context.stroke();
+          }
+          for (const { x, y, radius } of holes) {
+            context.fillStyle = shift > 0 ? style : "#040403";
             context.beginPath();
-            context.arc(x, y, size * 0.021, 0, Math.PI * 2);
+            context.arc(x, y, radius, 0, Math.PI * 2);
             context.fill();
           }
-          if (isLit) this.holes.push([x, y, size * 0.017]);
+          context.restore();
         }
       }
     }
@@ -357,6 +456,29 @@ class FloorPainter {
     this.color.drawImage(context.canvas, 0, 0, this.width, this.height);
   }
 
+  /** Bundles of parallel lines, most of them along two directions */
+  private addScratches(color: string): void {
+    const reach = Math.max(this.width, this.height);
+    this.color.lineCap = "round";
+    for (let bundle = 0; bundle < 230; bundle++) {
+      const angle = (this.random() < 0.6 ? 0.55 : -0.85) + (this.random() - 0.5) * (this.random() < 0.2 ? 3 : 0.35);
+      const [x, y, length] = [this.random() * this.width, this.random() * this.height, reach * (0.03 + this.random() ** 2 * 0.24)];
+      const [lines, gap] = [2 + Math.floor(this.random() * 11), (3 + this.random() * 8) * this.scale];
+      for (let line = 0; line < lines; line++) {
+        const [start, end, side] = [(this.random() - 0.7) * length, (0.3 + this.random() * 0.7) * length, (line - lines / 2) * gap * (0.7 + this.random() * 0.6)];
+        const isDark = this.random() < 0.28;
+        this.color.strokeStyle = isDark ? "#0c0f10" : color;
+        this.color.globalAlpha = (0.05 + this.random() ** 2 * 0.3) * (isDark ? 1.3 : 1);
+        this.color.lineWidth = Math.max(0.8, (0.8 + this.random() ** 3 * 9) * this.scale);
+        this.color.beginPath();
+        this.color.moveTo(x + Math.cos(angle) * start - Math.sin(angle) * side, y + Math.sin(angle) * start + Math.cos(angle) * side);
+        this.color.lineTo(x + Math.cos(angle) * end - Math.sin(angle) * side, y + Math.sin(angle) * end + Math.cos(angle) * side);
+        this.color.stroke();
+      }
+    }
+    this.color.globalAlpha = 1;
+  }
+
   /** Around the middle of the floor, and around a few other places in smaller circles */
   private addSwirls(color: string): void {
     const size = Math.min(this.width, this.height) / 2;
@@ -382,6 +504,41 @@ class FloorPainter {
       }
     }
     this.color.globalAlpha = 1;
+  }
+
+  /** Rounded leaves of two lines each, from the middle to the edge and all bent to the same side */
+  private addWhorl(color: string): void {
+    const reach = (Math.min(this.width, this.height) / 2) * 0.94;
+    const step = (Math.PI * 2) / LEAVES;
+    const line = (start: number, bend: number, width: number, length: number, strength: number) => {
+      const side = (sign: number) => Array.from({ length: 33 }, (_, index): [number, number] => {
+        /* more points at the round end */
+        const part = 0.03 + 0.97 * (1 - (1 - index / 32) ** 1.8);
+        const [angle, radius] = [start + bend * part ** 1.4 + sign * width * Math.sqrt(1 - part ** 7), part * length * reach];
+        return [this.width / 2 + Math.cos(angle) * radius, this.height / 2 + Math.sin(angle) * radius];
+      });
+      const points = [...side(-1), ...side(1).reverse()];
+      for (const [context, paint, opacity] of [[this.color, color, 1], [this.bump, "#fff", 0.7]] as const) {
+        context.strokeStyle = paint;
+        context.lineJoin = "round";
+        /* soft at its sides */
+        for (const [thickness, own] of [[50, 0.12], [32, 0.22], [18, 0.32], [8, 0.2]]) {
+          context.globalAlpha = own * strength * opacity;
+          context.lineWidth = thickness * this.scale;
+          context.beginPath();
+          for (const point of points) context.lineTo(...point);
+          context.stroke();
+        }
+        context.globalAlpha = 1;
+      }
+    };
+    for (let leaf = 0; leaf < LEAVES; leaf++) {
+      const [start, bend, length] = [(leaf + this.random() * 0.25) * step, 0.8 + this.random() * 0.12, 0.84 + this.random() * 0.16];
+      line(start, bend, step * (0.36 + this.random() * 0.08), length, 0.75 + this.random() * 0.25);
+      /* a second one close to it, and smaller ones inside */
+      line(start, bend, step * (0.28 + this.random() * 0.05), length * 0.975, 0.4 + this.random() * 0.3);
+      line(start, bend, step * (0.13 + this.random() * 0.06), length * (0.62 + this.random() * 0.22), 0.4 + this.random() * 0.35);
+    }
   }
 
   /** The most frequent color of the blueprint is its ground. Everything else is a marking. */
@@ -414,6 +571,44 @@ class FloorPainter {
     this.color.globalCompositeOperation = "source-over";
   }
 
+  /** Their edges are ragged, as nobody drew them. */
+  private addStains(image: CanvasImageSource, stains: Stain[]): void {
+    const shrink = Math.max(this.width, this.height) / STAIN_SIZE;
+    const [width, height] = [Math.round(this.width / shrink), Math.round(this.height / shrink)];
+    const context = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true })!;
+    context.drawImage(image, 0, 0, width, height);
+    /* along the edge a color that no blueprint has stands for each distance, the widest one at first */
+    const edges = stains.map(({ on }, index) => ({ on, marker: `rgb(255 0 ${200 - index * 20})` })).filter(({ on }) => typeof on === "number").sort((a, b) => Number(b.on) - Number(a.on));
+    context.scale(1 / shrink, 1 / shrink);
+    for (const { on, marker } of edges) {
+      this.traceOutlines(context);
+      context.strokeStyle = marker;
+      context.lineWidth = Number(on) * 2 * this.scale;
+      context.stroke();
+    }
+    context.resetTransform();
+    const { data } = context.getImageData(0, 0, width, height);
+    const colorAt = (x: number, y: number) => {
+      const start = (Math.min(height - 1, Math.max(0, Math.round(y))) * width + Math.min(width - 1, Math.max(0, Math.round(x)))) * 4;
+      return [data[start], data[start + 1], data[start + 2]];
+    };
+    const partsOf = (color: string) => [16, 8, 0].map((shift) => (new Color(color).getHex() >> shift) & 255);
+    const known = stains.map(({ on, color, strength = 0.85 }, index) => ({ on: typeof on === "number" ? [255, 0, 200 - index * 20] : partsOf(on), color: partsOf(color), strength }));
+    const ragged = [createCloudNoise(23, 9, 5), createCloudNoise(29, 9, 5)];
+    const pixels = context.createImageData(width, height);
+    const reach = RAGGED / (this.blueprint.rect[2] - this.blueprint.rect[0]) * width;
+    for (let index = 0; index < width * height; index++) {
+      const [column, row] = [index % width, Math.floor(index / width)];
+      const bends = ragged.map((noise) => noise(column / width, row / width) - 0.5);
+      const color = colorAt(column + bends[0] * reach * 2, row + bends[1] * reach * 2);
+      const stain = known.find(({ on }) => Math.hypot(on[0] - color[0], on[1] - color[1], on[2] - color[2]) < SAME_COLOR);
+      if (stain) pixels.data.set([...stain.color, 255 * Math.min(1, stain.strength * (0.8 + (bends[0] + bends[1]) * 1.2))], index * 4);
+    }
+    context.putImageData(pixels, 0, 0);
+    this.color.imageSmoothingQuality = "high";
+    this.color.drawImage(context.canvas, 0, 0, this.width, this.height);
+  }
+
   private cutOut(context: Context): void {
     context.globalCompositeOperation = "destination-in";
     context.fillStyle = "#fff";
@@ -428,21 +623,6 @@ class FloorPainter {
       outline.forEach(([x, y], index) => context[index === 0 ? "moveTo" : "lineTo"](...this.toPixel(x, y)));
       context.closePath();
     }
-  }
-
-  private paintHoles(color: string): Context {
-    const context = this.createCanvas();
-    context.fillStyle = "#000";
-    context.fillRect(0, 0, this.width, this.height);
-    context.fillStyle = color;
-    context.beginPath();
-    for (const [x, y, radius] of this.holes) {
-      context.moveTo(x + radius, y);
-      context.arc(x, y, radius, 0, Math.PI * 2);
-    }
-    context.fill();
-    this.cutOut(context);
-    return context;
   }
 
   private paintCracks(color: string): Context {

@@ -5,9 +5,12 @@ import { buildBeacons } from "./beacons.ts";
 import { buildCage, buildChains } from "./cage.ts";
 import { buildFences } from "./fences.ts";
 import { buildFountains } from "./fountains.ts";
+import { buildGrates, buildSpikes } from "./grates.ts";
 import { buildMushrooms, buildShrooms } from "./mushrooms.ts";
+import { buildOrbs } from "./orbs.ts";
 import type { FixtureBuilder, FixtureStyle, Parts } from "./parts.ts";
 import { buildStatues } from "./statues.ts";
+import { buildThorns } from "./thorns.ts";
 import { buildTiles } from "./tiles.ts";
 import { buildTriangles } from "./triangles.ts";
 
@@ -20,9 +23,13 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   chain: buildChains,
   fence: buildFences,
   fountain: buildFountains,
+  grate: buildGrates,
   mushroom: buildMushrooms,
+  orb: buildOrbs,
   shroom: buildShrooms,
+  spikes: buildSpikes,
   statue: buildStatues,
+  thorns: buildThorns,
 };
 
 export function buildFixtures(fixtures: Fixture[], style: FixtureStyle): Parts[] {

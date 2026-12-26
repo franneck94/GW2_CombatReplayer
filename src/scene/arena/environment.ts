@@ -1,5 +1,5 @@
 /* Sky, light, fog and floating dust. They change when the camera goes to another stage. */
-import { BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3, type Camera, type Scene, type Texture } from "three";
+import { BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, Points, ShaderMaterial, SphereGeometry, Vector2, Vector3, type Camera, type Scene, type Texture } from "three";
 import type { Theme } from "./theme.ts";
 
 const SHADOW_SIZE = 34;
@@ -10,35 +10,89 @@ const PARTICLE_BOX = 46;
 /** Up to this distance from what it looks at, the camera is as near as in the game. */
 const NEAR_CAMERA = 18;
 
+/** The layers of the horizon that one theme can have */
+const HORIZONS = 3;
+
 const SKY_FRAGMENT = /* glsl */ `
   uniform vec3 top;
   uniform vec3 horizon;
   uniform vec3 bottom;
   uniform vec3 clouds;
+  uniform float cloudiness;
+  uniform vec3 fogColor;
+  uniform vec3 sunColor;
+  uniform vec3 sunDirection;
+  uniform vec3 farColors[${HORIZONS}];
+  /* the height, and whether they are flat on top */
+  uniform vec2 farShapes[${HORIZONS}];
   uniform float stars;
+  uniform vec3 filaments;
   uniform sampler2D noise;
   uniform float time;
   varying vec3 vDirection;
+
+  float noiseAt(vec2 place) { return textureLod(noise, place, 0.0).r; }
+
+  float cloudAt(vec2 place) {
+    vec2 drift = time * vec2(0.0011, 0.0007);
+    float broad = noiseAt(place * 0.065 + drift);
+    vec2 bent = place + (broad - 0.5) * 1.4;
+    return broad * 0.48 + noiseAt(bent * 0.17 - drift * 1.6) * 0.27 + noiseAt(bent * 0.43 + drift * 2.0) * 0.16 + noiseAt(bent * 1.13) * 0.09;
+  }
+
+  /* how high the land is in a direction, given as a part of a turn */
+  float landAt(float turn, float layer, vec2 shape) {
+    float row = 0.13 + layer * 0.31;
+    float broad = noiseAt(vec2(turn * 2.0 + layer * 0.4, row)) * 0.6 + noiseAt(vec2(turn * 5.0, row + 0.11)) * 0.4;
+    float fine = noiseAt(vec2(turn * 13.0, row + 0.23)) * 0.6 + noiseAt(vec2(turn * 41.0, row + 0.37)) * 0.4;
+    float peaks = max(0.0, broad - 0.3) * 1.5 + (0.5 - abs(fine - 0.5)) * 0.28;
+    float mesas = 0.16 + smoothstep(0.53, 0.57, broad) * (0.5 + fine * 0.12) + smoothstep(0.62, 0.65, broad) * 0.22 + fine * 0.1;
+    return mix(peaks, mesas, shape.y) * shape.x;
+  }
+
   void main() {
     vec3 direction = normalize(vDirection);
     float height = direction.y;
     vec3 color = height > 0.0 ? mix(horizon, top, pow(height, 0.55)) : mix(horizon, bottom, pow(-height, 0.4));
-    if (height > 0.02) {
-      vec2 plane = direction.xz / (height + 0.25);
-      float cloud = texture2D(noise, plane * 0.09 + time * 0.0012).r * 0.65 + texture2D(noise, plane * 0.23 - time * 0.002).r * 0.35;
-      color = mix(color, clouds, smoothstep(0.48, 0.78, cloud) * smoothstep(0.02, 0.3, height) * 0.55);
-    }
     if (stars > 0.0) {
       /* one in some of the cells of a grid on each side of a cube */
       vec3 size = abs(direction);
       float side = max(size.x, max(size.y, size.z));
-      vec2 plane = (side == size.y ? direction.xz : side == size.x ? direction.yz + 7.0 : direction.xy + 13.0) / side * 34.0;
+      vec2 plane = ((side == size.y ? direction.xz : side == size.x ? direction.yz : direction.xy) / side + (side == size.y ? 0.0 : side == size.x ? 7.0 : 13.0)) * 34.0;
       vec2 cell = floor(plane);
       vec3 dice = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
       float distance = length(fract(plane) - 0.2 - dice.xy * 0.6);
       float glow = smoothstep(0.16, 0.0, distance) + smoothstep(0.045, 0.0, distance) * 2.0;
       color += vec3(0.55, 0.85, 1.0) * glow * step(0.8, dice.z) * (0.5 + 0.5 * sin(time * 1.3 + dice.x * 40.0));
     }
+    float turn = atan(direction.z, direction.x) / 6.283185;
+    if (filaments != vec3(0.0)) {
+      vec2 place = vec2(turn * 3.0, height * 0.9 + 0.3);
+      vec2 bent = place + (noiseAt(place * 2.0) - 0.5) * 0.14;
+      float lines = exp(-abs(noiseAt(bent) - 0.5) * 90.0) + 0.7 * exp(-abs(noiseAt(bent * vec2(2.0, 1.7) + 0.31) - 0.47) * 70.0);
+      color += filaments * lines * (0.35 + noiseAt(place * 3.0 + time * 0.004));
+    }
+    if (height > 0.01) {
+      vec2 plane = direction.xz / (height + 0.2);
+      float cloud = cloudAt(plane);
+      /* thinner on the side of the sun, where the light comes in */
+      float light = clamp((cloud - cloudAt(plane + sunDirection.xz * 0.35)) * 4.5 + 0.55, 0.0, 1.0);
+      float density = smoothstep(0.62 - cloudiness * 0.3, 0.86 - cloudiness * 0.3, cloud) * smoothstep(0.01, 0.16, height);
+      color = mix(color, clouds * (0.5 + light * 0.62), density * 0.9);
+      color += sunColor * pow(max(0.0, dot(direction, sunDirection)), 40.0) * 0.12 * (1.0 - density * 0.7);
+    }
+    for (int index = ${HORIZONS - 1}; index >= 0; index--) {
+      vec2 shape = farShapes[index];
+      if (shape.x == 0.0) continue;
+      float land = landAt(turn, float(index), shape);
+      /* the side that faces the sun is brighter */
+      float slope = clamp((land - landAt(turn + 0.0025, float(index), shape)) / shape.x * 9.0, -0.35, 0.35);
+      float rough = noiseAt(vec2(turn * 19.0, height * 5.0 + float(index) * 0.3)) - 0.5;
+      vec3 rock = farColors[index] * (1.0 + slope + rough * 0.5);
+      color = mix(color, mix(rock, fogColor, clamp(0.9 - height / shape.x * 1.1, 0.12, 0.9)), smoothstep(0.003, -0.001, height - land));
+    }
+    /* the ground gets lost in the same fog */
+    color = mix(color, fogColor, smoothstep(0.05, -0.01, height) * 0.92);
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -96,7 +150,11 @@ export class Environment {
     Object.assign(this.sun.shadow.camera, { left: -SHADOW_SIZE, right: SHADOW_SIZE, top: SHADOW_SIZE, bottom: -SHADOW_SIZE, near: 1, far: SHADOW_DISTANCE * 2 });
 
     this.sky = new ShaderMaterial({
-      uniforms: { top: { value: new Color() }, horizon: { value: new Color() }, bottom: { value: new Color() }, clouds: { value: new Color() }, stars: { value: 0 }, noise: { value: noise }, time: { value: 0 } },
+      uniforms: {
+        top: { value: new Color() }, horizon: { value: new Color() }, bottom: { value: new Color() }, clouds: { value: new Color() }, cloudiness: { value: 0 }, fogColor: { value: new Color() }, sunColor: { value: new Color() },
+        sunDirection: { value: this.sunDirection }, farColors: { value: Array.from({ length: HORIZONS }, () => new Color()) }, farShapes: { value: Array.from({ length: HORIZONS }, () => new Vector2()) },
+        stars: { value: 0 }, filaments: { value: new Color() }, noise: { value: noise }, time: { value: 0 },
+      },
       vertexShader: "varying vec3 vDirection; void main() { vDirection = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: SKY_FRAGMENT,
       side: BackSide,
@@ -129,7 +187,16 @@ export class Environment {
     [uniforms.top, uniforms.horizon, uniforms.bottom].forEach((uniform, index) => uniform.value.set(theme.sky[index]));
     if (theme.clouds === undefined) uniforms.clouds.value.copy(uniforms.horizon.value).multiplyScalar(1.35);
     else uniforms.clouds.value.set(theme.clouds);
+    uniforms.cloudiness.value = theme.cloudiness ?? 0.5;
     uniforms.stars.value = theme.hasStars ? 1 : 0;
+    uniforms.filaments.value.set(theme.filaments ?? 0);
+    uniforms.fogColor.value.set(theme.fog.color);
+    uniforms.sunColor.value.set(theme.sun.color);
+    for (let index = 0; index < HORIZONS; index++) {
+      const land = theme.far?.[index];
+      uniforms.farColors.value[index].set(land?.color ?? 0);
+      uniforms.farShapes.value[index].set(land?.height ?? 0, land?.isFlat ? 1 : 0);
+    }
     this.scene.fog = new Fog(theme.fog.color, theme.fog.near, theme.fog.far);
     this.sun.color.set(theme.sun.color);
     this.sun.intensity = theme.sun.intensity;

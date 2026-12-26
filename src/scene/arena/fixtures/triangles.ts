@@ -1,10 +1,11 @@
 /* The platforms of Qadim: they fly around the arena, burn, fall and come back. */
 import { DoubleSide, Group, Mesh, MeshStandardMaterial, Shape, ShapeGeometry, Vector2, type ShaderMaterial } from "three";
 import type { Fixture } from "../../../replay/model.ts";
+import { addRelief } from "../../relief.ts";
 import { METERS } from "../../space.ts";
 import { polygonBlueprint } from "../blueprint.ts";
 import { Floor } from "../heights.ts";
-import { addDetail, buildPlatform } from "../platform.ts";
+import { buildPlatform } from "../platform.ts";
 import { createHeat } from "./heat.ts";
 import { ease, follow, heightOf, stateOf, type FixtureStyle, type MovingGround, type Parts } from "./parts.ts";
 
@@ -57,11 +58,11 @@ function groundOf(fixture: Fixture): MovingGround {
 export function buildTriangles(fixtures: Fixture[], { theme, detail }: FixtureStyle): Parts {
   const object = new Group();
   const blueprint = polygonBlueprint(CORNERS);
-  const model = buildPlatform(blueprint, new Floor([[0, 0, 0]], blueprint, true), theme.platform, detail);
+  const model = buildPlatform(blueprint, new Floor([[0, 0, 0]], blueprint, true), theme.platform);
   const surface = new ShapeGeometry(new Shape(CORNERS.map(([x, y]) => new Vector2(x * METERS, y * METERS)))).rotateX(-Math.PI / 2);
   /* from a low platform the higher ones can be seen from below */
   const bottom = surface.clone().scale(0.97, 1, 0.97).translate(0, -theme.platform.depth * METERS, 0);
-  model.add(new Mesh(bottom, addDetail(new MeshStandardMaterial({ color: theme.platform.wall, roughness: 1, side: DoubleSide }), detail, 0.8)));
+  model.add(new Mesh(bottom, addRelief(new MeshStandardMaterial({ color: theme.platform.wall, roughness: 1, side: DoubleSide }), { contrast: 0.8 })));
   const glow = surface.translate(0, 0.06, 0);
   const platforms = fixtures.map((fixture) => {
     const heat = new Mesh(glow, createHeat(detail));

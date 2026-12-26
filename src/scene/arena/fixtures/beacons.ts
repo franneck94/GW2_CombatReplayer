@@ -2,7 +2,7 @@
 import { Color, Group, Matrix4, Mesh, MeshStandardMaterial, PointLight, Quaternion, Vector3 } from "three";
 import type { Fixture } from "../../../replay/model.ts";
 import { boulder, box, cone, join, ring, rod } from "../../figure/geometry.ts";
-import { addDetail } from "../platform.ts";
+import { addRelief } from "../../relief.ts";
 import { buildStream } from "../streams.ts";
 import { follow, stateOf, type FixtureStyle, type Parts } from "./parts.ts";
 
@@ -20,7 +20,7 @@ function pillar() {
 
 export function buildBeacons(fixtures: Fixture[], { detail }: FixtureStyle): Parts {
   const object = new Group();
-  const stone = addDetail(new MeshStandardMaterial({ color: 0x35373c, roughness: 0.85, metalness: 0.15 }), detail, 0.9);
+  const stone = addRelief(new MeshStandardMaterial({ color: 0x35373c, roughness: 0.85, metalness: 0.15 }), { contrast: 0.9 });
   const [body, bands] = [pillar(), join(ring(0.62, 0.07).rotateX(Math.PI / 2).translate(0, 2.4, 0), ring(0.58, 0.07).rotateX(Math.PI / 2).translate(0, 4.6, 0), ring(0.92, 0.08).rotateX(Math.PI / 2).translate(0, HEIGHT - 0.25, 0))];
   const beacons = fixtures.map((fixture) => {
     const color = new Color(fixture.color);

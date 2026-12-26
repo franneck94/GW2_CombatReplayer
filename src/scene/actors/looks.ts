@@ -5,8 +5,8 @@ import type { FigureModel } from "../figure/figure.ts";
 import type { Body } from "./body.ts";
 import { AHDASHIM, earthHand, pylon } from "./bosses/ahdashim.ts";
 import { amalgamate, AmalgamateArm, scepter } from "./bosses/amalgamate.ts";
-import { BALRIOR, conduit, geyser } from "./bosses/balrior.ts";
-import { BASTION, bond, deimos, spear } from "./bosses/bastion.ts";
+import { BALRIOR, geyser } from "./bosses/balrior.ts";
+import { BASTION, bond, deimosGiant, spear } from "./bosses/bastion.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
 import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
@@ -51,20 +51,19 @@ const LOOKS: LookTable = [
 const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   hidden: { kind: "none" },
   bond: { build: bond, scale: 1.6 },
-  "deimos-giant": { build: deimos(19.7), scale: 17 },
+  "deimos-giant": { build: deimosGiant, scale: 17 },
   cannon: { build: cannon, scale: 1.3 },
   spear: { build: spear, scale: 1.8 },
   amalgamate: { build: () => amalgamate() },
   "amalgamate-left": { build: () => new AmalgamateArm("left") },
   "amalgamate-right": { build: () => new AmalgamateArm("right") },
   scepter: { build: scepter, scale: 1.5 },
-  "hand-of-erosion": { build: earthHand(0x3cdcff, true), scale: 2.6 },
-  "hand-of-eruption": { build: earthHand(0x8fe8ff, false), scale: 2.6 },
+  "hand-of-erosion": { build: earthHand(0x3cdcff, true), scale: 5 },
+  "hand-of-eruption": { build: earthHand(0x8fe8ff, false), scale: 5 },
   pylon: { build: pylon, scale: 2.4 },
   "toxic-geyser": { build: geyser(0x7ae04a), scale: 2 },
   "sulfuric-geyser": { build: geyser(0xf0c83a), scale: 2.6 },
   "titanspawn-geyser": { build: geyser(0xff7a3a), scale: 2.4 },
-  conduit: { build: conduit, scale: 1.7 },
   dragon: { build: (scale) => new DragonHead(scale), scale: 7 },
 };
 const ICE = prison(0x8fc6ea, 0x3a86c8);
@@ -105,10 +104,11 @@ function lookOfMinion(actor: Actor): Look {
 
 function lookOf(actor: Actor): Look {
   if (actor.look) return NAMED_LOOKS[actor.look];
+  /* the helpers of a boss belong to it, like the pets of players */
+  const known = actor.kind === "npc" ? looksById.get(actor.speciesId) : undefined;
+  if (known) return known;
   if (actor.master >= 0) return lookOfMinion(actor);
   if (actor.kind === "gadget") return GADGETS[actor.name] ?? { kind: "stone", ...(actor.side === "enemy" ? HOSTILE : NEUTRAL) };
-  const known = looksById.get(actor.speciesId);
-  if (known) return known;
   return actor.side === "enemy" ? { outfit: "Revenant", ...HOSTILE, weapons: ["Sword", ""] } : { outfit: "Ranger", ...NEUTRAL, weapons: ["Sword", ""] };
 }
 

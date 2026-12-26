@@ -3,6 +3,7 @@ import { Group, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { join } from "../figure/geometry.ts";
 import type { ActorPose } from "./body.ts";
 import { add, Creature } from "./creature.ts";
+import { createFlame, type Flame } from "./flames.ts";
 
 /** What a motion depends on */
 export interface Moment {
@@ -26,6 +27,8 @@ export interface Limb {
   size?: number;
   /** The shapes of each material, relative to the joint */
   shapes: [surface: MeshStandardMaterial, ...geometries: BufferGeometry[]][];
+  /** Smoke or fire that rises from it */
+  flames?: Flame[];
   /** Attached to it, so that they move with it */
   limbs?: Limb[];
 }
@@ -41,6 +44,7 @@ export interface Plan {
 /** They look along +z, and their left side is at +x. */
 export class Sculpture extends Creature {
   private readonly moves: [part: Group, motion: Motion][] = [];
+  private readonly flames: ReturnType<typeof createFlame>[] = [];
 
   constructor({ height, motion, limbs }: Plan, scale: number) {
     super(height * scale, scale);
@@ -48,7 +52,7 @@ export class Sculpture extends Creature {
     for (const limb of limbs) this.attach(this.body, limb);
   }
 
-  private attach(parent: Group, { at = [0, 0, 0], motion, size = 1, shapes, limbs = [] }: Limb): void {
+  private attach(parent: Group, { at = [0, 0, 0], motion, size = 1, shapes, flames = [], limbs = [] }: Limb): void {
     const joint = new Group();
     joint.scale.setScalar(size);
     joint.position.set(...at);
@@ -58,6 +62,12 @@ export class Sculpture extends Creature {
       add(part, join(...geometries), surface).castShadow = surface.opacity === 1;
       this.use(surface);
     }
+    for (const plan of flames) {
+      const flame = createFlame(plan, this.flames.length + 1);
+      this.flames.push(flame);
+      this.use(flame.material);
+      part.add(flame.mesh);
+    }
     if (motion) this.moves.push([part, motion]);
     for (const limb of limbs) this.attach(part, limb);
   }
@@ -66,6 +76,7 @@ export class Sculpture extends Creature {
     const strike = pose.action ? Math.sin(Math.min(1, pose.action.progress * 1.2) * Math.PI) : 0;
     const moment = { time, stride, strike, pose };
     for (const [part, motion] of this.moves) motion(part, moment);
+    for (const flame of this.flames) flame.update(time);
   }
 }
 

@@ -40,7 +40,7 @@ export function hideFromBehind<Kind extends Material>(material: Kind): Kind {
   return material;
 }
 
-/** The same for things without pieces: removes what the camera looks through on its way to the middle of the arena. */
+/** The same for things that do not face the arena: removes what the camera looks through on its way to the middle. Single pieces disappear as a whole. */
 export function clearView<Kind extends Material>(material: Kind, { x, z }: Vector3): Kind {
   const { onBeforeCompile } = material;
   const key = material.customProgramCacheKey();
@@ -49,7 +49,12 @@ export function clearView<Kind extends Material>(material: Kind, { x, z }: Vecto
     shader.uniforms.arenaCenter = { value: [x, z] };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vGroundPlace;")
-      .replace("#include <fog_vertex>", "#include <fog_vertex>\nvGroundPlace = (modelMatrix * vec4(position, 1.0)).xz;");
+      .replace("#include <fog_vertex>", `#include <fog_vertex>
+      #ifdef USE_INSTANCING
+        vGroundPlace = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+      #else
+        vGroundPlace = (modelMatrix * vec4(position, 1.0)).xz;
+      #endif`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vGroundPlace;\nuniform vec2 arenaCenter;")
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>

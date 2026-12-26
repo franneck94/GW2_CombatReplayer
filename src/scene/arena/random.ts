@@ -31,3 +31,30 @@ export function createCloudNoise(seed: number, cells: number, layers: number): (
   const total = 2 - 2 ** (1 - layers);
   return (x, y) => noises.reduce((sum, noise, layer) => sum + noise(x * cells * 2 ** layer, y * cells * 2 ** layer) / 2 ** layer, 0) / total;
 }
+
+/** The same in space, for shapes and surfaces that have no direction */
+export function createSpaceNoise(seed: number, cells: number, layers: number): (x: number, y: number, z: number) => number {
+  const lattices = Array.from({ length: layers }, (_, layer) => {
+    const [random, count] = [createRandom(seed + layer * 101), cells * 2 ** layer];
+    return { count, values: Float32Array.from({ length: count ** 3 }, random) };
+  });
+  const total = 2 - 2 ** (1 - layers);
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const wrap = (index: number, count: number) => ((index % count) + count) % count;
+  return (x, y, z) => {
+    let sum = 0;
+    lattices.forEach(({ count, values }, layer) => {
+      const [column, row, slice] = [Math.floor(x * count), Math.floor(y * count), Math.floor(z * count)];
+      const [u, v, w] = [smooth(x * count - column), smooth(y * count - row), smooth(z * count - slice)];
+      const [left, right] = [wrap(column, count), wrap(column + 1, count)];
+      const line = (rowAt: number, sliceAt: number) => {
+        const start = (wrap(sliceAt, count) * count + wrap(rowAt, count)) * count;
+        return values[start + left] + (values[start + right] - values[start + left]) * u;
+      };
+      const [near, far] = [line(row, slice), line(row, slice + 1)];
+      const [front, back] = [near + (line(row + 1, slice) - near) * v, far + (line(row + 1, slice + 1) - far) * v];
+      sum += (front + (back - front) * w) / 2 ** layer;
+    });
+    return sum / total;
+  };
+}

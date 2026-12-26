@@ -1,5 +1,7 @@
 import type { Agent } from "../replay/build/agents.ts";
 import type { Events } from "../replay/build/events.ts";
+import type { LinkRule } from "../replay/build/links.ts";
+import type { EffectLook } from "../replay/build/shapes.ts";
 import type { Actor, Replay } from "../replay/model.ts";
 
 export interface EncounterContext {
@@ -14,6 +16,10 @@ export interface EncounterContext {
 export interface EncounterModule {
   /** The names of effects that this module shows itself */
   effects?: string[];
+  /** Another look for the shapes of these effects, by their names */
+  looks?: Record<string, EffectLook>;
+  /** Buffs that connect two actors */
+  links?: LinkRule[];
   /** Agents that are part of the fight although nobody hits them */
   isRelevant?(agent: Agent, events: Events): boolean;
   /** Adds phases and mechanics after the replay is built. */

@@ -1,11 +1,12 @@
-/* A spiked ball on a chain. It hangs from a hand and swings with it. */
+/* An iron lantern with burning eyes on a chain. It hangs from a hand and swings with it. */
 import { Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from "three";
-import { ball, cone, join, ring } from "../figure/geometry.ts";
+import { box, cone, join, plate, ring, rod } from "../figure/geometry.ts";
 
 const LINKS = 10;
 const STIFFNESS = 26;
 const DAMPING = 5;
 const GRAVITY = 9.81;
+const UP = new Vector3(0, 1, 0);
 
 export class Flail {
   readonly group = new Group();
@@ -23,15 +24,16 @@ export class Flail {
     metal: Material,
     glow: Material,
   ) {
-    const spikes = Array.from({ length: 16 }, (_, index) => {
-      const height = 1 - ((index + 0.5) / 16) * 2;
-      const angle = index * 2.4;
-      const direction = new Vector3(Math.cos(angle) * Math.sqrt(1 - height * height), height, Math.sin(angle) * Math.sqrt(1 - height * height));
-      return cone(0.2, 0.62, 5).applyMatrix4(new Matrix4().compose(direction.clone().multiplyScalar(1.15), new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction), new Vector3(1, 1, 1)));
-    });
-    const core = new Mesh(join(ball(1, 1), ...spikes), metal);
+    const sides = [0, 1, 2, 3].map((side) => (side * Math.PI) / 2);
+    const quarter = Math.PI / 4;
+    const core = new Mesh(join(
+      box(1.35, 0.95, 1.35), rod(1.15, 1.02, 0.2, 4).rotateY(quarter).translate(0, 0.55, 0), rod(1.3, 0.35, 0.62, 4).rotateY(quarter).translate(0, 0.94, 0), rod(0.25, 0.16, 0.4, 6).translate(0, 1.4, 0), rod(0.5, 1.2, 0.5, 4).rotateY(quarter).translate(0, -0.7, 0),
+      /* pointed corners above and below */
+      ...sides.flatMap((side) => [cone(0.17, 0.85, 4).rotateZ(-1.15).translate(1.35, 0.72, 0).rotateY(side + quarter), cone(0.15, 0.7, 4).rotateZ(-2.1).translate(1.2, -0.62, 0).rotateY(side + quarter), ...[-0.42, 0, 0.42].map((x) => cone(0.12, 0.42, 4).rotateX(2.6).translate(x, -0.98, 0.42).rotateY(side)), box(0.16, 1.1, 0.16).translate(0.95, 0, 0).rotateY(side + quarter)]),
+    ), metal);
     core.castShadow = true;
-    this.weight.add(core, new Mesh(join(ring(0.96, 0.09), ring(0.96, 0.09).rotateY(Math.PI / 2)), glow));
+    const eyes = sides.flatMap((side) => [1, -1].map((x) => plate([[x * 0.1, -0.12], [x * 0.46, 0.18], [x * 0.42, -0.06], [x * 0.24, -0.2]], 0.05).translate(0, 0.02, 0.69).rotateY(side)));
+    this.weight.add(core, new Mesh(join(...eyes), glow));
     this.weight.scale.setScalar(radius);
     const link = radius * 0.26;
     this.chain = new InstancedMesh(ring(link, link * 0.32).scale(1, 1.5, 1), metal, LINKS);
@@ -52,8 +54,11 @@ export class Flail {
     const steps = Math.min(8, Math.ceil(elapsed / 0.012));
     for (let step = 0; step < steps; step++) this.swing(hand, elapsed / steps, ground);
     this.weight.position.copy(this.position);
-    this.weight.rotation.set(this.position.z * 0.7, 0, -this.position.x * 0.7);
     this.placeChain(hand);
+    /* it hangs from its chain, and only leans a bit when it lies on the ground */
+    const pull = hand.sub(this.position);
+    if (pull.y < this.length * 0.3) pull.set(pull.x * 0.3, this.length, pull.z * 0.3);
+    this.weight.quaternion.setFromUnitVectors(UP, pull.normalize());
   }
 
   private swing(hand: Vector3, step: number, ground: number): void {

@@ -3,7 +3,7 @@
  * and what points away from the body, like a barrel or the front of a bow, along +z.
  */
 import { Group, Mesh, MeshStandardMaterial, type BufferGeometry, type Material } from "three";
-import { ball, box, cone, join, plate, ring, rod, turned } from "./geometry.ts";
+import { ball, box, cone, join, plate, ring, rod, tube, turned } from "./geometry.ts";
 
 /** How it is held: like a sword, on the forearm, or pointing forward like a gun */
 export type Hold = "grip" | "forearm" | "aim" | "bow" | "float";
@@ -13,6 +13,7 @@ interface WeaponModel {
   metal?: () => BufferGeometry;
   wood?: () => BufferGeometry;
   glow?: () => BufferGeometry;
+  ice?: () => BufferGeometry;
 }
 
 const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).translate(0, offset, 0);
@@ -79,6 +80,15 @@ const MODELS: Record<string, WeaponModel> = {
     wood: () => handle(0.34),
     glow: () => join(ring(0.075, 0.018).translate(0, 0.12, 0), ball(0.035).translate(0, -0.18, 0)),
   },
+  /* a broad, carved blade of ice, like the ones of the largos */
+  Tideblade: {
+    hold: "grip",
+    metal: () => join(rod(0.02, 0.024, 0.2, 8), ring(0.045, 0.012).translate(0, 0.12, 0), tube([[0, -0.1, 0], [0.03, -0.17, 0], [0.09, -0.19, 0]], [0.022, 0.016, 0.004], 6)),
+    ice: () => join(
+      plate([[-0.035, 0.12], [0.04, 0.12], [0.1, 0.24], [0.06, 0.32], [0.09, 0.5], [0.13, 0.72], [0.1, 0.92], [-0.02, 1.08], [0.01, 0.9], [-0.03, 0.66], [-0.06, 0.4]], 0.014),
+      ...[0.3, 0.46, 0.62, 0.78].map((y, index) => ring(0.034 - index * 0.004, 0.009, Math.PI * 1.4).rotateZ(index).translate(0.03 + index * 0.014, y, 0)),
+    ),
+  },
   Spear: {
     hold: "grip",
     metal: () => join(plate([[-0.03, 0.95], [0.03, 0.95], [0.055, 1.08], [0, 1.4], [-0.055, 1.08]], 0.01), cone(0.022, 0.12).rotateX(Math.PI).translate(0, -0.86, 0)),
@@ -144,13 +154,14 @@ export function holdOf(weapon: string): Hold {
 export class Armory {
   private readonly metal = new MeshStandardMaterial({ color: 0xaab2bd, metalness: 0.85, roughness: 0.32 });
   private readonly wood = new MeshStandardMaterial({ color: 0x4a3220, metalness: 0.05, roughness: 0.75 });
+  private readonly ice = new MeshStandardMaterial({ color: 0xa9c9ea, metalness: 0.35, roughness: 0.25, emissive: 0x3f7fc0, emissiveIntensity: 0.35 });
   private readonly geometries = new Map<string, BufferGeometry>();
 
   build(weapon: string, glow: Material): Group {
     const group = new Group();
     const model = MODELS[weapon];
     if (!model) return group;
-    for (const [part, material] of [["metal", this.metal], ["wood", this.wood], ["glow", glow]] as const) {
+    for (const [part, material] of [["metal", this.metal], ["wood", this.wood], ["ice", this.ice], ["glow", glow]] as const) {
       const build = model[part];
       if (!build) continue;
       const mesh = new Mesh(this.geometryOf(`${weapon} ${part}`, build), material);

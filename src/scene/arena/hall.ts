@@ -1,8 +1,10 @@
 /* High walls with arcades around an arena. They can be broken at the top and overgrown, or have windows of colored glass. */
-import { CanvasTexture, DoubleSide, Group, InstancedMesh, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type BufferGeometry, type Texture } from "three";
+import { CanvasTexture, Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3, type BufferGeometry, type Texture } from "three";
 import { box, join, rod } from "../figure/geometry.ts";
-import { addDetail } from "./platform.ts";
+import { addRelief } from "../relief.ts";
+import { vine } from "./plants.ts";
 import { createRandom } from "./random.ts";
+import { masonry } from "./scenery/ruins.ts";
 import { hideFromBehind } from "./scenery/tools.ts";
 
 const BAY = 9;
@@ -20,6 +22,10 @@ export interface HallLook {
   storeys: [from: number, to: number];
   /** Makes the arches higher than wide */
   stretch?: number;
+  /** The width of one arch with its columns in meters, usually 9 */
+  bay?: number;
+  /** Heaps of stones are left of what was above. */
+  isBroken?: boolean;
 }
 
 /** One part of a wall. The angle turns it to the middle of the hall. */
@@ -69,14 +75,10 @@ function railing(): BufferGeometry {
   return join(...Array.from({ length: 9 }, (_, index) => rod(0.12, 0.12, 1.1, 6).translate(-BAY / 2 + (index + 0.5) * (BAY / 9), 0.55, 0.9)), box(BAY, 0.2, 0.5).translate(0, 1.15, 0.9));
 }
 
-function leaves(): BufferGeometry {
-  const random = createRandom(5);
-  const cards = Array.from({ length: 26 }, () => {
-    const y = -random() * 4;
-    const width = 1.3 * (1 + y / 6);
-    return new PlaneGeometry(0.42, 0.5).rotateX((random() - 0.5) * 1.2).rotateY((random() - 0.5) * 1.6).rotateZ(random() * 6).translate((random() - 0.5) * width, y, random() * 0.35);
-  });
-  return join(...cards);
+/** What is left of the wall above the arcade, higher at one side */
+function remains(random: () => number): BufferGeometry {
+  const [peak, middle, steep] = [1.5 + random() * 3.2, (random() - 0.5) * 1.8, 0.7 + random() * 1.1];
+  return masonry(random, BAY, 1.4, (part) => peak * (1 - Math.abs(part - middle) * steep) + random() * 0.9);
 }
 
 /** Small panes of colored glass in lead */
@@ -109,9 +111,9 @@ function paintWindow(colors: string[]): Texture {
 }
 
 /** A hall with four walls, from its corners in the scene */
-export function rectangle(minX: number, minZ: number, maxX: number, maxZ: number): WallPlace[] {
+export function rectangle(minX: number, minZ: number, maxX: number, maxZ: number, bay = BAY): WallPlace[] {
   const along = (from: number, to: number) => {
-    const count = Math.max(1, Math.round(Math.abs(to - from) / BAY));
+    const count = Math.max(1, Math.round(Math.abs(to - from) / bay));
     return Array.from({ length: count }, (_, index) => ({ position: from + ((index + 0.5) / count) * (to - from), width: Math.abs(to - from) / count }));
   };
   return [
@@ -122,8 +124,8 @@ export function rectangle(minX: number, minZ: number, maxX: number, maxZ: number
   ];
 }
 
-export function circle(x: number, z: number, radius: number): WallPlace[] {
-  const count = Math.max(8, Math.round((radius * Math.PI * 2) / BAY));
+export function circle(x: number, z: number, radius: number, bay = BAY): WallPlace[] {
+  const count = Math.max(8, Math.round((radius * Math.PI * 2) / bay));
   return Array.from({ length: count }, (_, index) => {
     const direction = (index / count) * Math.PI * 2;
     return { x: x + Math.cos(direction) * radius, z: z + Math.sin(direction) * radius, angle: -Math.PI / 2 - direction, width: 2 * radius * Math.tan(Math.PI / count) };
@@ -131,18 +133,19 @@ export function circle(x: number, z: number, radius: number): WallPlace[] {
 }
 
 /** The walls start at the height of the base, in meters. */
-export function buildHall(walls: WallPlace[], base: number, look: HallLook, detail: Texture): Group {
+export function buildHall(walls: WallPlace[], base: number, look: HallLook): Group {
   const group = new Group();
   const random = createRandom(23);
   const stretch = look.stretch ?? 1;
   const storeyHeight = STOREY * stretch;
-  const material = hideFromBehind(addDetail(new MeshStandardMaterial({ color: look.stone, roughness: 0.95 }), detail, 0.5));
+  const material = hideFromBehind(addRelief(new MeshStandardMaterial({ color: look.stone, roughness: 0.95 }), { contrast: 0.5 }));
   const up = new Vector3(0, 1, 0);
 
   const bays: Matrix4[] = [];
   const pilasters: Matrix4[] = [];
   const railings: Matrix4[] = [];
-  const plants: Matrix4[] = [];
+  const plants: Matrix4[][] = [[], [], []];
+  const tops: Matrix4[][] = [[], [], [], []];
   const openings: Matrix4[] = [];
   for (const { x, z, angle, width } of walls) {
     const rotation = new Quaternion().setFromAxisAngle(up, angle);
@@ -160,9 +163,10 @@ export function buildHall(walls: WallPlace[], base: number, look: HallLook, deta
       if (storey === 1 && random() > 0.3) railings.push(at(0, storeyHeight, 0, wide));
       for (let index = 0; look.leaf !== undefined && index < 3; index++) {
         const size = 0.8 + random() * 1.6;
-        if (random() > 0.42) plants.push(at((random() - 0.5) * width, (storey + 1) * storeyHeight - random() * 2.5, 1.2 + back, new Vector3(size, size, size)));
+        if (random() > 0.42) plants[index].push(at((random() - 0.5) * width, (storey + 1) * storeyHeight - random() * 2.5, 1.2 + back, new Vector3(size, size, size)));
       }
     }
+    if (look.isBroken) tops[Math.floor(random() * tops.length)].push(at(0, storeys * storeyHeight - 0.1, -(storeys - 1) * 0.8, wide));
   }
 
   const add = (geometry: BufferGeometry, surface: MeshStandardMaterial, matrices: Matrix4[]) => {
@@ -174,7 +178,11 @@ export function buildHall(walls: WallPlace[], base: number, look: HallLook, deta
   add(bay(), material, bays);
   add(pilaster(), material, pilasters);
   add(railing(), material, railings);
-  if (look.leaf !== undefined) add(leaves(), hideFromBehind(new MeshStandardMaterial({ color: look.leaf, roughness: 0.9, side: DoubleSide })), plants);
+  if (look.isBroken) for (const places of tops) add(remains(random), material, places);
+  if (look.leaf !== undefined) {
+    const foliage = hideFromBehind(new MeshStandardMaterial({ color: new Color(look.leaf).multiplyScalar(1.5), roughness: 0.9, vertexColors: true }));
+    for (const places of plants) add(vine(random), foliage, places);
+  }
   if (look.windows) {
     const glass = paintWindow(look.windows);
     add(new PlaneGeometry(OPENING * 2, 9.6).translate(0, 4.8, 0), hideFromBehind(new MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: glass, emissiveIntensity: 1.1 })), openings);

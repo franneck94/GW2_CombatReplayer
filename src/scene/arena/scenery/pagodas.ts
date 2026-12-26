@@ -1,8 +1,8 @@
 /* Buildings of Cantha with curved roofs, and the red railings of their terraces */
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3, type Texture } from "three";
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3 } from "three";
 import { box, join, rod } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { addDetail } from "../platform.ts";
 import { createRandom } from "../random.ts";
 import type { EdgePlace, Site } from "../site.ts";
 import { repeat, still, UP } from "./tools.ts";
@@ -102,19 +102,19 @@ function addPagoda(building: Building, { x, z, top, turn, width, depth, storeys,
   add(building.walls, box((width + storeys * 0.7) * 2 + 1, BASE, (depth + storeys * 0.7) * 2 + 1).translate(0, -storeys * STOREY - BASE / 2, 0));
 }
 
-export function placePagodas(places: PagodaPlace[], { wall, roof: tiles, lights }: PagodaLook, detail: Texture): Group {
+export function placePagodas(places: PagodaPlace[], { wall, roof: tiles, lights }: PagodaLook): Group {
   const random = createRandom(59);
   const building: Building = { walls: [], roofs: [], windows: lights.map(() => []) };
   for (const place of places) addPagoda(building, place, random);
   const here = [new Matrix4()];
   return new Group().add(
-    repeat(join(...building.walls), addDetail(new MeshStandardMaterial({ color: wall, roughness: 0.9 }), detail, 0.8), here),
-    repeat(join(...building.roofs), addDetail(new MeshStandardMaterial({ color: tiles, roughness: 0.7, side: DoubleSide }), detail, 0.9), here),
+    repeat(join(...building.walls), addRelief(new MeshStandardMaterial({ color: wall, roughness: 0.9 }), { contrast: 0.8 }), here),
+    repeat(join(...building.roofs), addRelief(new MeshStandardMaterial({ color: tiles, roughness: 0.7, side: DoubleSide }), { contrast: 0.9 }), here),
     ...building.windows.flatMap((panes, index) => (panes.length > 0 ? [repeat(join(...panes), new MeshBasicMaterial({ color: new Color(lights[index]).multiplyScalar(1.1) }), here)] : [])),
   );
 }
 
-export function buildPagodas({ count, gap, ...look }: Pagodas, site: Site, detail: Texture): Parts {
+export function buildPagodas({ count, gap, ...look }: Pagodas, site: Site): Parts {
   const random = createRandom(13);
   const places = Array.from({ length: count }, (_, index): PagodaPlace[] => {
     const angle = ((index + random() * 0.7) / count) * Math.PI * 2;
@@ -124,7 +124,7 @@ export function buildPagodas({ count, gap, ...look }: Pagodas, site: Site, detai
     if (site.isNearGround({ x, z }, CLEARANCE)) return [];
     return [{ x, z, top: site.floor - 12 + random() * 16 + far * 14, turn: Math.floor(random() * 4) * 0.4 - angle, width, depth: width * (0.8 + random() * 0.9), storeys: 2 + Math.floor(random() * 3) }];
   });
-  return still(placePagodas(places.flat(), look, detail));
+  return still(placePagodas(places.flat(), look));
 }
 
 const RAIL_WIDTH = 2.2;
@@ -140,11 +140,11 @@ function railing(): { wood: BufferGeometry; stone: BufferGeometry } {
 }
 
 /** Along the edge of a platform, at a height in the scene */
-export function buildRailing(edges: (EdgePlace & { y: number })[], colors: { wood: number; stone: number }, detail: Texture): Group {
+export function buildRailing(edges: (EdgePlace & { y: number })[], colors: { wood: number; stone: number }): Group {
   const shapes = railing();
   const places = edges.map(({ x, y, z, angle }) => new Matrix4().makeRotationY(angle).setPosition(x, y, z));
   return new Group().add(
     repeat(shapes.wood, new MeshStandardMaterial({ color: colors.wood, roughness: 0.7 }), places, true),
-    repeat(shapes.stone, addDetail(new MeshStandardMaterial({ color: colors.stone, roughness: 0.8 }), detail, 0.8), places, true),
+    repeat(shapes.stone, addRelief(new MeshStandardMaterial({ color: colors.stone, roughness: 0.8 }), { contrast: 0.8 }), places, true),
   );
 }

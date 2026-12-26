@@ -1,18 +1,22 @@
 /* The arenas that are more than one platform that stays as it is, or that look different from their picture */
-import { Group, Matrix4, Vector3 } from "three";
+import { Vector3 } from "three";
 import type { Fixture, Replay } from "../../replay/model.ts";
 import { METERS } from "../space.ts";
 import { cutOut, polygonBlueprint, roundBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
+import { buildCourtyard, buildDebris } from "./courtyard.ts";
 import { buildRings } from "./fixtures/rings.ts";
-import { buildHall, rectangle, type HallLook } from "./hall.ts";
+import { buildLedge } from "./ledge.ts";
+import { buildLockdown } from "./lockdown.ts";
 import type { Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
-import { buildStream } from "./streams.ts";
+import { still } from "./scenery/tools.ts";
 import type { Theme } from "./theme.ts";
+import { SABIR_HEIGHTS } from "./raid-themes.ts";
 import { DEMONIC_REALM, LOCKDOWN } from "./themes.ts";
+import { buildLifts } from "./water-jets.ts";
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
@@ -26,10 +30,10 @@ const DISCS: Record<string, Disc> = {
 const JUNKYARD_ROOMS: Disc[] = [{ x: -3980, y: -60, radius: 1750 }, { x: 1950, y: 1200, radius: 1750 }, { x: -2150, y: 4870, radius: 1350 }];
 const DEIMOS_PLATFORM: Disc = { x: -8411.7, y: 3089, radius: 1138 };
 const DEMONIC_PLATFORM: Disc = { x: -8092.6, y: 4177, radius: 1088 };
-/** From the map in the game */
-const DEIMOS_HALL = [-10800, -7200, -5900, 0].map((value) => value * METERS) as [number, number, number, number];
-const DEIMOS_WALLS: HallLook = { stone: 0x59666b, dark: 0x10191c, leaf: 0x2f5a2c, storeys: [2, 4] };
-const JET_SIZE = new Vector3(9, 26, 1);
+/** The height of the first one in the scene */
+const DEIMOS_FLOOR = 4013 * METERS;
+/** Of the jets that throw players up to the next platform of the largos */
+const LIFT_HEIGHT = 15;
 
 /** The corners of the place where Samarog fights, and the round entrance in the west */
 const SAMAROG_CORNERS: Outline = [[-5022, 1604], [-2857, 1525], [-2724, 4760], [-4888, 4841], [-4937, 3680]];
@@ -45,7 +49,7 @@ function planDeimos(stages: Sample[][]): StagePlan[] {
       surroundings: blueprint,
       theme: isRealm ? DEMONIC_REALM : LOCKDOWN,
       samples,
-      decorate: isRealm ? undefined : ({ detail }, water) => ({ object: buildHall(rectangle(...DEIMOS_HALL), water - 2, DEIMOS_WALLS, detail), update: () => {} }),
+      decorate: isRealm ? undefined : (_, mist) => still(buildLockdown(DEIMOS_PLATFORM, DEIMOS_FLOOR, mist - 12)),
     };
   });
 }
@@ -59,9 +63,8 @@ function planLargos(replay: Replay, theme: Theme, samples: Sample[], picture: Bl
     samples: samples.map(([x, y]) => [x, y, WATER_LEVEL - theme.below.depth]),
     buildGround: (_, style) => buildSinkingPlatforms(findSinkingPlatforms(replay, picture), style),
     decorate: ({ detail }, water) => {
-      const places = findJets(picture).flatMap(([x, y]) => [0, 1].map((turn) => new Matrix4().makeRotationY((turn * Math.PI) / 2).scale(JET_SIZE).setPosition(x * METERS, water, -y * METERS)));
-      const jets = buildStream("steam", 0xbfe8ff, places, detail);
-      return { object: new Group().add(jets.mesh), update: (time) => jets.update(time / 1000) };
+      const lifts = buildLifts(findJets(picture).map(([x, y]) => new Vector3(x * METERS, water, -y * METERS)), LIFT_HEIGHT, detail);
+      return { object: lifts.object, update: (time) => lifts.update(time / 1000) };
     },
   };
 }
@@ -97,7 +100,12 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       return picture && [planLargos(replay, theme, samples, picture)];
     case "Sabir": {
       const { large, small } = picture ? findStackedPlatforms(samples, picture) : { large: [], small: [] };
-      return large.length > 0 ? large.map((platform, index) => ({ ...platform, theme, ...(index === 0 && { surroundings: picture, further: small }) })) : undefined;
+      const decorate = () => {
+        const [minX, minY, maxX, maxY] = large[0].blueprint.rect;
+        const center = new Vector3(((minX + maxX) / 2) * METERS, 0, (-(minY + maxY) / 2) * METERS);
+        return still(buildCourtyard(center), buildDebris(center));
+      };
+      return large.length > 0 ? large.map((platform, index) => (index === 0 ? { ...platform, theme, surroundings: picture, further: small, decorate } : { ...platform, theme: SABIR_HEIGHTS })) : undefined;
     }
     case "Samarog":
       return only(samarogBlueprint());
@@ -107,9 +115,12 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "CosmicObservatory":
       return only(disc());
     case "SoullessHorror": {
-      const blueprint = disc();
+      const blueprint = disc(false);
       const rings = replay.fixtures.filter((fixture) => fixture.kind === "ring");
-      return only(blueprint, { buildGround: has("ring") ? (level, style) => buildRings(rings, blueprint, level, style) : undefined });
+      return only(blueprint, {
+        buildGround: has("ring") ? (level, style) => buildRings(rings, blueprint, level, style) : undefined,
+        decorate: ({ detail }) => buildLedge(new Vector3(blueprint.circle!.x * METERS, 0, -blueprint.circle!.y * METERS), detail),
+      });
     }
     case "Qadim":
       return only(disc(false), { samples, lowest: Math.max(...heightsOf(replay.fixtures)), buildGround: () => undefined });

@@ -1,6 +1,6 @@
 /* What is around and below a platform: water, clouds, lava, ground, or nothing but darkness */
 import { CircleGeometry, Color, Mesh, MeshStandardMaterial, RepeatWrapping, RingGeometry, ShaderMaterial, Vector3, type BufferGeometry, type Object3D, type Texture } from "three";
-import { addDetail } from "./platform.ts";
+import { addRelief } from "../relief.ts";
 import { createCloudNoise } from "./random.ts";
 import type { Site } from "./site.ts";
 import type { Theme } from "./theme.ts";
@@ -123,7 +123,7 @@ function buildHills(site: Site): BufferGeometry {
 export function buildSurface(theme: Theme, site: Site, noise: Texture): Surface {
   noise.wrapS = noise.wrapT = RepeatWrapping;
   if (theme.below.kind === "ground") {
-    const material = addDetail(new MeshStandardMaterial({ color: theme.below.color, roughness: 1 }), noise, 0.9);
+    const material = addRelief(new MeshStandardMaterial({ color: theme.below.color, roughness: 1 }), { contrast: 0.9 });
     const object = new Mesh(buildHills(site), material);
     object.receiveShadow = true;
     return { object, update: () => {} };

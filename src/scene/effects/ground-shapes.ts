@@ -1,7 +1,7 @@
 /* The areas on the ground: warnings before an attack, puddles, and the wells and symbols of players */
 import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3, type Texture } from "three";
 import type { GroundShape } from "../../replay/model.ts";
-import { radiusAt } from "../../replay/shapes.ts";
+import { radiusAt, turnAt } from "../../replay/shapes.ts";
 import { indexAt } from "../../replay/tracks.ts";
 import { METERS } from "../space.ts";
 
@@ -10,8 +10,8 @@ const MAX_SHAPES = 512;
 const LIFT = 0.035;
 const FADE = 180;
 
-const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5 } as const;
+const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -20,6 +20,7 @@ const VERTEX = /* glsl */ `
   attribute vec4 look;      /* kind, style, progress or -1, rotation */
   attribute float fill;     /* the opacity inside of the edge */
   varying vec2 vPlace;
+  varying vec2 vGround;     /* the place in the scene */
   varying vec4 vSize;
   varying vec4 vTint;
   varying vec4 vLook;
@@ -35,13 +36,15 @@ const VERTEX = /* glsl */ `
     float c = cos(look.w);
     /* x to the east and y to the north, as in the game */
     vec2 turned = vec2(place.x * c - place.y * s, place.x * s + place.y * c);
-    gl_Position = projectionMatrix * viewMatrix * vec4(center.x + turned.x, center.y, center.z - turned.y, 1.0);
+    vGround = vec2(center.x + turned.x, center.z - turned.y);
+    gl_Position = projectionMatrix * viewMatrix * vec4(vGround.x, center.y, vGround.y, 1.0);
   }`;
 
 const FRAGMENT = /* glsl */ `
   uniform sampler2D noise;
   uniform float time;
   varying vec2 vPlace;
+  varying vec2 vGround;
   varying vec4 vSize;
   varying vec4 vTint;
   varying vec4 vLook;
@@ -50,6 +53,7 @@ const FRAGMENT = /* glsl */ `
   /* the distance to the edge, negative inside */
   float edgeDistance(vec2 p) {
     float kind = vLook.x;
+    if (kind > 3.5) return max(abs(p.y), abs(p.x) * 0.866 + abs(p.y) * 0.5) - vSize.x * 0.866;
     if (kind > 2.5) {
       vec2 d = abs(p) - vSize.xy;
       return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
@@ -77,20 +81,107 @@ const FRAGMENT = /* glsl */ `
     float alpha;
 
     if (vLook.y > 0.5 && vLook.y < 1.5) {
-      /* oil: black and thick, with a burning edge */
-      vec3 oil = mix(vec3(0.01, 0.004, 0.012), vec3(0.16, 0.03, 0.05), smoothstep(0.5, 0.75, clouds));
-      color = mix(oil, vec3(1.0, 0.16, 0.05), border * 0.9 + glow * 0.25);
-      alpha = 0.86 + border * 0.14;
+      /* oil: black and thick, with a ragged edge that is a bit red */
+      float ragged = d / vSize.x + (clouds - 0.5) * 0.34 + (texture2D(noise, vGround * 0.9).r - 0.5) * 0.1;
+      color = mix(vec3(0.006, 0.003, 0.006), vec3(0.075, 0.014, 0.02), smoothstep(0.5, 0.8, clouds));
+      color = mix(color, vec3(0.62, 0.05, 0.07), max(smoothstep(-0.11, -0.05, ragged) * 0.8, border * 0.75));
+      alpha = max(smoothstep(0.0, -0.05, ragged) * 0.93, border * 0.3);
     } else if (vLook.y > 1.5 && vLook.y < 2.5) {
-      color = mix(color, vec3(1.0, 0.25, 0.12), border);
-      alpha = (0.35 + clouds * 0.4) * glow + border * 0.5;
+      /* hands: something bright shines through a wound in the ground, where they reach out */
+      float ragged = d / vSize.x + (clouds - 0.5) * 0.9 + (texture2D(noise, vGround * 0.8).r - 0.5) * 0.3;
+      float web = exp(-abs(texture2D(noise, vPlace * 0.42 + 0.2).r - 0.5) * 26.0);
+      float core = smoothstep(-0.42, -0.98, ragged);
+      color = mix(color, vec3(1.0, 0.62, 0.68), core * (0.55 + clouds * 0.5)) * (1.0 - web * (1.0 - core * 0.6) * 0.75);
+      alpha = smoothstep(0.02, -0.14, ragged) * 0.92;
     } else if (vLook.y > 3.5 && vLook.y < 4.5) {
-      /* water: bright rings that run outward over a dark puddle */
+      /* water: foam that turns around the middle of a pool */
       float radius = length(vPlace);
-      float waves = pow(0.5 + 0.5 * sin(radius * 5.0 - time * 3.5 + clouds * 5.0), 6.0);
-      color = mix(color * 0.35, color * 1.25, clouds) + vec3(0.6, 0.85, 0.9) * (waves * 0.35 + border * 0.6);
-      alpha = 0.62 + clouds * 0.2 + border * 0.3;
-    } else if (vLook.y > 4.5) {
+      float turn = radius * 0.34 - time * 0.35;
+      vec2 turned = vec2(vPlace.x * cos(turn) - vPlace.y * sin(turn), vPlace.x * sin(turn) + vPlace.y * cos(turn));
+      float foam = texture2D(noise, turned * vec2(0.1, 0.24)).r * 0.6 + texture2D(noise, turned * 0.45 + time * 0.02).r * 0.4;
+      float white = smoothstep(0.44, 0.66, foam + smoothstep(-1.6, 0.0, d) * 0.12);
+      color = mix(color * 0.5, vec3(0.8, 0.94, 1.0), white * 0.85);
+      alpha = 0.42 + white * 0.46 + border * 0.35;
+    } else if (vLook.y > 12.5) {
+      /* molten: the ground glows red, with thick yellow lines of light around it */
+      float bend = texture2D(noise, vGround * 0.045 + time * 0.012).r - 0.5;
+      float curls = texture2D(noise, vGround * 0.11 - time * vec2(0.02, 0.014)).r;
+      float rim = d + bend * 5.0;
+      float near = smoothstep(-7.0, -0.5, rim);
+      float lines = exp(-abs(curls - 0.5) * mix(60.0, 9.0, near)) * near;
+      color = mix(vTint.rgb * (0.55 + curls * 0.5), vec3(1.0, 0.82, 0.05) * 1.7, clamp(lines * 1.25, 0.0, 1.0));
+      alpha = (0.12 + 0.5 * smoothstep(-20.0, -2.0, d) + lines * 0.6) * smoothstep(0.3, -0.3, d);
+    } else if (vLook.y > 11.5) {
+      /* fire: bright flames that lick over the ground, with thin dark lines between them */
+      vec2 bent = vGround * 0.2 + (texture2D(noise, vGround * 0.07 + time * 0.03).rg - 0.5) * 0.5;
+      float first = texture2D(noise, bent + vec2(time * 0.035, -time * 0.05)).r;
+      float second = texture2D(noise, bent * 2.3 + vec2(-time * 0.07, time * 0.045)).r;
+      float heat = first * 0.6 + second * 0.4;
+      float lines = max(exp(-abs(first - 0.5) * 30.0), exp(-abs(second - 0.5) * 22.0) * 0.8);
+      float ragged = d / vSize.x + (heat - 0.5) * 0.22;
+      color = mix(vTint.rgb * 0.75, vec3(1.0, 0.56, 0.06), smoothstep(0.34, 0.62, heat));
+      color = mix(color, vec3(0.3, 0.035, 0.0), lines * 0.72);
+      alpha = smoothstep(0.03, -0.05, ragged) * 0.97;
+    } else if (vLook.y > 10.5) {
+      /* rift: broken black stones with lightning between them, and bright lines at both sides. A long one consists of several pieces, so it has none at its ends. */
+      float side = vLook.x > 2.5 ? abs(vPlace.y) - vSize.y : d;
+      vec2 cell = vGround * 0.85 + (texture2D(noise, vGround * 0.11).rg - 0.5) * 1.6;
+      vec2 corner = floor(cell);
+      float nearest = 9.0;
+      float second = 9.0;
+      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+        vec2 at = corner + vec2(float(i), float(j));
+        float own = length(at + fract(sin(vec2(dot(at, vec2(127.1, 311.7)), dot(at, vec2(269.5, 183.3)))) * 43758.5453) - cell);
+        second = own < nearest ? nearest : min(second, own);
+        nearest = min(nearest, own);
+      }
+      float gaps = smoothstep(0.13, 0.0, second - nearest);
+      float moment = floor(time * 8.0) * 0.31;
+      float bolts = exp(-abs(texture2D(noise, vGround * 0.13 + moment).r - 0.5) * 60.0);
+      float line = exp(-abs(side + 0.16) * 13.0) + exp(-abs(side + 0.52) * 11.0) * 0.55;
+      vec3 stones = mix(vec3(0.012, 0.01, 0.016), vec3(0.16, 0.15, 0.17), texture2D(noise, vGround * 0.4).r * smoothstep(0.1, 0.5, second - nearest));
+      color = mix(stones, vec3(0.92, 0.86, 1.0), min(1.0, gaps * (0.3 + bolts) + bolts * 0.75));
+      color = mix(color, mix(color, vTint.rgb, 0.45) + vTint.rgb * 0.7, min(1.0, line));
+      alpha = 0.93;
+    } else if (vLook.y > 9.5) {
+      /* veins: they cover the whole ground like a net, with dark spots where they meet */
+      vec2 bent = vGround + (texture2D(noise, vGround * 0.05).r - 0.5) * 5.0;
+      float net = 0.0;
+      net = max(net, exp(-abs(texture2D(noise, bent * 0.052 + 0.13).r - 0.5) * 24.0));
+      net = max(net, exp(-abs(texture2D(noise, bent.yx * 0.061 + 0.57).r - 0.52) * 27.0));
+      net = max(net, exp(-abs(texture2D(noise, bent * 0.083 - 0.31).r - 0.47) * 32.0) * 0.8);
+      float spots = smoothstep(0.57, 0.68, texture2D(noise, vGround * 0.15 + 0.71).r);
+      float pulse = 0.8 + 0.2 * sin(time * 5.0 + length(vPlace) * 0.6);
+      color = mix(color * (0.55 + net * 0.75), vec3(0.055, 0.008, 0.1), spots * (1.0 - net * 0.55));
+      alpha = min(0.95, net * 1.1 + spots * 0.9) * pulse * smoothstep(0.0, -0.6, d);
+    } else if (vLook.y > 7.5 && vLook.y < 8.5) {
+      /* cosmos: a ragged hole in the ground with the night sky in it, which is the same one in all of them */
+      float ragged = d / vSize.x + (clouds - 0.5) * 1.1 + (texture2D(noise, vGround * 0.7).r - 0.5) * 0.35;
+      vec2 bent = vGround + (clouds - 0.5) * 2.0;
+      float streaks = smoothstep(0.03, 0.0, abs(texture2D(noise, vec2(bent.x * 0.045 + bent.y * 0.02, bent.y * 0.16 - bent.x * 0.05 + time * 0.008)).r - 0.62)) * smoothstep(0.5, 0.7, texture2D(noise, vGround * 0.21 + 0.4).r);
+      float sparks = smoothstep(0.86, 0.93, texture2D(noise, vGround * 0.37 - time * 0.01).r);
+      color = mix(vec3(0.003, 0.003, 0.02), color * 0.8, smoothstep(0.35, 0.8, clouds)) + vec3(0.4, 0.9, 1.0) * (streaks * 0.9 + sparks * 0.7) * smoothstep(0.0, -0.3, ragged);
+      alpha = smoothstep(-0.02, -0.16, ragged) * 0.94;
+    } else if (vLook.y > 6.5 && vLook.y < 7.5) {
+      /* lava: the ground breaks open, and in a ring also along eight lines */
+      float cracks = 1.0 - smoothstep(0.0, 0.045, abs(clouds - 0.5));
+      float radius = length(vPlace);
+      float turn = 0.7853982;
+      float line = vLook.x > 0.5 && vLook.x < 1.5 ? exp(-abs(sin(mod(atan(vPlace.y, vPlace.x) + turn * 0.5, turn) - turn * 0.5)) * radius * 5.0) : 0.0;
+      float edge = exp(d * 0.9) + line;
+      color = mix(mix(vec3(0.02, 0.004, 0.004), color * 0.55, smoothstep(0.35, 0.7, clouds)), color * 1.3, cracks * 0.7);
+      color = mix(color, vec3(1.0, 0.62, 0.08) * 1.4, min(1.0, edge));
+      alpha = min(1.0, 0.62 + cracks * 0.3 + edge);
+    } else if (vLook.y > 5.5 && vLook.y < 6.5) {
+      /* storm: white lightning over a dark disc with a red border */
+      float moment = floor(time * 9.0) * 0.37;
+      float field = texture2D(noise, vPlace * 0.16 + moment).r * 0.65 + texture2D(noise, vPlace * 0.47 - moment).r * 0.35;
+      float bolts = exp(-abs(field - 0.5) * 70.0) + 0.7 * exp(-abs(field - 0.41) * 90.0);
+      float rim = smoothstep(-0.17, -0.13, d / vSize.x);
+      color = mix(color * (0.25 + clouds * 0.9) + vec3(0.9, 0.88, 1.0) * bolts * 1.5, vec3(0.9, 0.05, 0.14) * (0.8 + border), rim);
+      color += vec3(1.0, 0.7, 0.25) * exp(-abs(d / vSize.x + 0.19) * 60.0);
+      alpha = mix(0.82, 0.6 + border * 0.3, rim);
+    } else if (vLook.y > 4.5 && vLook.y < 5.5) {
       /* energy: the whole area shines, with bright veins in it */
       float veins = 1.0 - smoothstep(0.0, 0.07, abs(clouds - 0.5));
       color = mix(color, vec3(1.0), veins * 0.55 + border * 0.3);
@@ -145,17 +236,17 @@ export class GroundShapes {
     this.mesh.renderOrder = 1;
   }
 
-  /** Shows the shapes of this moment. Returns those that also need a dome. */
+  /** Shows the shapes of this moment. Returns those that also need a dome or a sphere. */
   update(time: number, anchorOf: (actor: number) => { position: Vector3; facing: number } | undefined, showsPlayerSkills: boolean): GroundShape[] {
     this.material.uniforms.time.value = time / 1000;
     const domes: GroundShape[] = [];
     let count = 0;
     for (let index = indexAt(this.times, time); index >= 0 && this.times[index] >= time - this.maxDuration && count < MAX_SHAPES; index--) {
       const shape = this.shapes[index];
-      if (time > shape.end || (shape.isPlayerSkill && !showsPlayerSkills)) continue;
+      if (time > shape.end || shape.isOnlyOnMap || (shape.isPlayerSkill && !showsPlayerSkills)) continue;
       const anchor = shape.anchor >= 0 ? anchorOf(shape.anchor) : undefined;
       if (shape.anchor >= 0 && !anchor) continue;
-      if (shape.style === "dome") domes.push(shape);
+      if (shape.style === "dome" || shape.style === "sphere") domes.push(shape);
       this.write(count++, shape, time, anchor, this.heights[index](time));
     }
     this.geometry.instanceCount = count;
@@ -172,10 +263,12 @@ export class GroundShapes {
   private write(index: number, shape: GroundShape, time: number, anchor: { position: Vector3; facing: number } | undefined, height: number): void {
     const [first, second = 0] = shape.size;
     const lift = LIFT + (index % 40) * 0.0012;
-    if (anchor) this.center.setXYZ(index, anchor.position.x, anchor.position.y + lift, anchor.position.z);
-    else this.center.setXYZ(index, shape.point[0] * METERS, height + lift, -shape.point[1] * METERS);
+    const ahead = (shape.ahead ?? 0) * METERS;
+    const rotation = shape.rotation === "facing" ? (anchor?.facing ?? 0) : turnAt(shape, time);
+    const [x, z] = anchor ? [anchor.position.x, anchor.position.z] : [shape.point[0] * METERS, -shape.point[1] * METERS];
+    this.center.setXYZ(index, x + Math.cos(rotation) * ahead, (anchor ? anchor.position.y : height) + lift, z - Math.sin(rotation) * ahead);
 
-    const isRound = shape.kind === "circle" || shape.kind === "pie";
+    const isRound = shape.kind === "circle" || shape.kind === "pie" || shape.kind === "hexagon";
     const progress = (time - shape.start) / Math.max(1, shape.end - shape.start);
     const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? radiusAt(shape, time) : second) * METERS;
     const halfHeight = shape.kind === "rectangle" ? (second / 2) * METERS : outer;
@@ -185,8 +278,7 @@ export class GroundShapes {
     const color = this.colorOf(shape.color);
     const fade = Math.min(1, (time - shape.start) / FADE + 0.15, (shape.end - time) / FADE);
     this.tint.setXYZW(index, color.r, color.g, color.b, Math.max(0, fade));
-    const rotation = shape.rotation === "facing" ? (anchor?.facing ?? 0) : shape.rotation;
     this.look.setXYZW(index, KINDS[shape.kind], STYLES[shape.style ?? "default"], shape.isGrowing ? progress : -1, rotation);
-    this.fill.setX(index, shape.isOutline ? 0.07 : 0.07 + shape.opacity * 0.42);
+    this.fill.setX(index, shape.isOutline ? 0.02 : 0.07 + shape.opacity * 0.42);
   }
 }

@@ -1,7 +1,7 @@
 /* The statues around Keep Construct: robed figures of blue stone that light up, break, and come back */
 import { Group, Mesh, MeshStandardMaterial } from "three";
 import { boulder, box, cone, join, rod, turned } from "../../figure/geometry.ts";
-import { addDetail } from "../platform.ts";
+import { addRelief } from "../../relief.ts";
 import { toHeading } from "../../space.ts";
 import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
 
@@ -21,11 +21,11 @@ function statue() {
   );
 }
 
-export const buildStatues: FixtureBuilder = (fixtures, { detail }) => {
+export const buildStatues: FixtureBuilder = (fixtures) => {
   const object = new Group();
   const shape = statue();
   const statues = fixtures.map((fixture) => {
-    const stone = addDetail(new MeshStandardMaterial({ color: 0x5a6388, emissive: GLOW, emissiveIntensity: 0, roughness: 0.85, flatShading: true }), detail, 0.8);
+    const stone = addRelief(new MeshStandardMaterial({ color: 0x5a6388, emissive: GLOW, emissiveIntensity: 0, roughness: 0.85 }), { contrast: 0.8 });
     const mesh = new Mesh(shape, stone);
     mesh.castShadow = mesh.receiveShadow = true;
     follow(mesh, fixture, 0);

@@ -9,7 +9,13 @@ export interface Theme {
   sky: [top: number, horizon: number, bottom: number];
   /** Otherwise they are a bit brighter than the horizon. */
   clouds?: number;
+  /** How much of the sky they cover, from 0 to 1. Half of it without it */
+  cloudiness?: number;
+  /** Land at the horizon, up to three layers from near to far. A height of 1 would be as high as it is far away. It has peaks, or is flat on top. */
+  far?: { color: number; height: number; isFlat?: boolean }[];
   hasStars?: boolean;
+  /** Thin lines of light all over the sky, like cracks in it */
+  filaments?: number;
   /** The distances are in meters. */
   fog: { color: number; near: number; far: number };
   sun: { color: number; intensity: number; direction: [number, number, number] };

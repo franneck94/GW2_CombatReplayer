@@ -19,6 +19,12 @@ export function guidOf(name: string): string | undefined {
 
 type IdOf = (agent: Agent | undefined) => number;
 
+/** What is different from the usual shape of an effect, or from the first one if it has several */
+export interface EffectLook extends Partial<GroundShape> {
+  /** The known size is that of an effect with the scale 1. */
+  isScaled?: boolean;
+}
+
 function lookOf(info: EffectInfo | undefined, encounter: string, isPlayer: boolean) {
   if (!info) return undefined;
   const own = info.encounters?.[encounter] ?? info.skill;
@@ -56,7 +62,7 @@ function endOf(effect: RawEffect, known: number | undefined): number {
   return hasEnd ? Math.min(effect.end, effect.time + known) : effect.time + known;
 }
 
-export function buildShapes(events: Events, encounter: string, idOf: IdOf, colorOf: (agent: Agent | undefined) => string, ignored: Set<string>): { shapes: GroundShape[]; sparks: Sparks } {
+export function buildShapes(events: Events, encounter: string, idOf: IdOf, colorOf: (agent: Agent | undefined) => string, ignored: Set<string>, looks: Map<string, EffectLook> = new Map()): { shapes: GroundShape[]; sparks: Sparks } {
   const shapes: GroundShape[] = [];
   const glowing: RawEffect[] = [];
   for (const effect of events.effects) {
@@ -68,7 +74,12 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
       glowing.push(effect);
       continue;
     }
-    for (const shape of look.shapes) shapes.push(toShape(effect, shape, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf));
+    const { isScaled, ...own } = looks.get(effect.guid) ?? {};
+    for (const [index, known] of look.shapes.entries()) {
+      const shape = toShape(effect, known, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf);
+      if (isScaled && effect.scale) shape.size = shape.size.map((size) => size * effect.scale!);
+      shapes.push(index === 0 ? { ...shape, ...own } : shape);
+    }
   }
 
   const sparks: Sparks = {

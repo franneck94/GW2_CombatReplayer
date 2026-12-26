@@ -4,28 +4,44 @@ import { RAID_THEMES } from "./raid-themes.ts";
 import { STRIKE_THEMES } from "./strike-themes.ts";
 import { stone, type Theme } from "./theme.ts";
 
-/** The Lockdown: a paved platform in the flooded hall of an overgrown ruin */
+/** Both places of Deimos have the same carved edge. */
+const CARVED = { paving: "ground", stone: 70, width: 108, line: "#0e1011" } as const;
+
+/** The Lockdown: a scratched disc of stone in the mist, between the walls of an overgrown ruin */
 export const LOCKDOWN: Theme = {
-  platform: { floor: stone(32, 20, 33, { paving: "rings", stone: 105, markings: 0, joint: "#241d17" }), isFlat: true, wall: 0x4d4a45, depth: 420, rim: { width: 42, height: 9, color: 0x6e675c } },
-  sky: [0x0b1a22, 0x2a5a63, 0x0c1c22],
-  fog: { color: 0x1f474e, near: 24, far: 175 },
-  sun: { color: 0xffe2b8, intensity: 2.7, direction: [0.45, 1, 0.35] },
-  ambient: { sky: 0x7fb6bd, ground: 0x33413a, intensity: 1.25 },
-  below: { kind: "water", color: 0x11505e, depth: 330 },
+  platform: { floor: stone(196, 6, 25, { paving: "ground", stone: 170, markings: 0, dirt: 0.36, scratches: "#98a2a2", border: { ...CARVED, color: [80, 6, 13], medallions: "#4f4b3b" } }), isFlat: true, wall: 0x24282a, depth: 190, rim: { width: 14, height: 5, color: 0x33383a } },
+  sky: [0x20262d, 0x56616d, 0x4a545f],
+  clouds: 0x707b88,
+  cloudiness: 0.8,
+  fog: { color: 0x4d5762, near: 24, far: 120 },
+  sun: { color: 0xe6edf5, intensity: 2.5, direction: [0.45, 1, 0.35] },
+  ambient: { sky: 0x9aa8b8, ground: 0x3f4446, intensity: 1.15 },
+  below: { kind: "clouds", color: 0x59636f, depth: 420 },
   props: [],
-  particles: { color: 0xcfe8d8, size: 0.05, rise: 0.12 },
+  scenery: [
+    { kind: "gargoyles", color: 0x4a4e52, angles: [-87.9, 91.7, 2.6, -178.6], gap: 1.15 },
+    { kind: "eye", height: 7.6, size: 4.6 },
+  ],
+  particles: { color: 0xd5dde6, size: 0.045, rise: 0.08 },
 };
 
-/** The demonic realm, where the prisoner and his aspects are held */
+/** The demonic realm, where the bonds of the prisoner are: the same disc between roots full of thorns */
 export const DEMONIC_REALM: Theme = {
-  platform: { floor: stone(352, 26, 17, { paving: "rings", stone: 120, markings: 0, joint: "#0b0406", glow: "#ff2a12" }), isFlat: true, wall: 0x2a1518, depth: 600, rim: { width: 46, height: 14, color: 0x3a1b1e } },
-  sky: [0x080206, 0x4a0d14, 0x120308],
-  fog: { color: 0x2c080e, near: 35, far: 190 },
-  sun: { color: 0xff8a6a, intensity: 2.4, direction: [-0.4, 1, -0.5] },
-  ambient: { sky: 0xb0485a, ground: 0x3a1018, intensity: 1.2 },
-  below: { kind: "void", color: 0x1a0509, depth: 1400 },
-  props: [{ kind: "floatingRocks", count: 26, color: 0x2b1619 }],
-  particles: { color: 0xff5a2c, size: 0.07, rise: 0.7 },
+  platform: { floor: stone(20, 14, 16, { paving: "ground", stone: 150, markings: 0, moss: "#431322", scratches: "#6a5c54", border: { ...CARVED, color: [20, 10, 11], medallions: "#463c30" } }), isFlat: true, wall: 0x1c1a18, depth: 220, rim: { width: 14, height: 5, color: 0x2e2826 } },
+  sky: [0x10160f, 0x2c3830, 0x1c241d],
+  clouds: 0x3f5044,
+  cloudiness: 0.75,
+  fog: { color: 0x27312a, near: 22, far: 120 },
+  sun: { color: 0xffdcc0, intensity: 2.2, direction: [-0.4, 1, -0.5] },
+  ambient: { sky: 0x8a9a8a, ground: 0x4a2830, intensity: 1.1 },
+  below: { kind: "clouds", color: 0x232c25, depth: 520 },
+  props: [],
+  scenery: [
+    { kind: "gargoyles", color: 0x3c3a3a, angles: [-164.5, -75.2, 14.6, 104.9], gap: 1.15 },
+    { kind: "roots", color: 0x53202f, count: 17, gap: [2.5, 9], height: [13, 24] },
+    { kind: "roots", color: 0x33202a, count: 14, gap: [14, 30], height: [26, 44] },
+  ],
+  particles: { color: 0xff5a4c, size: 0.06, rise: 0.5 },
 };
 
 const FOREST: Theme = {

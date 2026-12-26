@@ -1,7 +1,7 @@
 /* Enemies that are not like humans. They are simple, but have the size and the movement of the original. */
-import { Color, Group, OctahedronGeometry, type Mesh, type Texture } from "three";
+import { Color, DoubleSide, Group, MeshBasicMaterial, OctahedronGeometry, RingGeometry, type Mesh, type Texture } from "three";
 import { createDetailTexture } from "../arena/floor-texture.ts";
-import { ball, boulder, bowl, box, cone, join, ring, rod, turned } from "../figure/geometry.ts";
+import { ball, boulder, bowl, box, cone, join, ring, rod, tube, turned } from "../figure/geometry.ts";
 import type { ActorPose } from "./body.ts";
 import { add, Creature, glowing, rough, smooth, type CreatureColors } from "./creature.ts";
 
@@ -129,21 +129,29 @@ export class StandingStone extends Creature {
   protected animate(): void {}
 }
 
-const FUNNEL: [radius: number, height: number][] = [[0.1, 0], [0.15, 0.5], [0.25, 1], [0.42, 1.6], [0.68, 2.2], [1, 2.7], [1.24, 3]];
+const FUNNEL: [radius: number, height: number][] = [[0.62, 0], [0.4, 0.14], [0.25, 0.42], [0.2, 0.85], [0.22, 1.3], [0.32, 1.8], [0.52, 2.3], [0.82, 2.75], [1.15, 3.1]];
+/** Streaks of smoke that get thinner to the top */
+const SMOKE = /* glsl */ `
+  float streaks = texture2D(alphaMap, vAlphaMapUv).g * 0.6 + texture2D(alphaMap, vAlphaMapUv * vec2(2.0, 1.6) + 0.37).g * 0.4;
+  diffuseColor.a *= smoothstep(0.4, 0.68, streaks) * smoothstep(3.1, 1.7, vRise) * smoothstep(-0.1, 0.12, vRise);`;
 
-/** Wind that turns around itself, with clouds that move across several funnels */
+/** Smoke that turns around itself over a bright ring on the ground */
 export class Tornado extends Creature {
   private readonly layers: [funnel: Mesh, clouds: Texture, speed: number][];
 
   constructor({ main, dark, glow }: CreatureColors, scale: number) {
     super(3 * scale, scale);
-    this.layers = ([[dark, 0.8, 0.5], [main, 0.92, 0.75], [glow, 1.05, 1.1]] as const).map(([color, width, speed]) => {
-      const surface = smooth(color, { emissive: color, emissiveIntensity: 0.3, opacity: 0.88, depthWrite: false });
+    const light = new MeshBasicMaterial({ color: new Color(glow).multiplyScalar(1.6), opacity: 0.75, transparent: true, depthWrite: false, side: DoubleSide });
+    this.use(light);
+    add(this.body, join(new RingGeometry(0.5, 0.6, 40), new RingGeometry(0.66, 0.69, 40)).rotateX(-Math.PI / 2).translate(0, 0.03, 0), light).castShadow = false;
+    this.layers = ([[dark, 0.7, 0.6], [main, 1, 0.85], [main, 1.35, 1.2]] as const).map(([color, width, speed]) => {
       const clouds = createDetailTexture();
-      clouds.repeat.set(2, 1.6);
-      surface.alphaMap = clouds;
-      surface.alphaTest = 0.34;
-      surface.flatShading = false;
+      clouds.repeat.set(2, 0.6);
+      const surface = new MeshBasicMaterial({ color, alphaMap: clouds, opacity: 0.46, transparent: true, depthWrite: false, side: DoubleSide });
+      surface.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying float vRise;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRise = position.y;");
+        shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vRise;").replace("#include <alphamap_fragment>", SMOKE);
+      };
       this.use(surface);
       const funnel = add(this.body, turned(FUNNEL.map(([radius, height]): [number, number] => [radius * width, height]), 28), surface);
       funnel.castShadow = false;
@@ -183,19 +191,19 @@ export class Hands extends Creature {
 
   constructor({ main, glow }: CreatureColors, scale: number) {
     super(1.1 * scale, scale);
-    const [skin, light] = [smooth(main, { emissive: new Color(glow).getHex(), emissiveIntensity: 0.25 }), glowing(glow, 0.8)];
-    this.use(skin, light);
-    const fingers = [-0.09, -0.03, 0.03, 0.09].map((x, index) => rod(0.022, 0.014, 0.24, 5).rotateX(-0.5).rotateZ(-x * 2.5).translate(x * 1.15, 0.98 - Math.abs(index - 1.5) * 0.02, 0.06));
+    const skin = smooth(main, { emissive: new Color(glow).getHex(), emissiveIntensity: 0.006 });
+    this.use(skin);
+    /* long and pointed, like claws */
+    const fingers = [-0.09, -0.03, 0.03, 0.09].map((x, index) => tube([[x * 0.8, 0.84, 0], [x * 1.7, 1.02 - Math.abs(index - 1.5) * 0.02, -0.03], [x * 2.1, 1.16 - Math.abs(index - 1.5) * 0.03, 0.09]], [0.026, 0.021, 0.004], 5));
     for (let index = 0; index < 4; index++) {
       const arm = new Group();
       const angle = (index / 4) * Math.PI * 2;
       arm.position.set(Math.cos(angle) * 0.5, 0, Math.sin(angle) * 0.5);
       arm.rotation.y = -angle + 0.8;
-      add(arm, join(rod(0.09, 0.06, 0.8, 6).translate(0, 0.35, 0), box(0.2, 0.18, 0.07).translate(0, 0.82, 0), ...fingers.map((finger) => finger.clone())), skin);
+      add(arm, join(tube([[0, -0.1, 0], [0.05, 0.3, 0.05], [-0.02, 0.58, -0.03], [0, 0.8, 0]], [0.1, 0.075, 0.06, 0.05], 7), boulder(0.21, 0.19, 0.09, 3).translate(0, 0.82, 0), ...fingers.map((finger) => finger.clone())), skin);
       this.arms.push(arm);
       this.body.add(arm);
     }
-    add(this.body, ring(0.75, 0.03).rotateX(Math.PI / 2).translate(0, 0.04, 0), light);
   }
 
   protected animate(time: number): void {

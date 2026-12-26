@@ -47,17 +47,25 @@ export class AgentHistory {
   readonly states: StateTrack = { times: [], names: [] };
   maxHealth = 0;
   isCommander = false;
+  /** Somebody who teleports is at zero for a moment. */
+  private isNowhere = false;
 
   addPoint(time: number, point: Vector, isJump: boolean): void {
     if (!point.every(Number.isFinite)) return;
+    if (point.every((value) => value === 0)) {
+      this.isNowhere = true;
+      return;
+    }
+    const jumps = isJump || this.isNowhere;
+    this.isNowhere = false;
     if (this.pathTimes.at(-1) === time) {
       this.pathPoints.splice(-3, 3, ...point);
-      if (isJump) this.pathJumps[this.pathJumps.length - 1] = 1;
+      if (jumps) this.pathJumps[this.pathJumps.length - 1] = 1;
       return;
     }
     this.pathTimes.push(time);
     this.pathPoints.push(...point);
-    this.pathJumps.push(isJump ? 1 : 0);
+    this.pathJumps.push(jumps ? 1 : 0);
   }
 
   buildPath(): PathTrack {
@@ -101,6 +109,8 @@ export interface RawEffect {
   rotation: number;
   /** 0 if it is not known */
   duration: number;
+  /** The same effect can have several sizes. Without it, this is not known. */
+  scale?: number;
 }
 
 export interface RawMissile {
@@ -486,6 +496,7 @@ class EventCollector implements Events {
       point: [event.int16(16) * 10, event.int16(18) * 10, event.int16(20) * 10],
       rotation: -event.int16(26) / 1000,
       duration: event.uint32(48) || known?.duration || 0,
+      scale: event.int16(58) / 1000 || undefined,
     });
   }
 

@@ -1,10 +1,13 @@
-import { adina, qadimThePeerless } from "./ahdashim.ts";
+import { adina } from "./adina.ts";
 import { decima, ura } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
 import { aetherbladeHideout, harvestTemple, kainengOverlook, xunlaiJadeJunkyard } from "./cantha.ts";
 import { deimos } from "./deimos.ts";
 import { dhuum, soullessHorror } from "./hall-of-chains.ts";
+import { vloxx } from "./isles.ts";
 import { conjuredAmalgamate, qadim, twinLargos } from "./mythwright.ts";
+import { qadimThePeerless } from "./peerless.ts";
+import { sabir } from "./sabir.ts";
 import { matthias, slothasor } from "./salvation-pass.ts";
 import { gorseval, sabetha, valeGuardian } from "./spirit-vale.ts";
 import { keepConstruct } from "./stronghold.ts";
@@ -27,6 +30,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   TwinLargos: twinLargos,
   Qadim: qadim,
   Adina: adina,
+  Sabir: sabir,
   QadimThePeerless: qadimThePeerless,
   DecimaTheStormsinger: decima,
   UraTheSteamshrieker: ura,
@@ -34,4 +38,5 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   XunlaiJadeJunkyard: xunlaiJadeJunkyard,
   KainengOverlook: kainengOverlook,
   HarvestTemple: harvestTemple,
+  NexusOfEternity: vloxx,
 };

@@ -1,7 +1,8 @@
 import {
-  BoxGeometry, BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { createRandom, createSpaceNoise } from "../arena/random.ts";
 
 /** Small helpers for shapes that are made of a few simple parts. All of them return a new geometry. */
 export function box(width: number, height: number, depth: number): BufferGeometry {
@@ -19,22 +20,39 @@ export function ball(radius: number, detail = 1): BufferGeometry {
 export function ring(radius: number, thickness: number, arc = Math.PI * 2): BufferGeometry {
   return new TorusGeometry(radius, thickness, 6, 20, arc);
 }
-/** A rough stone, always the same for the same seed */
-export function boulder(width: number, height: number, depth: number, seed: number, roughness = 0.22): BufferGeometry {
-  const geometry = new IcosahedronGeometry(0.5, 2);
+/** Moves each point of a ball with the radius 1 in or out, to the distance for its direction */
+function shaped(detail: number, reach: (x: number, y: number, z: number) => number): BufferGeometry {
+  const geometry = new IcosahedronGeometry(1, detail);
   const { array } = geometry.attributes.position;
   for (let index = 0; index < array.length; index += 3) {
-    /* the same corner of different faces has to move in the same way, and the sides are a bit flattened */
-    const [x, y, z] = [array[index], array[index + 1], array[index + 2]];
-    const noise = Math.sin(Math.round(x * 90) * 12.9 + Math.round(y * 90) * 78.2 + Math.round(z * 90) * 37.7 + seed * 13.1) * 43758.5;
-    const size = 1 + (noise - Math.floor(noise) - 0.5) * roughness;
-    const flat = 0.5 / Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-    const blend = size * (1 + (flat - 1) * 0.45);
-    array[index] = x * blend * width;
-    array[index + 1] = y * blend * height;
-    array[index + 2] = z * blend * depth;
+    const distance = reach(array[index], array[index + 1], array[index + 2]);
+    for (let axis = 0; axis < 3; axis++) array[index + axis] *= distance;
   }
   return geometry;
+}
+/** A round stone with bumps, always the same for the same seed. Its sides are a bit flattened, or not at all for a pebble. */
+export function boulder(width: number, height: number, depth: number, seed: number, roughness = 0.22, detail = 5, flatness = 0.35): BufferGeometry {
+  const bumps = createSpaceNoise(seed, 5, 2);
+  return shaped(detail, (x, y, z) => {
+    const flat = 1 / Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+    return 0.5 * (1 + (flat - 1) * flatness) * (1 + (bumps(x * 0.4 + 0.5, y * 0.4 + 0.5, z * 0.4 + 0.5) - 0.5) * roughness * 2.6);
+  }).scale(width, height, depth);
+}
+/** A rock with flat sides in all directions, like one that broke off a mountain. More sides make it rounder. */
+export function crag(width: number, height: number, depth: number, seed: number, sides = 13, detail = 6): BufferGeometry {
+  const random = createRandom(seed);
+  const bumps = createSpaceNoise(seed, 6, 2);
+  const planes = Array.from({ length: sides }, () => {
+    const normal = new Vector3().setFromSphericalCoords(1, Math.acos(random() * 2 - 1), random() * Math.PI * 2);
+    return { normal, distance: 0.62 + random() * 0.33 };
+  });
+  return shaped(detail, (x, y, z) => {
+    const reach = planes.reduce((nearest, { normal, distance }) => {
+      const facing = normal.x * x + normal.y * y + normal.z * z;
+      return facing > 0.05 ? Math.min(nearest, distance / facing) : nearest;
+    }, 1.12);
+    return 0.5 * reach * (1 + (bumps(x * 0.4 + 0.5, y * 0.4 + 0.5, z * 0.4 + 0.5) - 0.5) * 0.24);
+  }).scale(width, height, depth);
 }
 /** A part of a hollow ball, open at the bottom */
 export function bowl(radius: number, angle = Math.PI / 2): BufferGeometry {
@@ -75,6 +93,26 @@ export function tube(points: [x: number, y: number, z: number][], radii: number[
 export function shard(width: number, height: number, depth = width, sides = 5): BufferGeometry {
   return join(new ConeGeometry(0.5, 0.62, sides).translate(0, 0.31, 0), new ConeGeometry(0.5, 0.38, sides).rotateX(Math.PI).rotateY(Math.PI).translate(0, -0.19, 0)).scale(width, height, depth);
 }
+/** Colors from one to the next, each with the value where it is reached */
+export type Gradient = [value: number, color: number][];
+
+/** Paints each corner of a shape. The color of a place is given by a value and its gradient. */
+export function tinted(geometry: BufferGeometry, colorAt: (x: number, y: number, z: number) => [value: number, gradient: Gradient]): BufferGeometry {
+  const { position } = geometry.attributes;
+  const colors = new Float32Array(position.count * 3);
+  const [color, next] = [new Color(), new Color()];
+  for (let index = 0; index < position.count; index++) {
+    const [value, gradient] = colorAt(position.getX(index), position.getY(index), position.getZ(index));
+    const above = gradient.findIndex(([limit]) => limit > value);
+    const to = above < 0 ? gradient.length - 1 : above;
+    const from = Math.max(0, to - 1);
+    const part = to === from ? 0 : (value - gradient[from][0]) / (gradient[to][0] - gradient[from][0]);
+    color.set(gradient[from][1]).lerp(next.set(gradient[to][1]), Math.min(1, Math.max(0, part))).toArray(colors, index * 3);
+  }
+  geometry.setAttribute("color", new BufferAttribute(colors, 3));
+  return geometry;
+}
+
 /** The same for the other side of a body */
 export function mirror(part: BufferGeometry): BufferGeometry {
   const geometry = part.index ? part.toNonIndexed() : part.clone();
@@ -88,13 +126,56 @@ export function mirror(part: BufferGeometry): BufferGeometry {
   return geometry;
 }
 
+/** Faces that turn less than this against each other look like one round surface, the others have an edge between them. As cosine */
+const EDGE = Math.cos(0.75);
+/** So that the same place always has the same number */
+const PLACES_PER_METER = 1024;
+
+/** The light on round shapes, without the edges between their faces */
+export function soften(geometry: BufferGeometry, edge = EDGE): BufferGeometry {
+  const { array, count } = geometry.attributes.position;
+  const normals = new Float32Array(count * 3);
+  const corners = new Map<number, number[]>();
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  const faces = Array.from({ length: count / 3 }, (_, face) => {
+    a.fromArray(array, face * 9);
+    b.fromArray(array, face * 9 + 3).sub(a);
+    c.fromArray(array, face * 9 + 6).sub(a);
+    /* the length is that of the area, so that large faces count more */
+    const across = b.clone().cross(c);
+    const size = across.length() || 1;
+    return { across, x: across.x / size, y: across.y / size, z: across.z / size };
+  });
+  const placeOf = (index: number) => {
+    const [x, y, z] = [0, 1, 2].map((axis) => Math.round(array[index * 3 + axis] * PLACES_PER_METER) + 2 ** 16);
+    return x + y * 2 ** 17 + z * 2 ** 34;
+  };
+  const places = Array.from({ length: count }, (_, index) => placeOf(index));
+  places.forEach((place, index) => {
+    const same = corners.get(place);
+    if (same) same.push(Math.floor(index / 3));
+    else corners.set(place, [Math.floor(index / 3)]);
+  });
+  for (let index = 0; index < count; index++) {
+    const own = faces[Math.floor(index / 3)];
+    a.set(0, 0, 0);
+    for (const face of corners.get(places[index])!) {
+      const other = faces[face];
+      if (own.x * other.x + own.y * other.y + own.z * other.z >= edge) a.add(other.across);
+    }
+    (a.lengthSq() > 0 ? a : a.set(own.x, own.y, own.z)).normalize().toArray(normals, index * 3);
+  }
+  geometry.setAttribute("normal", new BufferAttribute(normals, 3));
+  return geometry;
+}
+
 export function join(...parts: BufferGeometry[]): BufferGeometry {
+  /* they only stay if all parts have them */
+  const kept = ["position", "normal", ...(parts.every((part) => part.attributes.color) ? ["color"] : [])];
   const plain = parts.map((part) => {
     const geometry = part.index ? part.toNonIndexed() : part;
-    for (const name of Object.keys(geometry.attributes)) if (name !== "position" && name !== "normal") geometry.deleteAttribute(name);
+    for (const name of Object.keys(geometry.attributes)) if (!kept.includes(name)) geometry.deleteAttribute(name);
     return geometry;
   });
-  const joined = mergeGeometries(plain);
-  joined.computeVertexNormals();
-  return joined;
+  return soften(mergeGeometries(plain));
 }

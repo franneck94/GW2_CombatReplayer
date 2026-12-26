@@ -3,7 +3,6 @@ import { Group, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from "three
 import { box } from "../figure/geometry.ts";
 import { METERS } from "../space.ts";
 import { combineBlueprints, cutOut, polygonBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
-import type { FixtureStyle } from "./fixtures/parts.ts";
 import type { Sample } from "./heights.ts";
 import type { StagePlan } from "./plans.ts";
 import { buildRailing, placePagodas, type PagodaPlace } from "./scenery/pagodas.ts";
@@ -70,7 +69,7 @@ function buildBridge(from: Vector3, to: Vector3) {
   return new Group().add(repeat(box(JADE_TILE - 0.07, 0.14, JADE_TILE - 0.07), jade, tiles), repeat(box(1, 0.5, 0.3), new MeshStandardMaterial({ color: TEAL_STONE, roughness: 0.8 }), frame));
 }
 
-function decorate({ detail }: FixtureStyle) {
+function decorate() {
   const [start, end] = [sideOf(UPPER, 1), sideOf(LOWER, -1)];
   const rails = [UPPER, LOWER].flatMap((roof) => {
     const site = new Site(polygonBlueprint(corners(roof)), 0, -roof.z * METERS);
@@ -80,7 +79,7 @@ function decorate({ detail }: FixtureStyle) {
   const towers = LOOKOUTS.map(({ x, y, z, width, depth, degrees }): PagodaPlace => ({
     x: x * METERS, z: -y * METERS, top: -z * METERS, turn: (degrees * Math.PI) / 180, width: (width / 2) * METERS, depth: (depth / 2) * METERS, storeys: 6, hasFlatRoof: true,
   }));
-  return { object: new Group().add(buildRailing(rails.filter(isFree), { wood: RED_WOOD, stone: TEAL_STONE }, detail), placePagodas(towers, LOOK, detail), buildBridge(start, end)), update: () => {} };
+  return { object: new Group().add(buildRailing(rails.filter(isFree), { wood: RED_WOOD, stone: TEAL_STONE }), placePagodas(towers, LOOK), buildBridge(start, end)), update: () => {} };
 }
 
 export function planKaineng(theme: Theme, samples: Sample[], picture: Blueprint | undefined): StagePlan {

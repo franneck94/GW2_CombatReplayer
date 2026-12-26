@@ -81,7 +81,7 @@ export type ActorLook =
   | "hidden" | "bond" | "deimos-giant" | "cannon" | "spear"
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
-  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "conduit"
+  | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser"
   | "dragon";
 
 export interface Actor {
@@ -137,7 +137,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "fountain" | "mushroom" | "shroom" | "statue";
+  | "barrier" | "beacon" | "cage" | "chain" | "fence" | "fountain" | "grate" | "mushroom" | "orb" | "shroom" | "spikes" | "statue" | "thorns";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -145,9 +145,10 @@ export interface Fixture {
   path: PathTrack;
   facing: StepTrack;
   states: StateTrack;
-  /** In inches, for those that come in several sizes */
+  /** In inches, for those that come in several sizes. Of a square it is half of its length. */
   radius?: number;
   color?: string;
+  secondColor?: string;
   /** The other end of a chain */
   to?: [number, number, number];
 }
@@ -199,12 +200,12 @@ export interface Missile {
   target: number;
 }
 
-export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle";
+export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";
 
 /** An area on the ground, with the sizes in the order that is usual for its kind */
 export interface GroundShape {
   kind: ShapeKind;
-  /** circle: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
+  /** circle and hexagon: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
   size: number[];
   /** Of a circle that gets larger until its end */
   startRadius?: number;
@@ -215,14 +216,38 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "hands" | "water" | "energy";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
+  /** How far in front of the anchor its middle is, in inches */
+  ahead?: number;
   point: [number, number, number];
   /** Radians, or that of the anchor */
   rotation: number | "facing";
+  /** Turns it by this many radians in a second */
+  spin?: number;
   isPlayerSkill: boolean;
+  /** Something in the arena already shows it. */
+  isOnlyOnMap?: boolean;
+}
+
+/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain stands on the ground. Its width is its height. */
+export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain";
+
+/** An actor, or a place that does not move */
+export type LinkEnd = number | [number, number, number];
+
+/** Something that goes from one actor to another */
+export interface Link {
+  kind: LinkKind;
+  from: LinkEnd;
+  to: LinkEnd;
+  start: number;
+  end: number;
+  color: string;
+  /** In inches */
+  width: number;
 }
 
 export interface Phase {
@@ -272,6 +297,7 @@ export interface Replay {
   hits: Hits;
   sparks: Sparks;
   shapes: GroundShape[];
+  links: Link[];
   missiles: Missile[];
   messages: Message[];
   squadMarkers: SquadMarker[];

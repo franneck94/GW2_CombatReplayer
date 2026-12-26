@@ -1,8 +1,8 @@
 /* Pillars that look as if they had grown, with roots at the ground. Most of them are so high that nobody sees their top. */
-import { LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector2, Color, type BufferGeometry, type Texture } from "three";
+import { LatheGeometry, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector2, Color, type BufferGeometry } from "three";
 import { join, tube } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { addDetail } from "../platform.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
 import { placed, repeat, still, UP } from "./tools.ts";
@@ -63,9 +63,9 @@ function veins(seed: number, height: number, isBroken: boolean): BufferGeometry 
   }));
 }
 
-export function buildTrunks({ color, glow, count, gap, height, isBroken = false }: Trunks, site: Site, detail: Texture): Parts {
+export function buildTrunks({ color, glow, count, gap, height, isBroken = false }: Trunks, site: Site): Parts {
   const random = createRandom(71);
-  const bark = addDetail(new MeshStandardMaterial({ color, roughness: 0.9 }), detail, 1);
+  const bark = addRelief(new MeshStandardMaterial({ color, roughness: 0.9 }), { contrast: 1 });
   const light = glow === undefined ? undefined : new MeshBasicMaterial({ color: new Color(glow).multiplyScalar(1.6) });
   const places = Array.from({ length: count }, (_, index) => index).flatMap((index) => {
     const angle = ((index + random() * 0.6) / count) * Math.PI * 2;

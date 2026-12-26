@@ -2,8 +2,8 @@
 import { Group, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry } from "three";
 import type { Fixture } from "../../../replay/model.ts";
 import { ball, bowl, join, ring, turned } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import { toHeading, toScene } from "../../space.ts";
-import { addDetail } from "../platform.ts";
 import { ease, instances, stateOf, type FixtureBuilder } from "./parts.ts";
 
 const GROW_SECONDS = 1.2;
@@ -45,12 +45,12 @@ const imbued: Growth = (fixture, time) => {
   return { size: name === "off" ? 1.5 * (1 - ease(since / EATEN_SECONDS)) : 0, stretch };
 };
 
-const growing = (growth: Growth, cap: number, glow: number): FixtureBuilder => (fixtures, { detail }) => {
+const growing = (growth: Growth, cap: number, glow: number): FixtureBuilder => (fixtures) => {
   const [stemShape, capShape, lightShape] = mushroom();
   const none = fixtures.map(() => new Matrix4());
   const surfaces = [
-    addDetail(new MeshStandardMaterial({ color: 0xb9ac86, roughness: 0.9 }), detail, 0.6),
-    addDetail(new MeshStandardMaterial({ color: cap, roughness: 0.6 }), detail, 0.5),
+    addRelief(new MeshStandardMaterial({ color: 0xb9ac86, roughness: 0.9 }), { contrast: 0.6 }),
+    addRelief(new MeshStandardMaterial({ color: cap, roughness: 0.6 }), { contrast: 0.5 }),
     new MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.3, roughness: 0.5, side: 2 }),
   ];
   const meshes = [stemShape, capShape, lightShape].map((shape, index) => instances(shape, surfaces[index], none));

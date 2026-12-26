@@ -1,16 +1,20 @@
 /* The floor of Soulless Horror: rings around a disc. The outer ones fall into the abyss one after another. */
-import { Group, Mesh, MeshStandardMaterial, RingGeometry } from "three";
+import { Group, Mesh, MeshStandardMaterial, RingGeometry, type BufferGeometry } from "three";
 import type { Fixture } from "../../../replay/model.ts";
+import { join, plate } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import { METERS } from "../../space.ts";
 import { roundBlueprint, type Blueprint, type Rect } from "../blueprint.ts";
 import { Floor } from "../heights.ts";
-import { addDetail, createFloorMaterial, sweep } from "../platform.ts";
+import { createFloorMaterial, sweep } from "../platform.ts";
 import { ease, stateOf, type FixtureStyle, type Parts } from "./parts.ts";
 
 const SHAKE_SECONDS = 1.2;
 const FALL_SECONDS = 3.5;
 const RISE_SECONDS = 3;
 const FALL = 60;
+/** They stick out between the petals of the floor: how far, how wide, and the direction of the first one */
+const THORNS = { count: 8, out: 0.1, width: 0.075, first: 1.824 };
 
 /** How far it is below the others, in meters. Undefined if it is gone */
 function depthOf(fixture: Fixture, time: number): number | undefined {
@@ -32,13 +36,19 @@ function ringTop(inner: number, outer: number, [minX, minY, maxX, maxY]: Rect): 
   return geometry;
 }
 
+/** Points of metal around the edge, in the size of the scene */
+function thorns(radius: number): BufferGeometry {
+  const [own, width, out] = [radius * METERS, THORNS.width * radius * METERS, THORNS.out * radius * METERS];
+  return join(...Array.from({ length: THORNS.count }, (_, index) => plate([[-width, 0], [width, 0], [width * 0.3, out * 0.24], [0, out], [-width * 0.5, out * 0.2]], 0.7, 0.2).rotateX(-Math.PI / 2 + 0.1).translate(0, -0.4, -own * 0.985).rotateY(THORNS.first - Math.PI / 2 + (index / THORNS.count) * Math.PI * 2)));
+}
+
 /** The blueprint is that of the whole floor, at its level in the game. */
-export function buildRings(fixtures: Fixture[], blueprint: Blueprint, level: number, { theme, detail }: FixtureStyle): Parts {
+export function buildRings(fixtures: Fixture[], blueprint: Blueprint, level: number, { theme }: FixtureStyle): Parts {
   const { x, y, radius } = blueprint.circle!;
   const look = theme.platform;
   const object = new Group();
-  const top = createFloorMaterial(blueprint, look.floor, detail);
-  const wall = addDetail(new MeshStandardMaterial({ color: look.wall, roughness: 0.95 }), detail, 0.8);
+  const top = createFloorMaterial(blueprint, look.floor);
+  const wall = addRelief(new MeshStandardMaterial({ color: look.wall, roughness: 0.95 }), { contrast: 0.8 });
   const rings = fixtures.toSorted((a, b) => b.radius! - a.radius!);
   const parts = rings.map((fixture, index) => {
     /* the first one reaches to the edge, and the last one is the disc in the middle */
@@ -50,6 +60,7 @@ export function buildRings(fixtures: Fixture[], blueprint: Blueprint, level: num
     const mesh = new Mesh(ringTop(inner.circle!.radius, outer.circle!.radius, blueprint.rect), top);
     mesh.receiveShadow = true;
     group.add(mesh, new Mesh(sweep(outer.outlines[0], flat, [[0, 0], [4, -depth * 0.12], [-4, -depth * 0.14], [-depth * 0.12, -depth]]), wall));
+    if (index === 0) group.add(new Mesh(thorns(radius), wall));
     if (inner.circle!.radius > 0) group.add(new Mesh(sweep(inner.outlines[0].toReversed(), flat, [[0, 0], [-6, -depth]]), wall));
     group.position.set(x * METERS, -level * METERS, -y * METERS);
     object.add(group);

@@ -150,19 +150,28 @@ const CAIRN: Theme = {
 };
 
 const MURSAAT_OVERSEER: Theme = {
-  platform: { floor: stone(38, 16, 21, { paving: "grates", stone: 637, markings: 0, joint: "#0c0a07", glow: "#ffb52e" }), isFlat: true, wall: 0x2e2a22, depth: 40, rim: { width: 24, height: 7, color: 0x5c4a2a } },
-  sky: [0x0b1316, 0x2c4245, 0x0d1210],
+  platform: { floor: stone(58, 10, 19, { paving: "grates", stone: 628, corner: [1386, 2730], markings: 0, joint: "#0c0a07", dirt: 0.55 }), isFlat: true, wall: 0x2e2a22, depth: 40, rim: { width: 24, height: 7, color: 0x4a4030 } },
+  sky: [0x0a1114, 0x24383a, 0x0d1210],
   clouds: 0x3f5c5e,
-  fog: { color: 0x1c2a2b, near: 32, far: 170 },
-  sun: { color: 0xf2ecd0, intensity: 2.2, direction: [0.35, 1, 0.45] },
-  ambient: { sky: 0x86a2a4, ground: 0x4a4026, intensity: 1.1 },
-  below: { kind: "ground", color: 0x353528, depth: 14 },
+  fog: { color: 0x172426, near: 34, far: 150 },
+  sun: { color: 0xf2ecd8, intensity: 2.3, direction: [0.35, 1, 0.45] },
+  ambient: { sky: 0x86a2a4, ground: 0x4a4430, intensity: 1.1 },
+  below: { kind: "ground", color: 0x36352c, depth: 14 },
   props: [
-    { kind: "rocks", count: 40, color: 0x575d5c, distance: [1, 9] },
-    { kind: "palms", count: 14, color: 0x3f7228, distance: [3, 9] },
-    { kind: "ferns", count: 44, color: 0x4a8030, distance: [1, 10] },
+    { kind: "rubble", count: 15, color: 0x5c584e, distance: [3, 11] },
+    { kind: "rocks", count: 12, color: 0x5a6062, distance: [6, 11] },
+    { kind: "palms", count: 6, color: 0x3f7228, distance: [7, 12] },
+    { kind: "ferns", count: 46, color: 0x4a8030, distance: [1, 12] },
+    { kind: "grass", count: 110, color: 0x4a6e2c, distance: [0.5, 9] },
   ],
-  scenery: [{ kind: "hall", look: { stone: 0x4d585c, dark: 0x0b1011, leaf: 0x3a6f2a, storeys: [2, 3] }, gap: 13 }],
+  scenery: [
+    { kind: "hall", look: { stone: 0x737b7e, dark: 0x05080a, leaf: 0x31502a, storeys: [1, 1], stretch: 0.8, bay: 11.5, isBroken: true }, gap: 14 },
+    { kind: "cliffs", color: 0x5c6568, moss: 0x34502a, growth: 0.3, gap: 19, height: 40, stretch: 1.2, vines: { color: 0x36582a, count: 90 }, rim: [{ kind: "palms", color: 0x35602a, count: 26 }, { kind: "ferns", color: 0x3f702c, count: 60 }] },
+    { kind: "colossi", color: 0x85868a, angles: [62, 118, 242, 298], gap: 6.5, height: 10.5 },
+    { kind: "streams", stream: "water", color: 0x9cc8dc, count: 3, gap: [15, 16], width: 5, height: 26, start: 0 },
+    { kind: "veil", color: 0xb9c8d2, height: 3.2, opacity: 0.55 },
+    { kind: "eye", height: 9.5, size: 5 },
+  ],
   particles: { color: 0xffd98a, size: 0.05, rise: 0.15 },
 };
 
@@ -188,26 +197,27 @@ const SAMAROG: Theme = {
 
 /* Hall of Chains: the domain of Dhuum, with black rocks in a storm */
 const SOULLESS_HORROR: Theme = {
-  platform: { floor: stone(190, 12, 13, { paving: "rings", stone: 140, markings: 0.55, joint: "#040807" }), isFlat: true, wall: 0x12191b, depth: 260, rim: { width: 40, height: 16, color: 0x232d2f } },
-  sky: [0x0f2a2f, 0x3a6a6e, 0x16302f],
-  clouds: 0x6a9a9c,
-  fog: { color: 0x24494d, near: 36, far: 210 },
-  sun: { color: 0xc6f2ee, intensity: 2.3, direction: [0.3, 1, 0.35] },
-  ambient: { sky: 0x78b0b2, ground: 0x24302c, intensity: 1.2 },
-  below: { kind: "clouds", color: 0x2d5a5e, depth: 1300 },
-  props: [
-    { kind: "floatingRocks", count: 20, color: 0x1b2527 },
-    { kind: "spires", count: 34, color: 0x152022, distance: [22, 75] },
-  ],
+  platform: { floor: stone(192, 14, 8, { paving: "filigree", markings: 0, dirt: 0.55, joint: "#040807" }), isFlat: true, wall: 0x0f1618, depth: 170, rim: { width: 26, height: 10, color: 0x18211f } },
+  sky: [0x0d2229, 0x2b5a64, 0x173b44],
+  clouds: 0x4f7f88,
+  cloudiness: 0.62,
+  far: [{ color: 0x17363e, height: 0.34 }, { color: 0x204852, height: 0.55 }],
+  fog: { color: 0x214a54, near: 26, far: 200 },
+  sun: { color: 0xcfeff0, intensity: 2.4, direction: [0.3, 1, 0.35] },
+  ambient: { sky: 0x78a8b0, ground: 0x24302c, intensity: 1.25 },
+  below: { kind: "clouds", color: 0x1f4a55, depth: 1700 },
+  props: [],
   scenery: [
-    { kind: "cliffs", color: 0x1c2c2f, gap: 85, height: 60, peaks: 0.8 },
-    { kind: "streams", stream: "water", color: 0xc8fbff, count: 9, gap: [30, 60], width: 7, height: 70, start: -30 },
+    { kind: "cliffs", color: 0x22343a, layers: { color: 0x3c5258, size: 5 }, grain: [1, 0.3, 1], gap: 62, height: 78, peaks: 0.75, stretch: 2, rim: [{ kind: "deadTrees", color: 0x10181b, count: 40 }] },
+    { kind: "torrents", color: 0x9fdcf5, count: 5, gap: [10, 24], height: [-16, 2], width: 11 },
   ],
-  particles: { color: 0xffffff, size: 0.06, rise: -0.5 },
+  particles: { color: 0xffffff, size: 0.075, rise: -0.9 },
 };
 
 const RIVER: Theme = {
   ...SOULLESS_HORROR,
+  far: undefined,
+  below: { kind: "clouds", color: 0x2d5a5e, depth: 1300 },
   platform: { floor: stone(200, 6, 43, { paving: "ground", stone: 120, markings: 0.3 }), wall: 0x39444a, depth: 220 },
   sky: [0x0b171d, 0x2c4850, 0x14201f],
   clouds: 0x8a3848,
@@ -257,25 +267,27 @@ const CONJURED_AMALGAMATE: Theme = {
   particles: { color: 0xffd76a, size: 0.06, rise: 0.12 },
 };
 
+/* Platforms of gold and glass, carried by jets of water in a dark cave. Orange light falls on some of the violet rocks. */
 const TWIN_LARGOS: Theme = {
   platform: {
-    floor: stone(215, 10, 37, { paving: "hexagons", stone: 120, markings: 0.55, joint: "#1d2028", dirt: 0.6, border: { paving: "planks", color: [36, 48, 30], stone: 70, width: 105, line: "#8c6a34" } }),
-    isFlat: true, wall: 0x6a4d24, depth: 90, rim: { width: 16, height: 10, color: 0x94702f },
+    floor: stone(230, 30, 22, { paving: "scrollwork", markings: 0, dirt: 0.22 }),
+    isFlat: true, wall: 0x9a6d2c, depth: 112, band: { color: 0x2d4a96, height: 46 }, rim: { width: 10, height: 3, color: 0xb98a3e },
   },
-  sky: [0x07090f, 0x1f2740, 0x0a0d14],
-  fog: { color: 0x141a2b, near: 38, far: 190 },
-  sun: { color: 0xd5e2ff, intensity: 2.3, direction: [0.3, 1, 0.3] },
-  ambient: { sky: 0x7c90c8, ground: 0x2d2a26, intensity: 1.15 },
-  below: { kind: "water", color: 0x123a5c, depth: 60 },
+  sky: [0x05060c, 0x1a1a30, 0x05060a],
+  clouds: 0x2a2848,
+  fog: { color: 0x12122a, near: 45, far: 230 },
+  sun: { color: 0xe6e2ff, intensity: 2.5, direction: [0.3, 1, 0.3] },
+  ambient: { sky: 0x8a8cd0, ground: 0x4a3830, intensity: 1.2 },
+  below: { kind: "water", color: 0x0b0d1c, depth: 60 },
   props: [
-    { kind: "mushrooms", count: 40, color: 0x3f7dff, distance: [6, 26] },
-    { kind: "rocks", count: 46, color: 0x353a4a, distance: [6, 26] },
+    { kind: "rocks", count: 40, color: 0x4a4258, distance: [6, 26] },
+    { kind: "corals", count: 26, color: 0x2f86ff, distance: [7, 24] },
   ],
   scenery: [
-    { kind: "cliffs", color: 0x2c3040, moss: 0x26364a, gap: 28, height: 62 },
-    { kind: "streams", stream: "water", color: 0xa9d2ff, count: 8, gap: [26, 28], width: 7, height: 52, start: -2 },
+    { kind: "cliffs", color: 0x514862, moss: 0x7a4a1a, growth: 0.24, grain: [1, 0.55, 1], gap: 28, height: 74, stretch: 1.6, vines: { color: 0x3c5230, count: 50 }, rim: [{ kind: "corals", color: 0x2f86ff, count: 30 }, { kind: "ferns", color: 0x3f6a34, count: 40 }] },
+    { kind: "streams", stream: "water", color: 0x86b6ff, count: 9, gap: [25, 27], width: 8, height: 62, start: -32 },
   ],
-  particles: { color: 0x7fb4ff, size: 0.06, rise: 0.15 },
+  particles: { color: 0x9fc4ff, size: 0.05, rise: 0.12 },
 };
 
 const QADIM: Theme = {
@@ -300,107 +312,131 @@ const QADIM: Theme = {
 /* The Key of Ahdashim: palaces of sandstone, torn apart by purple magic */
 const ADINA: Theme = {
   platform: { floor: stone(17, 40, 25, { paving: "hexagons", stone: 118, markings: 0.3, joint: "#120a07" }), isFlat: true, wall: 0x3a2118, depth: 330 },
-  sky: [0x4a4a68, 0xcf9a78, 0x7a5a48],
-  clouds: 0xe0b498,
-  fog: { color: 0xa97c62, near: 45, far: 230 },
-  sun: { color: 0xffdfba, intensity: 3.1, direction: [0.5, 1, 0.2] },
-  ambient: { sky: 0xc0a8bc, ground: 0x7a5038, intensity: 1.05 },
-  below: { kind: "ground", color: 0x6e4630, depth: 330 },
+  sky: [0x5c4c68, 0xb07c70, 0x8a5c4c],
+  clouds: 0xd8a898,
+  fog: { color: 0x8e6254, near: 50, far: 250 },
+  sun: { color: 0xffe2c0, intensity: 3.2, direction: [0.5, 1, 0.2] },
+  ambient: { sky: 0xc8a8b4, ground: 0x8a5c44, intensity: 1.05 },
+  below: { kind: "ground", color: 0xb0704a, depth: 165, rise: 4 },
   props: [
-    { kind: "rocks", count: 40, color: 0x7a4c38, distance: [6, 26] },
-    { kind: "deadTrees", count: 9, color: 0x5a4030, distance: [8, 24] },
+    { kind: "rocks", count: 30, color: 0x4e342a, distance: [12, 32] },
+    { kind: "basalt", count: 24, color: 0x4a3630, distance: [18, 34] },
+    { kind: "palms", count: 7, color: 0x56702c, distance: [20, 32] },
+    { kind: "grass", count: 40, color: 0x8a7a3a, distance: [12, 30] },
   ],
-  scenery: [{ kind: "cliffs", color: 0x7d4e3b, gap: 30, height: 26 }],
+  scenery: [
+    { kind: "cliffs", color: 0x64443c, grain: [1, 0.3, 1], gap: 36, height: 42, stretch: 1.9, rim: [{ kind: "domes", color: 0x8a6c58, count: 3 }, { kind: "palms", color: 0x5a7030, count: 20 }, { kind: "ferns", color: 0x6c7a30, count: 40 }], vines: { color: 0x7a7a2c, count: 26 } },
+    { kind: "streams", stream: "water", color: 0xf0d0ac, count: 6, gap: [27, 32], width: 3.6, height: 36, start: 31 },
+  ],
   particles: { color: 0xffd9a8, size: 0.05, rise: 0.1 },
 };
 
 const SABIR: Theme = {
-  platform: { floor: stone(222, 48, 27, { paving: "hexagons", stone: 130, markings: 0.9, joint: "#0d1226", dirt: 0.4 }), isFlat: true, wall: 0x2a2133, depth: 170, rim: { width: 16, height: 6, color: 0x8d86a0 } },
-  sky: [0x1a0d2c, 0x7a4a72, 0x2a1838],
-  clouds: 0xa87090,
-  fog: { color: 0x54345c, near: 45, far: 240 },
-  sun: { color: 0xffe0f0, intensity: 2.6, direction: [0.4, 1, 0.35] },
-  ambient: { sky: 0xa98ad0, ground: 0x4a3048, intensity: 1.15 },
-  below: { kind: "clouds", color: 0x6a3f78, depth: 1500 },
-  props: [
-    { kind: "islands", count: 26, color: 0x2f4a92 },
-    { kind: "floatingRocks", count: 26, color: 0x30263c },
-  ],
-  scenery: [{ kind: "cliffs", color: 0x4a1f78, moss: 0x7a35c0, gap: 75, height: 40, peaks: 0.7 }],
+  platform: { floor: stone(216, 40, 31, { paving: "mosaic", stone: 118, markings: 0, dirt: 0.3 }), isFlat: true, wall: 0x2c2838, depth: 30, hanging: { color: 0x3a2a32, depth: 0.2 } },
+  sky: [0x2a1830, 0x64484e, 0x46323a],
+  clouds: 0x80606c,
+  fog: { color: 0x56404a, near: 55, far: 260 },
+  sun: { color: 0xffe4d8, intensity: 2.6, direction: [0.4, 1, 0.35] },
+  ambient: { sky: 0xb494b4, ground: 0x5a3c40, intensity: 1.1 },
+  /* the palace has its own ground */
+  below: { kind: "ground", color: 0x3a2430, depth: 2230 },
+  props: [],
+  scenery: [{ kind: "cliffs", color: 0x2e1a3c, moss: 0x5a2a94, growth: 0.3, gap: 76, height: 42, peaks: 0.75 }],
   particles: { color: 0xd07cff, size: 0.07, rise: 0.4 },
 };
+/** Higher up the palace disappears in the haze. */
+export const SABIR_HEIGHTS: Theme = { ...SABIR, sky: [0x382244, 0x6e4e60, 0x56404c], clouds: 0x8e6a7a, cloudiness: 0.7, fog: { color: 0x614856, near: 38, far: 150 }, scenery: [] };
 
 const QADIM_THE_PEERLESS: Theme = {
-  platform: { floor: stone(222, 40, 31, { paving: "hexagons", stone: 120, markings: 0.95, joint: "#141a30", dirt: 0.35 }), isFlat: true, wall: 0x7a4c3c, depth: 60, rim: { width: 40, height: 12, color: 0xa88470 } },
-  sky: [0x4a3a5c, 0xb98068, 0x6a4a44],
-  clouds: 0xd8a088,
-  fog: { color: 0x8a6058, near: 45, far: 230 },
-  sun: { color: 0xffe0c0, intensity: 2.9, direction: [0.4, 1, 0.35] },
-  ambient: { sky: 0xb8a4cc, ground: 0x7a4c3c, intensity: 1.1 },
-  below: { kind: "ground", color: 0x8d5c4a, depth: 14 },
+  platform: { floor: stone(216, 40, 31, { paving: "mosaic", stone: 118, markings: 0, dirt: 0.3 }), isFlat: true, wall: 0x7a4c3c, depth: 60, rim: { width: 30, height: 3, color: 0x3a4a70 } },
+  sky: [0x2a1240, 0x7a4a50, 0x4a3230],
+  clouds: 0x8c3cae,
+  cloudiness: 0.6,
+  fog: { color: 0x6a4644, near: 60, far: 300 },
+  sun: { color: 0xffe4cc, intensity: 2.7, direction: [0.4, 1, 0.35] },
+  ambient: { sky: 0xb4a0d0, ground: 0x6a4c3c, intensity: 1.1 },
+  below: { kind: "ground", color: 0x54463a, depth: 5 },
   props: [
-    { kind: "palms", count: 20, color: 0x4f7a34, distance: [4, 11] },
-    { kind: "ferns", count: 40, color: 0x5a8a38, distance: [3, 11] },
-    { kind: "domes", count: 11, color: 0xa86a50, distance: [20, 34] },
-    { kind: "crystals", count: 8, color: 0x9a4cff, distance: [3, 10] },
+    { kind: "palms", count: 24, color: 0x3f6a34, distance: [17, 30] },
+    { kind: "ferns", count: 46, color: 0x3f6a30, distance: [9, 12] },
+    { kind: "crystals", count: 7, color: 0x7a38e0, distance: [16, 30] },
   ],
   scenery: [
-    { kind: "hall", look: { stone: 0xa56a54, dark: 0x2c1620, storeys: [1, 1] }, gap: 14 },
-    { kind: "cliffs", color: 0x7a4c3e, gap: 48, height: 40, peaks: 0.3 },
+    { kind: "palace", stone: 0x77654e, tiles: 0x3c6c92, cloth: 0x7a1c16, gap: 13, count: 5 },
+    { kind: "cliffs", color: 0x7a5a44, layers: { color: 0x54382a, size: 4 }, gap: 44, height: 58, peaks: 0.35 },
   ],
   particles: { color: 0xe0a0ff, size: 0.06, rise: 0.3 },
 };
 
 /* Mount Balrior: the volcano of the titans */
 const GREER: Theme = {
-  platform: { floor: stone(19, 36, 21, { paving: "ground", stone: 120, markings: 0.35, moss: "#6a5a26" }), wall: 0x4a2f1e, depth: 120 },
-  sky: [0x3a372c, 0x8b7750, 0x3a2f20],
-  clouds: 0xa8946a,
-  fog: { color: 0x665539, near: 42, far: 230 },
-  sun: { color: 0xffe3b0, intensity: 2.6, direction: [0.5, 1, 0.25] },
-  ambient: { sky: 0xb0a582, ground: 0x5a3a24, intensity: 1.1 },
-  below: { kind: "ground", color: 0x4a2f1b, depth: 26 },
+  platform: {
+    floor: stone(24, 40, 24, { paving: "ground", stone: 120, dirt: 0.45, stains: [{ on: 420, color: "#6c6420", strength: 0.9 }, { on: "#60dec0", color: "#3f8f6a" }, { on: "#b4a28a", color: "#6a4a2c" }, { on: "#908472", color: "#5a4530" }, { on: "#baae9c", color: "#7a5030" }] }),
+    wall: 0x4a2f1e, depth: 60,
+  },
+  sky: [0x4a7a9c, 0xb9b28c, 0x3a2f20],
+  clouds: 0xe4dcc4,
+  cloudiness: 0.45,
+  far: [{ color: 0x6b4a34, height: 0.16 }, { color: 0x6a6a62, height: 0.3 }],
+  fog: { color: 0x8a7448, near: 45, far: 250 },
+  sun: { color: 0xffe9c0, intensity: 2.9, direction: [0.5, 1, 0.25] },
+  ambient: { sky: 0xb9bba0, ground: 0x6a4024, intensity: 1.1 },
+  below: { kind: "ground", color: 0x7a6a24, depth: 10 },
   props: [
-    { kind: "deadTrees", count: 46, color: 0x453626, distance: [1, 18] },
-    { kind: "ferns", count: 50, color: 0x7a6a34, distance: [1, 16] },
-    { kind: "rocks", count: 40, color: 0x6a4428, distance: [1, 18] },
+    { kind: "grass", count: 700, color: 0x9a8a2c, distance: [0.3, 12] },
+    { kind: "rocks", count: 34, color: 0x7d4a2a, distance: [1, 13] },
+    { kind: "fallenTrunks", count: 14, color: 0x9a8c78, distance: [2, 11] },
+    { kind: "deadTrees", count: 16, color: 0x7d7060, distance: [3, 12] },
   ],
   scenery: [
-    { kind: "cliffs", color: 0x74492a, moss: 0x5f5428, gap: 17, height: 24 },
-    { kind: "cliffs", color: 0x6b5a48, gap: 60, height: 70, peaks: 0.9 },
+    { kind: "cliffs", color: 0xa4552a, moss: 0x7c6a2c, growth: 0.32, layers: { color: 0x7a3c20, size: 11 }, gap: 14, height: 30, stretch: 1.2, rim: [{ kind: "conifers", color: 0x2c3a1e, count: 90 }], trunks: { color: 0xb4a994, count: 90 } },
   ],
   particles: { color: 0xe8c860, size: 0.06, rise: 0.12 },
 };
 
+/* Wet slate in the rain of a storm, between brown cliffs */
 const DECIMA: Theme = {
-  platform: { floor: stone(210, 14, 23, { paving: "ground", stone: 120, markings: 0.25, moss: "#2f4426" }), wall: 0x262c36, depth: 120 },
-  sky: [0x0f1830, 0x4a5a86, 0x141c26],
-  clouds: 0x7c78a0,
-  fog: { color: 0x2c3a56, near: 40, far: 220 },
-  sun: { color: 0xc4d6ff, intensity: 2.3, direction: [0.4, 1, 0.3] },
-  ambient: { sky: 0x92acdc, ground: 0x38423a, intensity: 1.35 },
-  below: { kind: "ground", color: 0x202a24, depth: 24 },
+  platform: {
+    floor: stone(28, 14, 17, { paving: "ground", stone: 130, dirt: 0.6, stains: [{ on: 380, color: "#3a3a28", strength: 0.8 }], swirls: "#2b3238" }),
+    wall: 0x2c2a28, depth: 60,
+  },
+  sky: [0x1c2c38, 0x5a7278, 0x1c2024],
+  clouds: 0x7d9096,
+  cloudiness: 0.95,
+  far: [{ color: 0x4a3c30, height: 0.2 }, { color: 0x4a5860, height: 0.34 }],
+  fog: { color: 0x3f5258, near: 38, far: 220 },
+  sun: { color: 0xdce8f0, intensity: 2.2, direction: [0.4, 1, 0.3] },
+  ambient: { sky: 0x9ab4c0, ground: 0x4a4238, intensity: 1.3 },
+  below: { kind: "ground", color: 0x3a3a26, depth: 10 },
   props: [
-    { kind: "conifers", count: 60, color: 0x223a34, distance: [3, 24] },
-    { kind: "deadTrees", count: 22, color: 0x2c2c34, distance: [1, 14] },
-    { kind: "ferns", count: 60, color: 0x3a5a34, distance: [1, 14] },
+    { kind: "grass", count: 420, color: 0x6a6a34, distance: [0.3, 12] },
+    { kind: "rocks", count: 40, color: 0x4a4038, distance: [1, 13] },
+    { kind: "spires", count: 16, color: 0x2e3034, distance: [6, 14] },
+    { kind: "conifers", count: 26, color: 0x28341f, distance: [5, 14] },
   ],
-  scenery: [{ kind: "cliffs", color: 0x3a4660, gap: 45, height: 60, peaks: 0.9 }],
+  scenery: [{ kind: "cliffs", color: 0x7a4e30, moss: 0x55562c, growth: 0.35, layers: { color: 0x4e3a30, size: 10 }, gap: 15, height: 34, stretch: 1.25, rim: [{ kind: "conifers", color: 0x263220, count: 90 }], trunks: { color: 0x8a8478, count: 30 } }],
   /* rain */
   particles: { color: 0xbcd4ff, size: 0.035, rise: -14 },
 };
 
+/* Sulfur sand with dark mud, next to cliffs with yellow flowstone and an open plain */
 const URA: Theme = {
-  platform: { floor: stone(44, 30, 31, { paving: "ground", stone: 120, markings: 0.7, moss: "#6a4d1c" }), wall: 0x6e4a1c, depth: 90 },
-  sky: [0x4a5a5e, 0xb39a58, 0x6a4a1e],
-  clouds: 0xd2be86,
-  fog: { color: 0x8a743c, near: 45, far: 240 },
-  sun: { color: 0xfff0c0, intensity: 3, direction: [0.45, 1, 0.3] },
-  ambient: { sky: 0xc2bc98, ground: 0x7a4a18, intensity: 1.05 },
-  below: { kind: "water", color: 0xb85c10, depth: 40 },
-  props: [{ kind: "rocks", count: 50, color: 0x7a6428, distance: [2, 18] }],
+  platform: {
+    floor: stone(47, 54, 28, { paving: "ground", stone: 120, dirt: 0.32, stains: [{ on: "#ccc4b4", color: "#38200f", strength: 0.95 }, { on: "#dcd2c0", color: "#54340f", strength: 0.8 }, { on: "#ded2ba", color: "#7a5c12", strength: 0.75 }, { on: "#b9e2e0", color: "#2f8a78" }] }),
+    wall: 0x6e4a1c, depth: 60,
+  },
+  sky: [0x3e5f7a, 0xa9b3a4, 0x6a4a1e],
+  clouds: 0xd9d6cc,
+  cloudiness: 0.72,
+  far: [{ color: 0x8a6a1c, height: 0.07 }, { color: 0x573f1e, height: 0.19, isFlat: true }],
+  fog: { color: 0x9a8440, near: 45, far: 260 },
+  sun: { color: 0xfff0c8, intensity: 3.1, direction: [0.55, 1, 0.3] },
+  ambient: { sky: 0xb9c2b4, ground: 0x7a4a18, intensity: 1.05 },
+  below: { kind: "ground", color: 0xa8741a, depth: 12 },
+  props: [{ kind: "rocks", count: 46, color: 0x8f7a2c, distance: [1, 16] }],
   scenery: [
-    { kind: "cliffs", color: 0x84702f, moss: 0x9a8a2c, gap: 20, height: 34 },
+    { kind: "cliffs", color: 0x7c6a34, moss: 0xb59a24, growth: 0.3, layers: { color: 0x5b5a34, size: 9 }, gap: 12, height: 46, stretch: 1.3, open: [[0.02, 0.4]] },
+    { kind: "cliffs", color: 0xc79a2a, grain: [1, 0.16, 1], gap: 8, height: 17, stretch: 3.2, open: [[-0.12, 0.62], [0.72, 0.8]] },
     { kind: "streams", stream: "steam", color: 0xf5efd8, count: 16, gap: [3, 15], width: 5, height: 20, start: -1 },
   ],
   particles: { color: 0xffe08a, size: 0.05, rise: 0.4 },

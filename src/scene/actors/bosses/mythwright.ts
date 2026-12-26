@@ -1,55 +1,14 @@
-/* Mythwright Gambit: the largos twins, and Qadim with everything that he calls. The Conjured Amalgamate has its own file. */
-import { pair } from "../../figure/armor.ts";
-import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+/* Mythwright Gambit: Qadim with everything that he calls. The Conjured Amalgamate and the largos twins have their own files. */
+import { ball, boulder, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { burning, glowing, rough, smooth } from "../creature.ts";
 import type { Costume, LookTable } from "../look.ts";
 import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
 import { conjuredShield, conjuredSword } from "./amalgamate.ts";
 import { QADIM } from "./djinn.ts";
+import { KENUT, NIKARE } from "./largos.ts";
 import { wyvern } from "./wyvern.ts";
 
 type Spot = [x: number, y: number];
-
-/** The fins of a manta ray, which hang from the shoulders */
-const FIN: Spot[] = [[0.06, 1.5], [0.3, 1.78], [0.62, 1.95], [1.02, 1.9], [1.3, 1.62], [1.12, 1.52], [1.06, 1.24], [0.88, 0.98], [0.7, 0.62], [0.52, 0.86], [0.34, 0.74], [0.08, 1.06]];
-const fins = () => join(...both((side) => plate(FIN.map(([x, y]) => [x * side, y]), 0.014).rotateY(side * 0.32).translate(0, 0, -0.17)));
-/** Shining stripes that run from the edge of the fin to the shoulder */
-const stripes = () => join(...both((side) => join(...[[0.36, 1.72, 0.98], [0.5, 1.82, 0.92], [0.64, 1.85, 0.84], [0.78, 1.84, 1.02], [0.92, 1.8, 1.2], [1.04, 1.72, 1.4]].map(([x, top, bottom]) => join(...[-1, 1].map((face) => tube([[x * side, top, 0], [(x - 0.03) * side, (top + bottom) / 2, 0], [(x - 0.12) * side, bottom, 0]], [0.012, 0.018, 0.004], 4).scale(1, 1, 0.6).translate(0, 0, face * 0.012))))).rotateY(side * 0.32).translate(0, 0, -0.17)));
-
-const NIKARE: Costume = {
-  colors: { body: 0x4a5f78, joints: 0x1d2632, armor: 0x8f7440, cloth: 0x15213e, accent: 0xc49c50, glow: 0x2f9dff },
-  proportions: { spine003: 1.08 },
-  parts: [
-    { bone: "head", finish: "armor", build: () => join(bowl(0.15, Math.PI * 0.62).rotateX(-0.35).scale(0.95, 1.12, 1.08).translate(0, 1.68, -0.012), plate([[-0.02, 0.1], [0.02, 0.1], [0.05, 0.02], [0.03, -0.12], [-0.03, -0.12], [-0.05, 0.02]], 0.014).translate(0, 1.7, 0.13), ...[0, 1, 2].map((index) => cone(0.03, 0.2 - index * 0.04, 4).rotateX(-0.9 - index * 0.35).translate(0, 1.86 - index * 0.07, -0.08 - index * 0.06))) },
-    { bone: "head", finish: "glow", build: () => join(...both((side) => box(0.04, 0.016, 0.02).rotateZ(side * 0.25).translate(side * 0.06, 1.7, 0.125))) },
-    { bone: "spine003", finish: "armor", build: () => join(turned([[0.15, 1.12], [0.2, 1.3], [0.19, 1.42], [0.11, 1.49]], 12).scale(1, 1, 0.78), ...[1.18, 1.26, 1.34].map((y, index) => plate([[-0.13 - index * 0.015, 0.03], [0, 0], [0.13 + index * 0.015, 0.03], [0.1, 0.07], [0, 0.045], [-0.1, 0.07]], 0.012).translate(0, y, 0.14 + index * 0.006))) },
-    ...pair("upper_arm", "armor", () => join(...[0, 1, 2].map((index) => plate([[0, -0.075], [0.13, -0.04], [0.19, 0.03], [0.05, 0.075]], 0.018).rotateX(-0.7).translate(0.17 + index * 0.06, 1.5 - index * 0.02, -0.02)))),
-    { bone: "spine003", finish: "cloth", build: fins },
-    { bone: "spine003", finish: "glow", build: stripes },
-    ...pair("forearm", "armor", () => join(rod(0.062, 0.048, 0.22, 8).rotateZ(-Math.PI / 2).translate(0.61, 1.46, -0.02), plate([[-0.1, 0], [0.1, 0], [-0.12, 0.13]], 0.01).translate(0.6, 1.5, -0.02))),
-    ...pair("shin", "armor", () => join(rod(0.054, 0.075, 0.32, 8).translate(0.098, 0.3, -0.005), plate([[0, 0.12], [0.12, 0.2], [0.02, -0.12]], 0.01).translate(0.14, 0.34, -0.02))),
-    { bone: "hips", finish: "armor", build: () => join(...around(8, (angle) => plate([[-0.06, 0], [0.06, 0], [0.075, -0.24], [0, -0.36], [-0.075, -0.24]], 0.014).rotateX(-0.14).translate(0, 1, 0.15).rotateY(angle))) },
-    { bone: "hips", finish: "accent", build: () => ring(0.16, 0.024).scale(1, 0.84, 1.2).rotateX(Math.PI / 2).translate(0, 1.01, 0.01) },
-  ],
-};
-const KENUT: Costume = {
-  colors: { body: 0xaec4a8, joints: 0x27303a, armor: 0xb88c3e, cloth: 0x101a38, accent: 0xe4ecdf, glow: 0x34f0b0 },
-  proportions: { spine003: 0.95 },
-  parts: [
-    /* white hair and a golden mask at the side of the head */
-    { bone: "head", finish: "accent", build: () => join(bowl(0.146, Math.PI * 0.55).rotateX(-0.3).scale(0.96, 1.06, 1.06).translate(0, 1.69, -0.012), ...[-0.06, 0, 0.06].map((x) => tube([[x, 1.78, -0.1], [x * 1.4, 1.6, -0.19], [x * 1.8, 1.4, -0.2]], [0.06, 0.05, 0.006], 5))) },
-    { bone: "head", finish: "armor", build: () => join(...both((side) => plate([[0, 0], [0.12, 0.1], [0.22, 0.24], [0.06, 0.12]], 0.012).rotateY(side > 0 ? -1.2 : Math.PI + 1.2).translate(side * 0.11, 1.7, 0.04))) },
-    { bone: "spine003", finish: "armor", build: () => join(turned([[0.125, 1.1], [0.135, 1.2], [0.17, 1.32], [0.12, 1.4]], 12).scale(1, 1, 0.84), ...[1.14, 1.2, 1.26].map((y) => plate([[-0.07, 0.025], [0, 0], [0.07, 0.025], [0, 0.045]], 0.014).translate(0, y, 0.13)), ring(0.075, 0.018).rotateX(Math.PI / 2).translate(0, 1.5, 0)) },
-    { bone: "spine003", finish: "cloth", build: fins },
-    { bone: "spine003", finish: "glow", build: stripes },
-    ...pair("upper_arm", "armor", () => join(...[0.36, 0.42, 0.48].map((x) => ring(0.052, 0.012).rotateY(Math.PI / 2).translate(x, 1.46, -0.01)))),
-    ...pair("forearm", "armor", () => rod(0.054, 0.042, 0.24, 8).rotateZ(-Math.PI / 2).translate(0.61, 1.46, -0.02)),
-    { bone: "hips", finish: "cloth", build: () => turned([[0.135, 1.1], [0.165, 1], [0.17, 0.9], [0.1, 0.84]], 12).scale(1, 1, 0.92) },
-    { bone: "hips", finish: "armor", build: () => join(ring(0.158, 0.02).scale(1, 0.84, 1.2).rotateX(Math.PI / 2).translate(0, 1.01, 0.01), plate([[-0.05, 0], [0.05, 0], [0, -0.16]], 0.014).translate(0, 1, 0.15)) },
-    ...pair("shin", "armor", () => join(rod(0.05, 0.068, 0.36, 8).translate(0.098, 0.3, -0.005), cone(0.03, 0.14, 4).translate(0.098, 0.55, 0.04))),
-    ...pair("thigh", "cloth", () => rod(0.082, 0.094, 0.2, 9).translate(0.098, 0.72, 0)),
-  ],
-};
 
 /** Three heads: fire in the middle, ice on its right, acid on its left */
 function hydra(scale: number): Sculpture {
@@ -159,8 +118,8 @@ const ZOMMOROS: Costume = { ...QADIM, colors: { body: 0x4a6f86, joints: 0x1d2c36
 export const MYTHWRIGHT: LookTable = [
   [[21255], { build: conjuredSword, scale: 1.7 }],
   [[21170], { build: conjuredShield, scale: 1.7 }],
-  [[21105], { costume: NIKARE, weapons: ["Sword", "Sword"], scale: 1.9 }],
-  [[21089], { costume: KENUT, weapons: ["Dagger", "Dagger"], scale: 1.8 }],
+  [[21105], { costume: NIKARE, weapons: ["Tideblade", "Tideblade"], scale: 1.9 }],
+  [[21089], { costume: KENUT, weapons: ["Tideblade", "Tideblade"], scale: 1.8 }],
   [[20934], { costume: QADIM, scale: 4.2 }],
   [[20961, 21118], { costume: ZOMMOROS, scale: 3 }],
   [[21285], { build: hydra, scale: 2.7 }],

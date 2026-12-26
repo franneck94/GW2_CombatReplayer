@@ -1,17 +1,27 @@
-/* The start of Deimos: a prisoner in a cage above the platform, held by chains that break one after another */
-import { Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3 } from "three";
+/* The prisoner of Deimos hangs below a cluster of stone pillars in the air. At the start four chains hold it, which break one after another. */
+import { Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3, type BufferGeometry } from "three";
 import type { Fixture } from "../../../replay/model.ts";
-import { boulder, box, cone, join, ring, rod } from "../../figure/geometry.ts";
+import { chain } from "../../actors/bosses/bones.ts";
+import { ball, boulder, box, cone, join, ring, rod, tube } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import { toScene } from "../../space.ts";
-import { addDetail } from "../platform.ts";
 import { instances, stateOf, type FixtureBuilder } from "./parts.ts";
 
 /** In meters */
 const LINK = 0.62;
-const CAGE_HEIGHT = 5.2;
 const FALL_SECONDS = 1.6;
+const VANISH_SECONDS = 0.9;
 const GRAVITY = 9.8;
 const UP = new Vector3(0, 1, 0);
+/** Where the dragons at the edge hold the chains: how much further inside and above the floor than the logged place */
+const MOUTH = { inside: 1.35, height: 2.15 };
+
+/** From the middle: x, z, the width, the lower and the upper end, and whether there are candles on top */
+const PILLARS: [x: number, z: number, width: number, from: number, to: number, hasCandles: boolean][] = [
+  [-0.46, 0.4, 0.88, -0.35, 1.5, false], [0.42, 0.52, 0.8, -0.5, 1.1, true], [0.1, -0.46, 0.92, -0.2, 2.05, true], [-0.78, -0.46, 0.74, -0.3, 1.25, true], [0.86, -0.26, 0.78, -0.45, 1.62, false],
+];
+/** From the middle: the angle, the distance and the height */
+const PLATES: [angle: number, distance: number, height: number][] = [[0.1, 1.45, 0.62], [0.85, 1.3, 0.42], [1.6, 1.42, 0.55], [2.4, 1.45, 0.72], [3.2, 1.5, 0.48], [4, 1.32, 0.66], [4.7, 1.4, 0.5], [5.5, 1.45, 0.68]];
 
 /** For how many seconds it is broken, or undefined */
 function brokenFor(fixture: Fixture, time: number): number | undefined {
@@ -19,69 +29,90 @@ function brokenFor(fixture: Fixture, time: number): number | undefined {
   return name === "" ? undefined : since;
 }
 
-function cageBars() {
-  const bars = Array.from({ length: 10 }, (_, index) => {
-    const angle = (index / 10) * Math.PI * 2;
-    return join(rod(0.07, 0.07, 3.5, 5), rod(0.07, 0.05, 1.5, 5).rotateZ(-0.95).translate(-0.58, 2.1, 0), cone(0.1, 0.7, 5).rotateZ(-1.9).translate(0.4, -1.1 + (index % 2) * 2, 0)).translate(1.35, 0, 0).rotateY(angle);
-  });
-  const hoops = [-1.7, -0.1, 1.7].map((y) => ring(1.36, 0.1).rotateX(Math.PI / 2).translate(0, y, 0));
-  const spikes = Array.from({ length: 8 }, (_, index) => cone(0.12, 1.3, 5).rotateX(Math.PI).translate(0.95, -2.2, 0).rotateY((index / 8) * Math.PI * 2));
-  return join(...bars, ...hoops, ...spikes, rod(1.4, 1.4, 0.16, 14).translate(0, -1.74, 0), rod(0.2, 0.34, 0.6, 8).translate(0, 2.7, 0), ring(0.42, 0.1).translate(0, 3.2, 0), cone(0.4, 1.5, 7).rotateX(Math.PI).translate(0, -2.4, 0));
+const candles = PILLARS.flatMap(([x, z, width, , to, hasCandles]) => (hasCandles ? [0, 1, 2, 3, 4, 5].map((index) => ({ x: x + Math.cos(index * 1.9) * width * 0.27, z: z + Math.sin(index * 1.9) * width * 0.27, from: to + 0.08, height: 0.36 + ((index * 5) % 6) * 0.12 })) : []));
+
+/** Slabs of different lengths, so that it gets thinner to its lower end */
+function stoneParts(): BufferGeometry[] {
+  return [
+    ...PILLARS.map(([x, z, width, from, to]) => box(width, to - from, width).translate(x, (from + to) / 2, z)),
+    ...Array.from({ length: 11 }, (_, index) => {
+      const [angle, distance, length] = [index * 2.4, 0.28 + (index % 4) * 0.2, 1.75 - (index % 4) * 0.36];
+      return boulder(0.46, length, 0.4, index + 3, 0.12, 4, 0.8).rotateY(angle).translate(Math.cos(angle) * distance, 0.25 - length / 2, Math.sin(angle) * distance);
+    }),
+  ];
 }
 
-/** Somebody who kneels, with the arms pulled up */
-function prisoner() {
-  return join(
-    boulder(0.72, 0.95, 0.5, 3).rotateX(0.35).translate(0, -0.45, 0), boulder(0.4, 0.44, 0.42, 5).translate(0, 0.16, 0.24), boulder(0.85, 0.5, 0.9, 7).translate(0, -1.2, 0.1),
-    ...[-1, 1].flatMap((side) => [rod(0.12, 0.09, 1, 6).rotateZ(-side * 0.75).translate(side * 0.68, 0.28, 0), rod(0.06, 0.06, 1.1, 5).rotateZ(-side * 0.2).translate(side * 1.1, 1.1, 0)]),
-    ...[-0.24, 0, 0.24].map((x) => cone(0.07, 0.5, 5).rotateX(-0.7).translate(x, 0.1, -0.25)),
-  );
-}
+const goldParts = () => [
+  ...PILLARS.flatMap(([x, z, width, , to]) => [box(width + 0.1, 0.2, width + 0.1).translate(x, to, z), box(width - 0.14, 0.1, width - 0.14).translate(x, to + 0.12, z)]),
+  ...PLATES.map(([angle, distance, height]) => box(0.95, 0.075, 0.95).translate(distance, height, 0).rotateY(-angle)),
+  ...candles.map(({ x, z, from, height }) => rod(0.05, 0.038, height, 7).translate(x, from + height / 2, z)),
+];
 
-export const buildCage: FixtureBuilder = (fixtures, { detail }) => {
+const link = (radius: number, length: number, index: number) => ring(radius, radius * 0.32).scale(1, length / radius / 1.6, 1).rotateY((index * Math.PI) / 2);
+const chainParts = () => [
+  ...[0.4, 1.5, 2.7, 3.6, 4.9, 5.8].flatMap((angle, index) => {
+    const [x, z, length] = [Math.cos(angle) * 1.35, Math.sin(angle) * 1.35, 0.9 + (index % 3) * 0.45];
+    return chain([[x, 0.5, z], [x * 0.98, 0.5 - length / 2, z * 0.98], [x * 0.95, 0.5 - length, z * 0.95]], [0.055, 0.055], Math.round(length / 0.13), link);
+  }),
+  ...[1, -1].flatMap((side) => chain([[side * 0.3, -0.2, 0.1], [side * 0.34, -0.55, 0.12], [side * 0.36, -0.9, 0.14]], [0.05, 0.05], 6, link)),
+];
+
+/** Hangs from the chains with the arms up */
+const prisoner = () => join(
+  boulder(0.42, 0.62, 0.27, 3, 0.12).translate(0, -1.32, 0.12), ball(0.125, 2).scale(0.9, 1.1, 1).translate(0, -0.94, 0.19),
+  ...[1, -1].flatMap((side) => [tube([[side * 0.19, -1.12, 0.12], [side * 0.3, -1.02, 0.16], [side * 0.36, -0.88, 0.14]], [0.07, 0.055, 0.04], 6), tube([[side * 0.1, -1.58, 0.12], [side * 0.13, -1.86, 0.2], [side * 0.11, -2.14, 0.08], [side * 0.11, -2.22, 0.14]], [0.1, 0.075, 0.055, 0.04], 7)]),
+);
+
+export const buildCage: FixtureBuilder = (fixtures) => {
   const object = new Group();
-  const iron = addDetail(new MeshStandardMaterial({ color: 0x4a3f36, metalness: 0.55, roughness: 0.6 }), detail, 0.8);
-  const skin = new MeshStandardMaterial({ color: 0x3a1d1a, emissive: 0xff3a10, emissiveIntensity: 0.12, roughness: 0.9, flatShading: true });
-  const [bars, person] = [new Mesh(cageBars(), iron), new Mesh(prisoner(), skin)];
-  bars.castShadow = person.castShadow = true;
-  object.add(bars, person);
+  const gold = addRelief(new MeshStandardMaterial({ color: 0xc99232, metalness: 0.6, roughness: 0.42 }), { contrast: 0.45, depth: 0.4, isBody: true });
+  const stone = addRelief(new MeshStandardMaterial({ color: 0x353033, metalness: 0.2, roughness: 0.75 }), { contrast: 0.9, isBody: true });
+  const iron = new MeshStandardMaterial({ color: 0x3a322c, metalness: 0.7, roughness: 0.5 });
+  const skin = addRelief(new MeshStandardMaterial({ color: 0x5b4c45, roughness: 0.9 }), { isBody: true });
+  const flame = new MeshStandardMaterial({ color: 0x40280a, emissive: 0xffc050, emissiveIntensity: 1.7 });
+  const flames = candles.map(({ x, z, from, height }) => cone(0.034, 0.13, 6).translate(x, from + height + 0.07, z));
+  for (const [material, ...parts] of [[gold, ...goldParts()], [stone, ...stoneParts()], [iron, ...chainParts()], [skin, prisoner()], [flame, ...flames]] as [MeshStandardMaterial, ...BufferGeometry[]][]) {
+    const mesh = new Mesh(join(...parts), material);
+    mesh.castShadow = material !== flame;
+    object.add(mesh);
+  }
   const [x, y, z] = fixtures[0].path.points;
-  const place = toScene([x, y, z]).add(new Vector3(0, CAGE_HEIGHT - 2.5, 0));
+  const place = toScene([x, y, z]);
   return {
     object,
     update: (time) => {
-      const broken = brokenFor(fixtures[0], time);
-      object.visible = broken === undefined || broken < FALL_SECONDS;
-      const swing = time / 1000;
-      object.position.copy(place).y -= broken ? Math.min(CAGE_HEIGHT - 2, (GRAVITY / 2) * broken ** 2) : 0;
-      object.rotation.set(Math.sin(swing * 0.7) * 0.03, swing * 0.02, Math.cos(swing * 0.9) * 0.03);
+      const gone = brokenFor(fixtures[0], time);
+      object.visible = gone === undefined || gone < VANISH_SECONDS;
+      const seconds = time / 1000;
+      object.position.copy(place).y += Math.sin(seconds * 0.8) * 0.06 + (gone ?? 0) * 2;
+      object.rotation.set(Math.sin(seconds * 0.7) * 0.015, 0.4, Math.cos(seconds * 0.9) * 0.015);
+      object.scale.setScalar(gone === undefined ? 1 : Math.max(0.01, 1 - gone / VANISH_SECONDS));
     },
   };
 };
 
 export const buildChains: FixtureBuilder = (fixtures) => {
-  const glow = new MeshStandardMaterial({ color: 0x2f7f8c, emissive: 0x46e8ff, emissiveIntensity: 1.1, metalness: 0.4, roughness: 0.4 });
+  const glow = new MeshStandardMaterial({ color: 0x2f7f8c, emissive: 0x46e8ff, emissiveIntensity: 0.95, metalness: 0.4, roughness: 0.4 });
   const link = new TorusGeometry(0.26, 0.085, 6, 12).scale(0.8, 1.5, 1);
   const links = fixtures.flatMap((fixture) => {
     const [x, y, z] = fixture.path.points;
-    const from = toScene(fixture.to ?? [x, y, z]).add(new Vector3(0, CAGE_HEIGHT - 1.5, 0));
+    const from = toScene(fixture.to ?? [x, y, z]).add(new Vector3(0, 0.5, 0));
     const to = toScene([x, y, z]);
+    const floor = to.y + 0.12;
+    to.add(new Vector3(from.x - to.x, 0, from.z - to.z).setLength(MOUTH.inside)).y += MOUTH.height;
     const count = Math.round(from.distanceTo(to) / LINK);
     /* it hangs through a bit */
-    const at = (index: number) => from.clone().lerp(to, index / count).add(new Vector3(0, -Math.sin((index / count) * Math.PI) * 1.4, 0));
+    const at = (index: number) => from.clone().lerp(to, index / count).add(new Vector3(0, -Math.sin((index / count) * Math.PI) * 0.7, 0));
     return Array.from({ length: count }, (_, index) => {
       const [start, end] = [at(index), at(index + 1)];
       const turn = new Quaternion().setFromUnitVectors(UP, end.clone().sub(start).normalize()).multiply(new Quaternion().setFromAxisAngle(UP, (index % 2) * (Math.PI / 2)));
-      return { fixture, turn, place: start.lerp(end, 0.5), floor: to.y + 0.12 };
+      return { fixture, turn, place: start.lerp(end, 0.5), floor };
     });
   });
-  const anchors = join(...fixtures.map(({ path: { points } }) => join(rod(0.75, 0.5, 0.9, 7).translate(0, 0.2, 0), box(0.3, 1.3, 0.3).translate(0, 0.6, 0)).translate(...toScene([points[0], points[1], points[2]]).toArray())));
-  const object = new Group();
   const mesh = instances(link, glow, links.map(() => new Matrix4()));
-  object.add(mesh, new Mesh(anchors, new MeshStandardMaterial({ color: 0x3b3a38, metalness: 0.5, roughness: 0.6 })));
   const [matrix, place, scale] = [new Matrix4(), new Vector3(), new Vector3()];
   return {
-    object,
+    object: mesh,
     update: (time) => {
       links.forEach((entry, index) => {
         const broken = brokenFor(entry.fixture, time);

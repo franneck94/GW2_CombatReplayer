@@ -176,21 +176,23 @@ const TEMPLE_OF_FEBE: Theme = {
   particles: { color: 0xff7a3c, size: 0.06, rise: 0.6 },
 };
 
-/* A pale disc between the stars */
+/* A basin of raked sand in the void, with broken shelves of rock around it */
 const NEXUS_OF_ETERNITY: Theme = {
-  platform: { floor: stone(212, 7, 46, { paving: "ground", stone: 150, markings: 0.8, swirls: "#eef4ff", dirt: 0.4 }), isFlat: true, wall: 0x2a2e36, depth: 300, rim: { width: 34, height: 10, color: 0x3a3f4a } },
-  sky: [0x020508, 0x0c1a22, 0x04080c],
-  clouds: 0x1b2f45,
+  platform: { floor: stone(38, 9, 24, { paving: "ground", stone: 150, markings: 0, stains: [{ on: 210, color: "#5f6066", strength: 0.75 }], whorl: "#aaa495", dirt: 0.5 }), isFlat: true, wall: 0x2c323c, depth: 260 },
+  sky: [0x050b0b, 0x0e1a19, 0x060a0b],
+  clouds: 0x14292a,
+  cloudiness: 0.3,
   hasStars: true,
-  fog: { color: 0x0a141b, near: 50, far: 260 },
-  sun: { color: 0xd6ecff, intensity: 2.4, direction: [0.35, 1, 0.3] },
-  ambient: { sky: 0x7fa4c8, ground: 0x2a3038, intensity: 1.1 },
-  below: { kind: "void", color: 0x0a1c2c, depth: 1500 },
-  props: [
-    { kind: "floatingRocks", count: 44, color: 0x262b34, distance: [2, 40] },
-    { kind: "crystals", count: 9, color: 0x4ad8ff, distance: [6, 30] },
+  filaments: 0x1d3f3c,
+  fog: { color: 0x0c1615, near: 60, far: 290 },
+  sun: { color: 0xe4edf2, intensity: 2.6, direction: [0.35, 1, 0.3] },
+  ambient: { sky: 0x8fa9b4, ground: 0x34322f, intensity: 1.15 },
+  below: { kind: "void", color: 0x0b2322, depth: 1500 },
+  props: [{ kind: "floatingRocks", count: 40, color: 0x272d37, distance: [12, 60] }],
+  scenery: [
+    { kind: "shelves", color: 0x3f4652, cover: { color: 0x4a505b, amount: 0.3 }, layers: { color: 0x323844, size: 1.6 }, count: 24, gap: [2, 14], height: [0.4, 7] },
+    { kind: "comets", color: 0x2fc9b4, count: 26, gap: [40, 190], length: 15 },
   ],
-  scenery: [{ kind: "ruins", style: "walls", color: 0x343c4a, count: 17, gap: [-2.6, -1.2] }],
   particles: { color: 0x8fe4ff, size: 0.06, rise: 0.15 },
 };
 

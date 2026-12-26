@@ -2,7 +2,8 @@
 import { pair, skirt } from "../../figure/armor.ts";
 import { ball, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { glowing, metal, rough, smooth } from "../creature.ts";
-import { colors, type Costume, type LookTable } from "../look.ts";
+import type { Flame } from "../flames.ts";
+import type { Costume, LookTable } from "../look.ts";
 import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
 
 /** Black leather with red straps, a wide collar, and red antlers */
@@ -141,17 +142,49 @@ export const spider = (shell: number, soul: number) => (scale: number) => {
 
 /** Bent to the front, with ribs like the legs of a centipede */
 function fleshWurm(scale: number): Sculpture {
-  const [flesh, bone] = [rough(0x7a3a34), rough(0xcbb38c)];
-  const spine: [number, number, number][] = [[0, 0, 0], [0, 0.6, -0.12], [0, 1.25, -0.2], [0, 1.8, 0.1], [0, 1.85, 0.6], [0, 1.5, 0.85]];
+  const [flesh, bone, gum, ember] = [rough(0x33201d, { roughness: 0.7 }, { contrast: 1, layers: { color: 0x5a2a22, size: 0.16 } }), rough(0x5a4a3c), rough(0x6a1f1c, { roughness: 0.5 }), glowing(0xff7a1e, 1.3)];
+  const spine: [number, number, number][] = [[0, -0.2, 0.1], [0, 0.7, -0.16], [0, 1.5, -0.24], [0, 2.3, 0.02], [0, 2.85, 0.4], [0, 3, 0.75]];
+  const along = (part: number): [number, number, number] => {
+    const [index, rest] = [Math.min(4, Math.floor(part * 5)), Math.min(1, part * 5 - Math.min(4, Math.floor(part * 5)))];
+    return [0, spine[index][1] + (spine[index + 1][1] - spine[index][1]) * rest, spine[index][2] + (spine[index + 1][2] - spine[index][2]) * rest];
+  };
+  /* rings around the body, each with a crest of spikes */
+  const rings = Array.from({ length: 11 }, (_, index) => {
+    const [part, lean] = [0.06 + index * 0.08, index < 5 ? -0.1 : (index - 4) * 0.16];
+    return { place: along(part), lean, size: 0.5 - part * 0.16 + (index % 2) * 0.02 };
+  });
+  const onRing = <Shape extends { rotateX(angle: number): Shape; translate(x: number, y: number, z: number): Shape }>(shape: Shape, { place, lean }: (typeof rings)[number]) => shape.rotateX(lean).translate(...place);
   return new Sculpture({
-    height: 2.1,
+    height: 3.3,
     limbs: [{
-      motion: all(waving("x", 0.09, 1.1), (part, { strike }) => void (part.rotation.x += strike * 0.5)),
+      motion: all(waving("x", 0.07, 0.9), waving("z", 0.05, 0.7), (part, { strike }) => void (part.rotation.x += strike * 0.45)),
       shapes: [
-        [flesh, tube(spine, [0.34, 0.24, 0.27, 0.29, 0.24, 0.14], 9)],
-        [bone, ...spine.slice(1, 5).flatMap(([, y, z]) => both((side) => tube([[0, y + 0.18, z - 0.2], [side * 0.36, y + 0.06, z - 0.04], [side * 0.3, y - 0.12, z + 0.2]], [0.045, 0.045, 0.006], 5))), ...both((side) => tube([[side * 0.1, 1.5, 0.86], [side * 0.34, 1.28, 1.04], [side * 0.12, 0.98, 1.1]], [0.07, 0.06, 0.005], 5)), ...around(7, (angle) => cone(0.09, 0.3, 4).rotateX(0.8).translate(0, 0.02, 0.36).rotateY(angle))],
+        [flesh, tube(spine, [0.56, 0.43, 0.42, 0.41, 0.37, 0.3], 11), ...rings.map((entry) => onRing(turned([[entry.size * 0.9, -0.12], [entry.size * 1.08, -0.02], [entry.size * 0.94, 0.12]], 11), entry))],
+        [bone, ...rings.flatMap((entry, index) => [-0.8, -0.28, 0.28, 0.8].map((angle) => onRing(cone(0.055, 0.3 + (index % 3) * 0.06, 4).rotateX(-0.95).translate(0, 0.08, -entry.size * 1.08).rotateY(angle), entry))), ...around(9, (angle, index) => cone(0.13, 0.5 + (index % 2) * 0.2, 4).rotateX(0.5).translate(0, 0.1, 0.58).rotateY(angle))],
+        [ember, ring(0.6, 0.05).rotateX(Math.PI / 2).translate(0, 0.03, 0.08)],
       ],
+      limbs: [{
+        at: [0, 3, 0.74], motion: nodding(0.3),
+        shapes: [
+          [flesh, ball(0.33, 2).scale(1, 0.95, 1.05), ...around(6, (angle) => tube([[0, 0.24, 0.05], [0, 0.46, 0.28], [0, 0.42, 0.62], [0, 0.2, 0.82]], [0.13, 0.12, 0.075, 0.01], 6).rotateZ(angle))],
+          [gum, ball(0.24, 2).scale(1, 1, 0.5).translate(0, 0, 0.3)],
+          [bone, ...around(6, (angle) => cone(0.035, 0.24, 4).rotateX(2.4).translate(0, 0.34, 0.5).rotateZ(angle)), ...around(9, (angle) => cone(0.025, 0.16, 4).rotateX(1.8).translate(0, 0.17, 0.42).rotateZ(angle))],
+        ],
+      }],
     }],
+  }, scale);
+}
+
+/** Not a creature but a wall of green fire over a frame of twisted roots, as wide as it is dangerous. In meters */
+function surgingWall(scale: number): Sculpture {
+  const root = glowing(0xff6a1a, 1.05);
+  const [half, deep] = [7.6, 2];
+  const strand = (row: number) => tube(Array.from({ length: 12 }, (_, index): [number, number, number] => [-half + (index / 11) * half * 2, 0.24 + Math.sin(index * 1.7 + row) * 0.16, Math.sin(index * 1.15 + row * 2.1) * deep * 0.55 + (row - 1.5) * 0.45]), Array.from({ length: 12 }, (_, index) => 0.05 + Math.sin((index / 11) * Math.PI) * 0.1), 5);
+  const ends = both((side) => around(3, (angle) => tube([[0, 0.2, 0], [side * 0.7, 0.34, Math.sin(angle) * 0.9], [side * 1.1, 0.16, Math.sin(angle) * 1.6]], [0.12, 0.09, 0.01], 5).translate(side * half * 0.92, 0, 0))).flat();
+  const fire = (x: number, z: number, size: number, index: number): Flame => ({ at: [x, 0.1, z], width: 5.4 * size, height: 6.8 * size, colors: [0xc8f41e, 0x6cc810], opacity: 1, speed: 0.9 + (index % 3) * 0.2 });
+  return new Sculpture({
+    height: 4,
+    limbs: [{ shapes: [[root, ...[0, 1, 2, 3].map(strand), ...ends]], flames: Array.from({ length: 10 }, (_, index) => fire(-half * 0.86 + (index / 9) * half * 1.72, index % 2 === 0 ? 0.5 : -0.6, 0.8 + ((index * 7) % 5) * 0.09, index)) }],
   }, scale);
 }
 
@@ -214,9 +247,9 @@ function eaterOfSouls(scale: number): Sculpture {
 export const HALL_OF_CHAINS: LookTable = [
   [[19767, 19481], { costume: SOULLESS_HORROR, weapons: ["Mace", ""], scale: 2 }],
   [[19422], { build: fleshGolem(0x661a18, 0xa8836a, 0xff2018), scale: 1.5 }],
-  [[19464], { build: fleshWurm, scale: 1.3 }],
+  [[19464], { build: fleshWurm, scale: 1.75 }],
   [[19396], { build: spinningScythe, scale: 1.3 }],
-  [[19474], { kind: "ghost", ...colors(0x3a4c50, 0x14201f, 0xc8fff4), scale: 1.5, opacity: 0.7 }],
+  [[19474], { build: surgingWall, scale: 1 }],
   [[19691], { build: brokenKing, scale: 2.4 }],
   [[19536], { build: eaterOfSouls, scale: 2.3 }],
   [[19651, 19844], { build: eye, scale: 1.9 }],

@@ -1,8 +1,8 @@
 /* What is left of old buildings: low walls, arches with columns, or high walls with round windows */
 import { DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, RingGeometry, Vector3, type BufferGeometry, type Texture } from "three";
 import { boulder, box, join, ring, rod } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { addDetail } from "../platform.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
 import { buildStream } from "../streams.ts";
@@ -23,7 +23,7 @@ export interface Ruins {
 type Random = () => number;
 
 /** Blocks on top of each other. The height is given for a place from -1 to 1. */
-function masonry(random: Random, length: number, thickness: number, heightAt: (part: number) => number, isOpen: (x: number, y: number) => boolean = () => false): BufferGeometry {
+export function masonry(random: Random, length: number, thickness: number, heightAt: (part: number) => number, isOpen: (x: number, y: number) => boolean = () => false): BufferGeometry {
   const row = 0.95;
   const blocks: BufferGeometry[] = [];
   for (let y = 0; y < 14; y += row) {
@@ -34,13 +34,16 @@ function masonry(random: Random, length: number, thickness: number, heightAt: (p
       x += width;
     }
   }
-  for (let index = 0; index < 7; index++) blocks.push(boulder(0.7 + random(), 0.6 + random() * 0.6, 0.7 + random(), index + length).translate((random() - 0.5) * length * 1.1, 0.2, (random() - 0.2) * 3.4));
   return join(...blocks);
 }
 
+/** Stones that fell down from a wall */
+const debris = (random: Random, length: number) => join(...Array.from({ length: 7 }, (_, index) => boulder(0.7 + random(), 0.6 + random() * 0.6, 0.7 + random(), index + length).translate((random() - 0.5) * length * 1.1, 0.2, (random() - 0.2) * 3.4)));
+
 function lowWall(random: Random): BufferGeometry {
   const [high, shift] = [2.2 + random() * 2.4, random() * 6];
-  return masonry(random, 11 + random() * 5, 1.5, (part) => high * (1.05 - Math.abs(part) ** 2) * (0.75 + 0.35 * Math.sin(part * 5 + shift)));
+  const length = 11 + random() * 5;
+  return join(masonry(random, length, 1.5, (part) => high * (1.05 - Math.abs(part) ** 2) * (0.75 + 0.35 * Math.sin(part * 5 + shift))), debris(random, length));
 }
 
 function column(height: number): BufferGeometry {
@@ -56,7 +59,7 @@ function arcade(random: Random): BufferGeometry {
     return box(0.95, (Math.PI * span * 0.42) / 11 + 0.1, 1.3).rotateZ(angle).translate(index * span + Math.cos(angle) * span * 0.42, height + 1.3 + Math.sin(angle) * span * 0.42, 0);
   })));
   const top = masonry(random, span * 2.2, 1.3, (part) => 1.6 + Math.sin(part * 4) * 0.9 - part * 0.8).translate(-span * 0.5, height + span * 0.42 + 1.7, 0);
-  return join(...columns, ...arches, top);
+  return join(...columns, ...arches, top, debris(random, span * 2.6));
 }
 
 const ROSE = { height: 7.4, radius: 2.7 };
@@ -68,14 +71,14 @@ function windowWall(random: Random): BufferGeometry {
   const isOpen = (x: number, y: number) => Math.hypot(x, y - height) < radius + 0.35 || (Math.abs(Math.abs(x) - 1.6) < 0.9 && y < 3.4 && y > 0.8);
   const wall = masonry(random, 12.5, 1.4, (part) => 12.5 - Math.abs(part + 0.15) ** 2 * 6 + Math.sin(part * 6 + shift) * 1.2, isOpen);
   const spokes = Array.from({ length: 8 }, (_, index) => join(rod(0.12, 0.12, radius - 0.8, 5).translate(0, (radius + 0.8) / 2, 0), ring(0.5, 0.1).translate(0, radius - 0.75, 0).rotateZ(Math.PI / 8)).rotateZ((index / 8) * Math.PI * 2));
-  return join(wall, join(ring(radius, 0.3), ring(0.8, 0.16), ...spokes).translate(0, height, 0), ...[-1.6, 1.6].map((x) => join(ring(0.95, 0.2, Math.PI).translate(x, 2.8, 0.2), rod(0.2, 0.2, 2.8, 6).translate(x - 0.95, 1.4, 0.2), rod(0.2, 0.2, 2.8, 6).translate(x + 0.95, 1.4, 0.2))));
+  return join(wall, debris(random, 12.5), join(ring(radius, 0.3), ring(0.8, 0.16), ...spokes).translate(0, height, 0), ...[-1.6, 1.6].map((x) => join(ring(0.95, 0.2, Math.PI).translate(x, 2.8, 0.2), rod(0.2, 0.2, 2.8, 6).translate(x - 0.95, 1.4, 0.2), rod(0.2, 0.2, 2.8, 6).translate(x + 0.95, 1.4, 0.2))));
 }
 
 const SHAPES = { walls: lowWall, arches: arcade, windows: windowWall };
 
 export function buildRuins({ style, color, count, gap, fire, glow }: Ruins, site: Site, detail: Texture): Parts {
   const random = createRandom(count * 7 + style.length);
-  const stone = addDetail(new MeshStandardMaterial({ color, roughness: 0.95 }), detail, 0.9);
+  const stone = addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.9 });
   const variants = [0, 1, 2].map(() => SHAPES[style](random));
   const places: Matrix4[][] = variants.map(() => []);
   const [flames, lights]: Matrix4[][] = [[], []];

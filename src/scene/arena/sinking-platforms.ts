@@ -9,12 +9,13 @@ import { areaOf, cutOut, outlineBlueprint, type Blueprint } from "./blueprint.ts
 import { heightOf, type FixtureStyle, type Parts } from "./fixtures/parts.ts";
 import { Floor, median } from "./heights.ts";
 import { buildPlatform } from "./platform.ts";
+import { buildCarriers } from "./water-jets.ts";
 
 /** Heights in the game get smaller higher up. */
-export const WATER_LEVEL = -330;
+export const WATER_LEVEL = 0;
 const START_LEVEL = -1321;
 /** Below the water nobody sees it anymore. */
-const MAX_DEPTH = 1150;
+const MAX_DEPTH = 1350;
 /** Smaller outlines are the water jets that lead to the next platform. */
 const MIN_AREA = 500_000;
 /** In milliseconds */
@@ -76,16 +77,24 @@ export function findSinkingPlatforms({ actors, fixtures }: Pick<Replay, "actors"
 
 export function buildSinkingPlatforms(platforms: SinkingPlatform[], { theme, detail }: FixtureStyle): Parts {
   const object = new Group();
+  const thickness = theme.platform.depth + (theme.platform.band?.height ?? 0);
   const groups = platforms.map(({ blueprint, level, depthAt }) => {
-    const group = buildPlatform(blueprint, new Floor([[0, 0, level]], blueprint, true), theme.platform, detail);
-    object.add(group);
-    return { group, depthAt };
+    const group = buildPlatform(blueprint, new Floor([[0, 0, level]], blueprint, true), theme.platform);
+    /* they sink into the water together with the platform */
+    const [minX, minY, maxX, maxY] = blueprint.rect;
+    const carriers = buildCarriers(((maxX - minX) / 2) * METERS, (WATER_LEVEL - level - thickness) * METERS, detail);
+    carriers.object.position.set(((minX + maxX) / 2) * METERS, -(level + thickness) * METERS, (-(minY + maxY) / 2) * METERS);
+    object.add(group.add(carriers.object));
+    return { group, carriers, depthAt };
   });
   return {
     object,
     grounds: platforms.map(({ blueprint, level, depthAt }) => ({ level, contains: blueprint.isGround, heightAt: (time) => level + depthAt(time) })),
     update: (time) => {
-      for (const { group, depthAt } of groups) group.position.y = -depthAt(time) * METERS;
+      for (const { group, carriers, depthAt } of groups) {
+        group.position.y = -depthAt(time) * METERS;
+        carriers.update(time / 1000);
+      }
     },
   };
 }

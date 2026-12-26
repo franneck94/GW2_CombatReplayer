@@ -59,7 +59,7 @@ export class Arena {
     const arena = new Arena();
     const plans = await planStages(replay);
     const stages = plans.map((plan) => arena.addStage(plan));
-    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], index === 0));
+    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index));
     for (const parts of buildFixtures(replay.fixtures, { theme: plans[0].theme, detail: arena.noise })) arena.addParts(parts);
     arena.update(0, 0);
     return arena;
@@ -74,12 +74,11 @@ export class Arena {
 
   /** Returns the first part of the platform. */
   private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms }: StagePlan): Stage {
-    const { noise: detail } = this;
     const floor = new Floor(samples, blueprint, theme.platform.isFlat);
     const [minX, minY, maxX, maxY] = blueprint.rect;
-    if (buildGround) this.addParts(buildGround(floor.level, { theme, detail }));
-    else this.group.add(buildPlatform(blueprint, floor, theme.platform, detail));
-    for (const platform of further) this.group.add(buildPlatform(platform.blueprint, new Floor(platform.samples, platform.blueprint, true), theme.platform, detail));
+    if (buildGround) this.addParts(buildGround(floor.level, { theme, detail: this.noise }));
+    else this.group.add(buildPlatform(blueprint, floor, theme.platform));
+    for (const platform of further) this.group.add(buildPlatform(platform.blueprint, new Floor(platform.samples, platform.blueprint, true), theme.platform));
     /* players can fall, or start somewhere else */
     const onGround = samples.filter(([x, y]) => blueprint.isGround(x, y));
     const areas = rooms ?? [areaOf(onGround.length > 0 ? onGround : samples)];
@@ -99,9 +98,9 @@ export class Arena {
     const site: Site = new Site(surroundings, level, center.y, top, hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined);
     const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
-    this.group.add(surface.object, buildProps(theme.props, site, this.noise));
+    this.group.add(surface.object, buildProps(theme.props, site));
     this.surfaces.push(surface);
-    /* the other stages are smaller parts of the same place */
+    /* the other stages with this theme are smaller parts of the same place */
     if (isMain) this.addParts(buildScenery(theme.scenery ?? [], site, this.noise));
     this.addParts(decorate?.({ theme, detail: this.noise }, level));
   }

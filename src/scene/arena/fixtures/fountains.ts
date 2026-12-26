@@ -1,7 +1,7 @@
 /* The fountains of Matthias. He corrupts them one after another, and then they need a while until they are clean again. */
 import { CircleGeometry, Color, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { ball, box, join, rod, turned } from "../../figure/geometry.ts";
-import { addDetail } from "../platform.ts";
+import { addRelief } from "../../relief.ts";
 import { buildStream } from "../streams.ts";
 import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
 
@@ -25,7 +25,7 @@ function basin() {
 
 export const buildFountains: FixtureBuilder = (fixtures, { detail }) => {
   const object = new Group();
-  const stone = addDetail(new MeshStandardMaterial({ color: 0x8d8f94, roughness: 0.9, side: 2 }), detail, 0.8);
+  const stone = addRelief(new MeshStandardMaterial({ color: 0x8d8f94, roughness: 0.9, side: 2 }), { contrast: 0.8 });
   const shape = basin();
   const surface = new CircleGeometry(RADIUS - 0.25, 32).rotateX(-Math.PI / 2).translate(0, 0.66, 0);
   const fountains = fixtures.map((fixture) => {

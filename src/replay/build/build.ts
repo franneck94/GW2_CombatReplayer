@@ -6,6 +6,7 @@ import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
 import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
+import { buildLinks } from "./links.ts";
 import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
 import { buildSkillBar } from "./skill-bar.ts";
 
@@ -214,7 +215,8 @@ export function buildReplay(log: RawLog): Replay {
     return PROFESSION_COLORS[professionOf(ownerOf(agent))] ?? (participants.sideOf(agent) === "enemy" ? ENEMY_COLOR : NEUTRAL_COLOR);
   };
   const ignoredEffects = new Set((encounterModule?.effects ?? []).map(guidOf).filter((guid) => guid !== undefined));
-  const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects);
+  const looks = new Map(Object.entries(encounterModule?.looks ?? {}).map(([name, look]) => [guidOf(name) ?? name, look]));
+  const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks);
   const hits = buildHits(events, idOf);
   const bosses = findBosses(actors, hits, info, log.bossId);
   hideHelpers(actors, bosses);
@@ -237,6 +239,7 @@ export function buildReplay(log: RawLog): Replay {
     hits,
     sparks,
     shapes,
+    links: buildLinks(events, encounterModule?.links ?? [], idOf),
     missiles: buildMissiles(events.missiles, idOf),
     messages: [],
     squadMarkers: events.squadMarkers.map((marker) => ({ ...marker, end: Math.min(marker.end, events.end) })),

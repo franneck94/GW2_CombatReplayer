@@ -1,8 +1,8 @@
 /* The hideout of the Aetherblades in a cave: huts on wooden towers, thick pipes, and lamps that shine down in red */
 import { Color, Group, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3, type BufferGeometry, type Texture } from "three";
 import { bowl, box, join, ring, rod, tube, turned } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { addDetail } from "../platform.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
 import { buildStream } from "../streams.ts";
@@ -76,8 +76,8 @@ function cargo(): BufferGeometry {
 
 export function buildHideout({ wood, metal, light, towers, pipes, lamps, gap }: Hideout, site: Site, detail: Texture): Parts {
   const random = createRandom(37);
-  const planks = addDetail(new MeshStandardMaterial({ color: wood, roughness: 0.9 }), detail, 1);
-  const iron = addDetail(new MeshStandardMaterial({ color: metal, roughness: 0.6, metalness: 0.5 }), detail, 0.9);
+  const planks = addRelief(new MeshStandardMaterial({ color: wood, roughness: 0.9 }), { contrast: 1 });
+  const iron = addRelief(new MeshStandardMaterial({ color: metal, roughness: 0.6, metalness: 0.5 }), { contrast: 0.9 });
   const [glass, bulb] = [new MeshBasicMaterial({ color: new Color(0xffb648).multiplyScalar(1.5) }), new MeshBasicMaterial({ color: new Color(light).multiplyScalar(2.2) })];
   /** Places all around, each one looking to the middle */
   const around = (count: number, shift: number, distance: () => number, turn = 0.4, size = () => 1): Matrix4[] => Array.from({ length: count }, (_, index) => {

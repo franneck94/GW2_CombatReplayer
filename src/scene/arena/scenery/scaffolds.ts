@@ -1,7 +1,7 @@
 import { Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Texture } from "three";
 import { box, cone, join, rod } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { addDetail } from "../platform.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
 import { buildStream } from "../streams.ts";
@@ -51,7 +51,7 @@ export function buildScaffolds({ color, fire, count, gap }: Scaffolds, site: Sit
     const size = 2.4 + random() * 2.6;
     for (const turn of [0, Math.PI / 2]) flames.push(new Matrix4().compose(place, facingCenter(angle + turn), new Vector3(size, size * 1.7, 1)));
   }
-  const material = addDetail(new MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.15 }), detail, 0.9);
+  const material = addRelief(new MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.15 }), { contrast: 0.9 });
   variants.forEach((geometry, variant) => {
     const mesh = new InstancedMesh(geometry, material, places[variant].length);
     places[variant].forEach((matrix, index) => mesh.setMatrixAt(index, matrix));

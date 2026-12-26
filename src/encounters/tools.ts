@@ -32,6 +32,12 @@ export function toFixture(kind: FixtureKind, { history }: Gadget, extra: Partial
   return { kind, path: history.buildPath(), facing: history.facing.build(), states: history.states, ...extra };
 }
 
+/** Something that never moves, looking to an angle of the game */
+export const standing = (point: [number, number, number], degrees = 0): Pick<Fixture, "path" | "facing"> => ({
+  path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) },
+  facing: { times: Int32Array.of(0), values: Float32Array.of((degrees * Math.PI) / 180) },
+});
+
 export interface Place {
   point: [number, number, number];
   degrees?: number;
@@ -44,13 +50,7 @@ export function placeFixtures(events: Events, kind: FixtureKind, places: Place[]
   return places.map(({ point, degrees = 0, color }) => {
     const gadget = gadgets.find((candidate) => isNear(candidate.point, point, 15) && Math.abs(candidate.point[2] - point[2]) < 60);
     if (gadget) return toFixture(kind, gadget, { color });
-    return {
-      kind,
-      path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) },
-      facing: { times: Int32Array.of(0), values: Float32Array.of((degrees * Math.PI) / 180) },
-      states: { times: [], names: [] },
-      color,
-    };
+    return { kind, ...standing(point, degrees), states: { times: [], names: [] }, color };
   });
 }
 

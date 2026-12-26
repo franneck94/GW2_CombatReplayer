@@ -33,6 +33,10 @@ const DOME_RADIUS = 180;
 const CHOSEN_BY_GREEN = 37730;
 const GREEN_RADIUS = 180;
 
+/** The whole platform, where the ground is covered with veins until everybody loses the mind */
+const PLATFORM: [number, number, number] = [-8411.7, 3089, -4013];
+const PLATFORM_RADIUS = 1130;
+
 const SLICE_EFFECT = "DeimosAnnihilateSliceIndicator";
 const SLICE_RADIUS = 900;
 const SLICE_ANGLE = 36;
@@ -52,7 +56,7 @@ const DEMONIC_CENTER = { x: -8092.6, y: 4177 };
 /** So that his arms do not cover the players */
 const GIANT_DISTANCE = 300;
 
-/** At first the prisoner hangs in a cage above the platform, held by a chain for each of the bonds. */
+/** The prisoner hangs above the platform, and at first a chain for each of the bonds holds him. */
 const CAGE: [number, number, number] = [-8412, 3089, -4110];
 const CHAINS: Place[] = [{ point: [-8368, 4256, -4011] }, { point: [-8447, 1882, -4010] }, { point: [-7237, 3035, -4011] }, { point: [-9611, 3119, -4011] }];
 
@@ -76,7 +80,8 @@ function findPhases(boss: Actor | undefined, lastPhase: number | undefined, adds
 function addMindCrush({ replay }: EncounterContext, boss: Actor): void {
   for (const cast of boss.casts.filter((entry) => entry.skill === MIND_CRUSH)) {
     const end = cast.start + MIND_CRUSH_DURATION;
-    replay.shapes.push(area({ size: [DOME_RADIUS], start: cast.start, end, color: "#4aa8ff", opacity: 0.35, style: "dome", point: SAFE_DOME }));
+    replay.shapes.push(area({ size: [PLATFORM_RADIUS], start: cast.start, end, color: "#c4103c", opacity: 0.6, style: "veins", point: PLATFORM }));
+    replay.shapes.push(area({ size: [DOME_RADIUS], start: cast.start, end, color: "#cfc4ff", opacity: 0.3, style: "dome", point: SAFE_DOME }));
   }
 }
 
@@ -91,8 +96,8 @@ function addCage({ events, replay }: EncounterContext, boss: Actor | undefined):
   /* without the states of the chains, all of them break when the boss appears */
   const start = boss?.health.times[0] ?? 0;
   for (const chain of chains) if (chain.states.times.length === 0) chain.states = { times: [start], names: ["off"] };
-  const [cage] = placeFixtures(events, "cage", [{ point: CAGE }]);
-  replay.fixtures.push(...chains, { ...cage, states: { times: [Math.max(...chains.map((chain) => chain.states.times[0]))], names: ["off"] } });
+  /* he stays there until he gets free for the last phase */
+  replay.fixtures.push(...chains, ...placeFixtures(events, "cage", [{ point: CAGE }]));
 }
 
 function addEffects({ events, replay, guidOf }: EncounterContext): void {
@@ -101,9 +106,9 @@ function addEffects({ events, replay, guidOf }: EncounterContext): void {
   for (const effect of events.effects) {
     const { time: start, point } = effect;
     if (effect.guid === slices) {
-      replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end: effect.end, color: "#ffb000", opacity: 0.4, isGrowing: true, point, rotation: effect.rotation + NORTH }));
+      replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end: effect.end, color: "#ff9a18", opacity: 0.14, isGrowing: true, point, rotation: effect.rotation + NORTH }));
     } else if (effect.guid === hands) {
-      replay.shapes.push(area({ size: [HANDS_RADIUS], start, end: effect.end, color: "#8c1020", opacity: 0.35, style: "hands", point }));
+      replay.shapes.push(area({ size: [HANDS_RADIUS], start, end: effect.end, color: "#c00c24", opacity: 0.35, style: "hands", point }));
     }
   }
 }

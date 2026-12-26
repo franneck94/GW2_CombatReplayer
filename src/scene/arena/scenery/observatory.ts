@@ -1,8 +1,8 @@
 /* The hall of the Cosmic Observatory: thick arches of stone, with a gigantic globe behind each of them */
 import { CanvasTexture, ExtrudeGeometry, Matrix4, MeshStandardMaterial, Quaternion, RepeatWrapping, Shape, SphereGeometry, SRGBColorSpace, Vector3, type BufferGeometry, type Texture } from "three";
 import { boulder, box, join, ring, rod } from "../../figure/geometry.ts";
+import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { addDetail } from "../platform.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
 import { facingCenter, hideFromBehind, placed, repeat, still, UP } from "./tools.ts";
@@ -85,7 +85,7 @@ function fittings(radius: number): BufferGeometry {
   return join(ring(radius, 0.3).rotateX(Math.PI / 2).translate(0, 0.7, 0), ring(radius, 0.3).rotateX(Math.PI / 2).translate(0, -0.7, 0), rod(1.5, 1.3, 1.6, 14).translate(0, radius + 0.4, 0), ring(1.4, 0.3).rotateX(Math.PI / 2).translate(0, radius + 1.2, 0), ...clasps);
 }
 
-export function buildObservatory({ stone, count, gap }: Observatory, site: Site, detail: Texture): Parts {
+export function buildObservatory({ stone, count, gap }: Observatory, site: Site): Parts {
   const radius = site.radius + gap;
   const width = 2 * radius * Math.tan(Math.PI / count);
   const opening = width * 0.31;
@@ -95,7 +95,7 @@ export function buildObservatory({ stone, count, gap }: Observatory, site: Site,
     const angle = ((index + shift) / count) * Math.PI * 2;
     return placed(new Vector3(site.center.x + Math.cos(angle) * distance, base + up, site.center.z + Math.sin(angle) * distance), facingCenter(angle));
   });
-  const wall = hideFromBehind(addDetail(new MeshStandardMaterial({ color: stone, roughness: 0.95 }), detail, 0.9));
+  const wall = hideFromBehind(addRelief(new MeshStandardMaterial({ color: stone, roughness: 0.95 }), { contrast: 0.9 }));
   const bronze = hideFromBehind(new MeshStandardMaterial({ map: paintGlobe(), roughness: 0.55, metalness: 0.35 }));
   const gold = hideFromBehind(new MeshStandardMaterial({ color: GOLD, roughness: 0.5, metalness: 0.45 }));
   const size = opening * 0.96;

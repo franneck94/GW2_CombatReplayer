@@ -1,12 +1,12 @@
 import { encounters, PROFESSION_COLORS } from "../data/index.ts";
-import { LifeState, type GroundShape, type Replay } from "../replay/model.ts";
+import { LifeState, type GroundShape, type LinkEnd, type Replay } from "../replay/model.ts";
 import { indexAt, valueAt } from "../replay/tracks.ts";
 import type { ActorView } from "../scene/actors/actor-view.ts";
 import type { Arena } from "../scene/arena/arena.ts";
 import type { ArenaMap } from "../scene/arena-map.ts";
 import { METERS } from "../scene/space.ts";
 import { element } from "./dom.ts";
-import { radiusAt } from "../replay/shapes.ts";
+import { radiusAt, turnAt } from "../replay/shapes.ts";
 import { MapView, type Rect } from "./map-view.ts";
 
 const SIZE = 230;
@@ -121,6 +121,7 @@ export class Minimap {
     this.drawArena();
     const height = views[selected]?.place.position.y ?? 0;
     this.drawShapes(time, height);
+    this.drawLinks(time, views);
     this.places = [];
     for (const id of bosses) this.drawEnemy(views[id], height);
     for (const view of views) if (view.actor.kind === "player" && view.actor.id !== selected) this.drawPlayer(view, time, height, false);
@@ -155,7 +156,8 @@ export class Minimap {
     const [first, second = 0] = shape.size.map((size) => size * this.view.scale);
     context.save();
     context.translate(...this.view.toMap(shape.point[0], shape.point[1]));
-    if (shape.rotation !== "facing") context.rotate(-shape.rotation);
+    context.rotate(-turnAt(shape, time));
+    context.translate((shape.ahead ?? 0) * this.view.scale, 0);
     context.beginPath();
     if (shape.kind === "rectangle") context.rect(-first / 2, -second / 2, first, second);
     else if (shape.kind === "pie") {
@@ -169,6 +171,24 @@ export class Minimap {
     } else context.arc(0, 0, radiusAt(shape, time) * this.view.scale, 0, Math.PI * 2);
     context.fill();
     context.restore();
+  }
+
+  private drawLinks(time: number, views: ActorView[]): void {
+    const { context } = this;
+    const placeOf = (end: LinkEnd) => (typeof end === "number" ? views[end]?.place.isVisible && this.place(views[end]) : this.view.toMap(end[0], end[1]));
+    context.globalAlpha = 0.8;
+    for (const { from, to, start, end, color, width } of this.replay.links) {
+      if (start > time) break;
+      const [first, second] = [placeOf(from), placeOf(to)];
+      if (time > end || !first || !second) continue;
+      context.strokeStyle = color;
+      context.lineWidth = Math.max(1.2, width * this.view.scale);
+      context.beginPath();
+      context.moveTo(...first);
+      context.lineTo(...second);
+      context.stroke();
+    }
+    context.globalAlpha = 1;
   }
 
   private place(view: ActorView): [number, number] {

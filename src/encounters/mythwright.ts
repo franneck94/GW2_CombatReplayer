@@ -67,9 +67,9 @@ export const twinLargos: EncounterModule = {
       for (const span of timesWith(player, TIDAL_POOL)) {
         replay.shapes.push(area({ ...span, size: [POOL.startRadius], color: "#35e0d0", opacity: 0.4, isGrowing: true, anchor: player.id }));
         if (!positionAt(player.path, span.end, place)) continue;
-        replay.shapes.push(area({ size: [POOL.radius], startRadius: POOL.startRadius, start: span.end, end: span.start + POOL.duration, color: "#1f9fd8", opacity: 0.7, style: "water", point: [place.x, place.y, place.z] }));
+        replay.shapes.push(area({ size: [POOL.radius], startRadius: POOL.startRadius, start: span.end, end: span.start + POOL.duration, color: "#4aa4d4", opacity: 0.7, style: "water", point: [place.x, place.y, place.z] }));
       }
-      for (const span of timesWith(player, AQUATIC_DETAINMENT)) replay.shapes.push(area({ ...span, size: [BUBBLE_RADIUS], color: "#7fd8ff", opacity: 0.4, style: "dome", anchor: player.id }));
+      for (const span of timesWith(player, AQUATIC_DETAINMENT)) replay.shapes.push(area({ ...span, size: [BUBBLE_RADIUS], color: "#9fe2ff", opacity: 0.4, style: "sphere", anchor: player.id }));
     }
   },
 };

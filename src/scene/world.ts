@@ -1,31 +1,28 @@
 import {
-  ACESFilmicToneMapping, AdditiveBlending, Color, DoubleSide, HalfFloatType, Mesh, MeshBasicMaterial, PMREMGenerator, Raycaster, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  ACESFilmicToneMapping, HalfFloatType, Mesh, MeshBasicMaterial, PMREMGenerator, Raycaster, RingGeometry, Scene, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import type { GroundShape, Replay } from "../replay/model.ts";
+import type { Replay } from "../replay/model.ts";
 import { ActorView } from "./actors/actor-view.ts";
 import { ArenaMap } from "./arena-map.ts";
 import { Arena } from "./arena/arena.ts";
 import { Environment } from "./arena/environment.ts";
 import { CameraRig } from "./camera-rig.ts";
+import { Domes } from "./effects/domes.ts";
 import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
+import { Links } from "./effects/links.ts";
 import { SkillLights, type ActorPlace } from "./effects/skill-lights.ts";
 import { SquadMarkers } from "./effects/squad-markers.ts";
 import { FigureModel } from "./figure/figure.ts";
-import { METERS } from "./space.ts";
 
 const MODEL_URL = "models/mannequin.glb";
 /** A larger step in time is a jump, so nothing moves in between. */
 const JUMP = 1500;
-/** There can be one around each player. */
-const DOMES = 10;
-/** Above the ground, in meters */
-const BODY_MIDDLE = 0.9;
 
 export interface Quality {
   /** Shining lights */
@@ -33,19 +30,6 @@ export interface Quality {
   shadows: boolean;
   /** Pixels of the picture for each one of the screen */
   resolution: number;
-}
-
-function createDome(): Mesh {
-  const material = new ShaderMaterial({
-    uniforms: { color: { value: new Color() }, strength: { value: 1 } },
-    vertexShader: "varying vec3 vNormal; varying vec3 vView; void main() { vec4 view = modelViewMatrix * vec4(position, 1.0); vNormal = normalMatrix * normal; vView = -view.xyz; gl_Position = projectionMatrix * view; }",
-    fragmentShader: "uniform vec3 color; uniform float strength; varying vec3 vNormal; varying vec3 vView; void main() { float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vView))); gl_FragColor = vec4(color, (0.08 + pow(edge, 2.5) * 0.8) * strength); }",
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-    blending: AdditiveBlending,
-  });
-  return new Mesh(new SphereGeometry(1, 40, 24), material);
 }
 
 function createRing(color: number): Mesh {
@@ -66,10 +50,11 @@ export class World {
   private readonly scene = new Scene();
   private readonly environment: Environment;
   private readonly shapes: GroundShapes;
+  private readonly links: Links;
   private readonly lights = new Lights();
   private readonly skillLights: SkillLights;
   private readonly markers: SquadMarkers;
-  private readonly domes = Array.from({ length: DOMES }, createDome);
+  private readonly domes: Domes;
   private readonly selection = createRing(0xffd884);
   private readonly targetRing = createRing(0xff4a34);
   private readonly observer: ResizeObserver;
@@ -104,8 +89,10 @@ export class World {
     this.environment = new Environment(this.scene, arena.noise);
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
     this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start));
+    this.links = new Links(replay.links, arena.noise);
+    this.domes = new Domes(arena.noise);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.lights.mesh, this.selection, this.targetRing, ...this.domes);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.selection, this.targetRing, this.domes.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
@@ -166,7 +153,8 @@ export class World {
 
     this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
     this.arena.update(time / 1000, this.environment.clearView);
-    this.placeDomes(this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills), time);
+    this.domes.update(this.shapes.update(time, (actor) => this.anchorOf(actor), this.showsPlayerSkills), time, (actor) => this.anchorOf(actor));
+    this.links.update(time, (actor) => this.views[actor]?.place);
     this.skillLights.update(time);
     this.markers.update(time);
     this.placeRing(this.selection, followed?.place, 0.75);
@@ -192,21 +180,6 @@ export class World {
     if (!place) return;
     ring.position.copy(place.position).y += 0.06;
     ring.scale.setScalar(radius);
-  }
-
-  private placeDomes(shapes: GroundShape[], time: number): void {
-    this.domes.forEach((dome, index) => {
-      const shape = shapes[index];
-      dome.visible = shape !== undefined;
-      if (!shape) return;
-      const anchor = shape.anchor >= 0 ? this.anchorOf(shape.anchor) : undefined;
-      if (anchor) dome.position.copy(anchor.position).y += BODY_MIDDLE;
-      else dome.position.set(shape.point[0] * METERS, -shape.point[2] * METERS, -shape.point[1] * METERS);
-      dome.scale.setScalar(shape.size[0] * METERS);
-      const { uniforms } = dome.material as ShaderMaterial;
-      uniforms.color.value.set(shape.color);
-      uniforms.strength.value = Math.min(1, (time - shape.start) / 300, (shape.end - time) / 300);
-    });
   }
 
   /** The actor at a place on the screen, in pixels of the canvas. Returns -1 if there is none. */

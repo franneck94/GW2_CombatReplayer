@@ -12,6 +12,9 @@ const DESMINA = 19481;
 const ARENA_X = 14_000;
 
 export const soullessHorror: EncounterModule = {
+  /* where one of the undead died */
+  looks: { SoullessHorrorSoulRift: { style: "dome", color: "#ff1420", opacity: 0.22 } },
+
   adjust({ events, replay }) {
     const rings = findGadgets(events, ({ agent, point }) => agent.hitboxWidth > MIN_RING_SIZE && isNear(point, RINGS_CENTER, 30) && Math.abs(point[2] - RINGS_CENTER[2]) < 30);
     replay.fixtures.push(...rings.map((ring) => toFixture("ring", ring, { radius: ring.agent.hitboxWidth / 2 })));
