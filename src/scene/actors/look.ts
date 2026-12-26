@@ -1,5 +1,5 @@
 import type { Palette, Part, PALETTES } from "../figure/armor.ts";
-import type { FigureModel } from "../figure/figure.ts";
+import type { FigureModel, UpperAnimation } from "../figure/figure.ts";
 import type { Body } from "./body.ts";
 import type { CreatureColors } from "./creature.ts";
 
@@ -15,6 +15,23 @@ export interface Costume {
 
 export type Kind = "golem" | "beast" | "ghost" | "stone" | "orb" | "hands" | "tornado" | "none";
 
+/** What the whole body does while it uses a skill, for attacks that are more than a swing. All of it happens between two parts of the cast. */
+export interface Move {
+  /** From 0 to 1, usually the whole cast */
+  during?: [from: number, to: number];
+  /** How often it turns around itself */
+  turns?: number;
+  /** Turns to one side before it hits and then to the other one, in radians */
+  swings?: number;
+  /** How high it rises in meters at the scale 1, until it comes down at the end */
+  rises?: number;
+  /** How far it bends to the front at the end, in radians */
+  bends?: number;
+  /** It trembles with its strength. */
+  trembles?: boolean;
+  upper?: UpperAnimation;
+}
+
 export interface Look extends Partial<CreatureColors> {
   kind?: Kind;
   /** An own body that no other actor has */
@@ -23,6 +40,8 @@ export interface Look extends Partial<CreatureColors> {
   outfit?: keyof typeof PALETTES;
   costume?: Costume;
   weapons?: [mainHand: string, offHand: string];
+  /** For humanoids, by the ids of their skills */
+  moves?: Record<number, Move>;
   /** Instead of the one from the hitbox. A human has the scale 1. */
   scale?: number;
   opacity?: number;

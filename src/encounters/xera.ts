@@ -112,7 +112,7 @@ function addAttacks({ replay }: EncounterContext): void {
   for (const boss of replay.actors.filter((actor) => FIGHTING.includes(actor.speciesId))) {
     for (const { start, end } of boss.casts.filter((cast) => cast.skill === SUMMON_FRAGMENTS)) replay.shapes.push(area({ size: [180], start, end, color: "#8fd4ff", opacity: 0.4, isGrowing: true, anchor: boss.id }));
   }
-  for (const missile of replay.missiles) if (missile.skill === TEMPORAL_SHRED) Object.assign(missile, { color: "#ff1c2c", radius: 25 });
+  for (const missile of replay.missiles) if (missile.skill === TEMPORAL_SHRED) missile.look = { style: "ball", color: "#ff1c2c", radius: 25 };
   /* each of them only waits until the squad gets there */
   for (const stone of replay.actors.filter((actor) => actor.kind === "gadget" && actor.name === "Charged Bloodstone")) {
     const [span] = stone.states ? timesIn(stone.states, (name) => name === "on", replay.end) : [];

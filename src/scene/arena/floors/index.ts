@@ -8,6 +8,7 @@ import { paintGuardian } from "./guardian.ts";
 import { paintMatthias } from "./matthias.ts";
 import { paintSabetha } from "./sabetha.ts";
 import { paintIsland, paintSwamp } from "./wilds.ts";
+import { paintWindows } from "./windows.ts";
 import { paintXera } from "./xera.ts";
 
 interface SpecialFloor {
@@ -31,6 +32,7 @@ export const FLOORS = {
   plates: { paint: paintSabetha, radius: 32.2 },
   rhombs: { paint: paintMatthias, radius: 35 },
   star: { paint: paintDhuum },
+  windows: { paint: paintWindows },
   swamp: { paint: paintSwamp },
 } satisfies Record<string, SpecialFloor>;
 

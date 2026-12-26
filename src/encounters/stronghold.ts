@@ -122,7 +122,7 @@ export const keepConstruct: EncounterModule = {
     for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
       for (const span of timesWith(player, XERAS_FURY)) replay.shapes.push(area({ ...span, size: [FURY_RADIUS], color: "#ff8a2a", opacity: 0.09, style: "dome", anchor: player.id }));
     }
-    for (const missile of replay.missiles) if (missile.skill in ORBS) Object.assign(missile, { color: ORBS[missile.skill], radius: 25 });
+    for (const missile of replay.missiles) if (missile.skill in ORBS) missile.look = { style: "ball", color: ORBS[missile.skill], radius: 25 };
     addPhantasms(context);
     if (boss) addAttacks(context, boss);
     replay.links.sort((a, b) => a.start - b.start);

@@ -238,7 +238,7 @@ const SAMAROG: Theme = {
 
 /* Hall of Chains: the domain of Dhuum, with black rocks in a storm */
 const SOULLESS_HORROR: Theme = {
-  platform: { floor: stone(192, 14, 8, { paving: "filigree", markings: 0, dirt: 0.55, joint: "#040807" }), isFlat: true, wall: 0x0f1618, depth: 170, rim: { width: 26, height: 10, color: 0x18211f } },
+  platform: { floor: stone(200, 8, 16, { paving: "windows", markings: 0, dirt: 0.2 }), isFlat: true, wall: 0x0f1618, depth: 170, rim: { width: 26, height: 10, color: 0x18211f } },
   sky: [0x0d2229, 0x2b5a64, 0x173b44],
   clouds: 0x4f7f88,
   cloudiness: 0.62,
@@ -257,17 +257,12 @@ const SOULLESS_HORROR: Theme = {
 
 const RIVER: Theme = {
   ...SOULLESS_HORROR,
-  far: undefined,
-  below: { kind: "clouds", color: 0x2d5a5e, depth: 1300 },
-  platform: { floor: stone(200, 6, 43, { paving: "ground", stone: 120, markings: 0.3 }), wall: 0x39444a, depth: 220 },
-  sky: [0x0b171d, 0x2c4850, 0x14201f],
-  clouds: 0x8a3848,
-  fog: { color: 0x213840, near: 40, far: 230 },
-  props: [
-    { kind: "spires", count: 60, color: 0x182124, distance: [8, 40] },
-    { kind: "rocks", count: 60, color: 0x5d686e, distance: [2, 20] },
-  ],
-  scenery: [],
+  sky: [0x101d24, 0x2e4d55, 0x1b3138],
+  clouds: 0x4d6c74,
+  fog: { color: 0x25444c, near: 40, far: 260 },
+  sun: { color: 0xc6e2ef, intensity: 2.2, direction: [-0.6, 1, 0.25] },
+  below: { kind: "clouds", color: 0x2b515a, depth: 2120 },
+  scenery: [{ kind: "cliffs", color: 0x2c3b45, moss: 0x46562a, growth: 0.24, grain: [1, 0.25, 1], gap: 30, height: 150, peaks: 0.45, stretch: 2.2 }],
 };
 
 const DHUUM: Theme = {

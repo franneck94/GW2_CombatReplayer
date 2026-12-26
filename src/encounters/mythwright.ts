@@ -1,21 +1,7 @@
-/* Mythwright Gambit: Conjured Amalgamate and Twin Largos */
-import type { ActorLook, StateTrack } from "../replay/model.ts";
+/* Mythwright Gambit: Twin Largos. The other bosses have their own files. */
 import { positionAt } from "../replay/tracks.ts";
-import { area, findGadgets, isNear, timesWith, toFixture } from "./tools.ts";
+import { area, findGadgets, timesWith, toFixture } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
-
-/** The boss stands next to the platform and looks to the west. */
-const WEST = Math.PI;
-const AMALGAMATE_PARTS: [look: ActorLook, x: number, y: number][] = [
-  ["amalgamate", -2879, -12914],
-  ["amalgamate-left", -2879, -13349],
-  ["amalgamate-right", -2879, -12465],
-];
-const SCEPTER_HEALTH = 14_940;
-/** All parts have the animations of the whole body. These are the ones where an arm does something. */
-const BOTH_ARMS = /^(?:clap|throw|absorb|death|offngone)/;
-const ONE_ARM = { "amalgamate-left": /^(?:smashleft|armlostl|armbackl)/, "amalgamate-right": /^(?:smashright|armlostr|armbackr)/ };
-const IDLE = "ugmidle";
 
 const LARGOS_PLATFORM_SIZE = 996;
 const TIDAL_POOL = 53097;
@@ -24,35 +10,6 @@ const POOL = { delay: 5000, duration: 83_000, startRadius: 100, radius: 500 };
 const AQUATIC_DETAINMENT = 51755;
 const BUBBLE_RADIUS = 65;
 
-/** Only what this arm does. After it was destroyed nothing else happens until it is back. */
-function statesOfArm({ times, names }: StateTrack, own: RegExp): StateTrack {
-  const result: StateTrack = { times: [], names: [] };
-  let isLost = false;
-  names.forEach((name, index) => {
-    const isOwn = own.test(name);
-    if (isOwn) isLost = name.startsWith("armlost");
-    else if (isLost && name !== "death") return;
-    result.times.push(times[index]);
-    result.names.push(isOwn || BOTH_ARMS.test(name) ? name : IDLE);
-  });
-  return result;
-}
-
-export const conjuredAmalgamate: EncounterModule = {
-  adjust({ replay }) {
-    for (const actor of replay.actors.filter((entry) => entry.kind === "gadget")) {
-      const [x, y] = actor.path.points;
-      const part = AMALGAMATE_PARTS.find(([, partX, partY]) => isNear([x, y], [partX, partY], 30));
-      if (part && actor.maxHealth > SCEPTER_HEALTH) {
-        [actor.look] = part;
-        actor.role = "boss";
-        actor.facing = { times: Int32Array.of(0), values: Float32Array.of(WEST) };
-        const own = ONE_ARM[part[0] as keyof typeof ONE_ARM];
-        if (own && actor.states) actor.states = statesOfArm(actor.states, own);
-      } else if (actor.maxHealth === SCEPTER_HEALTH && actor.look !== "hidden") Object.assign(actor, { look: "scepter", role: "friend" });
-    }
-  },
-};
 
 export const twinLargos: EncounterModule = {
   adjust({ events, replay }) {

@@ -15,7 +15,7 @@ const DRAPE_PARTS = 22;
 const DRAPE_LIFT = 0.07;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, burst: 18, petals: 23, shockwave: 28 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, burst: 18, petals: 23, shockwave: 28 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -23,12 +23,15 @@ const VERTEX = /* glsl */ `
   attribute vec4 tint;      /* color, and how far it is faded in */
   attribute vec4 look;      /* kind, style, progress or -1, rotation */
   attribute float fill;     /* the opacity inside of the edge */
+  attribute vec3 limit;     /* the middle and the radius of the floor where it ends, or 0 */
+  attribute vec2 slope;     /* how much the ground rises to the east and to the south */
   varying vec2 vPlace;
   varying vec2 vGround;     /* the place in the scene */
   varying vec4 vSize;
   varying vec4 vTint;
   varying vec4 vLook;
   varying float vFill;
+  varying vec3 vLimit;
   #ifdef DRAPE
     uniform sampler2D heights;
     uniform vec4 drape;     /* left, top, width, depth */
@@ -38,6 +41,7 @@ const VERTEX = /* glsl */ `
     }
   #endif
   void main() {
+    vLimit = limit;
     vSize = size;
     vTint = tint;
     vLook = look;
@@ -55,7 +59,7 @@ const VERTEX = /* glsl */ `
       float above = abs(center.y - floorAt(center.xz));
       height = mix(floorAt(vGround) + DRAPE + fract(center.y * 7.0) * 0.02, height, smoothstep(2.5, 3.5, above));
     #endif
-    gl_Position = projectionMatrix * viewMatrix * vec4(vGround.x, height, vGround.y, 1.0);
+    gl_Position = projectionMatrix * viewMatrix * vec4(vGround.x, height + dot(vec2(turned.x, -turned.y), slope), vGround.y, 1.0);
   }`;
 
 const FRAGMENT = /* glsl */ `
@@ -67,6 +71,7 @@ const FRAGMENT = /* glsl */ `
   varying vec4 vTint;
   varying vec4 vLook;
   varying float vFill;
+  varying vec3 vLimit;
 
   /* the distance to the edge, negative inside */
   float edgeDistance(vec2 p) {
@@ -88,6 +93,7 @@ const FRAGMENT = /* glsl */ `
 
   void main() {
     float d = edgeDistance(vPlace);
+    if (vLimit.z > 0.0) d = max(d, distance(vGround, vLimit.xy) - vLimit.z);
     float soft = max(fwidth(d), 0.01);
     float inside = 1.0 - smoothstep(-soft, soft, d);
     if (inside < 0.01) discard;
@@ -148,6 +154,16 @@ const FRAGMENT = /* glsl */ `
       color = mix(color, vec3(1.0, 0.95, 0.93) * 1.5, clamp(bright, 0.0, 1.0));
       color = mix(color, vec3(0.03, 0.006, 0.01), splinters);
       alpha = clamp(0.3 + bright * 0.7 + splinters + smoothstep(-1.6, 0.0, d) * 0.6, 0.0, 0.97) * smoothstep(1.0, 0.94, radius / vSize.x - (rays - 0.5) * 0.12);
+    } else if (vLook.y > 15.5 && vLook.y < 16.5) {
+      /* shards: pale blades break out of the ground, away from the middle, with cold light between them */
+      float radius = length(vPlace);
+      float turn = atan(vPlace.y, vPlace.x);
+      /* the picture repeats, so that whole numbers fit together where the circle closes */
+      float wide = texture2D(noise, vec2(turn / 6.2831853 * 5.0, radius * 0.035)).r;
+      float thin = texture2D(noise, vec2(turn / 6.2831853 * 13.0 + 0.3, radius * 0.06)).r;
+      float blade = smoothstep(0.53, 0.6, wide * 0.45 + thin * 0.55);
+      color = mix(color * (0.2 + clouds * 0.5), vec3(0.9, 0.96, 1.0) * 1.15, blade);
+      alpha = max(vFill * (0.5 + clouds * 0.6), blade * 0.92) + border * 0.8;
     } else if (vLook.y > 13.5) {
       /* cracks: the ground becomes black and breaks into pieces, with cold light between them that gets brighter */
       vec2 cell = vGround * 0.42 + (texture2D(noise, vGround * 0.09).rg - 0.5) * 1.8;
@@ -275,6 +291,8 @@ export class GroundShapes {
   private readonly tint = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 4), 4);
   private readonly look = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 4), 4);
   private readonly fill = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES), 1);
+  private readonly limit = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 3), 3);
+  private readonly slope = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 2), 2);
   private readonly material: ShaderMaterial;
   private readonly colors = new Map<string, Color>();
   /** The height of the ground below each shape at a time, in the scene */
@@ -285,6 +303,8 @@ export class GroundShapes {
     noise: Texture,
     /** For something at a point of the game that starts at a time */
     groundAt: (point: [number, number, number], start: number) => (time: number) => number,
+    /** At a place in the scene */
+    private readonly slopeAt: (x: number, z: number) => [east: number, south: number],
     drape?: Drape,
   ) {
     this.times = Int32Array.from(shapes, (shape) => shape.start);
@@ -294,7 +314,7 @@ export class GroundShapes {
     const plane = new PlaneGeometry(2, 2, parts, parts);
     this.geometry.index = plane.index;
     this.geometry.setAttribute("position", plane.attributes.position);
-    for (const [name, attribute] of Object.entries({ center: this.center, size: this.size, tint: this.tint, look: this.look, fill: this.fill })) this.geometry.setAttribute(name, attribute);
+    for (const [name, attribute] of Object.entries({ center: this.center, size: this.size, tint: this.tint, look: this.look, fill: this.fill, limit: this.limit, slope: this.slope })) this.geometry.setAttribute(name, attribute);
     this.material = new ShaderMaterial({ uniforms: { noise: { value: noise }, time: { value: 0 }, heights: { value: drape?.heights }, drape: { value: drape?.rect }, drapeBase: { value: drape?.base } }, defines: drape ? { DRAPE: DRAPE_LIFT.toFixed(3) } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, blending: NormalBlending });
     this.mesh = new Mesh(this.geometry, this.material);
     this.mesh.frustumCulled = false;
@@ -315,7 +335,7 @@ export class GroundShapes {
       this.write(count++, shape, time, anchor, this.heights[index](time));
     }
     this.geometry.instanceCount = count;
-    for (const attribute of [this.center, this.size, this.tint, this.look, this.fill]) attribute.needsUpdate = true;
+    for (const attribute of [this.center, this.size, this.tint, this.look, this.fill, this.limit, this.slope]) attribute.needsUpdate = true;
     return domes;
   }
 
@@ -331,6 +351,7 @@ export class GroundShapes {
     const ahead = (shape.ahead ?? 0) * METERS;
     const rotation = shape.rotation === "facing" ? (anchor?.facing ?? 0) : turnAt(shape, time);
     const [x, z] = anchor ? [anchor.position.x, anchor.position.z] : [shape.point[0] * METERS, -shape.point[1] * METERS];
+    this.slope.setXY(index, ...this.slopeAt(x, z));
     this.center.setXYZ(index, x + Math.cos(rotation) * ahead, (anchor ? anchor.position.y : height) + lift, z - Math.sin(rotation) * ahead);
 
     const isRound = shape.kind === "circle" || shape.kind === "pie" || shape.kind === "hexagon";
@@ -344,6 +365,8 @@ export class GroundShapes {
     const fade = Math.min(1, (time - shape.start) / FADE + 0.15, (shape.end - time) / FADE);
     this.tint.setXYZW(index, color.r, color.g, color.b, Math.max(0, fade));
     this.look.setXYZW(index, KINDS[shape.kind], STYLES[shape.style ?? "default"], shape.isGrowing ? progress : -1, rotation);
+    const [middleX, middleY, reach] = shape.limit ?? [0, 0, 0];
+    this.limit.setXYZ(index, middleX * METERS, -middleY * METERS, reach * METERS);
     this.fill.setX(index, shape.isOutline ? 0.02 : 0.07 + shape.opacity * 0.42);
   }
 }

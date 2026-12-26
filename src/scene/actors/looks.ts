@@ -5,7 +5,8 @@ import type { FigureModel } from "../figure/figure.ts";
 import { Glider } from "../figure/glider.ts";
 import type { Body } from "./body.ts";
 import { AHDASHIM, earthHand, pylon } from "./bosses/ahdashim.ts";
-import { amalgamate, AmalgamateArm, scepter } from "./bosses/amalgamate.ts";
+import { amalgamate, AmalgamateArm } from "./bosses/amalgamate.ts";
+import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
 import { BASTION, bond, deimosGiant, spear } from "./bosses/bastion.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
@@ -16,6 +17,7 @@ import { bloodstone, STRONGHOLD } from "./bosses/stronghold.ts";
 import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
 import { prison, STRIKES_NORTH } from "./bosses/strikes-north.ts";
+import { restlessSoul } from "./bosses/undead.ts";
 import { giantXera, phantomXera } from "./bosses/xera.ts";
 import type { CreatureColors } from "./creature.ts";
 import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
@@ -79,7 +81,7 @@ const GADGETS: Record<string, Look | undefined> = {
   "Bloodstone Shard": { build: bloodstone, scale: 2.2 },
   "Bloodstone Fragment": { build: bloodstone, scale: 1.2 },
   "Charged Bloodstone": { build: bloodstone, scale: 2.8 },
-  "Volatile Soul": { kind: "orb", ...SOUL, scale: 1.3 },
+  "Volatile Soul": { build: restlessSoul, scale: 1.3 },
   "Pure Oblivion": { kind: "none" },
   "Qadim's Lamp": { build: lamp, scale: 2.4 },
   "Ice Block": { build: ICE, scale: 1.3 },
@@ -116,9 +118,9 @@ function lookOf(actor: Actor): Look {
   return actor.side === "enemy" ? { outfit: "Revenant", ...HOSTILE, weapons: ["Sword", ""] } : { outfit: "Ranger", ...NEUTRAL, weapons: ["Sword", ""] };
 }
 
-function buildHumanoid(model: FigureModel, { outfit = "Warrior", costume, weapons = costume ? ["", ""] : ["Sword", ""], main, dark, glow }: Look, scale: number): Humanoid {
+function buildHumanoid(model: FigureModel, { outfit = "Warrior", costume, weapons = costume ? ["", ""] : ["Sword", ""], moves, main, dark, glow }: Look, scale: number): Humanoid {
   const palette = main === undefined ? PALETTES[outfit] : { body: main, joints: dark!, armor: main, cloth: dark!, accent: glow! };
-  return dress(model, costume ?? { colors: palette, parts: outfitOf(outfit) }, scale, weapons);
+  return dress(model, costume ?? { colors: palette, parts: outfitOf(outfit) }, scale, weapons, moves);
 }
 
 function buildCreature(kind: NonNullable<Look["kind"]>, look: CreatureColors, scale: number): Body | undefined {
@@ -158,5 +160,5 @@ export function buildBody(actor: Actor, model: FigureModel): BuiltBody | undefin
 
 export function buildPlayer(actor: Actor, model: FigureModel): Humanoid {
   const colors = PALETTES[actor.profession] ?? PALETTES.Warrior;
-  return dress(model, { colors, parts: outfitOf(actor.profession) }, 1, undefined, actor.gliding && new Glider(colors.armor, colors.accent));
+  return dress(model, { colors, parts: outfitOf(actor.profession) }, 1, undefined, undefined, actor.gliding && new Glider(colors.armor, colors.accent));
 }

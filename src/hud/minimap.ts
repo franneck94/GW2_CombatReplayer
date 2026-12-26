@@ -35,6 +35,7 @@ export class Minimap {
   private readonly zoomOut = element("button", "−");
   private selected = -1;
   private readonly shapeTimes: Int32Array;
+  private readonly orbs: Replay["missiles"];
   /** Where the players are at the moment, for clicks */
   private places: { actor: number; x: number; y: number }[] = [];
 
@@ -55,6 +56,7 @@ export class Minimap {
     this.zoomOut.onclick = () => this.zoomBy(1 / ZOOM_STEP);
     this.root = element(".minimap", this.canvas, element(".zoom", this.zoomIn, this.zoomOut));
     this.shapeTimes = Int32Array.from(replay.shapes, (shape) => shape.start);
+    this.orbs = replay.missiles.filter(({ look }) => look);
     this.zoomBy(1);
     this.listen();
   }
@@ -122,6 +124,7 @@ export class Minimap {
     const height = views[selected]?.place.position.y ?? 0;
     this.drawShapes(time, height);
     this.drawLinks(time, views);
+    this.drawOrbs(time);
     this.places = [];
     for (const id of bosses) this.drawEnemy(views[id], height);
     for (const view of views) if (view.actor.kind === "player" && view.actor.id !== selected) this.drawPlayer(view, time, height, false);
@@ -151,10 +154,31 @@ export class Minimap {
     context.globalAlpha = 1;
   }
 
+  /** Only those that everybody has to watch */
+  private drawOrbs(time: number): void {
+    const { context } = this;
+    for (const { from, to, start, end, look } of this.orbs) {
+      if (start > time) break;
+      if (time > end) continue;
+      const part = (time - start) / (end - start);
+      const [x, y] = this.view.toMap(from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part);
+      context.fillStyle = look!.style === "ball" ? look!.color : "#ffffff";
+      context.beginPath();
+      context.arc(x, y, Math.max(look!.style === "ball" ? 1.6 : 2.6, look!.radius * this.view.scale), 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
   private drawShape(shape: GroundShape, time: number): void {
     const { context } = this;
     const [first, second = 0] = shape.size.map((size) => size * this.view.scale);
     context.save();
+    if (shape.limit) {
+      const [x, y, radius] = shape.limit;
+      context.beginPath();
+      context.arc(...this.view.toMap(x, y), radius * this.view.scale, 0, Math.PI * 2);
+      context.clip();
+    }
     context.translate(...this.view.toMap(shape.point[0], shape.point[1]));
     context.rotate(-turnAt(shape, time));
     context.translate((shape.ahead ?? 0) * this.view.scale, 0);

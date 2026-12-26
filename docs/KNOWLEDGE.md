@@ -170,11 +170,34 @@ _No notes yet._
 
 #### Soulless Horror
 
-_No notes yet._
+**Done:** floor after the real map (eight thorns, windows, rings of lines), rings that fall one after another, all attacks of the boss with warning and hit, ending at the edge of the floor that is left, wurms at the edge, scythes, walls, soul rifts, Tormented Dead, fixation.
+
+**Found out**
+- Floor: middle (-10613, 854, -817), radius 1521. The rings are gadgets with half a hitbox of 1632, 1305, 1077, 914 and 750. One falls 2 s after the effect `81D9B5CF…`, at 90, 66 and 33 % of his health.
+- Vortex Slash 47327, effect `D59706A7…`: the inner circle (r 380) hits after 2.5 s, the ring around it (to r 760) after 3.5 s.
+- Quad Slash 48363 and 47915 hit after 2.04 s with `22A20548…`, the second one turned by 45°. Death Bloom 48500 with eight stripes hits after 2.52 s (`D580371A…`). Slice 48642, Corrupt the Living 48327, Howling Death 48662.
+- Bony fingers `A280FBCE…` and large ones `72210A85…`: hit after 1 s, r 120 times their scale.
+- Soul rift: warning `F4BE38BE…` 3 s, then `AB9A517A…` 57 s, r 400.
+- 8 or 9 Flesh Wurms 19464 have fixed places at the edge and spit (47756) every 4 s. They die during the fight.
+- Scythes 19396 start at about 20, 50, 80 and 110 s. Surging Souls 19474 come in rows every 15 s and need 21 s to cross the floor. Tormented Dead 19422 every 20 s. Fixation is buff 47434, Necrosis 47414.
+- Slashes, spin and fists have no size in Elite Insights. They were measured from the hits of players.
+
+**Missing:** wurms that come out of the ground when they appear.
 
 #### River of Souls
 
-_No notes yet._
+In the folders of arcdps this fight is named "Desmina" (species 19828), not the Soulless Horror.
+
+**Done:** the arena is a river that rises to the hall at its end (`river.ts`), with rocks, dead trees and the cave. Everything on the ground follows its slope. Desmina's asylum, bombers with Bomb Shell, burning walls, enervators with their tether, spirit hordes, and own bodies for all of the undead (`undead.ts`).
+
+**Found out**
+- The way is known from Desmina's path: 30 points, up to z -5773 (126 m above the start). The water is about 25 m wide, and players stay within 350 of its middle. The second part is no prop of the map, so it is not in Gw2.dat as a model.
+- Asylum: buff 47122 on Desmina, r 300.
+- Hollowed Bombers are in the log long before they can be seen. They appear when they lose buff 762. Bomb Shell 48272: r 480, 3.5 s.
+- The walls 19829 start to burn with buff 48132 and the effect `D6E19B1E…`, from about 62 s on. Size 160 by 390.
+- Enervator 19863: buff 48730 is its tether. Spirit Horde 48313 hits Desmina.
+
+**Missing:** the roof over the end was left out on purpose, as it would hide the players. The models of the bomber and the enervator were not found in Gw2.dat, so they follow stills of videos.
 
 #### Dhuum
 
@@ -182,7 +205,18 @@ _No notes yet._
 
 #### Conjured Amalgamate
 
-_No notes yet._
+**Done:** body and arms after the real model, orbs of the collecting phase, white bubble around the boss and the conjured shields, bubble of the players' shield, arm smash with its tremor, falling junk, the wall that turns around him and the broken ground behind it. New file for the bodies that he calls (`conjured.ts`).
+
+**Found out**
+- The boss stands in the map as a prop, so photos of the arena show him: a head like a gate with a crown and two horns, chest plates with a mosaic of triangles, large drums as upper arms, fingers like blades of pale green stone.
+- The orbs are missiles of the boss: balls 52086 (12 each second), swords 52105 and shields 51914 (one each second), 15 waves. They fly at 500 per second for about 6 s, from a half ring in the west to the boss. Missiles that players catch end about 0.7 s earlier.
+- Collected swords are buff 52667 and shields 52754 on players. Swords that reach him give him 52074 (Augmented Power), shields 53003. The bubble has r 800, that of a conjured shield (21170) r 100.
+- Arm smash: warning `C3B3FFF1…` at the start, hit and `B1AAD873…` after 1.72 s. Pulverize 52173 hits up to r 540, Tremor 52656 from there to r 1570. The state of the gadget is `smashlefta04` or `smashrighta04` from the same moment.
+- Falling junk `41F2FD55…`: hits after 3 s, r 340 times its scale (0.4 to 0.8).
+- Junk Torrent 52150: rows of five effects `9884E51C…`, one row each 0.56 s, 8° further each time. The broken ground `A02A8002…` stays 2.7 s.
+- The players' shield 52780 gives buff 52973 for 10 s. Its radius of 360 is estimated from where players had the buff.
+
+**Missing:** the wall is a curtain of dust instead of flying junk. The size of the broken ground is estimated from the distance of its effects, as it never hit anybody in five logs.
 
 #### Twin Largos
 

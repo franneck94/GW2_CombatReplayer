@@ -199,6 +199,14 @@ export interface Sparks {
   points: Float32Array;
 }
 
+/** How a missile looks that everybody has to watch. `radius` is in inches. */
+export interface OrbLook {
+  /** A shining ball, a light in a white ring, or a light with a high flash */
+  style: "ball" | "ring" | "flash";
+  color: string;
+  radius: number;
+}
+
 export interface Missile {
   source: number;
   skill: number;
@@ -210,8 +218,8 @@ export interface Missile {
   target: number;
   /** If it is not that of its source */
   color?: string;
-  /** Of a slow ball, in inches. The others are only light. */
-  radius?: number;
+  /** Without it, it is a small light */
+  look?: OrbLook;
 }
 
 export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";
@@ -230,7 +238,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "burst" | "petals" | "shockwave";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "shards" | "burst" | "petals" | "shockwave";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -241,6 +249,8 @@ export interface GroundShape {
   rotation: number | "facing";
   /** Turns it by this many radians in a second */
   spin?: number;
+  /** It ends at the edge of a round floor: the middle and the radius of it, in the game */
+  limit?: [x: number, y: number, radius: number];
   isPlayerSkill: boolean;
   /** Something in the arena already shows it. */
   isOnlyOnMap?: boolean;

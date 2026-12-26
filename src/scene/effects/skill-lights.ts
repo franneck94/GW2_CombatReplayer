@@ -8,8 +8,8 @@ import type { Orbs } from "./orbs.ts";
 
 const HIT_DURATION = 220;
 const MAX_SPARK_DURATION = 6000;
-const MAX_MISSILE_DURATION = 9000;
 const TAIL_SECONDS = 0.09;
+const ORB_FADE = 200;
 
 const COLORS: Record<string, string> = {
   Guardian: "#6fc6ff", Warrior: "#ffc04a", Engineer: "#ffa24a", Ranger: "#86ff7a", Thief: "#ff8aa4",
@@ -35,6 +35,7 @@ export interface ActorPlace {
 
 export class SkillLights {
   private readonly missileTimes: Int32Array;
+  private readonly longestFlight: number;
   private readonly colors: Color[];
   private readonly missileColors: (Color | undefined)[];
   private readonly point = new Vector3();
@@ -51,6 +52,7 @@ export class SkillLights {
     private readonly sinkAt: (point: [number, number, number], start: number, time: number) => number,
   ) {
     this.missileTimes = Int32Array.from(replay.missiles, (missile) => missile.start);
+    this.longestFlight = replay.missiles.reduce((longest, { start, end }) => Math.max(longest, end - start), 0);
     this.missileColors = replay.missiles.map(({ color }) => (color ? new Color(color) : undefined));
     this.colors = replay.actors.map((actor) => this.colorOfActor(actor));
   }
@@ -67,7 +69,7 @@ export class SkillLights {
 
   update(time: number): void {
     this.lights.begin();
-    this.orbs.begin();
+    this.orbs.begin(time);
     this.addSparks(time);
     this.addHits(time);
     this.addMissiles(time);
@@ -119,15 +121,15 @@ export class SkillLights {
 
   private addMissiles(time: number): void {
     const { missiles } = this.replay;
-    for (let index = indexAt(this.missileTimes, time); index >= 0 && this.missileTimes[index] > time - MAX_MISSILE_DURATION; index--) {
+    for (let index = indexAt(this.missileTimes, time); index >= 0 && this.missileTimes[index] > time - this.longestFlight; index--) {
       const missile = missiles[index];
       if (time > missile.end || !this.isWanted(missile.source)) continue;
       this.placeMissile(missile, time, this.point);
-      const color = this.missileColors[index] ?? this.colorOf(missile.source);
-      if (missile.radius) {
-        this.orbs.add(this.point, missile.radius * METERS, color);
+      if (missile.look) {
+        this.orbs.add(this.point, missile.look, Math.min(1, (time - missile.start) / ORB_FADE, (missile.end - time) / ORB_FADE));
         continue;
       }
+      const color = this.missileColors[index] ?? this.colorOf(missile.source);
       this.placeMissile(missile, time - TAIL_SECONDS * 1000, this.before);
       const isEnemy = this.replay.actors[missile.source]?.side === "enemy";
       this.lights.add(this.point, isEnemy ? 0.34 : 0.17, color, isEnemy ? 1 : 0.85, 1, this.before.sub(this.point));
@@ -140,7 +142,7 @@ export class SkillLights {
     const target = missile.target >= 0 ? this.placeOf(missile.target) : undefined;
     if (target?.isVisible) this.end.copy(target.position).y += Math.min(2.2, target.height * 0.55);
     else toScene(missile.to, this.end);
-    const arc = Math.sin(progress * Math.PI) * result.distanceTo(this.end) * 0.045;
+    const arc = Math.sin(progress * Math.PI) * result.distanceTo(this.end) * (missile.look ? 0 : 0.045);
     result.lerp(this.end, progress).y += arc;
   }
 }
