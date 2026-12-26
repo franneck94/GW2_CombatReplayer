@@ -147,7 +147,7 @@ const CAIRN: Theme = {
   fog: { color: 0x38504f, near: 40, far: 220 },
   sun: { color: 0xffe6c0, intensity: 2.1, direction: [0.35, 1, 0.3] },
   ambient: { sky: 0x93aab6, ground: 0x4c4c28, intensity: 1 },
-  below: { kind: "ground", color: 0x4c5c18, depth: 420, rise: 5, patches: { color: 0x8a7a66, amount: 0.06 } },
+  below: { kind: "ground", color: 0x4c5c18, depth: 420, rise: 5, patches: { color: 0x5e5838, amount: 0.05, size: 16 } },
   props: [
     { kind: "rocks", count: 26, color: 0x4d565a, distance: [6, 24] },
     { kind: "rubble", count: 14, color: 0xb3ab8c, distance: [5, 22] },
@@ -156,7 +156,7 @@ const CAIRN: Theme = {
   ],
   scenery: [
     { kind: "chains", color: 0x333c44, count: 4 },
-    { kind: "cliffs", color: 0x434e57, moss: 0x66751f, growth: 0.36, grain: [1, 0.32, 1], gap: 21, height: 46, stretch: 2.1, vines: { color: 0x6b8a34, count: 90 }, rim: [{ kind: "ferns", color: 0xa8482c, count: 70 }, { kind: "ferns", color: 0x5f8a2c, count: 60 }, { kind: "palms", color: 0x4f7a2c, count: 16 }] },
+    { kind: "cliffs", color: 0x434e57, moss: 0x66751f, growth: 0.36, grain: [1, 0.32, 1], gap: 21, height: 46, stretch: 2.1, vines: { color: 0x3c5222, count: 90 }, rim: [{ kind: "ferns", color: 0xa8482c, count: 70 }, { kind: "ferns", color: 0x5f8a2c, count: 60 }, { kind: "palms", color: 0x4f7a2c, count: 16 }] },
   ],
   particles: { color: 0xeef0c0, size: 0.05, rise: 0.06 },
 };
@@ -194,7 +194,7 @@ const SAMAROG: Theme = {
       { colors: ["#66737f", "#8f9ca8"], amount: 0.36, size: 11, soft: 0.6, strength: 0.85, grain: 1.4 },
       { colors: ["#474c53", "#5f656d"], amount: 0.3, size: 13, soft: 0.2, strength: 0.9 },
       { colors: ["#1f1c18", "#443d34"], amount: 0.2, size: 5, soft: 0.4, grain: 0.4, height: 120 },
-      { colors: ["#3d5a14", "#6f9028"], amount: 0.1, size: 6, soft: 0.3, strength: 0.9, grain: 0.25, height: 165 },
+      { colors: ["#36491c", "#5b7030"], amount: 0.13, size: 6, soft: 0.3, strength: 0.9, grain: 0.25, height: 165 },
     ] }),
     wall: 0x2c3136, depth: 40,
   },
@@ -203,7 +203,7 @@ const SAMAROG: Theme = {
   fog: { color: 0x33505f, near: 36, far: 190 },
   sun: { color: 0xc9dcf5, intensity: 2.1, direction: [0.4, 1, 0.25] },
   ambient: { sky: 0x7f9ab8, ground: 0x323a30, intensity: 1.1 },
-  below: { kind: "ground", color: 0x3c4143, depth: 6, patches: { color: 0x44611c, amount: -0.02 } },
+  below: { kind: "ground", color: 0x3c4143, depth: 6, patches: { color: 0x33471c, amount: 0.04, size: 16 } },
   props: [
     { kind: "rocks", count: 26, color: 0x4a525a, distance: [4, 12] },
     { kind: "rubble", count: 20, color: 0x8d9094, distance: [2, 10] },
@@ -222,7 +222,7 @@ const SAMAROG: Theme = {
         { at: [-46, 37], size: [24, 22], arch: [7, 10] }, { at: [-46, -50], size: [34, 24] }, { at: [-66, -4], size: [40, 20], arch: [12, 15] },
       ],
     },
-    { kind: "cliffs", color: 0x2d3942, moss: 0x35502a, growth: 0.3, gap: 48, height: 52, stretch: 2, grain: [1, 0.4, 1], vines: { color: 0x4a6a2c, count: 40 } },
+    { kind: "cliffs", color: 0x2d3942, moss: 0x35502a, growth: 0.3, gap: 48, height: 52, stretch: 2, grain: [1, 0.4, 1], vines: { color: 0x35502a, count: 40 } },
   ],
   particles: { color: 0xbfd4ff, size: 0.04, rise: -0.12 },
 };
