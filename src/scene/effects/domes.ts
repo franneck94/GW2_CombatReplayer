@@ -1,6 +1,7 @@
 /* Shields around a place or a player: half a ball over the ground, or a whole one with the night sky in it */
 import { AdditiveBlending, Color, DoubleSide, Group, Mesh, ShaderMaterial, SphereGeometry, type Texture } from "three";
 import type { GroundShape } from "../../replay/model.ts";
+import { radiusAt } from "../../replay/shapes.ts";
 import { METERS } from "../space.ts";
 import type { ActorPlace } from "./skill-lights.ts";
 
@@ -78,7 +79,7 @@ export class Domes {
       const anchor = shape.anchor >= 0 ? anchorOf(shape.anchor) : undefined;
       if (anchor) mesh.position.copy(anchor.position).y += BODY_MIDDLE;
       else mesh.position.set(shape.point[0] * METERS, -shape.point[2] * METERS, -shape.point[1] * METERS);
-      mesh.scale.setScalar(shape.size[0] * METERS);
+      mesh.scale.setScalar(Math.max(0.01, radiusAt(shape, time) * METERS));
       uniforms.color.value.set(shape.color);
       uniforms.hasSky.value = isSphere ? 1 : 0;
       uniforms.time.value = time / 1000;
