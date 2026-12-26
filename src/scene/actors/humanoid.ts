@@ -2,6 +2,7 @@ import type { Group } from "three";
 import type { Figure, FigurePose, UpperAnimation } from "../figure/figure.ts";
 import { holdOf } from "../figure/weapons.ts";
 import type { ActionKind, ActorPose, Body } from "./body.ts";
+import type { Move } from "./look.ts";
 
 const RUN_SPEED = 1.9;
 const SPRINT_SPEED = 7;
@@ -32,6 +33,7 @@ export class Humanoid implements Body {
     scale: number,
     /** How high it hangs in the air, if it has no legs */
     private readonly floats?: number,
+    private readonly moves: Record<number, Move> = {},
   ) {
     this.root = figure.root;
     this.root.scale.setScalar(scale);
@@ -45,10 +47,21 @@ export class Humanoid implements Body {
 
   update(pose: ActorPose, elapsed: number): void {
     this.figure.update(this.toFigurePose(pose), elapsed);
-    if (this.floats === undefined) return;
     this.time += elapsed;
-    const isUp = pose.life !== "dead";
-    this.figure.lift(isUp ? this.floats + Math.sin(this.time * 1.4) * FLOAT_MOVE : 0, isUp ? Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06) : 0);
+    const isUp = pose.life === "alive";
+    const isFloating = this.floats !== undefined && pose.life !== "dead";
+    const [height, lean] = isFloating ? [this.floats! + Math.sin(this.time * 1.4) * FLOAT_MOVE, Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06)] : [0, 0];
+    const move = isUp ? this.moveOf(pose.action) : undefined;
+    if (!move) return this.figure.lift(height, lean);
+    const { during: [from, to] = [0, 1], turns = 0, swings = 0, rises = 0, bends = 0, trembles = false } = move;
+    const part = Math.min(1, Math.max(0, (pose.action!.progress - from) / (to - from)));
+    const smooth = part * part * (3 - 2 * part);
+    const shake = trembles ? Math.sin(this.time * 47) * 0.02 : 0;
+    this.figure.lift(height + Math.sin(Math.min(1, part * 1.15) * Math.PI) * rises, lean + Math.max(0, Math.sin((part - 0.35) * 1.54 * Math.PI)) * bends + shake, -smooth * turns * Math.PI * 2 + Math.sin(part * Math.PI * 2) * swings);
+  }
+
+  private moveOf(action: ActorPose["action"]): Move | undefined {
+    return action?.skill === undefined ? undefined : this.moves[action.skill];
   }
 
   setOpacity(opacity: number): void {
@@ -72,6 +85,8 @@ export class Humanoid implements Body {
 
   private upperOf(action: ActorPose["action"]): Pick<FigurePose, "upper" | "upperProgress"> | undefined {
     if (!action || action.kind === "roll") return undefined;
+    const own = this.moveOf(action)?.upper;
+    if (own) return { upper: own, upperProgress: own.endsWith("_Loop") ? undefined : action.progress };
     const { animation, from, to } = ACTIONS[action.kind];
     return { upper: animation, upperProgress: from + action.progress * (to - from) };
   }

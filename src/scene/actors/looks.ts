@@ -112,9 +112,9 @@ function lookOf(actor: Actor): Look {
   return actor.side === "enemy" ? { outfit: "Revenant", ...HOSTILE, weapons: ["Sword", ""] } : { outfit: "Ranger", ...NEUTRAL, weapons: ["Sword", ""] };
 }
 
-function buildHumanoid(model: FigureModel, { outfit = "Warrior", costume, weapons = costume ? ["", ""] : ["Sword", ""], main, dark, glow }: Look, scale: number): Humanoid {
+function buildHumanoid(model: FigureModel, { outfit = "Warrior", costume, weapons = costume ? ["", ""] : ["Sword", ""], moves, main, dark, glow }: Look, scale: number): Humanoid {
   const palette = main === undefined ? PALETTES[outfit] : { body: main, joints: dark!, armor: main, cloth: dark!, accent: glow! };
-  return dress(model, costume ?? { colors: palette, parts: outfitOf(outfit) }, scale, weapons);
+  return dress(model, costume ?? { colors: palette, parts: outfitOf(outfit) }, scale, weapons, moves);
 }
 
 function buildCreature(kind: NonNullable<Look["kind"]>, look: CreatureColors, scale: number): Body | undefined {

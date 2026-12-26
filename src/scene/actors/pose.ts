@@ -106,7 +106,7 @@ export class PoseReader {
     if (!last) return undefined;
     if (last.skill === DODGE && time < last.start + DODGE_DURATION) return { kind: "roll", progress: (time - last.start) / DODGE_DURATION };
     const active = casts[castIndexAt(casts, this.castTimes, time)];
-    if (active) return { kind: actionOf(active, held, isPlayer), progress: (time - active.start) / Math.max(1, active.end - active.start) };
+    if (active) return { kind: actionOf(active, held, isPlayer), progress: (time - active.start) / Math.max(1, active.end - active.start), skill: active.skill };
     if (last.isInstant && last.slot >= 0 && time < last.start + INSTANT_GESTURE) return { kind: "spell", progress: (time - last.start) / INSTANT_GESTURE };
     return undefined;
   }

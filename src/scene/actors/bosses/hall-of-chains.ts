@@ -3,7 +3,7 @@ import { pair, skirt } from "../../figure/armor.ts";
 import { ball, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { glowing, metal, rough, smooth } from "../creature.ts";
 import type { Flame } from "../flames.ts";
-import type { Costume, LookTable } from "../look.ts";
+import type { Costume, LookTable, Move } from "../look.ts";
 import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
 
 /** Black leather with red straps, a wide collar, and red antlers */
@@ -20,6 +20,17 @@ const SOULLESS_HORROR: Costume = {
     { bone: "hips", finish: "accent", build: () => join(ring(0.162, 0.03).scale(1, 0.82, 1.4).rotateX(Math.PI / 2).translate(0, 1, 0.01), ...[-2.5, -1.9, -1.25, 1.25, 1.9, 2.5].map((angle, index) => plate([[-0.05, 0], [0.05, 0], [0.07, -0.55], [0.01, -0.86 - (index % 2) * 0.08], [-0.05, -0.6]], 0.008).rotateX(-0.24).translate(0, 0.99, 0.17).rotateY(angle))) },
     ...pair("shin", "armor", () => rod(0.05, 0.07, 0.38, 10).translate(0.098, 0.29, -0.005)),
   ],
+};
+
+/** Slice, Vortex Slash, Corrupt the Living, both sets of Quad Slash, Death Bloom and Howling Death */
+const HORROR_MOVES: Record<number, Move> = {
+  48642: { swings: 0.7 },
+  47327: { turns: 2, during: [0.1, 1] },
+  48327: { turns: 3, during: [0.35, 1], rises: 0.15 },
+  48363: { turns: 1, bends: 0.45, during: [0.2, 0.9] },
+  47915: { turns: 1, bends: 0.45, during: [0.2, 0.9] },
+  48500: { turns: 1, rises: 0.7, bends: 0.5 },
+  48662: { rises: 0.3, trembles: true, upper: "Spell_Simple_Idle_Loop" },
 };
 
 /** Black spikes all over, a crown like horns, and the cold light of the underworld in his chest */
@@ -245,7 +256,7 @@ function eaterOfSouls(scale: number): Sculpture {
 }
 
 export const HALL_OF_CHAINS: LookTable = [
-  [[19767, 19481], { costume: SOULLESS_HORROR, weapons: ["Mace", ""], scale: 2 }],
+  [[19767, 19481], { costume: SOULLESS_HORROR, weapons: ["Mace", ""], moves: HORROR_MOVES, scale: 2 }],
   [[19422], { build: fleshGolem(0x661a18, 0xa8836a, 0xff2018), scale: 1.5 }],
   [[19464], { build: fleshWurm, scale: 1.75 }],
   [[19396], { build: spinningScythe, scale: 1.3 }],
