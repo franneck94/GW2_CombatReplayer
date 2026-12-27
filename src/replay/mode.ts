@@ -89,10 +89,9 @@ const RULES: Record<string, (fight: Fight) => Mode> = {
 };
 
 /** Undefined for what is no raid or strike, like fractals or the golem */
-export function modeOf(log: RawLog): Mode | undefined {
+export function modeOf(log: RawLog, events: Events = collectEvents(log)): Mode | undefined {
   const rule = RULES[encounters[log.bossId]?.key ?? ""];
   if (!rule) return undefined;
-  const events = collectEvents(log);
   const histories = [...events.histories];
   const of = (species: number) => histories.filter(([agent]) => agent.kind !== "player" && agent.speciesId === species).map(([, history]) => history);
   return rule({

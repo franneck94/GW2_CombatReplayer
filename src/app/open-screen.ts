@@ -1,8 +1,8 @@
 import { encounters, iconUrl, speciesIcons } from "../data/index.ts";
-import { element, icon, setText } from "../hud/dom.ts";
+import { element, formatTime, icon, setText } from "../hud/dom.ts";
+import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
 import { findByLink, loadLogFolder, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
-import { LogModes } from "./modes.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 
 /** The latest days are open until they have this many logs, older ones are closed */
@@ -66,7 +66,7 @@ export class OpenScreen {
   private logs: ListedLog[] = [];
   /** The days that were opened or closed by hand */
   private readonly openDays = new Map<string, boolean>();
-  private readonly modes = new LogModes();
+  private readonly details = new LogDetails();
 
   constructor(private readonly actions: OpenActions) {
     const file = element("input");
@@ -137,7 +137,7 @@ export class OpenScreen {
   }
 
   private showLogs(): void {
-    this.modes.clear();
+    this.details.clear();
     const query = this.search.value.trim().toLowerCase();
     /* not the query, as links depend on capital letters */
     const report = parseReportLink(this.search.value);
@@ -191,12 +191,16 @@ export class OpenScreen {
 
   private buildRow(log: ListedLog): HTMLElement {
     const mode = element("span.mode");
-    this.modes.ask(log, (name) => {
+    const length = element("span.length");
+    length.title = "Length of the fight";
+    this.details.ask(log, ({ mode: name, length: milliseconds }) => {
+      setText(length, formatTime(milliseconds));
+      if (!name) return;
       setText(mode, name);
       mode.title = name === "NM" ? "Normal mode" : name === "CM" ? "Challenge mode" : "Legendary challenge mode";
       mode.dataset.mode = name;
     });
-    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
+    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     row.onclick = () => this.actions.openLocal(log.path);
     return row;
   }

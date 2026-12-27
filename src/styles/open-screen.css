@@ -286,6 +286,13 @@ button.primary:hover {
   color: #d9a8ff;
 }
 
+/* empty until the log was read */
+.log .length {
+  width: 44px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .log .time {
   font-variant-numeric: tabular-nums;
 }
