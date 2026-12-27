@@ -436,7 +436,8 @@ _No notes yet._
 - Cage of Decay: the arrow effect 27563132… is at Greer and points to its rotation minus a quarter turn, to the circle of 360 (about 1415 away) that comes at the same time. It is drawn as one arrow with chevrons that run along it.
 - Invulnerable Barrier: effect BB1DBC24… around Greer, from the start until the end of the bubble. In 15 logs no hit reached Greer while it was there. Drawn as a half ball of 600 (size from Elite Insights).
 - Bodies for the Empowering Beast (26776, nine per log): splintered bark, a hole instead of a face, and four loose legs.
-- Arena: white rock from the west to the north, an orange slope with dead trunks in the east and south, gray gravel with orange sand.
+- Arena, after pictures of the game from the user: a gorge with orange brown rock, vines and twisted dead wood in the west and north, a narrow way out in the north, and an orange slope full of broken trunks in the east. Sandy ground with rust red patches, grass in the south. In the south east a pool with dead trees and white sinter, in the north a cone that steams (`scenery/titan-gorge.ts`).
+- The picture of Elite Insights (`i.imgur.com/yH1yulA.png`, north up) shows where the pool, the white rock, the dead trees and the large rocks are. Its positions are used for them.
 
 **Found out**
 - Aura of Corruption hits up to about 306 around Greer (75199) and up to about 242 around Reeg and Gree (74915).

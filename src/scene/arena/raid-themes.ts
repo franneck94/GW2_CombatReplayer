@@ -399,36 +399,39 @@ const QADIM_THE_PEERLESS: Theme = {
   particles: { color: 0xe0a0ff, size: 0.06, rise: 0.3 },
 };
 
-/* Mount Balrior: the volcano of the titans */
+/*
+ * Mount Balrior: a gorge in the volcano of the titans, after pictures of the game. Sandy ground with rust red patches, grass in the south,
+ * orange brown rock in the west and north and an orange slope full of broken trunks in the east.
+ */
 const GREER: Theme = {
   platform: {
-    floor: stone(33, 20, 27, { paving: "ground", stone: 120, dirt: 0.5, stains: [{ on: 420, color: "#6a6330", strength: 0.75 }, { on: "#60dec0", color: "#2f7a66" }], layers: [
-      { colors: ["#2e2c28", "#4c4a43"], amount: 0.36, size: 11, soft: 0.45, strength: 0.85, grain: 0.9, height: 120 },
-      { colors: ["#6e6654", "#958b74"], amount: 0.2, size: 9, soft: 0.5, strength: 0.6, grain: 0.3 },
-      { colors: ["#5a3a20", "#8a5c34"], amount: 0.44, size: 15, soft: 0.45, strength: 0.88, grain: 0.3, height: 100 },
+    floor: stone(37, 44, 29, { paving: "ground", stone: 120, dirt: 0.4, stains: [{ on: "#60dec0", color: "#1f6a5e", strength: 0.95 }], layers: [
+      { colors: ["#3a2e1a", "#5e4a28"], amount: 0.3, size: 8, soft: 0.5, strength: 0.7, grain: 0.8, height: 110 },
+      { colors: ["#8a6a34", "#ac8a4c"], amount: 0.3, size: 14, soft: 0.6, strength: 0.7, grain: 0.4 },
+      { colors: ["#7a3410", "#ac521a"], amount: (x, y) => (x > -18 && y < 34 ? 0.4 : 0.12), size: 15, soft: 0.35, strength: 0.86, grain: 0.35 },
+      { colors: ["#343e0e", "#5e681c"], amount: (x, y) => (y > 24 ? 0.55 : y > 0 && x > 34 ? 0.3 : 0.02), size: 8, soft: 0.2, strength: 0.92, grain: 0.3, height: 150 },
+      { colors: ["#6e644c", "#b0a076"], amount: 0.09, size: 0.7, soft: 0.05, strength: 0.85, grain: 0.3, height: 200 },
     ] }),
-    wall: 0x4a2f1e, depth: 60,
+    wall: 0x5a3418, depth: 60,
   },
-  sky: [0x4a7a9c, 0xb9b28c, 0x3a2f20],
-  clouds: 0xe4dcc4,
+  sky: [0x5484a8, 0xc6c2a2, 0x3a2f20],
+  clouds: 0xe8e2cc,
   cloudiness: 0.45,
-  far: [{ color: 0x6b4a34, height: 0.16 }, { color: 0x6a6a62, height: 0.3 }],
-  fog: { color: 0x8a7448, near: 45, far: 250 },
-  sun: { color: 0xffe9c0, intensity: 2.9, direction: [0.5, 1, 0.25] },
-  ambient: { sky: 0xb9bba0, ground: 0x6a4024, intensity: 1.1 },
-  below: { kind: "ground", color: 0x75653a, depth: 10 },
+  far: [{ color: 0x8a5228, height: 0.13 }, { color: 0x3a4a34, height: 0.22 }, { color: 0x8c9aa0, height: 0.34 }],
+  fog: { color: 0x87866a, near: 60, far: 290 },
+  sun: { color: 0xffd28c, intensity: 3.1, direction: [0.55, 0.72, 0.35] },
+  ambient: { sky: 0xaab4c0, ground: 0x7a4620, intensity: 1.0 },
+  below: { kind: "ground", color: 0x684a22, depth: 10 },
   props: [
-    { kind: "grass", count: 700, color: 0x9a8a2c, distance: [0.3, 12] },
-    { kind: "rocks", count: 34, color: 0x7d4a2a, distance: [1, 13] },
-    { kind: "fallenTrunks", count: 14, color: 0x9a8c78, distance: [2, 11] },
-    { kind: "deadTrees", count: 16, color: 0x7d7060, distance: [3, 12] },
+    { kind: "grass", count: 500, color: 0x8a7e24, distance: [0.3, 8] },
+    { kind: "rocks", count: 40, color: 0x8a5428, distance: [1, 9] },
   ],
   scenery: [
-    /* white rock from the west to the north, and an orange slope full of dead trunks on the other side */
-    { kind: "cliffs", color: 0xb4b4ac, moss: 0x5c5a34, growth: 0.16, grain: [1, 0.5, 1], gap: 14, height: 36, stretch: 2, open: [[-0.08, 0.3]], rim: [{ kind: "conifers", color: 0x2c3a1e, count: 90 }], trunks: { color: 0x54483a, count: 26 } },
-    { kind: "cliffs", color: 0xa8683a, moss: 0x8a7a4a, growth: 0.24, layers: { color: 0x84502e, size: 11 }, gap: 13, height: 25, stretch: 1, open: [[0.33, 0.89]], rim: [{ kind: "deadTrees", color: 0x8d8272, count: 60 }, { kind: "conifers", color: 0x2c3a1e, count: 30 }], trunks: { color: 0xb4a994, count: 190 } },
+    /* open from the north north east to the south, where the slope is, and a narrow way out in the north */
+    { kind: "cliffs", color: 0x875630, moss: 0x55601f, growth: 0.24, grain: [1, 0.18, 1], gap: 12, height: 33, stretch: 2.3, open: [[-0.17, 0.3], [0.7, 0.71]], rim: [{ kind: "conifers", color: 0x29381c, count: 130 }], vines: { color: 0x4c5c1e, count: 70 } },
+    { kind: "titan-gorge", slope: [0.81, 1.34], wood: [0.33, 0.68] },
   ],
-  particles: { color: 0xe8c860, size: 0.06, rise: 0.12 },
+  particles: { color: 0xe8c060, size: 0.05, rise: 0.12 },
 };
 
 /* Wet slate in the rain of a storm, between brown cliffs */

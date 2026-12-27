@@ -28,6 +28,7 @@ import { buildSinters, type Sinters } from "./scenery/sinters.ts";
 import { buildSpears, type Spears } from "./scenery/spears.ts";
 import { facingCenter, still } from "./scenery/tools.ts";
 import { buildTemple, type Temple } from "./scenery/temple.ts";
+import { buildTitanGorge, type TitanGorge } from "./scenery/titan-gorge.ts";
 import { buildToadstools, type Toadstools } from "./scenery/toadstools.ts";
 import { buildTorrents, type Torrents } from "./scenery/torrents.ts";
 import { buildTrunks, type Trunks } from "./scenery/trunks.ts";
@@ -57,7 +58,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Islets | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Sanctum | Scaffolds | Shelves | Sinters | Spears | Streams | Temple | Toadstools | Torrents | Trunks | Veil | Wisps;
+export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Islets | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Sanctum | Scaffolds | Shelves | Sinters | Spears | Streams | Temple | TitanGorge | Toadstools | Torrents | Trunks | Veil | Wisps;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -110,6 +111,7 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   spears: buildSpears,
   streams: buildStreams,
   temple: buildTemple,
+  "titan-gorge": buildTitanGorge,
   toadstools: buildToadstools,
   torrents: buildTorrents,
   trunks: buildTrunks,
