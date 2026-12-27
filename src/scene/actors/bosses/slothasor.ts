@@ -1,4 +1,4 @@
-/* Slothasor and the slublings: brown fur that turns red at the head, long yellow arms with a thorn at the elbow, and white stripes around the eyes */
+/* Slothasor and the slublings: orange hide that turns red at the head, long yellow arms with a thorn at the elbow, and white stripes around the eyes */
 import { Vector3, type BufferGeometry } from "three";
 import { ball, cone, join, tinted, tube, type Gradient } from "../../figure/geometry.ts";
 import { glowing, painted, smooth } from "../creature.ts";
@@ -7,11 +7,11 @@ import { both, nodding, Sculpture, stepping, striking, type Limb } from "../scul
 type Point = [x: number, y: number, z: number];
 
 /** From the ground to the shoulder */
-const LIMB: Gradient = [[0, 0x2a211a], [0.16, 0x45301f], [0.42, 0x663522], [0.7, 0x7f6530], [1, 0x57301f]];
+const LIMB: Gradient = [[0, 0x4a3414], [0.16, 0x7c5a1c], [0.42, 0xb08a24], [0.64, 0xa06418], [1, 0x8a2e0e]];
 /** From the rear to the forehead */
-const FUR: Gradient = [[0, 0x573f27], [0.4, 0x47291b], [0.8, 0x3f2016], [0.93, 0x5e2214], [1, 0x7c2714]];
-const BELLY: Gradient = [[0, 0x8f8058], [1, 0x6a4a2c]];
-const FACE: Gradient = [[0, 0x7d6034], [0.3, 0x5e2013], [0.62, 0x932c15], [1, 0x43190f]];
+const FUR: Gradient = [[0, 0x8a6a22], [0.4, 0x8c4a14], [0.7, 0x8a2e0c], [0.9, 0xae340c], [1, 0xc43c0e]];
+const BELLY: Gradient = [[0, 0xd8cfae], [1, 0xc0a472]];
+const FACE: Gradient = [[0, 0xa87a2c], [0.3, 0x8a2810], [0.62, 0xc8380e], [1, 0x8a220a]];
 
 const alongZ = (geometry: BufferGeometry, from: number, to: number, gradient: Gradient) => tinted(geometry, (_, __, z) => [(z - from) / (to - from), gradient]);
 const alongY = (geometry: BufferGeometry, from: number, to: number, gradient: Gradient) => tinted(geometry, (_, y) => [(y - from) / (to - from), gradient]);
@@ -33,8 +33,9 @@ function stripes(side: number, reach: Vector3, middle: Vector3): BufferGeometry[
 }
 
 export function slothasor(scale: number): Sculpture {
-  const fur = painted({}, { contrast: 0.95, grain: [1.6, 1.6, 0.45] });
-  const skin = painted({ roughness: 0.8 }, { contrast: 0.7 });
+  /* a wet hide with folds, not fur */
+  const fur = painted({ roughness: 0.45 }, { contrast: 0.85, grain: [1.6, 1.6, 0.45] });
+  const skin = painted({ roughness: 0.42 }, { contrast: 0.8, grain: [2.4, 0.5, 2.4] });
   const [dark, white, eyes] = [smooth(0x1a110d), smooth(0xe0d2b0), glowing(0xff2a14, 2)];
 
   const arms = both((side): Limb => ({
@@ -47,9 +48,8 @@ export function slothasor(scale: number): Sculpture {
         ...[-0.1, 0.02, 0.13].map((x) => ball(0.085, 2).scale(0.9, 0.9, 1.5).translate(side * 0.1 + x, -1.44, 0.32)),
       ), -1.5, 0.35, LIMB)],
       [dark,
-        ...[-0.11, 0.02, 0.14].map((x) => claw([side * 0.1 + x, -1.45, 0.4], x * 1.6, 0.34, 0.052)),
-        claw([side * -0.02, -1.42, 0.2], side * -1.2, 0.2, 0.04),
-        tube([[side * 0.2, -0.42, -0.16], [side * 0.27, -0.2, -0.36], [side * 0.29, 0.14, -0.44], [side * 0.27, 0.42, -0.42]], [0.12, 0.09, 0.055, 0.004], 8),
+        ...[-0.11, 0.02, 0.14].map((x) => tube([[side * 0.1 + x, -1.44, 0.36], [side * 0.1 + x * 1.15, -1.53, 0.34], [side * 0.1 + x, -1.54, 0.14], [side * 0.1 + x * 0.8, -1.47, 0.04]], [0.062, 0.05, 0.034, 0.004], 7)),
+        tube([[side * 0.2, -0.42, -0.1], [side * 0.36, -0.28, -0.3], [side * 0.48, -0.04, -0.4], [side * 0.55, 0.24, -0.42]], [0.13, 0.095, 0.055, 0.004], 8),
       ],
     ],
   }));
@@ -84,7 +84,8 @@ export function slothasor(scale: number): Sculpture {
         at: [0, 1.62, 0.7], motion: nodding(0.22),
         shapes: [
           [fur, alongY(join(ball(0.3, 3).scale(1.02, 1.0, 1.05).translate(0, 0, 0.08), ball(1, 3).scale(reach.x, reach.y, reach.z).translate(middle.x, middle.y, middle.z), ball(0.15, 2).scale(1.15, 0.72, 1).translate(0, -0.33, 0.53)), -0.46, 0.2, FACE)],
-          [white, ...both((side) => join(...stripes(side, reach, middle))), ...[[-0.11, 0.09], [-0.05, 0.06], [0.05, 0.06], [0.11, 0.09]].map(([x, size]) => cone(0.02, size, 5).translate(x, -0.37, 0.64 - x * x * 5))],
+          [white, ...both((side) => join(...stripes(side, reach, middle))), ...[[-0.11, 0.16], [-0.05, 0.09], [0.05, 0.09], [0.11, 0.16]].map(([x, size]) => cone(0.028, size, 6).rotateX(Math.PI).translate(x, -0.4 - size * 0.25, 0.63 - x * x * 5)), ...both((side) => tube([[side * 0.13, -0.33, 0.56], [side * 0.22, -0.4, 0.55], [side * 0.27, -0.33, 0.52]], [0.032, 0.022, 0.003], 6))],
+          [dark, ...[-0.2, -0.16, -0.11, 0.12, 0.17, 0.21].map((x, index) => tube([[x, -0.36, 0.44], [x * 1.1, -0.56, 0.46], [x * 0.95, -0.76 - (index % 3) * 0.09, 0.42]], [0.016, 0.012, 0.002], 4))],
           [dark, ball(0.13, 2).scale(1.05, 0.26, 0.9).translate(0, -0.4, 0.56), ball(0.045, 1).scale(1.3, 0.8, 0.8).translate(0, -0.27, 0.655), ...both((side) => ball(0.055, 2).scale(1.4, 0.7, 0.5).translate(side * 0.14, -0.18, 0.585))],
           [eyes, ...both((side) => ball(0.015, 1).translate(side * 0.14, -0.18, 0.612))],
         ],
