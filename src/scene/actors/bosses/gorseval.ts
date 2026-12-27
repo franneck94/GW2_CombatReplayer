@@ -2,7 +2,8 @@
 import { BufferGeometry, Float32BufferAttribute } from "three";
 import { ball, cone, join, ring, tube } from "../../figure/geometry.ts";
 import { createRandom } from "../../arena/random.ts";
-import { cracked, rough, smooth } from "../creature.ts";
+import { cracked, glowing, rough, smooth } from "../creature.ts";
+import { vein } from "./traced.ts";
 import { all, both, nodding, Sculpture, stepping, striking, waving, type Limb, type Moment, type Motion } from "../sculpture.ts";
 
 type Point = [x: number, y: number, z: number];
@@ -99,29 +100,32 @@ const shaking: Motion = (part, moment) => {
 
 export function gorseval(scale: number): Sculpture {
   const random = createRandom(12);
-  const wood = rough(0x363957, {}, { contrast: 1, grain: [0.5, 0.5, 0.5] });
-  const bone = rough(0xb9a684, {}, { contrast: 1.05, grain: [2.2, 0.5, 1] });
-  const pale = rough(0xc4c6cf, {}, { contrast: 0.8 });
+  const wood = rough(0x262c42, { roughness: 0.5, metalness: 0.3 }, { contrast: 1.15, grain: [0.5, 0.5, 0.5] });
+  /* blue light that runs in cracks between the roots, and in the crest */
+  const [sap, groove, coil] = [glowing(0x28b8ff, 1.7), glowing(0x1866e8, 1.1), rough(0x8a8672, {}, { contrast: 0.9 })];
+  const bone = rough(0xc2ae8a, {}, { contrast: 1.05, grain: [2.2, 0.5, 1] });
   const dark = rough(0x1a1b2a);
   const tongue = smooth(0x6a3058, { roughness: 0.45 });
   const web = cracked(0x1e9cff, 0x0a1226, 2.4);
   web.emissiveIntensity = 2.6;
 
   const arms = both((side): Limb => {
-    const line: Point[] = [[side * -0.1, -0.05, -0.1], [side * 0.42, 0.14, 0.08], [side * 0.92, 0.02, 0.24], [side * 1.14, -0.55, 0.44], [side * 1.24, -1.2, 0.6]];
+    const line: Point[] = [[side * -0.1, -0.05, -0.1], [side * 0.46, 0.14, 0.08], [side * 1.02, 0.0, 0.24], [side * 1.3, -0.55, 0.44], [side * 1.46, -1.2, 0.6]];
     const thick = [0.27, 0.23, 0.2, 0.15, 0.1];
     return {
       at: [side * 0.32, 1.42, 0.16], motion: all(striking(side, 0.7), stampingArm(side)),
       shapes: [
+        /* a little further out than the strands, so that they can be seen */
+        [sap, ...[-0.5, 0.45, 1.5].map((angle, index) => vein(line, thick.map((radius) => radius * 1.12), angle * side, index * 5 + side, 0.022))],
         [
           wood, tube(line, thick.map((radius) => radius * 0.8), 14), ...strands(line, thick, side),
-          ...twigs(random, [[side * 0.4, 0.3, 0], [side * 0.7, 0.24, 0.12], [side * 0.98, 0.12, 0.2], [side * 1.1, -0.3, 0.36], [side * 1.2, -0.7, 0.42], [side * 0.6, -0.12, 0.2]], 0.34),
+          ...twigs(random, [[side * 0.42, 0.3, 0], [side * 0.76, 0.22, 0.12], [side * 1.08, 0.1, 0.2], [side * 1.26, -0.3, 0.36], [side * 1.4, -0.7, 0.42], [side * 0.66, -0.12, 0.2]], 0.42),
           ...[-0.9, -0.3, 0.3, 0.85].map((turn) => {
             const [x, z] = [Math.sin(turn), Math.cos(turn)];
-            return tube([[side * 1.24, -1.14, 0.6], [side * 1.25 + x * 0.17, -1.24, 0.6 + z * 0.19], [side * 1.26 + x * 0.3, -1.32, 0.6 + z * 0.36], [side * 1.26 + x * 0.34, -1.42, 0.6 + z * 0.46]], [0.09, 0.07, 0.05, 0.008], 6);
+            return tube([[side * 1.46, -1.14, 0.6], [side * 1.47 + x * 0.17, -1.24, 0.6 + z * 0.19], [side * 1.48 + x * 0.3, -1.32, 0.6 + z * 0.36], [side * 1.48 + x * 0.34, -1.42, 0.6 + z * 0.46]], [0.09, 0.07, 0.05, 0.008], 6);
           }),
         ],
-        [pale, tube([[side * 1.02, 0.02, 0.1], [side * 1.4, 0.3, -0.12], [side * 1.78, 0.36, -0.2], [side * 2.05, 0.18, -0.16]], vertebrae(17, 0.062), 6)],
+        [coil, tube([[side * 0.7, 0.1, -0.05], [side * 0.95, 0.55, -0.2], [side * 1.3, 0.72, -0.22], [side * 1.55, 0.52, -0.18], [side * 1.48, 0.34, -0.14], [side * 1.34, 0.42, -0.12]], vertebrae(25, 0.06), 6)],
       ],
     };
   });
@@ -129,26 +133,30 @@ export function gorseval(scale: number): Sculpture {
     const line: Point[] = [[0, 0.08, 0], [side * 0.14, 0.02, -0.12], [side * 0.16, -0.36, -0.2], [side * 0.18, -0.74, 0.02]];
     return {
       at: [side * 0.24, 0.82, -0.4], motion: all(stepping(side > 0 ? 0 : 1, 0.35), stampingLeg(side)),
-      shapes: [[
+      shapes: [[sap, ...[-0.4, 0.8].map((angle, index) => vein(line, [0.25, 0.21, 0.14, 0.13], angle * side, index * 3 + side, 0.014))], [
         wood, tube(line, [0.2, 0.17, 0.11, 0.1], 12), ...strands(line, [0.22, 0.18, 0.12, 0.11], side * 2),
         ...[-0.75, -0.25, 0.25, 0.75].map((turn) => tube([[side * 0.18, -0.68, 0], [side * 0.18 + Math.sin(turn) * 0.18, -0.77, Math.cos(turn) * 0.2], [side * 0.18 + Math.sin(turn) * 0.28, -0.8, Math.cos(turn) * 0.38]], [0.1, 0.075, 0.015], 6)),
       ]],
     };
   });
-  /* dark at their foot, and bony at their end */
-  const spines = [[-0.5, 0.85, -0.55], [0.48, 1.0, -0.5], [-0.2, 1.28, -0.75], [0.16, 0.8, -0.95], [0, 1.5, -0.55], [0.34, 0.62, -0.9]].map(([lean, up, back], index): Limb => ({
-    at: [lean * 0.5, 1.4, -0.24], motion: waving(index % 2 ? "z" : "x", 0.09, 0.8 + index * 0.13, index * 1.3),
-    shapes: [
-      [wood, tube([[0, -0.1, 0.05], [lean * 0.35, up * 0.3, back * 0.35], [lean * 0.75, up * 0.62, back * 0.75]], [0.1, 0.07, 0.05], 7)],
-      [pale, tube([[lean * 0.7, up * 0.56, back * 0.7], [lean * 1.05, up * 0.85, back * 1.05], [lean * 1.3, up * 1.02, back * 1.35]], vertebrae(19, 0.082), 7)],
-    ],
-  }));
+  /* dark at their foot, and bony tails that curl at their end */
+  const spines = [[-0.6, 0.75, -0.55], [0.58, 0.9, -0.5], [-0.34, 1.2, -0.75], [0.3, 0.7, -0.95], [-0.9, 0.3, -0.6], [0.92, 0.35, -0.65]].map(([lean, up, back], index): Limb => {
+    const curl = Math.sign(lean);
+    const end: Point = [lean * 1.3, up, back * 1.2];
+    return {
+      at: [lean * 0.4, 1.4, -0.24], motion: waving(index % 2 ? "z" : "x", 0.09, 0.8 + index * 0.13, index * 1.3),
+      shapes: [
+        [wood, tube([[0, -0.1, 0.05], [lean * 0.35, up * 0.3, back * 0.35], [lean * 0.75, up * 0.62, back * 0.75]], [0.1, 0.07, 0.05], 7)],
+        [coil, tube([[lean * 0.7, up * 0.56, back * 0.7], [lean, up * 0.88, back], end, [end[0] + curl * 0.24, end[1] - 0.14, end[2]], [end[0] + curl * 0.18, end[1] - 0.34, end[2]], [end[0] + curl * 0.02, end[1] - 0.28, end[2]]], vertebrae(33, 0.075), 7)],
+      ],
+    };
+  });
   const belly = Array.from({ length: 15 }, (_, index) => {
     const [angle, length] = [index * 2.4, 0.24 + random() * 0.3];
     const [x, z] = [Math.cos(angle) * (0.08 + random() * 0.22), -0.1 + Math.sin(angle) * 0.32];
     return tube([[x * 1.5, 1.12, z], [x * 1.2, 0.98, z + 0.05], [x * 0.8, 0.95 - length * 0.6, z - 0.03], [x, 0.94 - length, z + 0.08]], [0.1, 0.085, 0.05, 0.008], 5);
   });
-  const back: Point[] = [[0, 0.88, -0.6], [0, 1.12, -0.3], [0, 1.3, 0.08], [0, 1.42, 0.44]];
+  const back: Point[] = [[0, 0.88, -0.6], [0, 1.14, -0.3], [0, 1.4, 0.08], [0, 1.66, 0.42]];
   return new Sculpture({
     height: 2.55,
     motion: shaking,
@@ -157,12 +165,18 @@ export function gorseval(scale: number): Sculpture {
         shapes: [
           [wood, tube(back, [0.2, 0.34, 0.4, 0.22], 14), ...strands(back, [0.26, 0.42, 0.46, 0.26], 0.6), ...belly, ...twigs(random, [[0.3, 1.5, 0], [-0.3, 1.52, -0.05], [0.24, 1.3, -0.45], [-0.26, 1.28, -0.42]], 0.3)],
           [web, ball(0.34, 3).scale(1.15, 0.85, 1.2).translate(0, 1.5, -0.14)],
+          [sap, vein(back, [0.27, 0.43, 0.47, 0.27], 2.4, 2, 0.02), vein(back, [0.27, 0.43, 0.47, 0.27], -2.4, 8, 0.02)],
         ],
       },
       ...arms, ...legs, ...spines,
       {
-        at: [0, 1.52, 0.5], motion: nodding(0.3),
+        at: [0, 1.76, 0.52], motion: nodding(0.3),
         shapes: [
+          /* grooves that run from the forehead to the edge of the crest */
+          [groove, ...[-1.05, -0.6, -0.24, -0.08, 0.08, 0.24, 0.6, 1.05].map((angle) => tube([0.12, 0.4, 0.68, 0.94].map((part): Point => {
+            const reach = crestReach(angle) * part;
+            return [Math.sin(angle) * (0.1 + reach * 0.74), Math.cos(angle) * reach + 0.05, 0.228 - Math.sin(part * 1.9) * 0.52 + part ** 3 * 0.2 + Math.cos(angle * 15) * 0.028 * part - Math.abs(Math.sin(angle)) * 0.14 * part];
+          }), [0.012, 0.016, 0.011, 0.002], 4))],
           [
             bone, crest(), ball(0.2, 3).scale(0.95, 0.72, 1.15).translate(0, 0.02, 0.24), ball(0.14, 2).scale(1.05, 0.62, 1).translate(0, -0.08, 0.38),
             ...both((side) => tube([[side * 0.12, 0.06, 0.2], [side * 0.22, -0.02, 0.22], [side * 0.16, -0.12, 0.36]], [0.06, 0.05, 0.03], 6)),
@@ -178,6 +192,8 @@ export function gorseval(scale: number): Sculpture {
         ],
       },
       { shapes: [[web, ring(0.3, 0.02).rotateX(Math.PI / 2).translate(0, 1.42, -0.14)]] },
+      /* the blue fire that surrounds him */
+      { shapes: [], flames: ([[-1.35, 0.5, 0.05], [1.35, 0.5, 0.05], [-0.8, 1.05, -0.7], [0.8, 1.05, -0.7], [0, 1.35, -0.6]] as const).map(([x, y, z], index) => ({ at: [x, y, z] as Point, width: 1.15, height: 1.15, colors: [0x30c8ff, 0x0838c8] as [number, number], opacity: 0.55, speed: 0.6 + index * 0.08 })) },
     ],
   }, scale);
 }
