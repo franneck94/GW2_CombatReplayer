@@ -1,17 +1,20 @@
-/* The Conjured Amalgamate: ruins of a palace held together by fire. Its arms reach over the platform as it was recorded. */
+/*
+ * The Conjured Amalgamate: ruins of a palace held together by fire. Its arms reach over the platform as it was recorded.
+ * Head, colors and the column on its back are after docs/bosses/real_pics/conjoured_amalgamate.png.
+ */
 import { CatmullRomCurve3, Group, Matrix4, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
-import { ball, boulder, box, join, plate, ring, rod, soften, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, box, join, mirror, plate, ring, rod, soften, tube, turned } from "../../figure/geometry.ts";
 import type { ActorPose } from "../body.ts";
-import { add, burning, cracked, Creature, rough } from "../creature.ts";
+import { add, burning, cracked, Creature, glowing, rough } from "../creature.ts";
 import { both, floating, nodding, Sculpture, type Limb } from "../sculpture.ts";
 
 /** Everything here is in meters, as it has only one size. The platform is at the height 0. */
-const FIRE = 0xff8a1e;
+const FIRE = 0xff6a0c;
 
-/** Pale green stone, the turquoise and gold tiles on it, brown rock, and the black rock below that glows in its cracks */
+/** Stone that turned green like old copper, the tiles of copper and of dull gold on it, brown rock, and the black rock below that glows in its cracks */
 const materials = () => ({
-  stone: rough(0x6a8a81, { metalness: 0.1 }), tiles: rough(0x2f8f86, { metalness: 0.2 }), gold: rough(0xa8894a, { metalness: 0.35 }), rock: rough(0x7c6647), bronze: rough(0x6f7258, { metalness: 0.2 }),
-  core: cracked(0xff3a14, 0x241613, 24), fire: burning(FIRE, 0x3a1606, 7),
+  stone: rough(0x46665a, { metalness: 0.15 }, { depth: 1.4 }), tiles: rough(0x25604f, { metalness: 0.3 }, { depth: 1.2 }), gold: rough(0x776a3c, { metalness: 0.45 }, { depth: 1.2 }), rock: rough(0x4c4434, {}, { depth: 1.3 }), bronze: rough(0x57603f, { metalness: 0.3 }, { depth: 1.2 }),
+  core: cracked(0xff3a14, 0x241613, 24), fire: burning(FIRE, 0x3a1606, 7), eyes: glowing(0xffa018, 1.3),
 });
 type Materials = ReturnType<typeof materials>;
 
@@ -68,6 +71,12 @@ export function amalgamate(): Sculpture {
     shapes: [[m.stone, blade(3.4, side > 0 ? 8 : 6.4, 2.4, -0.1).translate(side * 0.8, 0, 0.6), arch(side, 0.5, 5.2).translate(-side * 1.2, 1.4, 1.4)], [m.gold, box(3.2, 0.4, 2.6).translate(side * 0.7, 2, 0.6)]],
   }));
   const debris = Array.from({ length: 16 }, (_, index) => blade(1 + dice(index) * 1.1, 1.8 + dice(index + 9) * 2.4, 1 + dice(index + 5) * 0.8).rotateZ(index * 1.3).rotateY(index).translate(Math.cos(index * 2.4) * (6 + (index % 5) * 1.4), -8 + ((index * 3.7) % 13), Math.sin(index * 2.4) * (3 + (index % 4))));
+  /* a column of the palace, with its capital, sticks out of its back over the right shoulder */
+  const column = (part: BufferGeometry, height: number) => part.translate(0, height, 0).rotateZ(0.38).rotateX(-0.2).translate(-6.6, 14.6, -2.6);
+  const loose = both((side): Limb => ({
+    at: [side * 11.6, 15.4, 0], motion: floating(side + 9, 0.45),
+    shapes: [[m.stone, boulder(2.6, 2.9, 1.8, 120 + side), blade(1, 2.6, 0.9).rotateZ(side * 2.2).translate(side * 2.2, -1.8, 0.4)], [m.gold, lattice(1.25, 0.5, 8).rotateZ(side * 0.4).scale(1, 1, 0.8)]],
+  }));
   return new Sculpture({
     height: 26,
     /* it sinks into the abyss at the end */
@@ -78,26 +87,58 @@ export function amalgamate(): Sculpture {
     },
     limbs: [
       { shapes: [
-        [m.fire, tube([[0, -14, -1], [0.6, -4, 0], [-0.5, 3, 0.6], [0.4, 8.6, 0.6], [0, 13, 1.4]], [1.4, 2, 2.4, 2.6, 1], 9), ...both((side) => tube([[0, 11.6, 0.4], [side * 5, 12.6, 0.4], [side * 10, 11.8, 0]], [1.5, 0.9, 0.6], 6)), tube([[0.2, 14, 2.6], [0.4, 8, 3.4], [0, 2, 3]], [0.4, 0.7, 0.2], 6)],
+        [m.fire, tube([[0, -8.5, 0.4], [0.6, -4, 0], [-0.5, 3, 0.6], [0.4, 8.6, 0.6], [0, 13, 1.4]], [0.3, 2.2, 2.6, 2.8, 1], 9), ...both((side) => tube([[0, 11.6, 0.4], [side * 5, 12.6, 0.4], [side * 10, 11.8, 0]], [1.5, 0.9, 0.6], 6)), tube([[0.2, 14, 2.6], [0.4, 8, 3.4], [0, 2, 3]], [0.4, 0.7, 0.2], 6)],
         [m.core, boulder(6.4, 9, 5, 96).translate(0, 9.4, -0.8), boulder(4.6, 6, 4, 97).translate(0, 3, -0.6), boulder(3.2, 4.4, 3, 98).translate(0, 14.4, 0.4), boulder(3.4, 7, 3, 99).translate(0, -4, -0.8)],
       ] },
-      ...chest, ...shoulders, ...hips,
+      { at: [0, 0, 0], shapes: [
+        [m.stone, column(cuff(2.5, 2.2), 0), column(rod(1.5, 1.8, 4.4, 10), 2.6), column(cuff(2.7, 2.6), 7.2), column(turned([[1.6, 0], [2.6, 0.5], [2.5, 0.9]], 14), 8.4)],
+        [m.gold, column(lattice(2, 1.1, 10), 1.6), column(ring(2.55, 0.28).rotateX(Math.PI / 2), 9.3), ...Array.from({ length: 10 }, (_, index) => column(box(0.22, 3.6, 0.22).translate(Math.sin(index * 0.628) * 1.65, 0, Math.cos(index * 0.628) * 1.65), 2.7))],
+        [m.rock, boulder(3.4, 3.6, 3.2, 125).translate(-6, 13.4, -2.8)],
+        [m.rock, boulder(3, 3.8, 2.8, 126).translate(0.4, -9.6, 0.6)],
+        [m.stone, blade(2.6, 4, 2).translate(-0.6, -9.4, 1.4)],
+      ] },
+      ...chest, ...shoulders, ...hips, ...loose,
       { at: [0, -5, 0], motion: floating(7, 0.25), shapes: [[m.stone, ...debris.filter((_, index) => index % 3 > 0)], [m.rock, ...debris.filter((_, index) => index % 3 === 0)]] },
-      { at: [0, 17.4, 1.8], motion: (part, moment) => { nodding(0.18)(part, moment); part.rotation.y *= 1.6; }, shapes: head(m) },
+      { at: [0, 19, 2.2], motion: (part, moment) => { nodding(0.18)(part, moment); part.rotation.y *= 1.6; }, shapes: head(m) },
     ],
   }, 1);
 }
 
-/** The gate of a palace as a face: two eyes below an arch, a mouth of columns, and a crown with a horn on each side */
+/** A face of carved stone with eyes of lava, a crown like the rim of a tower with a fin on top, and two scrolls that hang beside it */
 function head(m: Materials): Limb["shapes"] {
-  const horn = (side: number) => tube([[side * 2.5, 2.2, 0], [side * 3.5, 4.2, 0], [side * 3.4, 6.4, 0], [side * 2.3, 7.8, 0]], [0.7, 0.75, 0.6, 0.12], 5);
-  return [
-    [m.stone, box(4.8, 3.2, 3.8).translate(0, 2.6, -0.4), box(5.6, 0.7, 4.6).translate(0, 4.3, -0.2), box(4, 0.8, 4).translate(0, -1.6, 0), ...both((side) => box(1.1, 4.8, 3.8).rotateZ(side * 0.08).translate(side * 2.3, 0.6, -0.2)), ...both((side) => plate([[-0.95, -0.2], [0.95, 0.5], [0.95, 1], [-0.95, 0.6]], 0.8, 0.1).scale(side, 1, 1).translate(side * 1.1, 1, 1.9)), ...both(horn), box(0.8, 2, 0.9).translate(0, 0.5, 2), ...[-1.3, -0.45, 0.45, 1.3].map((x) => rod(0.22, 0.26, 1.7, 6).translate(x, -0.7, 1.9))],
-    [m.gold, box(5.7, 0.35, 4.7).translate(0, 3.7, -0.2), box(4.1, 0.35, 4.1).translate(0, -1.1, 0), ...[-1.6, -0.8, 0, 0.8, 1.6].map((x) => blade(0.7, 1.6 - Math.abs(x) * 0.3, 0.4).rotateZ(Math.PI).translate(x, 5.2, 1.6)), ...both((side) => ring(3.1, 0.18).scale(0.35, 1, 1).translate(side * 2.95, 5, 0))],
-    [m.tiles, box(3.6, 0.9, 0.3).translate(0, 2.9, 1.6)],
-    [m.core, box(3.8, 3.4, 2.8).translate(0, 0.4, -0.2)],
-    [m.fire, ...both((side) => box(1.15, 0.6, 0.4).rotateZ(side * 0.3).translate(side * 1.05, 0.72, 1.5)), ball(1.2, 1).scale(1.2, 0.6, 0.6).translate(0, -0.7, 1)],
+  const sided = (side: number, geometry: BufferGeometry) => (side > 0 ? geometry : mirror(geometry));
+  const mask = plate([[-2.3, 2.3], [2.3, 2.3], [2.05, -0.1], [0.95, -1.5], [-0.95, -1.5], [-2.05, -0.1]], 1.1, 0.16).translate(0, 0, 0.9);
+  const scroll = (side: number) => tube([[side * 1.2, 4.1, 0.6], [side * 2.9, 4.4, 0.4], [side * 3.8, 2.8, 0.3], [side * 3.6, 0.6, 0.4], [side * 3.9, -0.9, 0.7], [side * 4.7, -1.1, 0.9], [side * 4.8, -0.2, 1]], [0.55, 0.75, 0.75, 0.6, 0.45, 0.3, 0.08], 6);
+  const line = (side: number) => tube([[side * 1.3, 4.25, 1.15], [side * 2.9, 4.5, 1.05], [side * 3.85, 2.85, 1.0], [side * 3.65, 0.6, 0.95], [side * 3.9, -0.75, 1.1]], [0.13, 0.13, 0.13, 0.11, 0.08], 4);
+  /* the fin: an arc from the front of the crown to its back, seen from the side */
+  const fin = plate([...Array.from({ length: 9 }, (_, index): [number, number] => [Math.cos(index * 0.36) * 3.3, Math.sin(index * 0.36) * 3.3]), ...Array.from({ length: 9 }, (_, index): [number, number] => [Math.cos((8 - index) * 0.36) * 2.1, Math.sin((8 - index) * 0.36) * 2.1])], 0.55, 0.12).rotateY(-Math.PI / 2).translate(-0.4, 4, -0.5);
+  const shapes: Limb["shapes"] = [
+    [m.stone, join(
+      mask,
+      /* the crown is open at the top */
+      turned([[2.3, 2.6], [2.55, 2.9], [2.55, 4.2], [2.85, 4.4], [2.8, 4.75], [2.3, 4.7], [2.2, 3.2]], 16).translate(0, 0, -0.5),
+      ...both((side) => sided(side, plate([[-1.15, -0.35], [1.05, 0.45], [1.15, 1.15], [-1.15, 0.45]], 1, 0.14)).translate(side * 1.25, 1.2, 1.7)),
+      ...both((side) => boulder(1.7, 1.9, 1.7, 131 + side, 0.12, 3).translate(side * 1.45, -0.55, 0.9)),
+      ...both(scroll),
+      fin,
+      box(1.5, 1.1, 1.6).translate(0, -1.55, 1.2),
+      ...[-0.55, 0, 0.55].map((x) => cuff(0.2, 0.9).translate(x, -2.3, 1.7)),
+      /* a crescent floats below the chin */
+      ring(1.9, 0.5, Math.PI * 0.86).rotateZ(Math.PI * 1.07).translate(0, -2.7, 1),
+    )],
+    [m.gold, join(
+      ring(2.62, 0.2).rotateX(Math.PI / 2).translate(0, 3, -0.5), ring(2.86, 0.18).rotateX(Math.PI / 2).translate(0, 4.5, -0.5),
+      ...Array.from({ length: 18 }, (_, index) => box(0.28, 0.85, 0.22).translate(0, 3.75, 2.55).rotateY((index / 18) * Math.PI * 2).translate(0, 0, -0.5)),
+      ...both(line),
+      plate([[-0.55, 1.6], [0.55, 1.6], [0.32, -0.3], [0, -0.75], [-0.32, -0.3]], 0.6, 0.12).translate(0, 0.9, 2.3),
+      lattice(0.9, 0.35, 6).scale(1, 1, 0.4).translate(0, -1.55, 1.6),
+    )],
+    [m.tiles, box(0.55, 1.1, 0.3).translate(0, 1.6, 2.75)],
+    [m.core, box(3.2, 3.2, 2.4).translate(0, 0.4, -0.2)],
+    [m.eyes, ...both((side) => sided(side, plate([[-0.8, -0.2], [0.75, 0.5], [0.55, -0.15], [-0.3, -0.55]], 0.3, 0.05)).translate(side * 1.2, 0.55, 1.95))],
+    [m.fire, ball(0.7, 1).scale(1.5, 0.5, 0.6).translate(0, -1, 1.45)],
   ];
+  return shapes.map(([material, ...geometries]) => [material, ...geometries.map((geometry) => geometry.scale(1.25, 1.25, 1.25))]);
 }
 
 type Place = [x: number, y: number, z: number];
