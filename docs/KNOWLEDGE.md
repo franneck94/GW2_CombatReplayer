@@ -92,6 +92,11 @@ Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 
 - Gadgets like the Conjured Amalgamate or the Dragonvoid have 8 or 50 there, which is not their size. Their **attack targets** (state change 23) have the real one, with their own place and targetable state: Amalgamate 835 and arms 250, Dragonvoid 400, Deimos gadget 264, Demonic Bonds 115.
 - Gadgets with less than 20 and no attack target get none.
 
+## Outline of the target
+
+- It is not a pass of the composer: after the picture, the body of the target alone is drawn into a mask, and a line is drawn around it (`src/scene/effects/outline.ts`).
+- The mask camera sees only layer 2. Layer 1 belongs to the map of the arena; with it the whole arena is in the mask and the outline disappears.
+
 ## Damage meter
 
 - CC is damage on a defiance bar: strikes with result 10, the value in tenths (also in Elite Insights). Those of the generic skill 23276 without a source are the bar recovering or soft CC, and belong to nobody.

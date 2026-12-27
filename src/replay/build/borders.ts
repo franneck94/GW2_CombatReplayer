@@ -7,7 +7,7 @@ import type { Events } from "./events.ts";
 /** Determined and invulnerability, bosses have them between their phases. */
 export const INVULNERABLE_BUFFS = new Set([757, 762, 895]);
 /** In inches. Players have 24. Gadgets without a real hitbox have 8 or less. */
-const MIN_RADIUS = 20;
+export const MIN_RADIUS = 20;
 const COLOR = "#e01000";
 
 /** Before the first change it was the other way around, and without any it can always be targeted. */
@@ -40,7 +40,7 @@ function canBeHurt({ life, buffs }: Actor): { changes: Int32Array[]; at(time: nu
   };
 }
 
-function border(radius: number, [start, end]: [number, number], anchor: number, point: [number, number, number]): GroundShape {
+export function hitboxBorder(radius: number, [start, end]: [number, number], anchor: number, point: [number, number, number]): GroundShape {
   return { kind: "circle", style: "border", size: [radius], start, end, color: COLOR, opacity: 1, isOutline: true, isGrowing: false, isPlayerSkill: false, anchor, point, rotation: 0 };
 }
 
@@ -61,7 +61,7 @@ function ofTargets(actor: Actor, targets: Agent[], events: Events, end: number):
     const height = Math.max(place[2], firstPoint(actor.path)?.[2] ?? place[2]);
     const targetable = history.targetable.build();
     const spans = spansWhere(0, end, [targetable.times, ...hurt.changes], (time) => isTargetable(targetable, time) && hurt.at(time));
-    return spans.map((span) => border(target.hitboxWidth, span, -1, [place[0], place[1], height]));
+    return spans.map((span) => hitboxBorder(target.hitboxWidth, span, -1, [place[0], place[1], height]));
   });
 }
 
@@ -76,6 +76,6 @@ export function buildBorders(actors: Actor[], agents: Agent[], events: Events, e
     /* one that the recording player could not see is only shown at its last known place */
     const isSeen = (time: number) => actor.kind !== "npc" || valueAt(actor.presence, time, 0) === 1;
     const spans = spansWhere(Math.max(0, actor.start), Math.min(end, actor.end), [actor.targetable.times, actor.presence.times, ...hurt.changes], (time) => isTargetable(actor.targetable, time) && isSeen(time) && hurt.at(time));
-    return spans.map((span) => border(actor.hitboxWidth, span, actor.id, [0, 0, 0]));
+    return spans.map((span) => hitboxBorder(actor.hitboxWidth, span, actor.id, [0, 0, 0]));
   });
 }

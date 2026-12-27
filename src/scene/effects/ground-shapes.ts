@@ -351,8 +351,11 @@ export class GroundShapes {
     this.mesh.renderOrder = 1;
   }
 
-  /** Shows the shapes of this moment. Returns those that also need something that stands on them: a dome, a sphere or a portal. */
-  update(time: number, anchorOf: (actor: number) => { position: Vector3; facing: number } | undefined, showsPlayerSkills: boolean, isHidden: (shape: GroundShape) => boolean): GroundShape[] {
+  /**
+   * Shows the shapes of this moment, and `extra` which is not of the fight and moves with its anchor.
+   * Returns those that also need something that stands on them: a dome, a sphere or a portal.
+   */
+  update(time: number, anchorOf: (actor: number) => { position: Vector3; facing: number } | undefined, showsPlayerSkills: boolean, isHidden: (shape: GroundShape) => boolean, extra?: GroundShape): GroundShape[] {
     this.material.uniforms.time.value = time / 1000;
     const domes: GroundShape[] = [];
     let count = 0;
@@ -364,6 +367,8 @@ export class GroundShapes {
       if (shape.style === "dome" || shape.style === "sphere" || shape.style === "portal") domes.push(shape);
       this.write(count++, shape, time, anchor, this.heights[index](time));
     }
+    const extraAnchor = extra && anchorOf(extra.anchor);
+    if (extra && extraAnchor && count < MAX_SHAPES) this.write(count++, extra, time, extraAnchor, 0);
     this.geometry.instanceCount = count;
     for (const attribute of [this.center, this.size, this.tint, this.look, this.fill, this.limit, this.slope]) attribute.needsUpdate = true;
     return domes;

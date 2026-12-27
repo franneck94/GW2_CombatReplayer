@@ -56,6 +56,8 @@ You can also open or drop the `.json` file that Elite Insights writes.
 
 The timeline shows the phases, the health of the boss, and who was downed or died. For some bosses it also marks their mechanics, like the black oils of Deimos, the greens of Cairn or the dips of Dhuum; hovering over a mark says what it is. The settings are behind the gear at the top right.
 
+The current target has a red outline, which can be turned off in the settings. Clicking somebody other than a boss makes them the target and also draws their hitbox on the ground.
+
 The damage meter below the squad list on the left shows the damage, the damage per second since the start of the fight and the share of each player up to the moment of the replay, on the bosses or on everything. Its CC view shows the damage on defiance bars in the same way. It counts like [Elite Insights](https://github.com/baaron4/GW2-Elite-Insights-Parser), and can be closed there or in the settings.
 
 In fights with such mechanics, a third view counts for each player how often they were hit or chosen: for example the black oils at Deimos, the bombs at Sabetha and Dhuum, or the bubbles, rings and geysers at Ura. Hovering over a number shows when. The window can be dragged by its head to another place, which is kept for the next time; a double click puts it back.

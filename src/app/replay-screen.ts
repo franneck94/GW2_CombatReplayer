@@ -172,6 +172,7 @@ export class ReplayScreen {
     const { settings } = this;
     this.world.setQuality({ bloom: settings.bloom, shadows: settings.shadows, resolution: settings.resolution });
     this.world.showsPlayerSkills = settings.showsPlayerSkills;
+    this.world.outlinesTarget = settings.outlinesTarget;
     this.applyVisibility();
     this.meter.show(settings.damageMeter, settings.meterValue);
     this.combatText.mode = settings.combatText;
@@ -286,7 +287,7 @@ export class ReplayScreen {
     this.player.advance(elapsed);
     const { time } = this.player;
 
-    this.world.render(time, elapsed / 1000, this.selected, this.target);
+    this.world.render(time, elapsed / 1000, this.selected, this.target, this.chosenTarget);
     if (!(Math.abs(time - this.lastTargetSearch) < TARGET_INTERVAL)) {
       this.lastTargetSearch = time;
       this.target = this.findTarget(time);

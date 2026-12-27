@@ -6,6 +6,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { hitboxBorder, MIN_RADIUS } from "../replay/build/borders.ts";
 import type { ActorRole, GroundShape, Replay } from "../replay/model.ts";
 import { ActorView } from "./actors/actor-view.ts";
 import { ArenaMap } from "./arena-map.ts";
@@ -14,6 +15,7 @@ import { Environment } from "./arena/environment.ts";
 import { CameraRig } from "./camera-rig.ts";
 import { Domes } from "./effects/domes.ts";
 import { Orbs } from "./effects/orbs.ts";
+import { Outline } from "./effects/outline.ts";
 import { Lights } from "./effects/glow.ts";
 import { GroundShapes } from "./effects/ground-shapes.ts";
 import { HeadMarks } from "./effects/head-marks.ts";
@@ -48,6 +50,9 @@ export class World {
   readonly views: ActorView[];
   readonly map: ArenaMap;
   showsPlayerSkills = true;
+  /** A red line around the body of the target */
+  outlinesTarget = true;
+  private readonly outline = new Outline();
   private readonly renderer: WebGLRenderer;
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
@@ -170,8 +175,11 @@ export class World {
     this.camera.resize(width, height);
   }
 
-  /** The time is that of the replay in milliseconds, the elapsed time is the real one in seconds. */
-  render(time: number, elapsed: number, selected: number, target: number): void {
+  /**
+   * The time is that of the replay in milliseconds, the elapsed time is the real one in seconds.
+   * `chosen` is a target that was clicked, or -1.
+   */
+  render(time: number, elapsed: number, selected: number, target: number, chosen: number): void {
     const step = Math.abs(time - this.lastTime);
     const isJump = !(step < JUMP);
     this.lastTime = time;
@@ -189,7 +197,8 @@ export class World {
 
     this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
     this.arena.update(time / 1000, this.environment.clearView);
-    const standing = this.shapes.update(time, (actor) => this.groundAnchorOf(actor), this.showsPlayerSkills, (shape) => this.isHiddenShape(shape));
+    const hitbox = this.hitboxOf(chosen);
+    const standing = this.shapes.update(time, (actor) => this.groundAnchorOf(actor), this.showsPlayerSkills, (shape) => this.isHiddenShape(shape), hitbox);
     this.domes.update(standing.filter((shape) => shape.style !== "portal"), time, (actor) => this.groundAnchorOf(actor));
     this.portals.update(standing.filter((shape) => shape.style === "portal"), time);
     this.links.update(time, (actor) => this.views[actor]?.place);
@@ -198,9 +207,18 @@ export class World {
     this.headMarks.update(time, (actor) => this.anchorOf(actor), this.camera.camera);
     this.markers.update(time);
     this.placeRing(this.selection, followed?.place, 0.75);
-    this.placeRing(this.targetRing, target >= 0 && !this.bordered.has(target) ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
+    this.placeRing(this.targetRing, target >= 0 && !this.bordered.has(target) && hitbox?.anchor !== target ? targetPlace : undefined, Math.min(6, (targetPlace?.height ?? 1) * 0.34));
     this.map.update(time, stage, height);
     this.composer.render();
+    const body = this.outlinesTarget && targetPlace?.isVisible ? this.views[target].body : undefined;
+    if (body) this.outline.draw(this.renderer, this.scene, this.camera.camera, body.root);
+  }
+
+  /** The hitbox of a clicked target on the ground. Bosses have their own for as long as they can be attacked. */
+  private hitboxOf(chosen: number): GroundShape | undefined {
+    const actor = this.views[chosen]?.actor;
+    if (!actor || this.bordered.has(chosen) || actor.role === "boss" || actor.hitboxWidth < MIN_RADIUS) return undefined;
+    return hitboxBorder(actor.hitboxWidth, [-1e9, 1e9], chosen, [0, 0, 0]);
   }
 
   /** The place of the followed player, and in the overview that of one in the middle of them */
@@ -259,6 +277,7 @@ export class World {
     this.camera.dispose();
     this.arena.dispose();
     this.composer.dispose();
+    this.outline.dispose();
     this.renderer.dispose();
     /* otherwise the memory of the graphics card is only free much later */
     this.renderer.forceContextLoss();

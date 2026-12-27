@@ -22,6 +22,8 @@ export interface Settings {
   meterValue: MeterValue;
   /** Where the user dragged the window of the damage meter, or null while it is at its usual place */
   meterPlace: WindowPlace | null;
+  /** A red line around the body of the target */
+  outlinesTarget: boolean;
   bloom: boolean;
   shadows: boolean;
   resolution: number;
@@ -40,6 +42,7 @@ const DEFAULTS: Settings = {
   damageMeter: "boss",
   meterValue: "damage",
   meterPlace: null,
+  outlinesTarget: true,
   bloom: true,
   shadows: true,
   resolution: 1,
@@ -116,6 +119,7 @@ export function buildSettings(settings: Settings, onChange: () => void): Setting
     choice("Damage numbers", settings.combatText, [["selected", "Selected player"], ["squad", "Whole squad"], ["off", "Off"]], change("combatText")),
     meter,
     choice("Size of the interface", settings.interfaceSize, [[0.8, "Small"], [1, "Normal"], [1.2, "Large"], [1.4, "Larger"]], change("interfaceSize")),
+    checkbox("Red outline around the target", settings.outlinesTarget, change("outlinesTarget")),
     checkbox("Shining lights", settings.bloom, change("bloom")),
     checkbox("Shadows", settings.shadows, change("shadows")),
     choice("Resolution", settings.resolution, [[0.5, "Low"], [0.75, "Medium"], [1, "Full"]], change("resolution")),
