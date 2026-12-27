@@ -31,6 +31,8 @@ function keepConstruct(scale: number): Sculpture {
   const [stone, shade, core] = [rough(0x66676f, {}, { contrast: 0.9, depth: 1.3 }), rough(0x554a4a, {}, { contrast: 1.2 }), rough(0x6a0c14, { roughness: 0.3, metalness: 0.2, emissive: 0xc0081c, emissiveIntensity: 0.55 }, { contrast: 0.9 })];
   /* the lines that are cut into the stone, and the lightning that holds the pieces together */
   const [carved, bolt] = [rough(0x3e3e4a, {}, { contrast: 0.8 }), glowing(0xff2458, 2.2)];
+  /* the faces are smoother than the rubble */
+  const pale = rough(0x8a8a92, { roughness: 0.55 }, { contrast: 0.5, depth: 0.4 });
   /** A band of carved teeth around a round piece */
   const frieze = (radius: number, y: number) => join(...around(16, (angle) => box(0.05, 0.035, 0.02).rotateZ(0.6).translate(0, y, radius).rotateY(angle)));
   /** Jagged lightning from one place to another */
@@ -67,18 +69,33 @@ function keepConstruct(scale: number): Sculpture {
         [shade, crag(0.6, 0.95, 0.42, 71, 12).translate(0, 1.6, -0.1), crag(0.26, 0.55, 0.24, 72, 10).translate(0.16, 1.12, 0)],
         [core, tube([[0, 2.02, 0.02], [0.03, 1.86, 0.06], [-0.03, 1.52, 0.07], [0.02, 1.2, 0.02]], [0.02, 0.07, 0.075, 0.01], 5)],
         [bolt, arc([0, 1.95, 0.16], [0.52, 2.08, 0.1], 21), arc([0.02, 1.75, 0.17], [-0.5, 1.9, 0.12], 23), arc([0, 1.55, 0.16], [0.3, 1.2, 0.16], 25), arc([0, 1.4, 0.16], [-0.24, 1.05, 0.18], 27)],
+        /* pieces of arches and rings of columns that hang in front of it */
+        [stone, ...both((side) => ring(0.34, 0.055, Math.PI * 0.62).rotateZ(side > 0 ? -0.35 : Math.PI - 1.6).translate(side * 0.2, 1.6, 0.24)), ring(0.26, 0.04, Math.PI).rotateZ(Math.PI).translate(0, 1.3, 0.2)],
+        [core, ...[[0.3, 1.86, 0.24, 0.075], [-0.36, 1.66, 0.2, 0.06], [0.14, 1.34, 0.2, 0.05]].map(([x, y, z, size]) => boulder(size * 2, size * 1.6, size, Math.round(y * 50)).translate(x, y, z))],
         [carved, ...both((side) => [1.62, 1.72].map((y) => box(0.3, 0.025, 0.05).rotateZ(side * 0.5).translate(side * 0.3, y, 0.2))).flat()],
       ], limbs: arms },
       { at: [0, 2.32, 0.08], motion: all(floating(6), nodding(0.15), falling(0.6, -0.5, 0.7, -0.9)), shapes: [
         /* two faces of different statues, each with half of a miter, and red crystal where they meet */
+        [pale, ...both((side) => join(
+          /* a smooth face with a long nose, heavy lids, full lips and a chin */
+          ball(0.115, 3).scale(0.9, 1.45, 1).translate(0, -0.01, 0.06),
+          tube([[side * -0.05, 0.05, 0.17], [side * -0.055, -0.03, 0.2], [side * -0.055, -0.062, 0.19]], [0.012, 0.022, 0.026], 6),
+          tube([[side * -0.075, 0.07, 0.165], [side * 0, 0.095, 0.182], [side * 0.075, 0.062, 0.14]], [0.014, 0.022, 0.006], 5),
+          tube([[side * -0.03, 0.038, 0.172], [side * 0.012, 0.05, 0.186], [side * 0.055, 0.034, 0.158]], [0.006, 0.011, 0.004], 5),
+          tube([[side * -0.075, -0.1, 0.164], [side * -0.03, -0.092, 0.186], [side * 0.015, -0.104, 0.162]], [0.008, 0.017, 0.003], 5),
+          tube([[side * -0.075, -0.124, 0.16], [side * -0.03, -0.134, 0.176], [side * 0.005, -0.116, 0.158]], [0.008, 0.016, 0.003], 5),
+          ball(0.035, 2).translate(side * -0.035, -0.166, 0.135),
+        ).rotateY(side * 0.14).translate(side * 0.105, side * 0.012, 0.02))],
         [stone, ...both((side) => join(
-          boulder(0.21, 0.42, 0.32, 90 + side, 0.03, 5, 0.1), cone(0.035, 0.14, 4).rotateX(-0.12).translate(side * -0.05, -0.01, 0.17), box(0.12, 0.03, 0.05).rotateZ(side * 0.1).translate(side * 0.02, 0.07, 0.14), box(0.09, 0.022, 0.03).translate(side * -0.01, -0.1, 0.145),
           /* a band and a half miter, whose tip bends to the outside */
-          rod(0.125, 0.12, 0.1, 12).scale(1, 1, 1.35).translate(0, 0.17, -0.01), tube([[0, 0.2, 0], [side * 0.01, 0.34, 0], [side * 0.05, 0.47, 0], [side * 0.13, 0.62, 0.02]], [0.13, 0.115, 0.07, 0.004], 8),
-          /* the cloth next to the face */
-          tube([[side * 0.08, 0.14, -0.1], [side * 0.15, -0.08, -0.08], [side * 0.18, -0.24, 0], [side * 0.1, -0.34, 0.08]], [0.09, 0.09, 0.07, 0.03], 7),
-        ).rotateY(side * 0.22).translate(side * 0.115, side * 0.025, 0))],
-        [core, plate([[-0.012, -0.24], [0.02, -0.1], [-0.005, 0.1], [0.02, 0.3], [0, 0.4], [-0.02, 0.2], [0.005, 0]], 0.16).translate(0, -0.04, -0.07), ...both((side) => box(0.05, 0.016, 0.02).rotateZ(side * 0.2).translate(side * 0.13, 0.04, 0.16))],
+          rod(0.145, 0.14, 0.09, 14).scale(1, 1, 1.3).translate(0, 0.19, 0), tube([[0, 0.22, 0], [side * 0.01, 0.34, 0], [side * 0.05, 0.47, 0], [side * 0.13, 0.62, 0.02]], [0.14, 0.12, 0.075, 0.004], 8),
+          /* the hood: it frames the face and falls onto the chest */
+          tube([[side * 0.02, 0.17, 0.09], [side * 0.14, 0.09, 0.06], [side * 0.16, -0.1, 0.04], [side * 0.19, -0.24, 0.07], [side * 0.1, -0.36, 0.13]], [0.045, 0.062, 0.062, 0.07, 0.025], 8),
+          tube([[side * 0.04, 0.16, -0.08], [side * 0.14, -0.06, -0.08], [side * 0.18, -0.26, -0.02]], [0.11, 0.12, 0.06], 8),
+        ).translate(side * 0.11, side * 0.012, 0))],
+        [carved, ...both((side) => join(ring(0.148, 0.014).scale(1, 1.3, 1).rotateX(Math.PI / 2).translate(side * 0.11, 0.19 + side * 0.012, 0), ...[-0.07, -0.02, 0.03].map((x) => shard(0.03, 0.05, 0.02, 4).translate(side * 0.11 + x * side, 0.192 + side * 0.012, 0.2 - Math.abs(x) * 0.25))))],
+        [bolt, ...both((side) => ball(0.014, 1).scale(1.5, 0.7, 0.6).translate(side * 0.116, 0.042 + side * 0.012, 0.202))],
+        [core, plate([[-0.012, -0.24], [0.02, -0.1], [-0.005, 0.1], [0.02, 0.3], [0, 0.4], [-0.02, 0.2], [0.005, 0]], 0.16).translate(0, -0.04, -0.07), ],
       ] },
       { motion: all(turning(0.12), (part, { pose: { state } }) => part.scale.setScalar(state?.name === "broken" ? 1.5 : 1)), shapes: [[stone, ...debris]] },
     ],
