@@ -4,41 +4,71 @@
  */
 import { stone, type Theme } from "./theme.ts";
 
-/* Icebrood Saga: caves of ice and stone in the far north */
+/* Icebrood Saga: one cave with a ring of stone in its floor, for three of the fights. Its walls stand right at the edge. */
+const caveFloor = (paving: "boneCave" | "snowCave" | "iceCave") => ({ floor: stone(30, 14, 36, { paving, markings: 0, dirt: 0.6 }), isFlat: true, wall: 0x3c3a3a, depth: 30 });
+
+/** The kodans: cobbles with snow, under a pale light from above */
+const SHRINE_CAVE: Theme = {
+  platform: caveFloor("snowCave"),
+  sky: [0x0b1420, 0x3b5266, 0x141c26],
+  clouds: 0x6f8798,
+  fog: { color: 0x34485a, near: 36, far: 200 },
+  sun: { color: 0xe4eefa, intensity: 2.5, direction: [0.35, 1, 0.3] },
+  ambient: { sky: 0x94b4d0, ground: 0x5a5048, intensity: 1.15 },
+  below: { kind: "ground", color: 0x4a4c50, depth: 14 },
+  props: [],
+  scenery: [{ kind: "cliffs", color: 0x55585e, moss: 0xb9cbd8, growth: 0.25, gap: 1.5, height: 30 }],
+  particles: { color: 0xffffff, size: 0.05, rise: -0.3 },
+};
+
+/** Fraenir: much more snow, and ice all around */
 const ICE_CAVE: Theme = {
-  platform: { floor: stone(206, 13, 40, { paving: "rings", stone: 140, markings: 0.6, joint: "#5f8fb5", dirt: 1.1 }), wall: 0x4a5f74, depth: 60 },
+  ...SHRINE_CAVE,
+  platform: caveFloor("iceCave"),
   sky: [0x0b1a2c, 0x3f6a90, 0x14243a],
   clouds: 0x6fa0c8,
-  fog: { color: 0x34597a, near: 30, far: 180 },
+  fog: { color: 0x34597a, near: 34, far: 190 },
   sun: { color: 0xdcefff, intensity: 2.5, direction: [0.35, 1, 0.3] },
   ambient: { sky: 0x8fbfe6, ground: 0x4a6074, intensity: 1.15 },
-  below: { kind: "ground", color: 0x8aa9c0, depth: 14 },
-  props: [
-    { kind: "crystals", count: 30, color: 0x7fd0ff, distance: [1, 9] },
-    { kind: "rocks", count: 34, color: 0x6a8198, distance: [1, 11] },
-    { kind: "spires", count: 12, color: 0x7ea6c4, distance: [4, 11] },
-  ],
-  scenery: [{ kind: "cliffs", color: 0x4d6a86, moss: 0xc6e4f5, gap: 13, height: 32 }],
+  scenery: [{ kind: "cliffs", color: 0x55606c, moss: 0xc6e4f5, growth: 0.45, gap: 1.5, height: 30 }],
   particles: { color: 0xffffff, size: 0.06, rise: -0.5 },
 };
 
 const BONESKINNER: Theme = {
-  platform: { floor: stone(48, 14, 19, { paving: "rings", stone: 130, markings: 0.6, joint: "#0c0d08", dirt: 1.2 }), wall: 0x24251c, depth: 60 },
+  platform: caveFloor("boneCave"),
   sky: [0x05080a, 0x24302a, 0x0a0d0a],
   clouds: 0x2f3d34,
-  fog: { color: 0x18211c, near: 26, far: 140 },
-  sun: { color: 0xffc489, intensity: 2.1, direction: [0.3, 1, 0.35] },
-  ambient: { sky: 0x6f8a80, ground: 0x4a341c, intensity: 1.1 },
+  fog: { color: 0x18211c, near: 30, far: 160 },
+  sun: { color: 0xffd9b0, intensity: 2.3, direction: [0.3, 1, 0.35] },
+  ambient: { sky: 0x8aa096, ground: 0x4a341c, intensity: 1.2 },
   below: { kind: "ground", color: 0x26281c, depth: 12 },
-  props: [
-    { kind: "rocks", count: 40, color: 0x3a3f36, distance: [1, 9] },
-    { kind: "deadTrees", count: 14, color: 0x2a241a, distance: [2, 9] },
-  ],
-  scenery: [
-    { kind: "cliffs", color: 0x333a33, moss: 0x3a3d22, gap: 10, height: 30 },
-    { kind: "braziers", color: 0x1c1c1e, fire: 0xff7a1e, count: 10, gap: 0.8 },
-  ],
+  props: [],
+  scenery: [{ kind: "cliffs", color: 0x47423a, moss: 0x57481c, growth: 0.3, gap: 1.5, height: 30, trunks: { color: 0x2a241a, count: 26 } }],
   particles: { color: 0xff9a4a, size: 0.05, rise: 0.6 },
+};
+
+/** The open snow field of the Icebrood Construct, with ice showing through in the middle and rock around it */
+const SNOW_FIELD: Theme = {
+  platform: { floor: stone(205, 20, 72, { paving: "ground", stone: 150, markings: 0, dirt: 0.35, layers: [{ colors: ["#8fb4cc", "#c4dcea"], amount: (x, y) => 0.62 - Math.hypot(x, y) / 34, size: 9, soft: 0.8, strength: 0.75, grain: 1.5 }, { colors: ["#e9f1f7", "#ffffff"], amount: 0.3, size: 5, soft: 0.7, strength: 0.7, height: 185 }] }), wall: 0x9fb4c4, depth: 60 },
+  sky: [0x2b4a72, 0xb9d2e2, 0x6d8294],
+  fog: { color: 0xa9c0cf, near: 50, far: 240 },
+  sun: { color: 0xf0f6ff, intensity: 2.4, direction: [0.5, 1, 0.3] },
+  ambient: { sky: 0xc8dcf0, ground: 0x7a8c9c, intensity: 1 },
+  below: { kind: "ground", color: 0xbdccd8, depth: 8 },
+  props: [{ kind: "rocks", count: 26, color: 0x77808a, distance: [0.5, 6] }],
+  scenery: [{ kind: "cliffs", color: 0x6b6a6c, moss: 0xe8f1f8, growth: 0.55, gap: 7, height: 24, open: [[0.3, 0.42]] }],
+  particles: { color: 0xffffff, size: 0.07, rise: -0.9 },
+};
+
+/** Freezie fights in a snowy place of Wintersday. Its map was not looked at. */
+const WINTERSDAY: Theme = {
+  ...SNOW_FIELD,
+  platform: { floor: stone(208, 22, 70, { paving: "rings", stone: 130, markings: 0, joint: "#8aa6bd", dirt: 0.4 }), wall: 0x8fa8bc, depth: 60 },
+  sky: [0x0c1638, 0x4d6aa8, 0x18243c],
+  fog: { color: 0x5f7aa8, near: 45, far: 230 },
+  sun: { color: 0xe0ebff, intensity: 2.3, direction: [0.4, 1, 0.3] },
+  props: [{ kind: "crystals", count: 24, color: 0x9fdcff, distance: [1, 10] }, { kind: "trees", count: 22, color: 0x2c5446, distance: [3, 18] }],
+  scenery: [{ kind: "cliffs", color: 0x55657a, moss: 0xeef5fc, growth: 0.6, gap: 16, height: 26, peaks: 0.5 }],
 };
 
 /* End of Dragons: a cave full of pirates */
@@ -64,7 +94,7 @@ const AETHERBLADE_HIDEOUT: Theme = {
 
 /* A junkyard below the trees of the Echovald, in dark green light. Its walls are built by its plan. */
 const XUNLAI_JADE_JUNKYARD: Theme = {
-  platform: { floor: stone(96, 18, 16, { paving: "ground", stone: 120, markings: 0, moss: "#2b5c31" }), wall: 0x18241f, depth: 60 },
+  platform: { floor: stone(96, 18, 16, { paving: "ground", stone: 120, markings: 0, dirt: 0.5, layers: [{ colors: ["#4c5250", "#848a84"], amount: 0.5, size: 8, soft: 0.6, strength: 0.75, grain: 0.35, height: 180 }, { colors: ["#6e665a", "#958a78"], amount: (x, y) => 0.6 - Math.hypot(x, y) / 30, size: 6, soft: 0.6, strength: 0.8, grain: 0.3 }, { colors: ["#24542a", "#5d8a32"], amount: 0.3, size: 7, soft: 0.45, strength: 0.85, grain: 0.3 }] }), wall: 0x18241f, depth: 60 },
   sky: [0x061512, 0x2b6b64, 0x081612],
   clouds: 0x3a8a84,
   fog: { color: 0x14463f, near: 34, far: 185 },
@@ -83,10 +113,7 @@ const XUNLAI_JADE_JUNKYARD: Theme = {
 
 /* The roofs of a city at night */
 const KAINENG_OVERLOOK: Theme = {
-  platform: {
-    floor: stone(198, 13, 33, { paving: "tiles", stone: 119, markings: 0.75, joint: "#141c24", dirt: 0.8, border: { paving: "slabs", color: [190, 22, 21], stone: 52, width: 42, line: "#a9bdc4" } }),
-    isFlat: true, wall: 0x2e3f4a, depth: 170,
-  },
+  platform: { floor: stone(198, 13, 33, { paving: "porcelain", markings: 0, dirt: 0.4 }), isFlat: true, wall: 0x2e3f4a, depth: 170 },
   sky: [0x0a1034, 0x2a3c80, 0x0c1430],
   clouds: 0x3c4c90,
   fog: { color: 0x1d2c60, near: 50, far: 280 },
@@ -100,7 +127,7 @@ const KAINENG_OVERLOOK: Theme = {
 
 /* A tower that stands alone in the void of the dragons */
 const HARVEST_TEMPLE: Theme = {
-  platform: { floor: stone(214, 13, 40, { paving: "rings", stone: 130, markings: 0.85, joint: "#141b28" }), isFlat: true, wall: 0x33415c, depth: 1000, rim: { width: 46, height: 12, color: 0x5d6b84 } },
+  platform: { floor: stone(30, 8, 50, { paving: "harvest", markings: 0, dirt: 0.5 }), isFlat: true, wall: 0x33415c, depth: 1000, rim: { width: 46, height: 12, color: 0x5d6b84 } },
   sky: [0x040309, 0x231a4e, 0x0a1030],
   clouds: 0x6a3cb0,
   hasStars: true,
@@ -115,7 +142,7 @@ const HARVEST_TEMPLE: Theme = {
 
 /* A plaza of the old city that still burns */
 const OLD_LIONS_COURT: Theme = {
-  platform: { floor: stone(24, 27, 25, { paving: "rings", stone: 74, markings: 0.8, joint: "#110b08", dirt: 1.2 }), isFlat: true, wall: 0x4a3a2c, depth: 30 },
+  platform: { floor: stone(32, 30, 40, { paving: "court", markings: 0, dirt: 0.7 }), isFlat: true, wall: 0x4a3a2c, depth: 30 },
   sky: [0x2a2024, 0xb0663a, 0x3a2620],
   clouds: 0xd48f54,
   fog: { color: 0x74482f, near: 36, far: 200 },
@@ -136,7 +163,7 @@ const OLD_LIONS_COURT: Theme = {
 
 /* Secrets of the Obscure: a hall of the astral ward with globes of bronze */
 const COSMIC_OBSERVATORY: Theme = {
-  platform: { floor: stone(52, 38, 21, { paving: "lattice", stone: 330, joint: "#2a4a2a", markings: 0.4, moss: "#5c7a3c", dirt: 0.9 }), isFlat: true, wall: 0x5c6650, depth: 40, rim: { width: 40, height: 9, color: 0x7d8866 } },
+  platform: { floor: stone(32, 20, 48, { paving: "astral", markings: 0, dirt: 0.6 }), isFlat: true, wall: 0x5c6650, depth: 40, rim: { width: 40, height: 9, color: 0x8d8570 } },
   sky: [0x7a5a3c, 0xf2a552, 0x7a6a40],
   clouds: 0xffdca6,
   fog: { color: 0xa3a26c, near: 48, far: 270 },
@@ -190,8 +217,10 @@ const NEXUS_OF_ETERNITY: Theme = {
 };
 
 export const STRIKE_THEMES = {
+  IcebroodConstruct: SNOW_FIELD,
   FraenirOfJormag: ICE_CAVE,
-  SuperKodanBrothers: ICE_CAVE,
+  SuperKodanBrothers: SHRINE_CAVE,
+  Freezie: WINTERSDAY,
   Boneskinner: BONESKINNER,
   AetherbladeHideout: AETHERBLADE_HIDEOUT,
   XunlaiJadeJunkyard: XUNLAI_JADE_JUNKYARD,

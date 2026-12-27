@@ -532,6 +532,21 @@ _No notes yet._
 
 ### Strikes
 
+#### Arenas of the strikes, compared with the maps
+
+Looked at on 2026-12-27: each map from above and from two sides, next to the replay of a log. The pictures of Elite Insights are only drawings, so they were not used for sizes. Pictures in `docs/bosses/*-arena.webp`.
+
+- **The cave of the Bjora Marches** (maps 2224406, 2224355, 2224381): Boneskinner, the kodans and Fraenir are fought in the same place (`floors/cavern.ts`, `scenery/bjora.ts`). Middle (664, -75), floor at z -7075, walls about 2000 inches out. In the floor is a low ring of stone from r 625 to 1150, at most 18 inches high (model 2223312, the same one hangs twice high above). The maps differ in what lies on it (dry yellow moss, snow, snow with ice) and what stands around.
+- The six torches of the Boneskinner are gadgets named "Torch" in its log, about 1180 from the middle. The dots in the picture of Elite Insights are at 770, which is wrong. Six lamp pillars are around the kodans at about 1750.
+- **Cosmic Observatory and Harvest Temple** have the same round inlay: a cross of light paths, two broken rings of dark fields and a knot of squares (`floors/medallion.ts`).
+- **Old Lion's Court:** round plaza of sand colored bricks around (80, 4510), two raised curbs, a ring of wooden decks from about 0.8 to 0.97 of r 1500 (`floors/court.ts`).
+- **Kaineng Overlook:** the roofs are blue and white ceramic with a red border, four panels on the lower one and one on the upper one (`floors/porcelain.ts`).
+- **Icebrood Construct:** an open field of snow with ice in the middle and rock around it. **Ankka:** gray rubble with a sandy middle and patches of moss.
+
+**Not compared:** Freezie (its map was not searched for, it only got snow), Cold War, Whisper of Jormag and Guardian's Glade (no log here). Temple of Febe, Aetherblade Hideout and Nexus of Eternity were left as they are.
+
+**Missing:** whether the torches burn, the carved walls of the cave and its opening to the sky, the barrels in the hideout, and the eight red pillars that the map of the Harvest Temple has at its edge. It is not known whether they stand during the fight.
+
 #### Aetherblade Hideout
 
 **Done:** the laser puzzle of the normal mode at 60 and 20 % (`encounters/cantha.ts`): three circles that travel around the echo, the safe one in green, the warning of the laser and the laser.

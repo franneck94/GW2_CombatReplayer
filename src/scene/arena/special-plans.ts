@@ -20,6 +20,7 @@ import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
 import { buildUraWall } from "./ura-wall.ts";
+import { buildDressing, CAVE, type Dressing } from "./scenery/bjora.ts";
 import { buildJunkyard } from "./scenery/junkyard.ts";
 import { still } from "./scenery/tools.ts";
 import type { Theme } from "./theme.ts";
@@ -34,7 +35,12 @@ const DISCS: Record<string, Disc> = {
   SoullessHorror: { x: -10613, y: 854, radius: 1521 },
   Qadim: { x: -7418, y: 12078, radius: 3300 },
   CosmicObservatory: { x: 302, y: 916, radius: 1478 },
+  Boneskinner: CAVE,
+  FraenirOfJormag: CAVE,
+  SuperKodanBrothers: CAVE,
 };
+/** The three fights in the same cave of the Bjora Marches, and what stands in it for each of them */
+const CAVE_DRESSING: Record<string, Dressing> = { Boneskinner: "torches", SuperKodanBrothers: "lamps", FraenirOfJormag: "ice" };
 /** The three places where Ankka fights, with ramps between them */
 const JUNKYARD_ROOMS: Disc[] = [{ x: -3980, y: -60, radius: 1750 }, { x: 1950, y: 1200, radius: 1750 }, { x: -2150, y: 4870, radius: 1350 }];
 const DEIMOS_PLATFORM: Disc = { x: -8411.7, y: 3089, radius: 1138 };
@@ -176,6 +182,13 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "KeepConstruct":
     case "CosmicObservatory":
       return only(disc());
+    case "Boneskinner":
+    case "SuperKodanBrothers":
+    case "FraenirOfJormag": {
+      /* the picture of each of them shows a smaller place than the cave is */
+      const level = -median(stages[0].map((sample) => sample[2])) * METERS;
+      return only(disc(false), { decorate: () => buildDressing(CAVE_DRESSING[replay.encounter], level) });
+    }
     case "River":
       return [planRiver(theme)];
     case "SoullessHorror": {

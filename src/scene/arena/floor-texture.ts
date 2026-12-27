@@ -25,8 +25,8 @@ const LEAVES = 24;
 /** From this size on, a mosaic has a pattern, in inches */
 const LARGE_MOSAIC = 1500;
 
-/** Usually it is one of the kinds that can have any shape, or the floor of a certain arena. Grates are plates of metal with holes. A lattice has bright bands around dark fields that stand on their corners. Filigree is black metal with panes of glass, scrollwork a golden frame around a hexagon of glass, and a mosaic the floor of a palace. */
-export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "lattice" | "scrollwork" | "mosaic" | FloorName;
+/** Usually it is one of the kinds that can have any shape, or the floor of a certain arena. Grates are plates of metal with holes. Filigree is black metal with panes of glass, scrollwork a golden frame around a hexagon of glass, and a mosaic the floor of a palace. */
+export type Paving = "rings" | "slabs" | "tiles" | "planks" | "hexagons" | "ground" | "grates" | "scrollwork" | "mosaic" | FloorName;
 
 interface Pattern {
   paving: Paving;
@@ -297,9 +297,6 @@ class FloorPainter {
       case "grates":
         this.paintGrates(size, color, corner);
         break;
-      case "lattice":
-        this.paintLattice(size, gap * 0.4, color);
-        break;
       default:
         this.paintRows(size, gap, paving, color);
     }
@@ -378,40 +375,6 @@ class FloorPainter {
             context.fill();
           }
           context.restore();
-        }
-      }
-    }
-  }
-
-  private paintLattice(size: number, gap: number, color: Pattern["color"]): void {
-    const [hue, saturation, lightness] = color;
-    const bright: Pattern["color"] = [hue - 4, saturation * 0.85, lightness * 2.1];
-    const band = size * 0.22;
-    const [middleX, middleY] = [this.width / 2, this.height / 2];
-    const count = Math.ceil(Math.hypot(this.width, this.height) / size / 2) + 1;
-    /** From two corners in the turned grid */
-    const block = (left: number, top: number, right: number, bottom: number, tint: Pattern["color"]) =>
-      this.stone((context) => {
-        for (const [x, y] of [[left + gap, top + gap], [right - gap, top + gap], [right - gap, bottom - gap], [left + gap, bottom - gap]]) context.lineTo(middleX + (x - y) * Math.SQRT1_2, middleY + (x + y) * Math.SQRT1_2);
-      }, tint);
-    for (let row = -count; row <= count; row++) {
-      for (let column = -count; column <= count; column++) {
-        const [x, y] = [column * size - size / 2, row * size - size / 2];
-        const [near, far] = [band / 2, size - band / 2];
-        block(x - near, y - near, x + near, y + near, bright);
-        /* the bands consist of two stones each, and the fields of a few with different sizes */
-        const cut = near + (far - near) * (0.35 + this.random() * 0.3);
-        block(x + near, y - near, x + cut, y + near, bright);
-        block(x + cut, y - near, x + far, y + near, bright);
-        block(x - near, y + near, x + near, y + cut, bright);
-        block(x - near, y + cut, x + near, y + far, bright);
-        const [splitX, splitY] = [near + (far - near) * (0.3 + this.random() * 0.4), near + (far - near) * (0.3 + this.random() * 0.4)];
-        block(x + near, y + near, x + splitX, y + splitY, color);
-        block(x + splitX, y + near, x + far, y + splitY, color);
-        if (this.random() < 0.5) block(x + near, y + splitY, x + far, y + far, color);
-        else {
-          block(x + near, y + splitY, x + splitX, y + far, color);
-          block(x + splitX, y + splitY, x + far, y + far, color);
         }
       }
     }

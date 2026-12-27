@@ -2,10 +2,14 @@
 import { paintAmalgamate } from "./amalgamate.ts";
 import { paintCairn } from "./cairn.ts";
 import type { Ground } from "./carver.ts";
+import { paintBoneCave, paintIceCave, paintSnowCave } from "./cavern.ts";
 import { paintConstruct } from "./construct.ts";
+import { paintCourt } from "./court.ts";
 import { paintDhuum } from "./dhuum.ts";
 import { paintGuardian } from "./guardian.ts";
 import { paintMatthias } from "./matthias.ts";
+import { paintAstral, paintHarvest } from "./medallion.ts";
+import { paintPorcelain } from "./porcelain.ts";
 import { paintSabetha } from "./sabetha.ts";
 import { paintTemple } from "./temple.ts";
 import { paintIsland, paintSwamp } from "./wilds.ts";
@@ -36,6 +40,13 @@ export const FLOORS = {
   windows: { paint: paintWindows },
   swamp: { paint: paintSwamp },
   temple: { paint: paintTemple, isShining: true },
+  boneCave: { paint: paintBoneCave },
+  snowCave: { paint: paintSnowCave },
+  iceCave: { paint: paintIceCave },
+  astral: { paint: paintAstral, radius: 37.5 },
+  harvest: { paint: paintHarvest, radius: 36.8 },
+  court: { paint: paintCourt, radius: 38.1 },
+  porcelain: { paint: paintPorcelain, isOnEach: true },
 } satisfies Record<string, SpecialFloor>;
 
 export type FloorName = keyof typeof FLOORS;
