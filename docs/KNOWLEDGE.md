@@ -325,7 +325,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Deimos
 
-**Done:** own body (`actors/bosses/deimos.ts`: hood of quills, horns with lanterns, pale arms that hold him, maces on chains), chains between the bonds and the demon at the start, green circles on the ground where players leave for the demonic realm and where they arrive (no beams, they were not wanted), time in the realm as a phase of its own, and the times of Unnatural Signet (38224) marked violet on the timeline (`highlights` of the replay). The realm is an arena of its own above the platform. Of his attacks, only the Annihilate slices and the black oil are drawn as areas, more was not wanted (no Mind Crush dome, no circles for the hands or the shock waves).
+**Done:** own body (`actors/bosses/deimos.ts`: hood of quills, horns with lanterns, pale arms that hold him, maces on chains), chains between the bonds and the demon at the start, green circles on the ground where players leave for the demonic realm and where they arrive (no beams, they were not wanted), time in the realm as a phase of its own, and the times of Unnatural Signet (38224) marked violet on the timeline (`highlights` of the replay). The realm is an arena of its own above the platform. Of his attacks, only the Annihilate slices, the black oil and the circles under the hands are drawn as areas, more was not wanted (no Mind Crush dome, no circles for the shock waves). The circle of the hands was taken away once and asked for again.
 
 **Found out**
 - Teleport: buff 38169, 1.5 s before they leave and again before they come back. Chosen by the green circle: 37730.
@@ -692,3 +692,11 @@ _No notes yet._
 #### Freezie
 
 _No notes yet._
+
+## Feedback of 2026-12-27 on Slothasor, Deimos, Samarog and Cairn
+
+- **Halitosis** of Slothasor is a breath out of the mouth that leaves nothing on the ground: after the warning on the ground, only flames in the air (`src/scene/effects/breath.ts`, a `thrown` of kind `breath`).
+- **Fixated** (34508) marks the tank of Slothasor, with the diamond above the head.
+- **Coalescence of Ruin** of revenants (effects `D37B86D5…`, `D66761A1…`) is not drawn at all: its three rectangles were taken for an attack of Deimos.
+- **Shock wave of Samarog** (`CCC4AB4F…`): he rams both spears into the ground. It comes about 3.6 s into the cast that the log calls Claw (37843), so the body follows the effect and not the cast.
+- **Displacement** (38113) of Cairn is the port: whoever it hits jumps about 1000 inches. Counted as "Ported".
