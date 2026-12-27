@@ -1,26 +1,11 @@
 /* Soulless Horror, the statues of Grenth, Dhuum, and all the undead with them */
-import { pair, skirt } from "../../figure/armor.ts";
+import { pair } from "../../figure/armor.ts";
 import { ball, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { glowing, rough, smooth } from "../creature.ts";
 import type { Costume, LookTable, Move } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
+import { SOULLESS_HORROR } from "./soulless-horror.ts";
 import { burningWall, deathling, enervator, HOLLOWED, reaper, skeleton, tormentedDead } from "./undead.ts";
-
-/** Black leather with red straps, a wide collar, and red antlers */
-const SOULLESS_HORROR: Costume = {
-  colors: { body: 0xe4dcd6, joints: 0x1c1418, armor: 0x2a2126, cloth: 0x1f161b, accent: 0xb01a28, glow: 0xff3a4a },
-  parts: [
-    { bone: "head", finish: "cloth", build: () => join(bowl(0.147, Math.PI * 0.57).rotateX(-0.24).scale(0.97, 1.06, 1.06).translate(0, 1.69, -0.013), tube([[0, 1.66, -0.12], [0, 1.5, -0.15], [0, 1.34, -0.17]], [0.09, 0.08, 0.02])) },
-    { bone: "head", finish: "accent", build: () => join(...both((side) => join(tube([[side * 0.07, 1.78, 0.02], [side * 0.18, 1.9, 0], [side * 0.2, 2.04, 0.02], [side * 0.12, 2.17, 0.05]], [0.028, 0.026, 0.02, 0.003], 6), tube([[side * 0.17, 1.88, 0], [side * 0.28, 1.94, -0.02], [side * 0.31, 2.04, 0]], [0.018, 0.016, 0.002], 5), tube([[side * 0.19, 1.98, 0.01], [side * 0.27, 2.06, 0.02]], [0.014, 0.002], 5)))) },
-    { bone: "spine003", finish: "armor", build: () => join(turned([[0.13, 1.44], [0.2, 1.53], [0.25, 1.62]], 14, -2.4, 4.8).rotateY(Math.PI), turned([[0.15, 1.1], [0.158, 1.2], [0.188, 1.33], [0.15, 1.42]], 14).scale(1, 1, 0.8)) },
-    { bone: "spine003", finish: "accent", build: () => join(...both((side) => plate([[side * 0.02, 0.2], [side * 0.14, 0.3], [side * 0.16, 0.2], [side * 0.07, 0]], 0.014).translate(0, 1.12, 0.152)), ...[1.16, 1.22, 1.28].map((y) => box(0.1, 0.014, 0.02).translate(0, y, 0.165))) },
-    ...pair("upper_arm", "cloth", () => turned([[0.07, 0], [0.075, 0.2]], 10).rotateZ(-Math.PI / 2).translate(0.28, 1.46, -0.02)),
-    ...pair("forearm", "armor", () => join(rod(0.062, 0.048, 0.2, 10).rotateZ(-Math.PI / 2).translate(0.6, 1.46, -0.02), cone(0.03, 0.16, 4).rotateZ(0.9).translate(0.52, 1.54, -0.02))),
-    ...skirt(0.72, 0.27),
-    { bone: "hips", finish: "accent", build: () => join(ring(0.162, 0.03).scale(1, 0.82, 1.4).rotateX(Math.PI / 2).translate(0, 1, 0.01), ...[-2.5, -1.9, -1.25, 1.25, 1.9, 2.5].map((angle, index) => plate([[-0.05, 0], [0.05, 0], [0.07, -0.55], [0.01, -0.86 - (index % 2) * 0.08], [-0.05, -0.6]], 0.008).rotateX(-0.24).translate(0, 0.99, 0.17).rotateY(angle))) },
-    ...pair("shin", "armor", () => rod(0.05, 0.07, 0.38, 10).translate(0.098, 0.29, -0.005)),
-  ],
-};
 
 /** Slice, Vortex Slash, Corrupt the Living, both sets of Quad Slash, Death Bloom and Howling Death */
 const HORROR_MOVES: Record<number, Move> = {
