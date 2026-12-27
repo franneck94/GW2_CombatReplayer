@@ -48,7 +48,7 @@ export class Labels {
     private readonly world: World,
     bosses: number[],
   ) {
-    const isLabeled = (actor: Actor) => actor.kind === "player" || bosses.includes(actor.id) || (actor.side === "enemy" && actor.maxHealth > 0 && actor.kind === "npc");
+    const isLabeled = (actor: Actor) => actor.kind === "player" || bosses.includes(actor.id) || actor.showsHealth || (actor.side === "enemy" && actor.maxHealth > 0 && actor.kind === "npc");
     this.labels = world.views.filter((view) => isLabeled(view.actor)).map((view) => this.build(view.actor, bosses.includes(view.actor.id)));
   }
 
@@ -59,7 +59,7 @@ export class Labels {
     const skill = icon("");
     const skillFrame = element(".skill", skill);
     const head = element(".title", isPlayer ? icon(specIcon(actor.spec, actor.profession), "spec") : undefined, name);
-    const root = element(`.label.${isPlayer ? "player" : isBoss ? "boss" : "enemy"}`, skillFrame, head, element(".health", fill));
+    const root = element(`.label.${isPlayer ? "player" : isBoss ? "boss" : actor.side === "friendly" ? "friend" : "enemy"}`, skillFrame, head, element(".health", fill));
     root.dataset.profession = actor.profession;
     const countdown = actor.countdowns && element(".countdown");
     if (countdown) root.prepend(countdown);
@@ -77,7 +77,8 @@ export class Labels {
       const { place, isPresent } = this.world.views[label.actor.id];
       this.point.copy(place.position).y += place.height + GAP;
       const distance = this.point.distanceTo(camera);
-      const isVisible = place.isVisible && isPresent && distance < MAX_DISTANCE && this.world.project(this.point, this.pixel) && this.pixel.y > MIN_TOP;
+      /* a friend whose health matters is shown from any distance, like in the arena view */
+      const isVisible = place.isVisible && isPresent && (distance < MAX_DISTANCE || label.actor.showsHealth === true) && this.world.project(this.point, this.pixel) && this.pixel.y > MIN_TOP;
       label.root.hidden = !isVisible;
       if (!isVisible) continue;
       /* nearer ones are on top of others */

@@ -996,6 +996,12 @@
   background: #d8402a;
 }
 
+/* friends whose health matters, like the reapers at Dhuum */
+.label.friend .health {
+  width: 90px;
+  height: 6px;
+}
+
 .label.boss .health {
   width: 120px;
   height: 7px;
