@@ -210,6 +210,9 @@ function isKill(events: Events, bosses: Actor[]): boolean {
   return events.hasReward || (boss !== undefined && (valueAt(boss.life, events.end, LifeState.Alive) === LifeState.Dead || valueAt(boss.health, events.end, 100) < 1));
 }
 
+/** Areas of skills of players that look like an attack of the boss: Coalescence of Ruin of revenants, three rectangles in a row */
+const HIDDEN_EFFECTS = ["D37B86D576586B489A951153B598CDE6", "D66761A11B8FF344B3CEBE31F458896C"];
+
 /** What a log or a report tells besides its events */
 export interface LogInfo {
   bossId: number;
@@ -249,7 +252,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
     if (!agent) return NEUTRAL_COLOR;
     return PROFESSION_COLORS[professionOf(ownerOf(agent))] ?? (participants.sideOf(agent) === "enemy" ? ENEMY_COLOR : NEUTRAL_COLOR);
   };
-  const ignoredEffects = new Set([...PORTAL_EFFECTS, ...(encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect)]);
+  const ignoredEffects = new Set([...PORTAL_EFFECTS, ...HIDDEN_EFFECTS, ...(encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect)]);
   const looks = new Map(Object.entries(encounterModule?.looks ?? {}).map(([name, look]) => [guidOf(name) ?? name, look]));
   const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks);
   const hits = buildHits(events.hits, idOf);
