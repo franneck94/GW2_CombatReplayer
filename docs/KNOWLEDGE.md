@@ -435,6 +435,7 @@ _No notes yet._
 - Infectious Rot (buffs 74900 and 74883): a red circle of 200 around the player.
 - Cage of Decay: the arrow effect 27563132… is at Greer and points to its rotation minus a quarter turn, to the circle of 360 (about 1415 away) that comes at the same time. It is drawn as one arrow with chevrons that run along it.
 - Invulnerable Barrier: effect BB1DBC24… around Greer, from the start until the end of the bubble. In 15 logs no hit reached Greer while it was there. Drawn as a half ball of 600 (size from Elite Insights).
+- Own body for Greer (`greer-titan.ts`) after `docs/bosses/real_pics/greer.png`, a front view from the user: its points are given in the pixels of that picture, the depth is a guess. Gree, Reeg and Ereg have the same body, only smaller.
 - Bodies for the Empowering Beast (26776, nine per log): splintered bark, a hole instead of a face, and four loose legs.
 - Arena, after pictures of the game from the user: a gorge with orange brown rock, vines and twisted dead wood in the west and north, a narrow way out in the north, and an orange slope full of broken trunks in the east. Sandy ground with rust red patches, grass in the south. In the south east a pool with dead trees and white sinter, in the north a cone that steams (`scenery/titan-gorge.ts`).
 - The picture of Elite Insights (`i.imgur.com/yH1yulA.png`, north up) shows where the pool, the white rock, the dead trees and the large rocks are. Its positions are used for them.
@@ -445,7 +446,6 @@ _No notes yet._
 
 **Missing**
 - The aura is not drawn, as nothing in the log says when it is active.
-- The model of the game has thicker limbs, more like broad planks.
 
 #### Decima
 

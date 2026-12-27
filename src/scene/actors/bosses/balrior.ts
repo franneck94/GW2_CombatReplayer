@@ -7,7 +7,7 @@ import type { LookTable } from "../look.ts";
 import { all, around, floating, Sculpture, turning, type Limb, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
 import { decima } from "./decima.ts";
-import { greer } from "./greer.ts";
+import { greerTitan } from "./greer-titan.ts";
 import { blightBeast, fumaroller, ventshot } from "./titanspawn.ts";
 import { ura } from "./ura.ts";
 
@@ -100,9 +100,9 @@ function chargedBoulder(scale: number): Sculpture {
 }
 
 export const BALRIOR: LookTable = [
-  [[26725], { build: greer({ bark: 0x3c3226, fibers: 0x8f7e5e, fungus: 0x6f5c80 }), scale: 2.9 }],
-  [[26742, 26859], { build: greer({ bark: 0x40331f, fibers: 0x9a7844, fungus: 0x7a4f86, hasCurl: true }), scale: 2.2 }],
-  [[26771], { build: greer({ bark: 0x35302c, fibers: 0x837a70, fungus: 0x5a4a9a }), scale: 2.2 }],
+  [[26725], { build: greerTitan, scale: 2.9 }],
+  /* Reeg, Gree and Ereg look like Greer, only smaller */
+  [[26742, 26859, 26771], { build: greerTitan, scale: 2.2 }],
   [[26774, 26867], { build: decima, scale: 2.8 }],
   [[26709, 26826], { build: conduit, scale: 1 }],
   [[26798, 26884, 26783, 26813, 26727, 26871], { build: green, scale: 1 }],
