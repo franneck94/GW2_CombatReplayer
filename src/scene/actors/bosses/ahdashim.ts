@@ -157,8 +157,8 @@ const WISP = colors(0x9ab4e0, 0x36486c, 0xd6e8ff);
 const TORNADO = colors(0xdcd2de, 0x9c92ac, 0xffcfe8);
 
 export const AHDASHIM: LookTable = [
-  [[22006], { build: adina, scale: 2.9 }],
-  [[21964], { build: sabir, scale: 2.75 }],
+  [[22006], { build: adina, scale: 1.74 }],
+  [[21964], { build: sabir, scale: 1.65 }],
   [[21955, 21975], { kind: "orb", ...WISP, scale: 1.2 }],
   [[21961], { kind: "tornado", ...TORNADO, scale: 3.4 }],
   [[21957], { kind: "tornado", ...TORNADO, scale: 5.5 }],

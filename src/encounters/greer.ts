@@ -30,7 +30,10 @@ const BARRIER = { effect: "BB1DBC24ABF7A24880A98E7696DD2010", radius: 600, color
  * of its rotation, and the circle of the cage comes at the same time.
  */
 const CAGE = { arrow: "27563132F8532847B4DD2CA7AB5B9CE8", circle: "3A77C01985706240BCB7D04B82124F63", radius: 360, distance: 1415 };
-const ARROW = { color: "#ffb000", start: 170, width: 110, head: 300, spacing: 170, chevron: 150 };
+/* as wide as the tiles of the roots that run along it */
+const ARROW = { color: "#ffb000", start: 170, width: 200, head: 300, spacing: 170, chevron: 150 };
+/** The walls of the cages and of the ripples, as the effects draw them. They are vines. */
+const WALL = { color: "#dcff00", size: [200, 100], vines: "#5c7a1e" };
 /** Those who got no green circle hurt everybody near to them. */
 const INFECTION = { buffs: [74900, 74883], radius: 200 };
 const [WARNING, ROT, DANGER] = ["#fa7800", "#a83cff", "#ff2418"];
@@ -78,6 +81,9 @@ export const greer: EncounterModule = {
       const radius = attack!.radius[cast.skill];
       const cone: Partial<GroundShape> = { kind: "pie", rotation: facingAt(actor.facing, time, rotation + Math.PI / 2) };
       shapes.push(area({ start: time, end, color: WARNING, isGrowing: true, opacity: 0.4, point, ...(attack === SWEEP ? { ...cone, size: [radius, SWEEP_ANGLE] } : { size: [radius] }) }));
+    }
+    for (const shape of shapes) {
+      if (shape.kind === "rectangle" && shape.color === WALL.color && shape.size[0] === WALL.size[0] && shape.size[1] === WALL.size[1]) Object.assign(shape, { style: "vines", color: WALL.vines });
     }
     for (const player of playersOf(replay)) {
       for (const span of INFECTION.buffs.flatMap((buff) => timesWith(player, buff))) shapes.push(areaAt(player, span, { size: [INFECTION.radius], color: DANGER }));

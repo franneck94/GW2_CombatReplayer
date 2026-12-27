@@ -1,12 +1,14 @@
 /* The areas on the ground: warnings before an attack, puddles, and the wells and symbols of players */
-import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3, type Texture } from "three";
+import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, NormalBlending, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type Texture } from "three";
 import type { GroundShape } from "../../replay/model.ts";
 import { doughnutAt, radiusAt, turnAt } from "../../replay/shapes.ts";
 import { indexAt } from "../../replay/tracks.ts";
 import type { Drape } from "../arena/drape.ts";
 import { METERS } from "../space.ts";
+import { VINE_LENGTH, VineWalls } from "./vine-walls.ts";
 
 const MAX_SHAPES = 1024;
+const UP = new Vector3(0, 1, 0);
 /** Slightly above the ground, each one a bit higher than the one before */
 const LIFT = 0.035;
 const FADE = 180;
@@ -14,8 +16,8 @@ const FADE = 180;
 const DRAPE_PARTS = 22;
 const DRAPE_LIFT = 0.07;
 
-const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28, portal: 20, border: 30 } as const;
+const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4, arrow: 5 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28, portal: 20, border: 30, vines: 0 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -76,6 +78,33 @@ const FRAGMENT = /* glsl */ `
   /* the distance to the edge, negative inside */
   float edgeDistance(vec2 p) {
     float kind = vLook.x;
+    if (kind > 4.5) {
+      /* arrow: a shaft, and a head with barbs that ends at the front */
+      float half_ = vSize.x;
+      float wide = vSize.y;
+      float thin = wide * 0.4;
+      float head = min(wide * 2.4, half_);
+      vec2 corners[7];
+      corners[0] = vec2(-half_, thin);
+      corners[1] = vec2(half_ - head * 0.72, thin);
+      corners[2] = vec2(half_ - head, wide);
+      corners[3] = vec2(half_, 0.0);
+      corners[4] = vec2(half_ - head, -wide);
+      corners[5] = vec2(half_ - head * 0.72, -thin);
+      corners[6] = vec2(-half_, -thin);
+      float nearest = dot(p - corners[0], p - corners[0]);
+      float side = 1.0;
+      for (int i = 0; i < 7; i++) {
+        int j = i == 0 ? 6 : i - 1;
+        vec2 along = corners[j] - corners[i];
+        vec2 from = p - corners[i];
+        vec2 away = from - along * clamp(dot(from, along) / dot(along, along), 0.0, 1.0);
+        nearest = min(nearest, dot(away, away));
+        bvec3 crossed = bvec3(p.y >= corners[i].y, p.y < corners[j].y, along.x * from.y > along.y * from.x);
+        if (all(crossed) || all(not(crossed))) side = -side;
+      }
+      return side * sqrt(nearest);
+    }
     if (kind > 3.5) return max(abs(p.y), abs(p.x) * 0.866 + abs(p.y) * 0.5) - vSize.x * 0.866;
     if (kind > 2.5) {
       vec2 d = abs(p) - vSize.xy;
@@ -303,6 +332,8 @@ const FRAGMENT = /* glsl */ `
         float filled = 1.0 - smoothstep(vLook.z - 0.015, vLook.z + 0.015, reach);
         alpha += filled * vFill * 0.6 + (1.0 - smoothstep(0.0, 0.035, abs(reach - vLook.z))) * 0.5;
       }
+      /* an arrow has a second line inside of its edge, as in the game */
+      if (vLook.x > 4.5) alpha += exp(-abs(d + 0.34) * 11.0) * 0.45;
       color = mix(color, vec3(1.0), border * 0.28);
     }
     gl_FragColor = vec4(color, min(1.0, alpha) * inside * vTint.a);
@@ -312,6 +343,8 @@ const FRAGMENT = /* glsl */ `
 
 export class GroundShapes {
   readonly mesh: Mesh;
+  /** What stands on the areas that are walls of vines */
+  readonly vines = new VineWalls();
   private readonly times: Int32Array;
   /** The longest shape, so that older ones do not have to be looked at */
   private readonly maxDuration: number;
@@ -325,6 +358,10 @@ export class GroundShapes {
   private readonly slope = new InstancedBufferAttribute(new Float32Array(MAX_SHAPES * 2), 2);
   private readonly material: ShaderMaterial;
   private readonly colors = new Map<string, Color>();
+  private readonly position = new Vector3();
+  private readonly turn = new Quaternion();
+  private readonly stretch = new Vector3();
+  private readonly matrix = new Matrix4();
   /** The height of the ground below each shape at a time, in the scene */
   private readonly heights: ((time: number) => number)[];
 
@@ -359,6 +396,7 @@ export class GroundShapes {
     this.material.uniforms.time.value = time / 1000;
     const domes: GroundShape[] = [];
     let count = 0;
+    this.vines.begin();
     for (let index = indexAt(this.times, time); index >= 0 && this.times[index] >= time - this.maxDuration && count < MAX_SHAPES; index--) {
       const shape = this.shapes[index];
       if (time > shape.end || shape.isOnlyOnMap || (shape.isPlayerSkill && !showsPlayerSkills) || isHidden(shape)) continue;
@@ -366,12 +404,23 @@ export class GroundShapes {
       if (shape.anchor >= 0 && !anchor) continue;
       if (shape.style === "dome" || shape.style === "sphere" || shape.style === "portal") domes.push(shape);
       this.write(count++, shape, time, anchor, this.heights[index](time));
+      if (shape.style === "vines") this.addVines(count - 1, shape, time);
     }
+    this.vines.end();
     const extraAnchor = extra && anchorOf(extra.anchor);
     if (extra && extraAnchor && count < MAX_SHAPES) this.write(count++, extra, time, extraAnchor, 0);
     this.geometry.instanceCount = count;
     for (const attribute of [this.center, this.size, this.tint, this.look, this.fill, this.limit, this.slope]) attribute.needsUpdate = true;
     return domes;
+  }
+
+  /** On the area that was written last. They grow out of the ground, and sink back at the end. */
+  private addVines(index: number, shape: GroundShape, time: number): void {
+    const grown = Math.max(0.05, Math.min(1, (time - shape.start) / 500, (shape.end - time) / 400));
+    this.position.fromBufferAttribute(this.center, index);
+    this.turn.setFromAxisAngle(UP, this.look.getW(index));
+    this.stretch.set((shape.size[0] * METERS) / VINE_LENGTH, grown, 1);
+    this.vines.add(this.matrix.compose(this.position, this.turn, this.stretch));
   }
 
   private colorOf(name: string): Color {
@@ -392,8 +441,9 @@ export class GroundShapes {
     const isRound = shape.kind === "circle" || shape.kind === "pie" || shape.kind === "hexagon";
     const progress = (time - shape.start) / Math.max(1, shape.end - shape.start);
     const [hole, edge] = shape.kind === "doughnut" ? doughnutAt(shape, time) : [0, 0];
-    const outer = (shape.kind === "rectangle" ? first / 2 : isRound ? radiusAt(shape, time) : edge) * METERS;
-    const halfHeight = shape.kind === "rectangle" ? (second / 2) * METERS : outer;
+    const isLong = shape.kind === "rectangle" || shape.kind === "arrow";
+    const outer = (isLong ? first / 2 : isRound ? radiusAt(shape, time) : edge) * METERS;
+    const halfHeight = isLong ? (second / 2) * METERS : outer;
     const inner = hole * METERS;
     this.size.setXYZW(index, outer, halfHeight, inner, shape.kind === "pie" ? (second * Math.PI) / 360 : 0);
 

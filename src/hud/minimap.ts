@@ -184,6 +184,11 @@ export class Minimap {
     context.translate((shape.ahead ?? 0) * this.view.scale, 0);
     context.beginPath();
     if (shape.kind === "rectangle") context.rect(-first / 2, -second / 2, first, second);
+    else if (shape.kind === "arrow") {
+      const [end, wide, head] = [first / 2, second / 2, Math.min(second * 1.2, first / 2)];
+      context.moveTo(-end, wide * 0.4);
+      for (const [x, y] of [[end - head * 0.72, wide * 0.4], [end - head, wide], [end, 0], [end - head, -wide], [end - head * 0.72, -wide * 0.4], [-end, -wide * 0.4]]) context.lineTo(x, y);
+    }
     else if (shape.kind === "pie") {
       const half = (shape.size[1] * Math.PI) / 360;
       context.moveTo(0, 0);

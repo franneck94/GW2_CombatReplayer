@@ -1,6 +1,6 @@
 /* Cardinal Sabir: stripes of lightning, shock waves, storms over whole platforms, his wisps, and the winds to the next platform */
 import type { Actor, Cast, Replay } from "../replay/model.ts";
-import { facingAt, positionAt } from "../replay/tracks.ts";
+import { positionAt } from "../replay/tracks.ts";
 import { area, standing, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -17,24 +17,17 @@ const BOLT_BREAK = { buff: 56394, radius: 180 };
 const TORNADOES: Record<number, number> = { 21961: 120, 21987: 480 };
 /** Winds at the edge of a platform that carry everybody up to the next one, from when it is cleared */
 const UPDRAFT = "072068C443852F4B9A49741209F5C302";
-/** A blow in front of him, and from there a wave runs over the platform. In milliseconds, and inches in a second. */
-const EDGE = { skills: [56620, 56307], hit: 920, angle: 60, near: 220, reach: 1000, speed: 900 };
 /** A field around him that throws everybody back again and again until his bar is broken */
 const REPULSION = { skill: 56403, radius: 450, delay: 1000, step: 1000 };
 const WALLOPING_WIND = { skill: 56094, hit: 1400, radius: 420 };
 /** The lightning of the wisps on the way up */
 const SPARK = { shown: "D2F1933F9E1EDA4E8842F6C752022FE7", strike: "7ABE54B2772ABE4684693040E8E67308", radius: 120 };
 const VENOMOUS_VOLTAGE = 56340;
+/** Storm's Edge, the blows of both hands, and their many projectiles are not shown. */
+const HIDDEN_BLOWS = [56620, 56307];
 const [ORANGE, YELLOW, LIGHTNING] = ["#ff8a30", "#fff04a", "#a8dcff"];
 
 function addBlows(replay: Replay, boss: Actor, { skill, start, end }: Cast): void {
-  if (EDGE.skills.includes(skill)) {
-    const [hit, place] = [start + EDGE.hit, { x: 0, y: 0, z: 0 }];
-    if (!positionAt(boss.path, hit, place)) return;
-    const front = { kind: "pie", point: [place.x, place.y, place.z], rotation: facingAt(boss.facing, hit, 0) } satisfies Partial<Parameters<typeof area>[0]>;
-    replay.shapes.push(area({ ...front, size: [EDGE.near, EDGE.angle], start, end: Math.min(hit, end), color: ORANGE, opacity: 0.4, isGrowing: true }));
-    if (end > hit) replay.shapes.push(area({ ...front, startRadius: EDGE.near / 2, size: [EDGE.reach, EDGE.angle], start: hit, end: hit + ((EDGE.reach - EDGE.near / 2) / EDGE.speed) * 1000, color: LIGHTNING, opacity: 0.9, style: "shockwave" }));
-  }
   if (skill === REPULSION.skill) {
     const field = { size: [REPULSION.radius], color: LIGHTNING, anchor: boss.id };
     replay.shapes.push(area({ ...field, start, end, opacity: 0.3, style: "energy" }));
@@ -97,5 +90,6 @@ export const sabir: EncounterModule = {
       replay.links.push({ kind: "lightning", from: boss.id, to: targets[index], start: times[index] - 60, end: times[index] + 320, color: LIGHTNING, width: 24 });
     });
     replay.links.sort((a, b) => a.start - b.start);
+    replay.missiles = replay.missiles.filter((missile) => !HIDDEN_BLOWS.includes(missile.skill));
   },
 };

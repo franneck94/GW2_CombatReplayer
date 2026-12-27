@@ -295,12 +295,12 @@ export interface Thrown {
   source: number;
 }
 
-export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon";
+export type ShapeKind = "circle" | "doughnut" | "pie" | "rectangle" | "hexagon" | "arrow";
 
 /** An area on the ground, with the sizes in the order that is usual for its kind */
 export interface GroundShape {
   kind: ShapeKind;
-  /** circle and hexagon: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height */
+  /** circle and hexagon: radius, doughnut: inner and outer radius, pie: radius and angle in degrees, rectangle: width and height, arrow: length and the width of its head */
   size: number[];
   /** Of a circle that gets larger until its end. A doughnut keeps its width, so this is its outer radius at the start. */
   startRadius?: number;
@@ -313,7 +313,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "spring" | "shards" | "burst" | "petals" | "shockwave" | "border" | "portal";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "spring" | "shards" | "burst" | "petals" | "shockwave" | "border" | "portal" | "vines";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;

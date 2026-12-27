@@ -112,7 +112,7 @@ export class World {
     this.portals = new Portals((point, start) => arena.groundAt(point, start));
     this.headMarks = new HeadMarks(replay.actors);
     this.markers = new SquadMarkers(replay.squadMarkers);
-    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group, this.portals.mesh, this.headMarks.group);
+    this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.shapes.vines.group, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group, this.portals.mesh, this.headMarks.group);
 
     const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
     this.views = replay.actors.map((actor) => {
@@ -199,7 +199,7 @@ export class World {
     this.arena.update(time / 1000, this.environment.clearView);
     const hitbox = this.hitboxOf(chosen);
     const standing = this.shapes.update(time, (actor) => this.groundAnchorOf(actor), this.showsPlayerSkills, (shape) => this.isHiddenShape(shape), hitbox);
-    this.domes.update(standing.filter((shape) => shape.style !== "portal"), time, (actor) => this.groundAnchorOf(actor));
+    this.domes.update(standing.filter((shape) => shape.style === "dome" || shape.style === "sphere"), time, (actor) => this.groundAnchorOf(actor));
     this.portals.update(standing.filter((shape) => shape.style === "portal"), time);
     this.links.update(time, (actor) => this.views[actor]?.place);
     this.thrown.update(time, (actor) => this.isWanted(actor));
