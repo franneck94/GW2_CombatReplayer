@@ -1,10 +1,11 @@
-/* The rock walls that close the field of Ura. Nobody gets further than their foot. */
+/* The rocks that close the field of Ura. Nobody gets further than their foot. In the east they are only low knobs above a drop. */
 import { Color, InstancedMesh, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry } from "three";
 import { crag, soften } from "../figure/geometry.ts";
 import { addRelief } from "../relief.ts";
 import { METERS } from "../space.ts";
 import type { Parts } from "./fixtures/parts.ts";
 import { createRandom } from "./random.ts";
+import { isAtPool } from "./scenery/sulfur-field.ts";
 import { hideFromBehind, placed, repeat, still, UP } from "./scenery/tools.ts";
 
 /*
@@ -24,10 +25,14 @@ const EDGE: [x: number, y: number][] = [
   [5973, 12157], [6250, 12120], [6340, 12212], [6509, 12344], [6750, 12322], [6900, 12175], [7023, 12250], [7163, 12314], [7287, 12306], [7360, 12460],
 ];
 
+/** The side that is open, in parts of a turn from the east over the south */
+export const URA_OPEN: [from: number, to: number] = [-0.14, 0.17];
+/** The middle of the field in the game */
+const [MIDDLE_X, MIDDLE_Y] = [5780, 9641];
 /** How far the pieces stand apart along the edge, in inches */
 const STEP = 110;
 /** In meters */
-const HEIGHT = 6;
+const HEIGHT = 3.8;
 const DEPTH = 4.2;
 /** Of a block, as a part of its height: what is higher is pressed down to this, so that the wall has no teeth */
 const TOP = 0.26;
@@ -64,12 +69,17 @@ export function buildUraWall(level: number): Parts {
       const part = (piece + 0.5) / count;
       const [x, y] = [fromX + (toX - fromX) * part, fromY + (toY - fromY) * part];
       const at = (away: number, up: number) => new Vector3((x + outX * away) * METERS, ground + up, -(y + outY * away) * METERS);
-      const height = HEIGHT * (0.8 + random() * 0.45);
+      const turned = Math.atan2(MIDDLE_Y - y, x - MIDDLE_X) / (Math.PI * 2);
+      const isOpen = turned > URA_OPEN[0] && turned < URA_OPEN[1];
+      /* also low in front of the pools, so that they can be seen */
+      const isLow = isOpen || isAtPool(x, y);
+      const height = (isLow ? 0.9 : HEIGHT) * (0.8 + random() * 0.45);
       /* they reach into each other, so that there is no way between them */
       const width = (length / count) * METERS * (1.9 + random() * 0.6);
       const depth = DEPTH * (0.8 + random() * 0.4);
       const matrix = placed(at(depth / METERS / 2 + 20, height * 0.36), turn.clone().multiply(new Quaternion().setFromAxisAngle(UP, (random() - 0.5) * 0.3)), 1);
-      tall[Math.floor(random() * tall.length)].push(matrix.scale(new Vector3(width, height, depth)));
+      /* on the open side there are gaps between them */
+      if (!isOpen || random() < 0.3) tall[Math.floor(random() * tall.length)].push(matrix.scale(new Vector3(isOpen ? width * 0.6 : width, height, isLow ? depth * 0.35 : depth)));
       /* boulders at the foot, which stay where the wall gets out of the way of the camera */
       const size = 0.9 + random() * 1.1;
       small[Math.floor(random() * small.length)].push(placed(at(size / METERS / 3, size * 0.18), new Quaternion().setFromAxisAngle(UP, random() * Math.PI * 2), 1).scale(new Vector3(size, size * 0.75, size)));
@@ -82,5 +92,5 @@ export function buildUraWall(level: number): Parts {
       places[index].forEach((_, instance) => mesh.setColorAt(instance, new Color().setScalar(0.82 + random() * 0.3)));
       return mesh;
     });
-  return still(...meshes(high, tall, hideFromBehind(rock(0xa08848, 0x6c5e36))), ...meshes(low, small, rock(0x8a7236, 0x5a5030)));
+  return still(...meshes(high, tall, hideFromBehind(rock(0xa8841e, 0x5c420e))), ...meshes(low, small, rock(0x8c6c1a, 0x52400e)));
 }

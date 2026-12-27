@@ -24,8 +24,9 @@ import { buildRuins, type Ruins } from "./scenery/ruins.ts";
 import { buildSanctum, type Sanctum } from "./scenery/sanctum.ts";
 import { buildScaffolds, type Scaffolds } from "./scenery/scaffolds.ts";
 import { buildShelves, type Shelves } from "./scenery/shelves.ts";
-import { buildSinters, type Sinters } from "./scenery/sinters.ts";
 import { buildSpears, type Spears } from "./scenery/spears.ts";
+import { buildStormGorge, type StormGorge } from "./scenery/storm-gorge.ts";
+import { buildSulfurField, type SulfurField } from "./scenery/sulfur-field.ts";
 import { facingCenter, still } from "./scenery/tools.ts";
 import { buildTemple, type Temple } from "./scenery/temple.ts";
 import { buildTitanGorge, type TitanGorge } from "./scenery/titan-gorge.ts";
@@ -58,7 +59,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Islets | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Sanctum | Scaffolds | Shelves | Sinters | Spears | Streams | Temple | TitanGorge | Toadstools | Torrents | Trunks | Veil | Wisps;
+export type Scenery = Bastion | Braziers | Chains | Cliffs | Colossi | Comets | Crypt | Eye | Gargoyles | Hall | Hideout | Hoard | Islets | Observatory | Pagodas | Palace | Roots | Rotunda | Ruins | Sanctum | Scaffolds | Shelves | Spears | StormGorge | Streams | SulfurField | Temple | TitanGorge | Toadstools | Torrents | Trunks | Veil | Wisps;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -107,9 +108,10 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   sanctum: buildSanctum,
   scaffolds: buildScaffolds,
   shelves: buildShelves,
-  sinters: buildSinters,
   spears: buildSpears,
+  "storm-gorge": buildStormGorge,
   streams: buildStreams,
+  "sulfur-field": buildSulfurField,
   temple: buildTemple,
   "titan-gorge": buildTitanGorge,
   toadstools: buildToadstools,

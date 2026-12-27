@@ -4,7 +4,7 @@
  * The places of the things on the ground are taken from the arena picture of Elite Insights.
  */
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Sprite, SpriteMaterial, Vector2, Vector3,
+  BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector2, Vector3,
 } from "three";
 import { boulder, cone, crag, join, soften, tube } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
@@ -14,6 +14,7 @@ import { deadTree, grass } from "../plants.ts";
 import { scatter } from "../props.ts";
 import { createCloudNoise, createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
+import { buildSteam } from "./steam.ts";
 import { clearView, placed, repeat, UP } from "./tools.ts";
 
 export interface TitanGorge {
@@ -281,32 +282,10 @@ function buildLandmarks(site: Site): Group {
   return group;
 }
 
-/** Puffs that rise from the cone and fade */
-function buildSteam(site: Site): { object: Group; update: (time: number) => void } {
-  const canvas = new OffscreenCanvas(64, 64);
-  const context = canvas.getContext("2d")!;
-  const gradient = context.createRadialGradient(32, 32, 2, 32, 32, 31);
-  gradient.addColorStop(0, "rgba(255,255,255,0.9)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 64, 64);
-  const map = new CanvasTexture(canvas);
-  const object = new Group();
-  object.position.set((11300 + GEYSER[0] * INCHES_PER_PIXEL) * METERS, site.floor + 2.9, (3794 + GEYSER[1] * INCHES_PER_PIXEL) * METERS);
-  const puffs = Array.from({ length: 22 }, () => new Sprite(new SpriteMaterial({ map, color: 0xf2f0e8, transparent: true, depthWrite: false })));
-  object.add(...puffs);
-  const update = (time: number) => puffs.forEach((puff, index) => {
-    const age = (time / 3200 + index / puffs.length) % 1;
-    puff.position.set(Math.sin(index * 7.3) * age * 0.9 + age * age * 1.5, age * 13, Math.cos(index * 4.1) * age * 0.9);
-    puff.scale.setScalar(1 + age * 4);
-    puff.material.opacity = 0.75 * (1 - age) * Math.min(1, age * 12);
-  });
-  return { object, update };
-}
-
 export function buildTitanGorge(plan: TitanGorge, site: Site): Parts {
   const place = planSlope(plan, site);
-  const steam = buildSteam(site);
+  const vent = new Vector3((11300 + GEYSER[0] * INCHES_PER_PIXEL) * METERS, site.floor + 2.9, (3794 + GEYSER[1] * INCHES_PER_PIXEL) * METERS);
+  const steam = buildSteam([{ at: vent, size: 1 }]);
   const object = new Group();
   object.add(buildSlope(place, site), buildDeadWood(place, site), buildTwisted(plan, site), buildGround(site), buildLandmarks(site), steam.object);
   return { object, update: steam.update };

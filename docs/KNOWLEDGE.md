@@ -451,7 +451,7 @@ _No notes yet._
 
 **Done**
 - Ground after the terrain of the map: reddish brown gravel, patches of pitted blue gray rock with sharp edges and pale pebbles, for the Godsquall version too.
-- Surroundings: white rock with heaps of red boulders and dark trees. The black towers are gone, there are none in the game.
+- Surroundings after pictures of the game (from the user): a gorge from north to south. Orange blocky rock with a cave in the east, dark mossy rock in the west, thin bare trees, an open valley with forest and mountains in the north, a path with a steaming vent in the south, golden pieces that float and arms of gold behind the west wall (`scenery/storm-gorge.ts`). Heights and places are estimates from the pictures, which were taken in the game with north up on the minimap. The black towers are gone, there are none in the game.
 - The cones of Mainshock and Foreshock have the right direction since the directions in `effects.json` are read correctly.
 
 **Found out**
@@ -469,8 +469,9 @@ _No notes yet._
 - Bloodstone shards are gadgets with their own look, and the tether is skill 74707. The look is a long faceted crystal with red threads that lies on the ground (picture of the wiki; the user says that it does not hover after the drop).
 - Steam Prison has three steps in the log: the warning on the player (effect 093D22A7…, 3 s), the same effect at the place where it was put (1.5 s), then 1B48612F… for 10 s. With the last one a crust comes out of the ground, long mounds with water in them (`fixtures/stone-rings.ts`), after a picture of the game from the user. The minimap shows it as a ring of 400 to 500.
 - Bodies for the Fumaroller (26744, the smaller 26797 and others) and the Ventshot (26824) after the models of the game. Ura has large rear legs now.
-- Arena: khaki ground with dark stripes, white terraces and golden knobs.
-- Rock walls close the field (`src/scene/arena/ura-wall.ts`). Their line is the inner edge of the rocks in the picture of Elite Insights, traced by hand. The players of 80 logs stay inside of it. How high and what shape the walls are is a guess.
+- Arena after pictures of the game (from the user): sulfur yellow ground with dark brown stripes, shelves of crust, flowstone and steam on tall yellow cliffs, a dark peak in the north east, and an open east side where the ground drops into the clouds (`scenery/sulfur-field.ts`). The two glowing pools are where the picture of Elite Insights has water. The pools behind the walls and all heights are estimates.
+- Rock walls close the field (`src/scene/arena/ura-wall.ts`). Their line is the inner edge of the rocks in the picture of Elite Insights, traced by hand. The players of 80 logs stay inside of it. They are low in the east and in front of the pools. How high and what shape the walls are is a guess.
+- The renderer's tone mapping turns a bright orange into a pale red, so glowing lava needs a color with more yellow than it should look.
 - Pressure blast: it catches players within 180 of the target's place at once (the others who were lifted were 12 to 199 away) and leaves nothing on the ground. They float in a bubble of their own, and the log already lifts them.
 - Landing effect 0E5D1FC6…: without a scale at landings of Ura and at new sulfuric geysers, where no water is drawn; with the scale 0.6 at slams. Propel hits up to 600 around the landing.
 - The toxic fields really grow that far: their hits reach the drawn radius. Only their edge is drawn, as they cover each other.

@@ -3,6 +3,7 @@
  * The names are those of the encounters in encounters.json.
  */
 import { stone, type Theme } from "./theme.ts";
+import { URA_OPEN } from "./ura-wall.ts";
 
 /* Spirit Vale: a jungle between high cliffs, dark and wet */
 const VALE_GUARDIAN: Theme = {
@@ -434,63 +435,67 @@ const GREER: Theme = {
   particles: { color: 0xe8c060, size: 0.05, rise: 0.12 },
 };
 
-/* Wet slate in the rain of a storm, between brown cliffs */
+/*
+ * Mount Balrior: the gorge of the storm, after pictures of the game. Brown gravel, orange rock in the east, dark rock with moss in the west,
+ * an open valley in the north and a narrow way in the south.
+ */
 const DECIMA: Theme = {
   platform: {
-    /* after the ground of the map: reddish brown gravel, patches of pitted blue gray rock with sharp edges, and heaps of pale pebbles */
-    floor: stone(14, 21, 31, { paving: "ground", stone: 45, dirt: 0.3, stains: [{ on: 380, color: "#4a4a1e", strength: 0.8 }], layers: [
-      { colors: ["#4a302a", "#8a675a"], amount: 0.62, size: 1.3, soft: 0.6, strength: 0.6, grain: 0.14, height: 140 },
-      { colors: ["#313b44", "#6b7682"], amount: 0.4, size: 9, soft: 0.04, strength: 0.96, grain: 0.55, height: 190 },
-      { colors: ["#222b33", "#56626d"], amount: 0.13, size: 1.1, soft: 0.1, strength: 0.55, grain: 0.25, height: 90 },
-      { colors: ["#776650", "#ab9a7e"], amount: 0.08, size: 4.5, soft: 0.08, strength: 0.92, grain: 0.22, height: 210 },
+    floor: stone(38, 34, 23, { paving: "ground", stone: 120, dirt: 0.4, layers: [
+      { colors: ["#2c2618", "#4a4028"], amount: 0.34, size: 9, soft: 0.45, strength: 0.82, grain: 0.8, height: 110 },
+      { colors: ["#5c4c2c", "#83704a"], amount: 0.46, size: 1.3, soft: 0.5, strength: 0.7, grain: 0.14, height: 150 },
+      { colors: ["#6a3010", "#944a1a"], amount: (x, y) => (x > 14 ? 0.34 : x > -10 && y < -20 ? 0.22 : 0.07), size: 13, soft: 0.45, strength: 0.82, grain: 0.3 },
+      { colors: ["#262e0c", "#46521a"], amount: (x) => (x < -34 ? 0.6 : x < -18 ? 0.24 : 0.04), size: 8, soft: 0.25, strength: 0.9, grain: 0.3, height: 140 },
+      { colors: ["#5e5640", "#9c906c"], amount: 0.08, size: 0.65, soft: 0.05, strength: 0.85, grain: 0.3, height: 200 },
     ] }),
-    wall: 0x2c2a28, depth: 60,
+    wall: 0x3a3020, depth: 60,
   },
-  sky: [0x1c2c38, 0x5a7278, 0x1c2024],
-  clouds: 0x7d9096,
-  cloudiness: 0.95,
-  far: [{ color: 0x4a3c30, height: 0.2 }, { color: 0x4a5860, height: 0.34 }],
-  fog: { color: 0x3a5a62, near: 34, far: 210 },
-  sun: { color: 0xdce8f0, intensity: 2.2, direction: [0.4, 1, 0.3] },
-  ambient: { sky: 0x8cb8c0, ground: 0x4a4238, intensity: 1.3 },
-  below: { kind: "ground", color: 0x3a3a26, depth: 10 },
+  sky: [0x4a6a80, 0xaebcbe, 0x22241c],
+  clouds: 0xc4ccc8,
+  cloudiness: 0.8,
+  far: [{ color: 0x3c4a2c, height: 0.14 }, { color: 0x4c6264, height: 0.25 }, { color: 0x6c848a, height: 0.34 }],
+  fog: { color: 0x728890, near: 55, far: 320 },
+  /* low in the west, so that the orange rock shines and the other side lies in its shade */
+  sun: { color: 0xffd896, intensity: 3, direction: [-0.6, 0.62, 0.3] },
+  ambient: { sky: 0x94acb0, ground: 0x46381a, intensity: 1.05 },
+  below: { kind: "ground", color: 0x3a3a1c, depth: 10 },
   props: [
-    { kind: "grass", count: 420, color: 0x6a6a34, distance: [0.3, 12] },
-    { kind: "rocks", count: 40, color: 0x4a4038, distance: [1, 13] },
-    { kind: "deadTrees", count: 14, color: 0x3a3430, distance: [4, 12] },
-    { kind: "conifers", count: 14, color: 0x28341f, distance: [8, 14] },
+    { kind: "grass", count: 420, color: 0x62601e, distance: [0.3, 10] },
+    { kind: "rocks", count: 36, color: 0x6c5432, distance: [1, 10] },
   ],
   scenery: [
-    { kind: "cliffs", color: 0xa8a598, moss: 0x55562c, growth: 0.18, grain: [1, 0.5, 1], gap: 17, height: 36, stretch: 1.9, rim: [{ kind: "conifers", color: 0x263220, count: 90 }], trunks: { color: 0x8a8478, count: 16 } },
-    /* heaps of red boulders in front of the white rock */
-    { kind: "cliffs", color: 0x8c4c30, moss: 0x5a5c2c, growth: 0.14, gap: 12, height: 13, stretch: 0.85, open: [[-0.12, 0.12], [0.24, 0.32], [0.5, 0.56], [0.72, 0.8]] },
+    { kind: "cliffs", color: 0x9e6a30, grain: [1, 0.45, 1], gap: 8, height: 40, stretch: 1.15, open: [[0.22, 0.81]], rim: [{ kind: "conifers", color: 0x2a3418, count: 50 }] },
+    { kind: "cliffs", color: 0x55533a, moss: 0x43541a, growth: 0.62, gap: 9, height: 40, stretch: 1.6, open: [[-0.31, 0.3], [0.68, 0.69]], rim: [{ kind: "conifers", color: 0x1e2a16, count: 80 }], vines: { color: 0x35461a, count: 60 } },
+    { kind: "storm-gorge" },
   ],
-  /* rain */
-  particles: { color: 0xbcd4ff, size: 0.035, rise: -14 },
+  particles: { color: 0xd8c890, size: 0.04, rise: 0.1 },
 };
 
-/* Sulfur sand with dark mud, next to cliffs with yellow flowstone and an open plain */
+/* Mount Balrior: the lair of Ura, after pictures of the game. Yellow sulfur ground with dark stripes, glowing pools, and a drop in the east */
 const URA: Theme = {
   platform: {
-    floor: stone(44, 26, 29, { paving: "ground", stone: 120, dirt: 0.32, layers: [{ colors: ["#6a5a1c", "#a38a26"], amount: 0.2, size: 9, soft: 0.7, strength: 0.6 }], stains: [{ on: "#ccc4b4", color: "#2c1f1a", strength: 0.95 }, { on: "#dcd2c0", color: "#3b2a22", strength: 0.9 }, { on: "#ded2ba", color: "#7a6428", strength: 0.75 }, { on: "#b9e2e0", color: "#2f8a78" }] }),
-    wall: 0x6e4a1c, depth: 60,
+    floor: stone(46, 68, 33, { paving: "ground", stone: 120, dirt: 0.3, layers: [
+      { colors: ["#8a6c0c", "#c49c18"], amount: 0.34, size: 12, soft: 0.6, strength: 0.7, grain: 0.3 },
+      { colors: ["#5a440a", "#8c6c12"], amount: 0.2, size: 3.5, soft: 0.5, strength: 0.55, grain: 0.3, height: 120 },
+      { colors: ["#2e2006", "#52400e"], amount: (x) => (x < -52 ? 0.55 : 0.02), size: 6, soft: 0.25, strength: 0.9, grain: 0.6, height: 90 },
+    ], stains: [{ on: "#ccc4b4", color: "#2a1704", strength: 0.97 }, { on: "#dcd2c0", color: "#3a2206", strength: 0.93 }, { on: "#ded2ba", color: "#6a4c0c", strength: 0.8 }, { on: "#b9e2e0", color: "#d86a10" }] }),
+    wall: 0x5c400c, depth: 60,
   },
-  sky: [0x3e5f7a, 0xa9b3a4, 0x6a4a1e],
-  clouds: 0xd9d6cc,
-  cloudiness: 0.72,
-  far: [{ color: 0x8a6a1c, height: 0.07 }, { color: 0x573f1e, height: 0.19, isFlat: true }],
-  fog: { color: 0x958658, near: 45, far: 260 },
-  sun: { color: 0xfff0c8, intensity: 3.1, direction: [0.55, 1, 0.3] },
-  ambient: { sky: 0xb9c2b4, ground: 0x7a4a18, intensity: 1.05 },
-  below: { kind: "ground", color: 0x86682c, depth: 12 },
-  props: [{ kind: "rocks", count: 46, color: 0x8f7a2c, distance: [1, 16] }],
+  sky: [0x2c4256, 0x8a9aa6, 0x3a3420],
+  clouds: 0xb0b8ba,
+  cloudiness: 0.85,
+  far: [{ color: 0x6c5a26, height: 0.06 }, { color: 0x3e5058, height: 0.17 }, { color: 0x647880, height: 0.28 }],
+  fog: { color: 0x66767a, near: 60, far: 300 },
+  sun: { color: 0xffd45c, intensity: 3.3, direction: [0.5, 0.66, 0.4] },
+  ambient: { sky: 0x9aa890, ground: 0x6a4a0a, intensity: 1.0 },
+  /* seen from high above */
+  below: { kind: "clouds", color: 0x6c7c80, depth: 1000 },
+  props: [],
   scenery: [
-    { kind: "cliffs", color: 0x7c6a34, moss: 0xb59a24, growth: 0.3, layers: { color: 0x5b5a34, size: 9 }, gap: 12, height: 46, stretch: 1.3, open: [[0.02, 0.4]] },
-    { kind: "cliffs", color: 0xc79a2a, grain: [1, 0.16, 1], gap: 8, height: 17, stretch: 3.2, open: [[-0.12, 0.62], [0.72, 0.8]] },
-    { kind: "sinters", terraces: [[0.44, 15], [0.5, 11], [0.62, 19], [0.655, 13], [0.74, 16], [0.88, 12]], gap: 8, knobs: 90 },
-    { kind: "streams", stream: "steam", color: 0xf5efd8, count: 16, gap: [3, 15], width: 5, height: 20, start: -1 },
+    { kind: "cliffs", color: 0x8a7c34, moss: 0xc4a010, growth: 0.4, layers: { color: 0x565024, size: 7 }, gap: 16, height: 58, stretch: 1.6, open: [URA_OPEN] },
+    { kind: "sulfur-field", open: URA_OPEN },
   ],
-  particles: { color: 0xffe08a, size: 0.05, rise: 0.4 },
+  particles: { color: 0xffd860, size: 0.05, rise: 0.4 },
 };
 
 /* The training area at the aerodrome: a clearing in the jungle */
