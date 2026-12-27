@@ -64,6 +64,9 @@ const BRUTALIZE_JUMP = 38136;
 const BRUTALIZE = 38013;
 const FANATICAL_RESILIENCE = 38226;
 
+/** How long before a shock wave he raises both spears, to ram them into the ground, and how long after it he is done */
+const SLAM = { before: 1100, after: 1000 };
+
 /** One has to bring somebody to the other one. */
 const BETRAYALS = [{ buff: 37966, radius: 300, color: "#2fd45a" }, { buff: 38247, radius: 80, color: "#8dff3a" }];
 const BETRAYAL_DURATION = 6000;
@@ -158,6 +161,19 @@ function brutalizeStates(boss: Actor): NonNullable<Actor["states"]> {
   return states;
 }
 
+/** The stomp with both spears from which each shock wave comes, between what else he does */
+function addSlams(boss: Actor, waves: number[]): void {
+  const changes = boss.states!.times.map((time, index) => ({ time, name: boss.states!.names[index] }));
+  const isBusy = (time: number) => (changes.findLast((change) => change.time <= time)?.name ?? "") !== "";
+  const slams = waves.filter((wave) => !isBusy(wave - SLAM.before) && !isBusy(wave)).flatMap((wave) => {
+    const [start, end] = [{ time: wave - SLAM.before, name: "slam" }, { time: wave + SLAM.after, name: "" }];
+    /* if he already goes on to something else, that ends the stomp */
+    return changes.some(({ time }) => time > start.time && time <= end.time) ? [start] : [start, end];
+  });
+  const all = [...changes, ...slams].sort((a, b) => a.time - b.time);
+  boss.states = { times: all.map(({ time }) => time), names: all.map(({ name }) => name) };
+}
+
 export const samarog: EncounterModule = {
   isRelevant: (agent, events) => agent.kind === "gadget" && events.histories.get(agent)?.maxHealth === SPEAR_HEALTH,
 
@@ -167,6 +183,7 @@ export const samarog: EncounterModule = {
     addSpears(context);
     for (const boss of replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === SAMAROG)) {
       boss.states = brutalizeStates(boss);
+      addSlams(boss, context.events.effects.filter((effect) => effect.guid.startsWith(WAVE_EFFECT)).map((effect) => effect.time));
       addAlcoveSpears(context, boss);
       for (const span of timesWith(boss, INVULNERABLE)) replay.shapes.push(areaAt(boss, span, { size: [BUBBLE_RADIUS], color: "#c9a4ff", opacity: 0.3, style: "dome" }));
     }

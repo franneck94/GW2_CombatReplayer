@@ -21,6 +21,20 @@ const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
   if (state?.name === "jump") part.rotation.x = Math.sin(rush(state.since / 0.9) * Math.PI) * 0.8;
 };
 
+/** Both arms go up, ram the spears into the ground, which sends out a shock wave, and pull them out again. In seconds. */
+const SLAM = { up: 0.8, down: 1.1, held: 1.7, back: 2.1 };
+const slamming: Motion = (part, { pose: { state } }) => {
+  part.position.set(0, 0, 0);
+  if (state?.name !== "slam") return;
+  const t = state.since;
+  const raised = Math.sin(rush(t / SLAM.up) * Math.PI * 0.5);
+  const fallen = rush((t - SLAM.up) / (SLAM.down - SLAM.up)) ** 2;
+  const rest = 1 - rush((t - SLAM.held) / (SLAM.back - SLAM.held));
+  /* turned at the shoulders, so that the arms stay on the body; on the way up the points swing forward, and then they stick in the ground */
+  part.position.y = (raised * 0.3 * (1 - fallen) - fallen * 0.25) * rest;
+  part.rotation.set((-0.55 * raised * (1 - fallen) + 0.08 * fallen) * rest, 0, 0);
+};
+
 /** His whole body goes down with each of the stomps, jumps, or hangs forward after his bar is broken. */
 const brutalizing: Motion = (part, { time, pose: { state } }) => {
   part.position.set(0, 0, 0);
@@ -33,6 +47,13 @@ const brutalizing: Motion = (part, { time, pose: { state } }) => {
   } else if (state?.name === "jump") {
     part.position.y = Math.sin(rush(state.since / 0.9) * Math.PI) * 1.5;
     part.rotation.x = -0.25 + rush(state.since / 0.9) * 0.5;
+  } else if (state?.name === "slam") {
+    /* he rears up and throws his weight onto the spears */
+    const raised = Math.sin(rush(state.since / SLAM.up) * Math.PI * 0.5);
+    const fallen = rush((state.since - SLAM.up) / (SLAM.down - SLAM.up)) ** 2;
+    const rest = 1 - rush((state.since - SLAM.held) / (SLAM.back - SLAM.held));
+    part.position.y = (raised * 0.25 * (1 - fallen) - fallen * 0.15) * rest;
+    part.rotation.x = (-0.22 * raised * (1 - fallen) + 0.2 * fallen) * rest;
   } else if (state?.name === "stagger") {
     const share = rush(state.since / 0.5);
     part.position.y = -0.12 * share;
@@ -67,7 +88,7 @@ export function samarog(scale: number): Sculpture {
     const hand: Point = [side * 0.95, 0.42, 0.42];
     const held = <T extends BufferGeometry>(geometry: T) => geometry.translate(hand[0], -2.02, hand[2]);
     return {
-      at: [side * 0.48, 2.0, 0.12], motion: striking(side, 0.7),
+      at: [side * 0.48, 2.0, 0.12], motion: all(striking(side, 0.7), slamming),
       shapes: [
         [flesh, tube(mirrored([[0, 0, 0], [0.36, 0.08, 0.04], [0.68, 0.06, 0.16]], side), [0.25, 0.2, 0.15], 9)],
         [hide, tube([[side * 0.62, 0.05, 0.14], [side * 0.84, 0.16, 0.3], hand], [0.16, 0.17, 0.11], 9), boulder(0.24, 0.24, 0.24, 6).translate(...hand)],
