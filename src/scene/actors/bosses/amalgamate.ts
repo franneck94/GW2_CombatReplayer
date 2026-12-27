@@ -9,7 +9,7 @@ import { add, burning, cracked, Creature, glowing, rough } from "../creature.ts"
 import { both, floating, nodding, Sculpture, type Limb } from "../sculpture.ts";
 
 /** Everything here is in meters, as it has only one size. The platform is at the height 0. */
-const FIRE = 0xff6a0c;
+const FIRE = 0xff7e10;
 
 /** Stone that turned green like old copper, the tiles of copper and of dull gold on it, brown rock, and the black rock below that glows in its cracks */
 const materials = () => ({
@@ -70,6 +70,29 @@ export function amalgamate(): Sculpture {
     at: [side * 2.6, 2.6, 1.6], motion: floating(side + 4, 0.2),
     shapes: [[m.stone, blade(3.4, side > 0 ? 8 : 6.4, 2.4, -0.1).translate(side * 0.8, 0, 0.6), arch(side, 0.5, 5.2).translate(-side * 1.2, 1.4, 1.4)], [m.gold, box(3.2, 0.4, 2.6).translate(side * 0.7, 2, 0.6)]],
   }));
+  /* it crouches: two broken arches of stone reach out and down like the haunches of an animal, and end in heavy feet */
+  const haunches = both((side): Limb => {
+    const bow = (from: Place, over: Place, to: Place, thick: [number, number, number]) => tube([from, over, to], thick, 6);
+    return {
+      at: [side * 3.4, 3.4, -0.4], motion: floating(side + 6, 0.18),
+      shapes: [
+        [m.stone, bow([side * 0.6, 1.6, 0], [side * 6.4, 2.6, 0.6], [side * 9, -2.4, 1.6], [2.3, 2.1, 1.6]), boulder(3.6, 3.4, 3.4, 160 + side).translate(side * 6.8, 1.6, 0.8), boulder(3, 4.6, 3.2, 162 + side).translate(side * 9.8, -5.6, 2)],
+        ...tiled(mosaic(3.2, 3.4, 170 + side * 5), (part) => part.rotateY(side * 0.5).translate(side * 7.4, 1.4, 2.6)),
+        [m.gold, join(ring(2.1, 0.28).rotateY(Math.PI / 2).rotateZ(-side * 0.7).translate(side * 8.6, -1.2, 1.3), box(2.6, 0.4, 2.8).rotateZ(side * 0.3).translate(side * 9.8, -3.6, 2))],
+        [m.rock, join(boulder(2.6, 2.4, 2.6, 164 + side).translate(side * 9.4, -2.6, 1.6), ...[-1, 0, 1].map((toe) => blade(1.3, 2.8, 1.2).rotateX(-0.7).translate(side * 9.8 + toe * 1.3, -8.2, 3.2)))],
+        [m.fire, join(bow([side * 0.2, 1, 0.6], [side * 5.6, 1.4, 1.2], [side * 8.6, -2.6, 2], [1, 0.7, 0.35]), ball(0.8, 1).translate(side * 9.6, -3.8, 2.6))],
+      ],
+    };
+  });
+  /* the shoulders reach far out to where its arms begin */
+  const yoke = both((side): Limb => ({
+    at: [side * 10.6, 11.4, -0.4], motion: floating(side + 8, 0.22),
+    shapes: [
+      [m.stone, join(boulder(4.2, 3.4, 3.6, 180 + side).translate(side * 0.4, 0, 0), boulder(2.8, 2.6, 2.8, 182 + side).translate(side * 3.4, -0.8, 0.4), blade(1.6, 4, 1.4).rotateZ(side * 2.4).translate(side * 2, 2.6, 0))],
+      [m.gold, lattice(1.9, 0.8, 9).rotateZ(Math.PI / 2 - side * 0.2).translate(-side * 1.6, -0.2, 0)],
+      [m.fire, ball(1.1, 1).scale(1.6, 0.8, 1).translate(-side * 2.6, -0.4, 0)],
+    ],
+  }));
   const debris = Array.from({ length: 16 }, (_, index) => blade(1 + dice(index) * 1.1, 1.8 + dice(index + 9) * 2.4, 1 + dice(index + 5) * 0.8).rotateZ(index * 1.3).rotateY(index).translate(Math.cos(index * 2.4) * (6 + (index % 5) * 1.4), -8 + ((index * 3.7) % 13), Math.sin(index * 2.4) * (3 + (index % 4))));
   /* a column of the palace, with its capital, sticks out of its back over the right shoulder */
   const column = (part: BufferGeometry, height: number) => part.translate(0, height, 0).rotateZ(0.38).rotateX(-0.2).translate(-6.6, 14.6, -2.6);
@@ -88,6 +111,8 @@ export function amalgamate(): Sculpture {
     limbs: [
       { shapes: [
         [m.fire, tube([[0, -8.5, 0.4], [0.6, -4, 0], [-0.5, 3, 0.6], [0.4, 8.6, 0.6], [0, 13, 1.4]], [0.3, 2.2, 2.6, 2.8, 1], 9), ...both((side) => tube([[0, 11.6, 0.4], [side * 5, 12.6, 0.4], [side * 10, 11.8, 0]], [1.5, 0.9, 0.6], 6)), tube([[0.2, 14, 2.6], [0.4, 8, 3.4], [0, 2, 3]], [0.4, 0.7, 0.2], 6)],
+        /* its chest is split open, and the fire comes out of it */
+        [m.fire, join(...both((side) => tube([[side * 3.6, 13.6, 2], [side * 1.2, 11, 3.6], [side * 0.3, 7.4, 3.9], [0, 3.6, 3.4]], [0.25, 0.85, 1.25, 0.5], 7)), boulder(2.6, 3.4, 1.4, 190).translate(0, 8.4, 3))],
         [m.core, boulder(6.4, 9, 5, 96).translate(0, 9.4, -0.8), boulder(4.6, 6, 4, 97).translate(0, 3, -0.6), boulder(3.2, 4.4, 3, 98).translate(0, 14.4, 0.4), boulder(3.4, 7, 3, 99).translate(0, -4, -0.8)],
       ] },
       { at: [0, 0, 0], shapes: [
@@ -97,7 +122,7 @@ export function amalgamate(): Sculpture {
         [m.rock, boulder(3, 3.8, 2.8, 126).translate(0.4, -9.6, 0.6)],
         [m.stone, blade(2.6, 4, 2).translate(-0.6, -9.4, 1.4)],
       ] },
-      ...chest, ...shoulders, ...hips, ...loose,
+      ...chest, ...shoulders, ...yoke, ...hips, ...haunches, ...loose,
       { at: [0, -5, 0], motion: floating(7, 0.25), shapes: [[m.stone, ...debris.filter((_, index) => index % 3 > 0)], [m.rock, ...debris.filter((_, index) => index % 3 === 0)]] },
       { at: [0, 19, 2.2], motion: (part, moment) => { nodding(0.18)(part, moment); part.rotation.y *= 1.6; }, shapes: head(m) },
     ],
