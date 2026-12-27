@@ -32,6 +32,11 @@ const DISTORTION = 21973;
 /** An orb of a pylon falls for as long as its circle is there, and whoever stands in it catches it. They have Critical Mass while they carry it. */
 const SHOWER = { effect: "845D252D05631740B3B2309457FB4338", height: 650, above: 70, look: { style: "ball", color: "#eadcff", radius: 55 } } as const;
 const CRITICAL_MASS = 56424;
+/**
+ * How far from a pylon whoever holds it can walk. The effect is on each pylon from when it can be held until it is gone.
+ * It has no size in the log: those who hold one walk up to 690 from it, and hardly ever farther but to fetch an orb.
+ */
+const PYLON_RANGE = { effect: "A91E6639D2CC3749884EBDD5EFC1A596", radius: 700, color: "#3dffbe" };
 const ENERGY_ORB = { species: 21946, radius: 200 };
 const TWISTER = { species: 21987, radius: 450 };
 /** This module shows them itself. The cone of Ether Strikes is much too short for him. */
@@ -89,6 +94,12 @@ function addEffects({ effects }: Events, { shapes }: Replay): void {
       const hit = time + ETHER_STRIKES.delay;
       shapes.push(area({ ...cone, start: time, end: hit, color: "#ff8a30", isGrowing: true }), area({ ...cone, start: hit, end: time + ETHER_STRIKES.duration, color: "#d79aff", opacity: 0.6, style: "energy" }));
     }
+  }
+}
+
+function addPylonRanges({ effects }: Events, { shapes }: Replay): void {
+  for (const { guid, time: start, end, point } of effects) {
+    if (guid === PYLON_RANGE.effect) shapes.push(area({ size: [PYLON_RANGE.radius], start, end, color: PYLON_RANGE.color, opacity: 0.55, isOutline: true, point }));
   }
 }
 
@@ -156,6 +167,7 @@ export const qadimThePeerless: EncounterModule = {
       actor.states = gadgets.find(({ point }) => isNear(point, [...actor.path.points], 40))?.history.states;
     }
     addEffects(events, replay);
+    addPylonRanges(events, replay);
     addCircles(replay);
     markTank(replay, FIXATED);
     const boss = replay.actors.find((actor) => actor.speciesId === PEERLESS);
