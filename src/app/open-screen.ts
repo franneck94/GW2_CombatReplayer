@@ -2,6 +2,7 @@ import { encounters, iconUrl, speciesIcons } from "../data/index.ts";
 import { element, icon, setText } from "../hud/dom.ts";
 import { FolderChooser } from "./folder-chooser.ts";
 import { findByLink, loadLogFolder, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
+import { buildSettings, loadSettings } from "./settings.ts";
 
 const SHOWN_LOGS = 150;
 const PASTE_LINK = "Paste a link from Wingman or dps.report";
@@ -50,6 +51,7 @@ export interface OpenActions {
 export class OpenScreen {
   readonly root: HTMLElement;
   private readonly list = element(".log-list");
+  private readonly settings = element(".open-settings");
   private readonly note = element("p.note");
   private readonly status = element("p.status");
   private readonly search = element("input.search");
@@ -76,6 +78,7 @@ export class OpenScreen {
     };
     this.root = element(
       ".open-screen",
+      this.settings,
       element("header", element("h1", "Combat Replayer"), element("p", "Watch arcdps logs of Guild Wars 2 from the point of view of any player.")),
       element(".open-row", this.search, button, file),
       this.status,
@@ -84,6 +87,13 @@ export class OpenScreen {
       this.list,
       element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser and are not uploaded."),
     );
+    this.showSettings();
+  }
+
+  /** Builds the button of the settings anew, as a replay can have changed them */
+  showSettings(): void {
+    /* they take effect when a log is opened */
+    this.settings.replaceChildren(buildSettings(loadSettings(), () => {}).root);
   }
 
   async load(): Promise<void> {

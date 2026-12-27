@@ -108,6 +108,7 @@ export class App {
     this.replayScreen?.close();
     this.replayScreen = undefined;
     this.openScreen.root.hidden = false;
+    this.openScreen.showSettings();
     document.title = "Combat Replayer";
   }
 }
