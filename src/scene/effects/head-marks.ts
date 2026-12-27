@@ -1,5 +1,5 @@
-/* A large arrow above the head of somebody, as the game shows it for the target of an attack. It can be seen through everything. */
-import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, type Camera } from "three";
+/* A sign above the head of somebody: the large arrow that the game shows for the target of an attack, or a small shard. It can be seen through everything. */
+import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, type BufferGeometry, type Camera } from "three";
 import type { Actor, HeadMark } from "../../replay/model.ts";
 import type { ActorPlace } from "./skill-lights.ts";
 
@@ -8,6 +8,8 @@ const HEIGHT = 1.5;
 const BOB = 0.18;
 /** From this distance on it grows, so that it does not get too small */
 const NEAR = 24;
+/** In meters: the tip of the shard above the head */
+const SHARD_HEIGHT = 0.4;
 
 /** It points down to the origin and is about 1.5 m high. */
 function arrowShape(): Shape {
@@ -18,40 +20,57 @@ function arrowShape(): Shape {
   return shape;
 }
 
+/** A small crystal that points down to the origin, about 0.6 m high */
+function shardShape(): Shape {
+  const shape = new Shape();
+  shape.moveTo(0, 0);
+  for (const [x, y] of [[0.14, 0.23], [0.09, 0.5], [0, 0.6], [-0.11, 0.43], [-0.13, 0.19]]) shape.lineTo(x, y);
+  shape.closePath();
+  return shape;
+}
+
 export class HeadMarks {
   readonly group = new Group();
-  private readonly arrows: { actor: number; marks: HeadMark[]; arrow: Group; color: MeshBasicMaterial }[];
+  private readonly shapes: Record<NonNullable<HeadMark["symbol"]> | "arrow", BufferGeometry>;
+  private readonly signs: { actor: number; marks: HeadMark[]; sign: Group; back: Mesh; front: Mesh; color: MeshBasicMaterial }[];
 
   constructor(actors: Actor[]) {
-    const geometry = new ShapeGeometry(arrowShape());
+    const [arrow, shard] = [new ShapeGeometry(arrowShape()), new ShapeGeometry(shardShape())];
+    this.shapes = { arrow, shard };
     const layer = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
     const edge = new MeshBasicMaterial({ ...layer, color: "#06240c" });
-    this.arrows = actors.flatMap(({ id, marks }) => {
+    this.signs = actors.flatMap(({ id, marks }) => {
       if (!marks?.length) return [];
       const color = new MeshBasicMaterial(layer);
-      const back = new Mesh(geometry, edge);
-      back.scale.set(1.24, 1.14, 1);
-      back.position.y = -0.1;
+      const back = new Mesh(arrow, edge);
       back.renderOrder = 4;
-      const front = new Mesh(geometry, color);
+      const front = new Mesh(arrow, color);
       front.renderOrder = 5;
-      const arrow = new Group().add(back, front);
-      this.group.add(arrow);
-      return [{ actor: id, marks, arrow, color }];
+      const sign = new Group().add(back, front);
+      this.group.add(sign);
+      return [{ actor: id, marks, sign, back, front, color }];
     });
   }
 
   update(time: number, placeOf: (actor: number) => ActorPlace | undefined, camera: Camera): void {
-    for (const { actor, marks, arrow, color } of this.arrows) {
+    for (const { actor, marks, sign, back, front, color } of this.signs) {
       const mark = marks.find(({ start, end }) => time >= start && time < end);
       const place = mark && placeOf(actor);
-      arrow.visible = place !== undefined;
+      sign.visible = place !== undefined;
       if (!mark || !place) continue;
       color.color.set(mark.color);
+      const symbol = mark.symbol ?? "arrow";
+      back.geometry = front.geometry = this.shapes[symbol];
+      /* the edge around the sign: the small shard needs a relatively wider one */
+      const [wide, high] = symbol === "arrow" ? [1.24, 1.14] : [1.4, 1.22];
+      back.scale.set(wide, high, 1);
+      back.position.y = symbol === "arrow" ? -0.1 : -0.08;
       const size = Math.max(1, place.position.distanceTo(camera.position) / NEAR);
-      arrow.position.copy(place.position).y += place.height + HEIGHT * size + BOB * Math.sin(time / 180);
-      arrow.scale.setScalar(size);
-      arrow.quaternion.copy(camera.quaternion);
+      /* the arrow points at somebody and moves, the shard only stays with who carries it */
+      const above = symbol === "arrow" ? HEIGHT + (BOB * Math.sin(time / 180)) / size : SHARD_HEIGHT;
+      sign.position.copy(place.position).y += place.height + above * size;
+      sign.scale.setScalar(size);
+      sign.quaternion.copy(camera.quaternion);
     }
   }
 }

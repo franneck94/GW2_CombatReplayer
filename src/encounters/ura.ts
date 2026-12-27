@@ -67,6 +67,8 @@ const PRESSURE_BLAST = { target: 75067, bubble: 74754, radius: 180 };
 /** Around one who floats in it */
 const BUBBLE_RADIUS = 70;
 const SULFURIC_TARGET = { buff: 75376, radius: 300 };
+/** Deterrence: on a player for as long as they carry a bloodstone shard */
+const SHARD_CARRIER = { buff: 75075, color: "#ff2a2a" };
 
 const ofGeyser = (agent: Agent, history: AgentHistory | undefined) => agent.kind === "gadget" && GEYSER_WIDTHS.includes(agent.hitboxWidth) && GEYSER_HEALTH.includes(history?.maxHealth ?? 0);
 
@@ -148,6 +150,7 @@ export const ura: EncounterModule = {
       else if (actor.kind === "gadget" && !actor.look && actor.maxHealth <= HELPER_HEALTH) actor.look = "hidden";
       for (const { start, end } of timesWith(actor, PRESSURE_BLAST.target)) shapes.push(area({ start, end, size: [PRESSURE_BLAST.radius], color: WARNING, isGrowing: true, opacity: 0.12, anchor: actor.id }));
       for (const { start, end } of timesWith(actor, PRESSURE_BLAST.bubble)) shapes.push(area({ start, end, size: [BUBBLE_RADIUS], color: "#8fd8ff", style: "dome", anchor: actor.id }));
+      for (const { start, end } of timesWith(actor, SHARD_CARRIER.buff)) (actor.marks ??= []).push({ start, end, color: SHARD_CARRIER.color, symbol: "shard" });
       for (const { start, end } of timesWith(actor, SULFURIC_TARGET.buff)) shapes.push(area({ start, end, size: [SULFURIC_TARGET.radius], color: SULFUR, isGrowing: true, anchor: actor.id }));
       for (const { skill, start, end } of actor.casts) {
         if (skill === Skill.FullSteam) {

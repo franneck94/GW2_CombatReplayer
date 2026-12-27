@@ -104,11 +104,13 @@ export interface Leap {
   height: number;
 }
 
-/** An arrow above the head of somebody who is the target of an attack */
+/** A sign above the head of somebody: an arrow for the target of an attack, or a small shard for who carries one */
 export interface HeadMark {
   start: number;
   end: number;
   color: string;
+  /** An arrow without it */
+  symbol?: "shard";
 }
 
 export interface Actor {
