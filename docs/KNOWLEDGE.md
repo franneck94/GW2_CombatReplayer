@@ -55,6 +55,8 @@ In meters (1 inch of the game is 0.0254 m).
 
 ## What the real models look like
 
+**Ten of them follow pictures** in `docs/bosses/real_pics` now, and where a line below says otherwise, the picture counts: Vale Guardian (blue like glass with lightning and one round eye), Gorseval, Sabetha, Slothasor (orange and yellow wet hide), Matthias (the man until 40 %, then the abomination, see `Matthias` in `salvation-pass.ts`), Keep Construct, Xera, Cairn (black and crimson crystal), Mursaat Overseer (bronze) and Deimos.
+
 - **Vale Guardian:** slim, smooth, gray-white humanoid. Pointed head like an onion with a dark round hole as its face. Thorns at shoulders, forearms, hips and knees. The split guardians are the same in glowing red, green and blue.
 - **Gorseval:** dark body like bark, pale skull with a crest like a fan, purple tongues below it, very long thin arms with claws, 4 or 5 long bony spines on the back, short legs.
 - **Sabetha:** long black hair, dark red and black leather with orange-gold trims, large plate on one shoulder, long split coat.
