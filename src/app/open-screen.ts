@@ -5,7 +5,8 @@ import { findByLink, loadLogFolder, parseReportLink, timeOfLink, type LocalLog, 
 import { LogModes } from "./modes.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 
-const SHOWN_LOGS = 150;
+/** The latest days are open until they have this many logs, older ones are closed */
+const OPEN_LOGS = 150;
 const PASTE_LINK = "Paste a link from Wingman or dps.report";
 const FOLDER = /^(.*?)\s*\((\d+)\)$/;
 const LOG_NAME = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
@@ -63,6 +64,8 @@ export class OpenScreen {
     this.showFolder(folder);
   });
   private logs: ListedLog[] = [];
+  /** The days that were opened or closed by hand */
+  private readonly openDays = new Map<string, boolean>();
   private readonly modes = new LogModes();
 
   constructor(private readonly actions: OpenActions) {
@@ -146,16 +149,37 @@ export class OpenScreen {
     }
     const words = query.split(/\s+/);
     const found = this.logs.filter((log) => words.every((word) => log.text.includes(word)));
-    setText(this.note, found.length > SHOWN_LOGS ? `The latest ${SHOWN_LOGS} of ${found.length.toLocaleString()} logs` : this.logs.length > 0 && found.length === 0 ? "No log fits your search." : "");
-    const rows: HTMLElement[] = [];
-    let day = "";
-    for (const log of found.slice(0, SHOWN_LOGS)) {
-      const logDay = dayFormat.format(log.date);
-      if (logDay !== day) rows.push(element("h2", logDay));
-      day = logDay;
-      rows.push(this.buildRow(log));
+    setText(this.note, this.logs.length > 0 && found.length === 0 ? "No log fits your search." : "");
+    const byDay = new Map<string, ListedLog[]>();
+    for (const log of found) {
+      const day = dayFormat.format(log.date);
+      if (!byDay.get(day)?.push(log)) byDay.set(day, [log]);
     }
-    this.list.replaceChildren(...rows);
+    let before = 0;
+    const days = [...byDay].flatMap(([day, logs]) => {
+      const isOpen = this.openDays.get(day) ?? before < OPEN_LOGS;
+      before += logs.length;
+      return this.buildDay(day, logs, isOpen);
+    });
+    this.list.replaceChildren(...days);
+  }
+
+  /** The heading of a day, which opens and closes its logs. Their rows are only built once they are seen. */
+  private buildDay(day: string, logs: ListedLog[], isOpen: boolean): HTMLElement[] {
+    const toggle = element("button.day", element("span.date", day), element("span.count", logs.length === 1 ? "1 log" : `${logs.length} logs`));
+    const rows = element(".day-logs");
+    const show = (open: boolean) => {
+      if (open && rows.childElementCount === 0) rows.append(...logs.map((log) => this.buildRow(log)));
+      rows.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    toggle.onclick = () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      this.openDays.set(day, open);
+      show(open);
+    };
+    show(isOpen);
+    return [element("h2", toggle), rows];
   }
 
   private buildReportRow(report: ReportLink): HTMLElement {

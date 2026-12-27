@@ -209,6 +209,37 @@ button.primary:hover {
   margin-top: 4px;
 }
 
+.log-list .day {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.log-list .day::before {
+  content: "▸";
+  width: 12px;
+}
+
+.log-list .day[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+.log-list .day:hover .date {
+  text-decoration: underline;
+}
+
+.log-list .day .count {
+  color: var(--muted);
+  font: 14px "Alegreya Sans", sans-serif;
+}
+
 .log:hover {
   border-color: var(--edge);
   background: rgba(255, 224, 170, 0.1);
