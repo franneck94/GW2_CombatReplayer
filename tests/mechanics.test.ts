@@ -66,6 +66,13 @@ describe("mechanics", () => {
     expect(counted(buildReplay(log.read())).Ported).toEqual([[3000, 0], [9000, 0]]);
   });
 
+  it("counts whom the Echo of Dhuum picks up, only when he is there", () => {
+    const picks = [gain(PLAYER, 49125, 3000, 2000), gain(PLAYER, 49125, 3120, 2000), { ...gain(PLAYER, 49125, 4000, 0), buffRemove: 1 }, gain(PLAYER, 49125, 12_000, 2000)];
+    const withEcho = fight(19450, 0).agent({ address: 3000, name: "Ender's Echo", species: 19628 }).move(START + 1000, 3000, 0, 0, 0).event(...picks).move(START + 20_000, 3000, 0, 0, 0);
+    expect(counted(buildReplay(withEcho.read())).Echo).toEqual([[3000, 0], [12_000, 0]]);
+    expect(counted(buildReplay(fight(19450, 0).event(...picks).read())).Echo).toBeUndefined();
+  });
+
   it("has nothing to count in a fight without such mechanics", () => {
     expect(buildReplay(fight(16235, 0).read()).mechanics).toBeUndefined();
   });

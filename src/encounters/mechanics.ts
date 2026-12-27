@@ -196,6 +196,15 @@ const eatenMushrooms: Rule = (context) => {
     .sort((a, b) => a.time - b.time);
 };
 
+/* ---------------------------------------------------------------- Dhuum */
+
+/** He is only there in the challenge mode. Whom he holds gets the buff again and again. */
+const ENDERS_ECHO = 19628;
+const ECHOS_PICKUP = 49125;
+
+const pickedUp: Rule = (context) =>
+  context.events.agents.agents.some((agent) => agent.kind === "npc" && agent.speciesId === ENDERS_ECHO) ? gained([ECHOS_PICKUP], 3000)(context) : undefined;
+
 /* ---------------------------------------------------------------- what throws players around */
 
 const controlled = (kinds: Control["kind"][]): Rule => (context) => {
@@ -271,7 +280,10 @@ const COLUMNS: Record<string, Column[] | undefined> = {
       find: (context) => (context.events.isSummary ? undefined : oilTriggers(context).map(({ time, player }) => ({ time, player: player.id, amount: 1 }))),
     },
   ],
-  Dhuum: [{ name: "Bombs", title: "Got the bomb (Arcing Affliction)", find: gained([47646]) }],
+  Dhuum: [
+    { name: "Bombs", title: "Got the bomb (Arcing Affliction)", find: gained([47646]) },
+    { name: "Echo", title: "Picked up by Ender's Echo", find: pickedUp },
+  ],
   Sabir: [{ name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges }],
   Adina: [
     { name: "Blind", title: "Blinded (Radiant Blindness)", find: gained([56593]) },
