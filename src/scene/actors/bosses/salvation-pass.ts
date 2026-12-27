@@ -1,9 +1,15 @@
 /* Slothasor, Matthias, the bandits, and those who are with them */
-import { ball, boulder, bowl, box, join, plate, ring, rod, shard, tube } from "../../figure/geometry.ts";
+import { ball, boulder, bowl, box, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { Group } from "three";
 import { pair, skirt } from "../../figure/armor.ts";
+import type { FigureModel } from "../../figure/figure.ts";
+import type { ActorPose, Body } from "../body.ts";
+import { dress } from "../costume.ts";
 import { glowing, rough, smooth } from "../creature.ts";
+import type { Humanoid } from "../humanoid.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
 import { around, Sculpture, turning, waving, type Limb } from "../sculpture.ts";
+import { top } from "./clothes.ts";
 import { slothasor, slubling } from "./slothasor.ts";
 
 /** Ruby shards that grow from a place: each with its lean to the side, its lean to the back, its length and its thickness */
@@ -11,7 +17,7 @@ const cluster = ([x, y, z]: [number, number, number], shards: [side: number, bac
   join(...shards.map(([side, back, length, thick]) => shard(thick, length, thick * 0.8, 6).translate(0, length * 0.42, 0).rotateX(-back).rotateZ(-side).translate(x, y, z)));
 
 /** Matthias as he turned into an abomination: bare chest, and huge red crystals on his back, his left arm and in his skin */
-const MATTHIAS: Costume = {
+const ABOMINATION: Costume = {
   colors: { body: 0xa08478, joints: 0x5a2a26, armor: 0x6b6460, cloth: 0xcfc6b6, accent: 0x7a161c, glow: 0xb00a14, shine: 0.3 },
   proportions: { spine003: 1.38, head: 0.82, handL: 1.7, handR: 1.45, forearmL: 1.15 },
   parts: [
@@ -35,6 +41,70 @@ const MATTHIAS: Costume = {
     ...pair("shin", "armor", () => rod(0.066, 0.085, 0.36, 10).translate(0.098, 0.28, -0.005)),
   ],
 };
+
+/** The man before that: a long coat of red leather with rows of studs, a red sash over his shoulder, bronze gauntlets, a painted mask, and his staff on his back */
+const MATTHIAS: Costume = {
+  colors: { body: 0xa8765a, joints: 0x3a1410, armor: 0x9a5c38, cloth: 0x6a2018, accent: 0x1a0d0c, glow: 0x9a0e14, shine: 0.2 },
+  parts: [
+    /* short black hair, and a mask below his eyes with dark swirls */
+    { bone: "head", finish: "accent", build: () => join(bowl(0.137, Math.PI * 0.5).rotateX(-0.34).scale(0.96, 1.08, 1.05).translate(0, 1.705, -0.01), ...[-0.06, -0.02, 0.02, 0.06].map((x) => shard(0.05, 0.07, 0.04, 4).rotateX(0.7).translate(x, 1.83, 0.06)), ...[-1, 1].map((side) => ball(0.011, 1).scale(1.4, 0.8, 0.8).translate(side * 0.036, 1.703, 0.118))) },
+    { bone: "head", finish: "cloth", build: () => plate([[-0.092, 1.685], [-0.03, 1.69], [0, 1.68], [0.03, 1.69], [0.092, 1.685], [0.065, 1.6], [0, 1.565], [-0.065, 1.6]], 0.02).translate(0, 0, 0.11) },
+    { bone: "head", finish: "accent", build: () => join(...[-1, 1].map((side) => join(tube([[side * 0.008, 1.69, 0.124], [side * 0.022, 1.65, 0.128], [side * 0.06, 1.64, 0.124], [side * 0.08, 1.665, 0.11]], [0.004, 0.011, 0.009, 0.002], 5), tube([[side * 0.006, 1.58, 0.122], [side * 0.03, 1.615, 0.128], [side * 0.012, 1.645, 0.128]], [0.008, 0.007, 0.002], 5))), tube([[0, 1.73, 0.12], [0, 1.68, 0.132], [0, 1.6, 0.128]], [0.004, 0.008, 0.002], 5)) },
+    /* the closed coat with a high collar */
+    ...top("cloth"),
+    { bone: "spine003", finish: "cloth", build: () => turned([[0.085, 1.47], [0.09, 1.54], [0.13, 1.61]], 14, 0.5, Math.PI * 2 - 1) },
+    ...pair("upper_arm", "cloth", () => join(rod(0.082, 0.07, 0.3, 10).rotateZ(Math.PI / 2).translate(0.34, 1.46, -0.01), ball(0.092, 2).translate(0.21, 1.455, -0.01))),
+    ...pair("forearm", "cloth", () => rod(0.07, 0.055, 0.22, 10).rotateZ(Math.PI / 2).translate(0.55, 1.46, -0.02)),
+    ...skirt(0.86, 0.23),
+    /* the sash over his right shoulder */
+    { bone: "spine003", finish: "glow", build: () => join(bowl(0.13).scale(1.15, 0.8, 1.15).rotateZ(0.5).translate(-0.23, 1.46, -0.01), tube([[-0.22, 1.5, 0.04], [-0.1, 1.43, 0.15], [0.02, 1.38, 0.17], [0.1, 1.45, 0.13]], [0.05, 0.042, 0.028, 0.012], 8), tube([[-0.2, 1.46, 0.07], [-0.16, 1.32, 0.16], [-0.17, 1.2, 0.13]], [0.04, 0.035, 0.008], 6)) },
+    /* straps with buckles down the front, and studs */
+    { bone: "spine003", finish: "armor", build: () => join(...[1.18, 1.26, 1.34].map((y) => join(box(0.11, 0.022, 0.014).translate(-0.03, y, 0.165), ...[-0.085, 0.045, 0.085].map((x) => shard(0.024, 0.024, 0.02, 4).translate(x, y, 0.168))))) },
+    { bone: "spine002", finish: "armor", build: () => join(...[1.04, 1.11].map((y) => join(box(0.11, 0.022, 0.014).translate(-0.03, y, 0.15), ...[-0.085, 0.045, 0.085].map((x) => shard(0.024, 0.024, 0.02, 4).translate(x, y, 0.154))))) },
+    ...pair("thigh", "armor", () => join(...[0.84, 0.72, 0.6, 0.48, 0.36, 0.24].flatMap((y) => { const out = 0.19 + (0.94 - y) * 0.06; return [box(0.07, 0.02, 0.014).rotateY(0.2).translate(out * 0.2, y, out * 0.96), shard(0.026, 0.026, 0.022, 4).translate(out * 0.5, y, out * 0.86), shard(0.026, 0.026, 0.022, 4).translate(out * 0.78, y + 0.04, out * 0.62)]; }))),
+    ...pair("thigh", "glow", () => turned([[0.232, 0.19], [0.238, 0.14]], 14, -0.16, Math.PI + 0.32).scale(1, 1, 0.94)),
+    /* the belt with its shield */
+    { bone: "hips", finish: "armor", build: () => join(ring(0.172, 0.03).scale(1, 0.88, 1.2).rotateX(Math.PI / 2).translate(0, 1.0, 0.008), plate([[-0.14, 1.04], [-0.04, 1.05], [-0.035, 0.94], [-0.09, 0.87], [-0.135, 0.93]], 0.03).translate(0, 0, 0.165), ball(0.028, 1).translate(-0.088, 0.975, 0.185)) },
+    /* bronze gauntlets, and boots */
+    ...pair("forearm", "armor", () => join(turned([[0.048, 0], [0.058, 0.1], [0.09, 0.22]], 10).rotateZ(Math.PI / 2).translate(0.74, 1.46, -0.02), plate([[0, 0], [-0.06, 0.09], [-0.14, 0.02]], 0.014).translate(0.62, 1.5, -0.02))),
+    ...pair("shin", "cloth", () => rod(0.06, 0.08, 0.42, 10).translate(0.098, 0.3, -0.005)),
+    ...pair("foot", "glow", () => join(box(0.11, 0.085, 0.23).translate(0.1, 0.045, 0.03), ball(0.056, 2).scale(1, 0.75, 1.15).translate(0.1, 0.043, 0.14))),
+    /* the staff across his back, with its head of curved blades over his left shoulder */
+    { bone: "spine003", finish: "armor", build: () => join(
+      tube([[-0.36, 0.78, -0.22], [0.36, 1.82, -0.22]], [0.022, 0.022], 6), ball(0.055, 1).translate(-0.38, 0.76, -0.22),
+      ...[-0.9, -0.3, 0.5].map((lean) => tube([[-0.38, 0.76, -0.22], [-0.42 + Math.sin(lean) * 0.12, 0.7 - Math.cos(lean) * 0.07, -0.22], [-0.46 + Math.sin(lean) * 0.2, 0.66 - Math.cos(lean) * 0.12, -0.22]], [0.028, 0.018, 0.003], 5)),
+      ...[-1, 1].flatMap((side) => [0, 1, 2].map((row) => {
+        const [x, y] = [0.24 + row * 0.1, 1.65 + row * 0.145];
+        return tube([[x, y, -0.22], [x + side * 0.13 - 0.01, y + side * -0.09 + 0.07, -0.22], [x + side * 0.15 + 0.05, y + side * -0.1 + 0.24, -0.22]], [0.04, 0.028, 0.003], 5);
+      })),
+    ) },
+    { bone: "spine003", finish: "glow", build: () => shard(0.09, 0.34, 0.07, 6).rotateZ(-0.6).translate(0.56, 2.12, -0.22) },
+  ],
+};
+
+/** He starts as the man, and from 40 % on he is the abomination that the log lets him grow into. */
+class Matthias implements Body {
+  readonly root = new Group();
+  readonly height: number;
+  private readonly forms: Humanoid[];
+
+  constructor(scale: number, model: FigureModel) {
+    this.forms = [MATTHIAS, ABOMINATION].map((costume) => dress(model, costume, scale));
+    this.forms[1].root.visible = false;
+    this.root.add(...this.forms.map((form) => form.root));
+    this.height = this.forms[0].height;
+  }
+
+  update(pose: ActorPose, elapsed: number): void {
+    const isChanged = (pose.size ?? 1) > 1.2;
+    this.forms.forEach((form, index) => (form.root.visible = (index === 1) === isChanged));
+    this.forms[isChanged ? 1 : 0].update(pose, elapsed);
+  }
+
+  setOpacity(opacity: number): void {
+    for (const form of this.forms) form.setOpacity(opacity);
+  }
+}
 
 /** A flower with a thick stem that spits at everybody */
 function plant(scale: number): Sculpture {
@@ -71,7 +141,7 @@ export const SALVATION_PASS: LookTable = [
   [[16088], { outfit: "Warrior", weapons: ["Hammer", ""], scale: 1.6 }],
   [[16137], { outfit: "Ranger", weapons: ["Rifle", ""], scale: 1.4 }],
   [[16125], { outfit: "Elementalist", weapons: ["Torch", "Torch"], scale: 1.4 }],
-  [[16115], { costume: MATTHIAS, weapons: ["", ""], scale: 1.9 }],
+  [[16115], { build: (scale, model) => new Matthias(scale, model), scale: 1.9 }],
   [[16068], { kind: "tornado", ...colors(0xc2501c, 0x5a1c0c, 0xff8a2a), scale: 1.5 }],
   [[16139], { build: icyPatch, scale: 1.9 }],
   [[16108], { build: stormCloud, scale: 2 }],

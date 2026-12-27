@@ -97,7 +97,10 @@ export class ActorView {
       const { mainHand, offHand } = this.pose.isGliding || this.pose.life === "down" ? EMPTY_HANDS : heldAt(this.actor, time);
       body.hold(mainHand, offHand);
     }
-    if (this.actor.size) this.resize(body, smoothValueAt(this.actor.size, time, 1, GROWING));
+    if (this.actor.size) {
+      this.pose.size = smoothValueAt(this.actor.size, time, 1, GROWING);
+      this.resize(body, this.pose.size);
+    }
     body.update(this.pose, elapsed);
     body.setOpacity(this.opacity * this.clearness * this.built!.opacity);
   }

@@ -22,6 +22,8 @@ export interface ActorPose {
   isGliding: boolean;
   /** On a chair or a throne */
   isSitting?: boolean;
+  /** How much larger than usual it is now, for those that grow */
+  size?: number;
   /** While it jumps, see leapAt in src/replay/tracks.ts */
   leap?: LeapState;
 }
