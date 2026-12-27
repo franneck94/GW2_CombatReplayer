@@ -1,4 +1,5 @@
 import type { Object3D } from "three";
+import type { Control } from "../../replay/model.ts";
 import type { LeapState } from "../../replay/tracks.ts";
 
 export type ActionKind = "swing" | "thrust" | "shoot" | "spell" | "roll" | "revive";
@@ -10,6 +11,8 @@ export interface ActorPose {
   /** Where it moves to, relative to where it looks, in radians */
   moveAngle: number;
   life: "alive" | "down" | "dead";
+  /** While it is thrown around or feared: the seconds since it started and until it ends */
+  control?: { kind: Control["kind"]; since: number; left: number };
   /** The seconds since it is so */
   lifeTime: number;
   action?: { kind: ActionKind; progress: number; skill?: number };

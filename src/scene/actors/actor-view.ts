@@ -5,6 +5,7 @@ import type { ActorPlace } from "../effects/skill-lights.ts";
 import type { FigureModel } from "../figure/figure.ts";
 import { METERS, toHeading, toScene } from "../space.ts";
 import type { ActorPose } from "./body.ts";
+import { throwAround } from "./knocked.ts";
 import { Humanoid } from "./humanoid.ts";
 import { buildBody, buildPlayer, type BuiltBody } from "./looks.ts";
 import { heldAt, PoseReader } from "./pose.ts";
@@ -93,6 +94,7 @@ export class ActorView {
     /* only the body, as its place on the ground is what others have to avoid */
     body.root.position.y += (this.pose.leap?.height ?? 0) * METERS;
     body.root.rotation.y = toHeading(this.reader.facing);
+    throwAround(body.root, this.pose.control);
     if (body instanceof Humanoid && this.actor.kind === "player") {
       const { mainHand, offHand } = this.pose.isGliding || this.pose.life === "down" ? EMPTY_HANDS : heldAt(this.actor, time);
       body.hold(mainHand, offHand);

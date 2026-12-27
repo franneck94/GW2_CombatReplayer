@@ -31,6 +31,20 @@ function diamondShape(): Shape {
   return shape;
 }
 
+/** A star over somebody who cannot do anything, about 0.7 m high */
+function starShape(): Shape {
+  const shape = new Shape();
+  for (let corner = 0; corner < 10; corner++) {
+    const angle = (corner * Math.PI) / 5;
+    const radius = corner % 2 === 0 ? 0.36 : 0.15;
+    const [x, y] = [Math.sin(angle) * radius, 0.36 + Math.cos(angle) * radius];
+    if (corner === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return shape;
+}
+
 /** A small crystal that points down to the origin, about 0.6 m high */
 function shardShape(): Shape {
   const shape = new Shape();
@@ -47,7 +61,7 @@ export class HeadMarks {
 
   constructor(actors: Actor[]) {
     const [arrow, shard] = [new ShapeGeometry(arrowShape()), new ShapeGeometry(shardShape())];
-    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()) };
+    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()) };
     const layer = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
     const edge = new MeshBasicMaterial({ ...layer, color: "#06240c" });
     this.signs = actors.flatMap(({ id, marks }) => {

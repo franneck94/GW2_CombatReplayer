@@ -3,7 +3,7 @@ import { encounterModules } from "../../encounters/index.ts";
 import { addMechanics } from "../../encounters/mechanics.ts";
 import { phaseRules } from "../../encounters/phases/index.ts";
 import type { RawLog } from "../../evtc/reader.ts";
-import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type Message, type Replay, type Side } from "../model.ts";
+import { DefianceState, LifeState, type Actor, type ActorRole, type Control, type Hits, type Message, type Replay, type Side } from "../model.ts";
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { buildBorders } from "./borders.ts";
@@ -115,6 +115,21 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
   };
 }
 
+/** Some knocks are written as several kinds at once, and one can follow the other before it is over. */
+function buildControls(all: Events["controls"], agent: Agent): Control[] {
+  const controls: Control[] = [];
+  for (const { time: start, target, kind, duration } of all) {
+    if (target !== agent) continue;
+    const last = controls.at(-1);
+    if (last && start < last.end && (kind === last.kind || start - last.start < 100)) last.end = Math.max(last.end, start + duration);
+    else controls.push({ start, end: start + duration, kind });
+  }
+  return controls;
+}
+
+/** The sign above the head of those who cannot do anything */
+const CONTROL_COLORS: Record<Control["kind"], string> = { knockdown: "#ffd23c", launch: "#ffd23c", float: "#8fd8ff", fear: "#ff5ad0" };
+
 function buildHits(all: Events["hits"], idOf: (agent: Agent | undefined) => number): Hits {
   const hits = all.filter((hit) => idOf(hit.target) >= 0);
   return {
@@ -218,6 +233,10 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
     const history = events.histories.get(agent) ?? new AgentHistory();
     const actor = buildActor(id, agent, history, participants.sideOf(agent), events);
     const skillBar = agent.kind === "player" ? buildSkillBar(actor, history.casts, actor.weaponSet, actor.buffs, (skill) => nameOf(skill, log)) : undefined;
+    if (agent.kind === "player") {
+      actor.controls = buildControls(events.controls, agent);
+      actor.marks = actor.controls.map(({ start, end, kind }) => ({ start, end, color: CONTROL_COLORS[kind], symbol: "stun" }));
+    }
     return { ...actor, skillBar, master: agent.master ? idOf(ownerOf(agent)) : -1, casts: history.casts.map((cast) => ({ ...cast, target: idOf(cast.target) })) };
   });
 

@@ -85,12 +85,14 @@ export class PoseReader {
     const leap = actor.leaps && leapAt(actor.leaps, time);
 
     const lifeIndex = indexAt(actor.life.times, time);
+    const control = actor.controls?.find(({ start, end }) => time >= start && time < end);
     const life = lifeIndex < 0 ? LifeState.Alive : actor.life.values[lifeIndex];
     return {
       speed: isTeleport || leap ? 0 : speed,
       moveAngle: speed > 0.3 && !isTeleport ? angleBetween(this.facing, Math.atan2(y, x)) : 0,
       life: life === LifeState.Dead ? "dead" : life === LifeState.Down ? "down" : "alive",
       lifeTime: lifeIndex < 0 ? 0 : (time - actor.life.times[lifeIndex]) / 1000,
+      control: control && life === LifeState.Alive ? { kind: control.kind, since: (time - control.start) / 1000, left: (control.end - time) / 1000 } : undefined,
       action: this.actionAt(time),
       state: actor.states && stateAt(actor.states, time),
       isFighting: this.isFighting(time),

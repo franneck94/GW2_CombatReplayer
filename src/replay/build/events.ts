@@ -4,7 +4,7 @@
  */
 import type { EventCursor, RawLog } from "../../evtc/reader.ts";
 import { AnimationEnd, ArcBuild, ContentType, Result, StateChange } from "../../evtc/statechange.ts";
-import { DefianceState, HitKind, LifeState, type Cast, type PathTrack, type SquadMarker, type StateTrack } from "../model.ts";
+import { DefianceState, HitKind, LifeState, type Cast, type Control, type PathTrack, type SquadMarker, type StateTrack } from "../model.ts";
 import { StepTrackBuilder } from "../tracks.ts";
 import { AgentTable, type Agent } from "./agents.ts";
 import { BuffStacks } from "./buff-stacks.ts";
@@ -138,12 +138,23 @@ export interface RawMissile {
   speed: number;
 }
 
+/** That somebody is thrown around or feared. arcdps writes it like damage of a skill that stands for the kind. */
+export interface RawControl {
+  time: number;
+  target: Agent;
+  kind: Control["kind"];
+  duration: number;
+}
+
+const CONTROL_SKILLS: Record<number, Control["kind"]> = { 23294: "knockdown", 23295: "knockdown", 23300: "knockdown", 23297: "launch", 23296: "float", 23307: "fear" };
+
 export interface Events {
   agents: Pick<AgentTable, "agents">;
   histories: Map<Agent, AgentHistory>;
   hits: RawHit[];
   buffApplies: RawBuffApply[];
   buffLosses: RawBuffLoss[];
+  controls: RawControl[];
   effects: RawEffect[];
   missiles: RawMissile[];
   /** The gadgets behind the attack targets, like the hands of a boss */
@@ -194,6 +205,7 @@ class EventCollector implements Events {
   readonly histories = new Map<Agent, AgentHistory>();
   readonly hits: RawHit[] = [];
   readonly buffApplies: RawBuffApply[] = [];
+  readonly controls: RawControl[] = [];
   readonly buffLosses: RawBuffLoss[] = [];
   readonly effects: RawEffect[] = [];
   readonly missiles: RawMissile[] = [];
@@ -426,6 +438,11 @@ class EventCollector implements Events {
       /* since buffs have their own type, the part that the barrier took can be in the overstack */
       const barrier = event.isShields ? (this.hasBuffStates && event.overstack) || event.buffDamage : 0;
       this.hits.push({ time, source, target, skill: event.skill, amount: event.buffDamage, kind: HitKind.Condition, isFoe: event.iff === 1, isFriend: event.iff === 0, barrier });
+      return;
+    }
+    if (event.result === Result.CrowdControl) {
+      const control = CONTROL_SKILLS[event.skill];
+      if (control && target && event.value > 0) this.controls.push({ time, target, kind: control, duration: event.value });
       return;
     }
     const kind = hitKind(event);

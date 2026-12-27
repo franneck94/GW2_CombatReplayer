@@ -6,8 +6,8 @@ import { area, findGadgets, placeFixtures, timesIn, timesWith, toFixture, type P
 import type { EncounterModule } from "./types.ts";
 
 const SLOTHASOR = 16123;
-const MUSHROOM_HEALTH = 14_940;
-const MUSHROOM_SIZE = 73;
+export const MUSHROOM_HEALTH = 14_940;
+export const MUSHROOM_SIZE = 73;
 /** Whoever eats one of these becomes a slubling for a while, and can eat the poisonous ones. */
 const IMBUED_MUSHROOMS: Place[] = [{ point: [8856, -528, 16] }, { point: [7596, -1416, 0] }, { point: [6883, -357, -40] }, { point: [8226, 1006, -188] }];
 const IMBUED_RADIUS = 70;

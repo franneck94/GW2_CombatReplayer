@@ -105,12 +105,19 @@ export interface Leap {
 }
 
 /** A sign above the head of somebody: an arrow for the target of an attack, a small shard for who carries one, or a diamond for the tank */
+/** Somebody is thrown around or runs in fear, and cannot do anything. */
+export interface Control {
+  start: number;
+  end: number;
+  kind: "knockdown" | "launch" | "float" | "fear";
+}
+
 export interface HeadMark {
   start: number;
   end: number;
   color: string;
   /** An arrow without it */
-  symbol?: "shard" | "tank";
+  symbol?: "shard" | "tank" | "stun";
 }
 
 export interface Actor {
@@ -169,6 +176,7 @@ export interface Actor {
   /** Only for those who change their size: how many times their usual one they are, from that time on */
   size?: StepTrack;
   marks?: HeadMark[];
+  controls?: Control[];
   /** Only for players */
   skillBar?: SkillBar;
   /** Only for gadgets, and only in logs since November 2026 */

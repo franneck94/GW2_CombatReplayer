@@ -4,10 +4,11 @@
  */
 import type { Agent } from "../replay/build/agents.ts";
 import type { RawHit } from "../replay/build/events.ts";
-import { HitKind, LifeState, type Actor, type Highlight, type Mechanic } from "../replay/model.ts";
+import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mechanic } from "../replay/model.ts";
 import { positionAt, valueAt } from "../replay/tracks.ts";
 import { greensOf } from "./cairn.ts";
-import { timesWith } from "./tools.ts";
+import { MUSHROOM_HEALTH, MUSHROOM_SIZE } from "./salvation-pass.ts";
+import { findGadgets, timesIn, timesWith } from "./tools.ts";
 import type { EncounterContext } from "./types.ts";
 
 type Found = Mechanic["events"];
@@ -173,6 +174,36 @@ const slashes: Rule = ({ events, actorOf }) => {
   });
 };
 
+/* ---------------------------------------------------------------- Slothasor */
+
+/** A slubling eats a poisonous mushroom with this. It is gone 2.36 s after the cast started. */
+const EAT = 34408;
+const EATEN_AFTER = 2360;
+
+const eatenMushrooms: Rule = (context) => {
+  const { events, replay } = context;
+  if (events.isSummary) return undefined;
+  const gone = findGadgets(events, ({ agent, history }) => history.maxHealth === MUSHROOM_HEALTH && agent.hitboxWidth === MUSHROOM_SIZE).flatMap(({ history }) =>
+    timesIn(history.states, (name) => name === "demolish", replay.end).map(({ start }) => start),
+  );
+  return playersOf(context)
+    .flatMap((player) =>
+      player.casts.flatMap(({ skill, start }) =>
+        skill === EAT && gone.some((time) => Math.abs(time - start - EATEN_AFTER) < 300) ? [{ time: start + EATEN_AFTER, player: player.id, amount: 1 }] : [],
+      ),
+    )
+    .sort((a, b) => a.time - b.time);
+};
+
+/* ---------------------------------------------------------------- what throws players around */
+
+const controlled = (kinds: Control["kind"][]): Rule => (context) => {
+  if (context.events.isSummary) return undefined;
+  return playersOf(context)
+    .flatMap((player) => (player.controls ?? []).filter((control) => kinds.includes(control.kind)).map(({ start }) => ({ time: start, player: player.id, amount: 1 })))
+    .sort((a, b) => a.time - b.time);
+};
+
 /* ---------------------------------------------------------------- Cairn */
 
 /** Who stands in one of its green circles when it triggers */
@@ -198,6 +229,11 @@ const FLUXLANCE_TARGETS = [74774, 75441, 75023, 75151, 74789, 74712, 75034];
 
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
+  Slothasor: [
+    { name: "Shrooms", title: "Ate a poisonous mushroom as a slubling", find: eatenMushrooms },
+    { name: "Knocked", title: "Knocked down or launched", find: controlled(["knockdown", "launch", "float"]) },
+    { name: "Feared", title: "Feared", find: controlled(["fear"]) },
+  ],
   Gorseval: [{ name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) }],
   Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
   ConjuredAmalgamate: [

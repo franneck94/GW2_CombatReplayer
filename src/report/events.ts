@@ -74,6 +74,8 @@ class ReportEvents implements Events {
   readonly histories = new Map<Agent, AgentHistory>();
   readonly hits: RawHit[] = [];
   readonly buffApplies: RawBuffApply[] = [];
+  /* a report does not say who was knocked down */
+  readonly controls: Events["controls"] = [];
   readonly buffLosses: RawBuffLoss[] = [];
   readonly effects = [];
   readonly missiles = [];
