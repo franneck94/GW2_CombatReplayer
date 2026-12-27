@@ -1,52 +1,73 @@
 /* The Vale Guardian, the three guardians that it splits into, and the seekers that fly around it */
-import { ball, join, plate, tube, turned } from "../../figure/geometry.ts";
-import { glowing, smooth, starry } from "../creature.ts";
+import { ball, join, ring, plate, tinted, tube, turned, type Gradient } from "../../figure/geometry.ts";
+import { glowing, painted, smooth, starry } from "../creature.ts";
 import { both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
+import type { Point } from "./bones.ts";
+import { vein } from "./traced.ts";
 
 /** A thin blade that grows out of a joint, pointing away from the body */
 const thorn = (side: number, points: [number, number][]) => plate(points.map(([x, y]) => [x * side, y]), 0.012, 0.016);
 
+const TORSO: [number, number][] = [[0.02, 0.9], [0.11, 0.94], [0.155, 1.02], [0.15, 1.1], [0.118, 1.22], [0.122, 1.32], [0.158, 1.44], [0.185, 1.54], [0.15, 1.62], [0.055, 1.68]];
+/** From the hips to the neck */
+const CLOUDS: Gradient = [[0, 0x6ac0dc], [0.22, 0x2a6a9c], [0.45, 0x14406a], [0.66, 0x14685e], [0.84, 0x4aa8c4], [1, 0x8ad8ec]];
+
+/** A part of the body with lightning under its skin, at some sides of it */
+const charged = (places: Point[], radii: number[], sides: number, angles: number[], seed: number) => ({
+  flesh: tube(places, radii, sides),
+  bolts: angles.map((angle, index) => vein(places, radii, angle, seed + index * 3.7, index ? 0.0045 : 0.007)),
+});
+
 /** Slim and smooth like a human without a face, with a point like a flame on its head, and thorns at all joints */
-const spirit = (skin: () => ReturnType<typeof smooth>, veins: () => ReturnType<typeof smooth>) => (scale: number) => {
+const spirit = (skin: () => ReturnType<typeof smooth>, veins: () => ReturnType<typeof smooth>, clouds?: () => ReturnType<typeof smooth>, patches = 0x10486a) => (scale: number) => {
   const [body, light] = [skin(), veins()];
-  const arms = both((side): Limb => ({
+  const arms = both((side): Limb => {
+    const upper = charged([[-side * 0.03, 0.02, 0], [side * 0.055, -0.03, 0], [side * 0.12, -0.17, -0.01], [side * 0.18, -0.29, 0]], [0.066, 0.07, 0.05, 0.043], 10, [side * 0.5], 3 + side);
+    const lower = charged([[0, 0.02, 0], [side * 0.045, -0.12, 0.025], [side * 0.092, -0.285, 0.056]], [0.042, 0.046, 0.024], 10, [side * 0.2, side * 1.5], 9 + side);
+    return {
     at: [side * 0.19, 1.57, -0.01], motion: striking(side, 1.5),
     shapes: [[
       body,
-      tube([[-side * 0.03, 0.02, 0], [side * 0.055, -0.03, 0], [side * 0.12, -0.17, -0.01], [side * 0.18, -0.29, 0]], [0.066, 0.07, 0.05, 0.043], 10),
+      upper.flesh,
       thorn(side, [[-0.02, 0.05], [0.05, 0.17], [0.075, 0.02], [0.03, -0.06]]),
       thorn(side, [[0.075, -0.09], [0.185, -0.03], [0.15, -0.17]]),
-    ]],
+    ], [light, ...upper.bolts]],
     limbs: [{
       at: [side * 0.18, -0.29, 0], motion: waving("x", 0.09, 1.1, side),
       shapes: [[
         body,
-        tube([[0, 0.02, 0], [side * 0.045, -0.12, 0.025], [side * 0.092, -0.285, 0.056]], [0.042, 0.046, 0.024], 10),
+        lower.flesh,
         thorn(side, [[-0.02, -0.03], [0.07, 0.1], [0.085, -0.1], [0.04, -0.14]]),
         ball(0.04, 2).scale(0.6, 1.25, 0.95).translate(side * 0.1, -0.31, 0.06),
         ...[-0.03, -0.01, 0.012, 0.032].map((z, index) => tube([[side * 0.105, -0.34, 0.06 + z], [side * 0.12, -0.4, 0.065 + z * 1.2], [side * 0.112, -0.46 + Math.abs(index - 1.5) * 0.012, 0.075 + z * 1.3]], [0.013, 0.011, 0.002], 5)),
         tube([[side * 0.08, -0.3, 0.09], [side * 0.075, -0.36, 0.115]], [0.013, 0.004], 5),
-      ]],
+      ], [light, ...lower.bolts]],
     }],
-  }));
-  const legs = both((side): Limb => ({
+    };
+  });
+  const legs = both((side): Limb => {
+    const upper = charged([[0, 0.06, 0], [side * 0.012, -0.08, 0.012], [side * 0.012, -0.28, 0.015], [0, -0.46, 0.005]], [0.085, 0.094, 0.074, 0.054], 12, [side * 0.1, side * 0.9, -side * 0.6], 15 + side);
+    const lower = charged([[0, 0.03, 0.005], [side * 0.012, -0.13, -0.022], [0, -0.3, -0.018], [0, -0.45, -0.01]], [0.053, 0.06, 0.038, 0.032], 12, [side * 0.2, -side * 0.8, side * 1.4], 21 + side);
+    return {
     at: [side * 0.09, 0.98, 0], motion: stepping(side > 0 ? 0 : 1, 0.4),
     shapes: [[
       body,
-      tube([[0, 0.06, 0], [side * 0.012, -0.08, 0.012], [side * 0.012, -0.28, 0.015], [0, -0.46, 0.005]], [0.085, 0.094, 0.074, 0.054], 12),
+      upper.flesh,
       thorn(side, [[0.03, -0.2], [0.115, 0.02], [0.11, -0.12], [0.07, -0.34]]),
       thorn(side, [[0.045, 0.02], [0.085, 0.16], [0.105, 0.05]]),
-    ]],
+    ], [light, ...upper.bolts]],
     limbs: [{
       at: [0, -0.46, 0], motion: (part, { stride }) => void (part.rotation.x = Math.max(0, Math.sin((stride + (side > 0 ? 0 : 1)) * Math.PI + 1.2)) * 0.4),
       shapes: [[
         body,
-        tube([[0, 0.03, 0.005], [side * 0.012, -0.13, -0.022], [0, -0.3, -0.018], [0, -0.45, -0.01]], [0.053, 0.06, 0.038, 0.032], 12),
+        lower.flesh,
         thorn(side, [[0.02, -0.03], [0.125, 0.03], [0.095, -0.09], [0.04, -0.28]]),
         tube([[0, -0.47, -0.05], [0, -0.475, 0.03], [side * 0.012, -0.49, 0.15]], [0.03, 0.04, 0.02], 8),
-      ]],
+      ], [light, ...lower.bolts]],
     }],
-  }));
+    };
+  });
+  const deep = smooth(clouds ? 0x10486a : patches, { roughness: 0.3 });
   const head: Limb = {
     at: [0, 1.66, 0.01], motion: nodding(0.25),
     shapes: [
@@ -59,8 +80,9 @@ const spirit = (skin: () => ReturnType<typeof smooth>, veins: () => ReturnType<t
         tube([[0, 0.3, 0.005], [0, 0.2, 0.022], [0, 0.135, 0.05], [0, 0.1, 0.082]], [0.085, 0.082, 0.052, 0.012], 10),
         tube([[0, 0.3, 0.02], [0, 0.345, 0.0], [0, 0.4, 0.028], [0, 0.5, 0.045]], [0.07, 0.05, 0.022, 0.002], 8),
       ],
-      /* it has no eyes, only lines on its forehead */
-      [light, ...both((side) => tube([[side * 0.02, 0.33, 0.062], [side * 0.045, 0.285, 0.079], [side * 0.03, 0.235, 0.094]], [0.002, 0.006, 0.002], 4))],
+      /* one round eye like a lens in the middle of its face */
+      [light, ring(0.042, 0.006).translate(0, 0.255, 0.092), ball(0.014, 1).translate(0, 0.255, 0.092), ...both((side) => tube([[side * 0.02, 0.33, 0.062], [side * 0.055, 0.29, 0.072], [side * 0.075, 0.23, 0.05]], [0.002, 0.005, 0.002], 4))],
+      [deep, ball(0.036, 2).scale(1, 1, 0.45).translate(0, 0.255, 0.086)],
     ],
   };
   return new Sculpture({
@@ -69,10 +91,12 @@ const spirit = (skin: () => ReturnType<typeof smooth>, veins: () => ReturnType<t
       {
         motion: floating(0, 0.012),
         shapes: [
-          [
-            body,
-            turned([[0.02, 0.9], [0.11, 0.94], [0.155, 1.02], [0.15, 1.1], [0.118, 1.22], [0.122, 1.32], [0.158, 1.44], [0.185, 1.54], [0.15, 1.62], [0.055, 1.68]], 20).scale(1, 1, 0.68),
-          ],
+          /* dark clouds in its chest and belly, that fade into the light of the rest */
+          clouds
+            ? [clouds(), tinted(turned(TORSO, 20).scale(1, 1, 0.68), (_, y) => [(y - 0.9) / 0.78, CLOUDS])]
+            : [body, turned(TORSO, 20).scale(1, 1, 0.68)],
+          /* the bolt that runs across its chest */
+          [light, vein([[-0.07, 1.47, 0], [0.01, 1.36, 0], [0.04, 1.25, 0], [0.15, 1.3, 0]], [0.135, 0.105, 0.09, 0.1], 0, 5, 0.009)],
           [light, ...both((side) => join(
             tube([[side * 0.03, 1.6, 0.115], [side * 0.075, 1.555, 0.137], [side * 0.05, 1.47, 0.128], [side * 0.028, 1.36, 0.098]], [0.003, 0.008, 0.007, 0.002], 5),
             tube([[side * 0.12, 1.53, 0.105], [side * 0.105, 1.42, 0.095], [side * 0.07, 1.33, 0.084]], [0.002, 0.007, 0.002], 5),
@@ -85,10 +109,11 @@ const spirit = (skin: () => ReturnType<typeof smooth>, veins: () => ReturnType<t
   }, scale);
 };
 
-export const valeGuardian = spirit(() => starry(0xa9b1bd, 0xdce8ff, { stars: 0, shine: 0.5, emissive: 0x8fa3c4, emissiveIntensity: 0.16 }, { contrast: 0.3, depth: 0.25, grain: [1.6, 0.35, 1.6] }), () => glowing(0xe6eeff, 1.6));
+/** Like clear blue glass full of clouds and lightning */
+export const valeGuardian = spirit(() => starry(0x2a86b8, 0xc4f4ff, { stars: 0, shine: 1.1, emissive: 0x1a5c88, emissiveIntensity: 0.42 }, { contrast: 1.15, depth: 0.25, grain: [1.6, 0.7, 1.6] }), () => glowing(0xd8f6ff, 2), () => painted({ roughness: 0.4, emissive: 0x0a3048, emissiveIntensity: 0.7 }, { contrast: 0.9, depth: 0.25, grain: [1.8, 0.8, 1.8] }));
 
 /** They are made of light, brighter at their outlines. */
-export const splitGuardian = (color: number, edge: number) => spirit(() => starry(color, edge, { stars: 0, shine: 1.5, emissive: color, emissiveIntensity: 0.55, opacity: 0.86 }, { contrast: 0.7, depth: 0.2, grain: [1.6, 0.35, 1.6] }), () => glowing(edge, 2.6));
+export const splitGuardian = (color: number, edge: number) => spirit(() => starry(color, edge, { stars: 0, shine: 1.5, emissive: color, emissiveIntensity: 0.55, opacity: 0.86 }, { contrast: 0.7, depth: 0.2, grain: [1.6, 0.35, 1.6] }), () => glowing(edge, 2.6), undefined, color);
 
 /** A ball of red light, with small bolts that hang down from it */
 export function seeker(scale: number): Sculpture {
