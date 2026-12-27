@@ -44,6 +44,7 @@ const SLICE_ANGLE = 36;
 /** At rotation 0 effects look to the north. */
 const NORTH = Math.PI / 2;
 const HANDS_EFFECT = "DeimosSoulFeast";
+const HANDS_RADIUS = 90;
 
 /** The giant hits the platform, and the wave runs over it in steps. */
 const WAVE_EFFECT = "90211D9C24B56945A18891E5D7D793B9";
@@ -151,6 +152,22 @@ function addSlices({ events, replay, guidOf }: EncounterContext): void {
   }
 }
 
+/** The circle under the hands. The effect comes again every second while they are there, so the times at one place are one area. */
+function addHands({ events, replay, guidOf }: EncounterContext): void {
+  const hands = guidOf(HANDS_EFFECT);
+  const places = new Map<string, { point: [number, number, number]; spans: TimeSpan[] }>();
+  for (const { guid, time: start, end, point } of events.effects) {
+    if (guid !== hands) continue;
+    const key = point.map(Math.round).join();
+    let place = places.get(key);
+    if (!place) places.set(key, (place = { point, spans: [] }));
+    const last = place.spans.at(-1);
+    if (last && start <= last.end) last.end = Math.max(last.end, end);
+    else place.spans.push({ start, end });
+  }
+  for (const { point, spans } of places.values()) for (const span of spans) replay.shapes.push(area({ ...span, size: [HANDS_RADIUS], color: "#c00c24", opacity: 0.35, style: "hands", point }));
+}
+
 /** He looks to the middle of the platform. */
 function placeGiant(giant: Actor): void {
   const { points } = giant.path;
@@ -187,7 +204,7 @@ function showBonds({ events, replay, actorOf }: EncounterContext): void {
 }
 
 export const deimos: EncounterModule = {
-  /* The hands are there to see, so their effect is not drawn, not even as a glow. */
+  /* The circle of the hands is made here, so their effect is not drawn as it is, not even as a glow. */
   effects: [SLICE_EFFECT, HANDS_EFFECT],
 
   isRelevant(agent, events) {
@@ -229,5 +246,6 @@ export const deimos: EncounterModule = {
     /* in the last phase everybody is there */
     addPorts(context, lastPhase ?? end);
     addSlices(context);
+    addHands(context);
   },
 };
