@@ -42,6 +42,10 @@ const ON_TILES: Record<string, { duration?: number; color: string; opacity: numb
   AdinaMineExplosion: { duration: 350, color: RED, opacity: 0.9 },
 };
 const MINE = "AdinaMine";
+/** A pillar that her projectiles break. The log has the effect at the pillar, but not the shot, so the flight is made up: from her, in half a second. */
+const BROKEN_PILLAR = "AdinaPillarDestroyedByProjectiles";
+/** In inches, milliseconds: the stone, the smaller ones behind it and how high above the floor they fly */
+const SHOT = { radius: 40, color: "#e8a860", flight: 500, tail: 3, delay: 40, height: 150, burst: 130 };
 /** Around whoever a pillar will rise under */
 const CHOSEN = { effect: "AdinaSelectedForPillar", radius: 60 };
 
@@ -69,6 +73,20 @@ function attacksOf(boss: Actor, { skill, start }: Cast): Parameters<typeof area>
   });
 }
 
+function addShot(replay: Replay, boss: Actor, time: number, [x, y]: readonly number[]): void {
+  const place = { x: 0, y: 0, z: 0 };
+  if (!positionAt(boss.path, time - SHOT.flight, place)) return;
+  const height = place.z - SHOT.height;
+  for (let part = 0; part <= SHOT.tail; part++) {
+    const delay = part * SHOT.delay;
+    replay.missiles.push({
+      source: boss.id, target: -1, skill: 0, start: time - SHOT.flight + delay, end: time + delay,
+      from: [place.x, place.y, height], to: [x, y, height], look: { style: "ball", color: SHOT.color, radius: SHOT.radius * (1 - part * 0.22) },
+    });
+  }
+  replay.shapes.push(area({ point: [x, y, place.z], size: [SHOT.burst], startRadius: 30, start: time, end: time + 500, color: SHOT.color, opacity: 0.9, style: "burst" }));
+}
+
 /** The walls of sand and stone that stand on her rays */
 function wallsOf(boss: Actor, { skill, start }: Cast): Fixture[] {
   const place = { x: 0, y: 0, z: 0 };
@@ -88,7 +106,7 @@ function addAttacks(replay: Replay): void {
 }
 
 export const adina: EncounterModule = {
-  effects: [...Object.keys(ON_TILES), CHOSEN.effect],
+  effects: [...Object.keys(ON_TILES), CHOSEN.effect, BROKEN_PILLAR],
   isRelevant: (agent, events) => agent.kind === "gadget" && events.histories.get(agent)?.maxHealth === HAND_HEALTH,
 
   adjust({ events, replay, actorOf, guidOf }) {
@@ -103,15 +121,18 @@ export const adina: EncounterModule = {
     addAttacks(replay);
 
     const looks = new Map(Object.entries(ON_TILES).map(([name, look]) => [guidOf(name), look]));
-    const [mine, chosen] = [guidOf(MINE), guidOf(CHOSEN.effect)];
+    const [mine, chosen, broken] = [guidOf(MINE), guidOf(CHOSEN.effect), guidOf(BROKEN_PILLAR)];
+    const boss = replay.actors.find((actor) => actor.speciesId === ADINA);
     for (const { guid, time, end, point, anchor } of events.effects) {
       if (guid === chosen && anchor) replay.shapes.push(area({ size: [CHOSEN.radius], start: time, end, color: "#ff6400", opacity: 0.5, isGrowing: true, anchor: actorOf(anchor)?.id ?? -1 }));
       if (guid === mine) {
         replay.fixtures.push({ kind: "thorns", ...standing(point), states: { times: [0, time, end], names: ["down", "up", "down"] } });
         replay.shapes.push(area({ size: [TILE_RADIUS * 0.72], start: time, end, color: RED, opacity: 0.4, point }));
       }
+      if (guid === broken && boss) addShot(replay, boss, time, point);
       const look = looks.get(guid);
       if (look) replay.shapes.push(area({ kind: "hexagon", size: [TILE_RADIUS], start: time, end: look.duration ? time + look.duration : end, color: look.color, opacity: look.opacity, isGrowing: look.isGrowing, point }));
     }
+    replay.missiles.sort((a, b) => a.start - b.start);
   },
 };
