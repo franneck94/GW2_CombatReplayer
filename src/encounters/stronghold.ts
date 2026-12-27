@@ -151,7 +151,7 @@ export const keepConstruct: EncounterModule = {
       for (const { start, end } of spirit.casts.filter((cast) => cast.skill === OVERHEAD_SMASH)) replay.shapes.push(area({ size: [SMASH_RADIUS], start, end, color: "#ff8a1e", opacity: 0.3, isGrowing: true, anchor: spirit.id }));
     }
     for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
-      for (const span of timesWith(player, XERAS_FURY)) replay.shapes.push(area({ ...span, size: [FURY_RADIUS], color: "#ff8a2a", opacity: 0.09, style: "dome", anchor: player.id }));
+      for (const span of timesWith(player, XERAS_FURY)) replay.shapes.push(area({ ...span, size: [FURY_RADIUS], color: "#ff8a2a", opacity: 0.22, isGrowing: true, anchor: player.id }));
     }
     for (const missile of replay.missiles) if (missile.skill in ORBS) missile.look = { style: "ball", color: ORBS[missile.skill], radius: 25 };
     addPhantasms(context);

@@ -18,6 +18,7 @@ const SEEKER = 15426;
 /** Everybody in there gets hurt and pushed away. */
 const SEEKER_RADIUS = 180;
 const GREEN_EFFECT = "ValeGuardianDistributedMagic";
+const GREEN_RADIUS = 180;
 /** The light above a green circle, in inches */
 const LANTERN = { height: 150, radius: 15 };
 /** Lightning hits the ground while his defiance bar is there. */
@@ -88,6 +89,10 @@ export const valeGuardian: EncounterModule = {
     });
     for (const seeker of npcsOf(replay, SEEKER)) replay.shapes.push(areaAt(seeker, seeker, { size: [SEEKER_RADIUS], color: "#ff2430", opacity: 0.12 }));
     const green = guidOf(GREEN_EFFECT);
+    /* it explodes when the inner circle has filled the outer one */
+    for (const { guid, time: start, end, point } of events.effects) {
+      if (guid === green) replay.shapes.push(area({ size: [GREEN_RADIUS], start, end, color: "#c8ffb8", opacity: 0.45, isGrowing: true, point }));
+    }
     for (const { guid, time: start, end, point: [x, y, z] } of events.effects) {
       if (guid === green) {
         const light: [number, number, number] = [x, y, z - LANTERN.height];

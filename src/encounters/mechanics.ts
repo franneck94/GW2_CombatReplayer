@@ -5,7 +5,8 @@
 import type { Agent } from "../replay/build/agents.ts";
 import type { RawHit } from "../replay/build/events.ts";
 import { HitKind, LifeState, type Actor, type Highlight, type Mechanic } from "../replay/model.ts";
-import { valueAt } from "../replay/tracks.ts";
+import { positionAt, valueAt } from "../replay/tracks.ts";
+import { greensOf } from "./cairn.ts";
 import { timesWith } from "./tools.ts";
 import type { EncounterContext } from "./types.ts";
 
@@ -22,6 +23,8 @@ interface Column {
 }
 
 const STABILITY = 1122;
+/** Who gets it is sent to another platform of Xera. */
+const HEROS_DEPARTURE = 34997;
 
 /** What happens to the same player right after each other is one time, like the hits of one attack. */
 function once(events: Found, pause: number): Found {
@@ -133,6 +136,60 @@ const discharges: Rule = ({ events, actorOf }) => {
 
 /* ---------------------------------------------------------------- all of them */
 
+/** Stacks of a buff that a player got, also while they already had some */
+const stacked = (buffs: number[]): Rule => (context) =>
+  playersOf(context)
+    .flatMap((player) =>
+      player.buffs
+        .filter((track) => buffs.includes(track.buff))
+        .flatMap(({ times, stacks }) => [...times].flatMap((time, index) => {
+          const added = stacks[index] - (index > 0 ? stacks[index - 1] : 0);
+          return added > 0 ? [{ time, player: player.id, amount: added }] : [];
+        })),
+    )
+    .sort((a, b) => a.time - b.time);
+
+/** Each time that one of these buffs is put on a player, also when they have it already. The log can have it twice at once. */
+const applied = (buffs: number[]): Rule => ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = events.buffApplies.flatMap(({ buff, target, time }) => {
+    const player = buffs.includes(buff) ? actorOf(target) : undefined;
+    return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+  return once(found, 100);
+};
+
+/* ---------------------------------------------------------------- Conjured Amalgamate */
+
+/** Conjured Slash (52325) leaves it, one that was cancelled does not. */
+const SLASH_EFFECT = "2276474B";
+const [COLLECTED_SWORDS, COLLECTED_SHIELDS] = [52667, 52754];
+
+const slashes: Rule = ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  return events.effects.flatMap(({ guid, time, source }) => {
+    const player = guid.startsWith(SLASH_EFFECT) ? actorOf(source) : undefined;
+    return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+};
+
+/* ---------------------------------------------------------------- Cairn */
+
+/** Who stands in one of its green circles when it triggers */
+const greensTaken: Rule = (context) => {
+  const place = { x: 0, y: 0, z: 0 };
+  return greensOf(context)
+    .flatMap(({ x, y, radius, end }) =>
+      playersOf(context).flatMap((player) => {
+        if (valueAt(player.life, end, LifeState.Alive) !== LifeState.Alive || !positionAt(player.path, end, place)) return [];
+        return Math.hypot(place.x - x, place.y - y) <= radius + player.hitboxWidth / 2 ? [{ time: end, player: player.id, amount: 1 }] : [];
+      }),
+    )
+    .sort((a, b) => a.time - b.time);
+};
+
+const SPECTRAL_DARKNESS = 31498;
+
 const CAIRN_GREENS = [37611, 37629, 37642, 37673, 38074, 38302];
 /** Rake the Rot and Sweep the Mold of Greer and the helpers */
 const GREER_KNOCKS = [75036, 75195, 75286, 74804, 75070, 75210];
@@ -141,6 +198,13 @@ const FLUXLANCE_TARGETS = [74774, 75441, 75023, 75151, 74789, 74712, 75034];
 
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
+  Gorseval: [{ name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) }],
+  Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
+  ConjuredAmalgamate: [
+    { name: "Sword", title: "Used the great sword (Conjured Slash)", find: slashes },
+    { name: "Swords", title: "Collected swords", isAmount: true, find: stacked([COLLECTED_SWORDS]) },
+    { name: "Shields", title: "Collected shields", isAmount: true, find: stacked([COLLECTED_SHIELDS]) },
+  ],
   Sabetha: [
     { name: "Timed", title: "Got a timed bomb", find: gained([31485]) },
     { name: "Sapper", title: "Got a sapper bomb", find: gained([31473]) },
@@ -149,7 +213,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Sacrif.", title: "Sacrificed", find: gained([SACRIFICE]) },
     { name: "CC", title: "CC on those who were sacrificed", isAmount: true, find: sacrificeCc },
   ],
-  Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }],
+  Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken }],
   Samarog: [{ name: "Tank CC", title: "Jumped on while his defiance bar is up (Brutalize)", find: gained([38199]) }],
   Deimos: [
     {
@@ -185,7 +249,6 @@ function castMarks({ replay }: EncounterContext, name: string, color: string, sk
   );
 }
 
-const HEROS_DEPARTURE = 34997;
 /** Those who are sent away at nearly the same time go together. */
 const SAME_PORT = 1000;
 

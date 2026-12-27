@@ -42,16 +42,40 @@ function addGreen({ replay }: EncounterContext, [x, y, radius]: Green, start: nu
   replay.shapes.push(area({ ...circle, size: [radius], color: "#32148c", opacity: 1, isGrowing: true }), area({ ...circle, kind: "doughnut", size: [radius - 6, radius + 8], color: "#22e838", opacity: 1 }));
 }
 
-function addGreens(context: EncounterContext, boss: Actor): void {
-  const { events, replay, guidOf } = context;
-  for (const { skill, start, end } of boss.casts) {
-    for (const place of GREENS[skill]?.places ?? []) addGreen(context, place, start, Math.min(end, start + GREENS[skill].trigger));
+interface GreenCircle {
+  x: number;
+  y: number;
+  radius: number;
+  start: number;
+  /** When it triggers */
+  end: number;
+}
+
+function bossOf({ replay }: EncounterContext): Actor | undefined {
+  return replay.actors.find((actor) => actor.kind === "npc" && actor.speciesId === CAIRN);
+}
+
+/** All green circles of the fight, those of Spatial Manipulation and those of his dashes */
+export function greensOf(context: EncounterContext): GreenCircle[] {
+  const { events, guidOf } = context;
+  const boss = bossOf(context);
+  if (!boss || events.isSummary) return [];
+  const greens: GreenCircle[] = boss.casts.flatMap(({ skill, start, end }) =>
+    (GREENS[skill]?.places ?? []).map(([x, y, radius]) => ({ x, y, radius, start, end: Math.min(end, start + GREENS[skill].trigger) })),
+  );
+  const guid = guidOf(DASH_GREEN);
+  for (const { time, point: [x, y] } of events.effects.filter((effect) => effect.guid === guid)) {
+    const last = boss.casts.find(({ skill, end }) => skill === LAST_MANIPULATION.skill && end >= time);
+    greens.push({ x, y, radius: MEDIUM, start: time, end: last ? last.start + LAST_MANIPULATION.trigger : boss.end });
   }
+  return greens;
+}
+
+/** The way of each dash, and the crystals that it leaves */
+function addDashes({ events, replay, guidOf }: EncounterContext, boss: Actor): void {
   const guid = guidOf(DASH_GREEN);
   let from = boss.path.points.slice(0, 2);
   for (const { time, point: [x, y] } of events.effects.filter((effect) => effect.guid === guid)) {
-    const last = boss.casts.find(({ skill, end }) => skill === LAST_MANIPULATION.skill && end >= time);
-    addGreen(context, [x, y, MEDIUM], time, last ? last.start + LAST_MANIPULATION.trigger : boss.end);
     const length = Math.hypot(x - from[0], y - from[1]);
     if (length > MEDIUM) {
       const middle: [number, number, number] = [(x + from[0]) / 2, (y + from[1]) / 2, FLOOR];
@@ -81,9 +105,10 @@ function addArmAttacks({ replay }: EncounterContext, boss: Actor): void {
 export const cairn: EncounterModule = {
   adjust(context) {
     const { replay } = context;
-    const boss = replay.actors.find((actor) => actor.kind === "npc" && actor.speciesId === CAIRN);
+    const boss = bossOf(context);
     if (!boss) return;
-    addGreens(context, boss);
+    for (const { x, y, radius, start, end } of greensOf(context)) addGreen(context, [x, y, radius], start, end);
+    addDashes(context, boss);
     addArmAttacks(context, boss);
     for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
       for (const span of timesWith(player, SHARED_AGONY)) replay.shapes.push(area({ ...span, size: [AGONY_RADIUS], color: "#ff2a2a", opacity: 0.5, isOutline: true, anchor: player.id }));

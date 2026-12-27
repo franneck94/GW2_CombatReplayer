@@ -44,6 +44,23 @@ describe("mechanics", () => {
     expect(counted(buildReplay(log.read())).Lifted).toEqual([[5000, 0], [9000, 0]]);
   });
 
+  it("counts who stands in a green circle of Cairn when it triggers", () => {
+    const log = fight(17194, -1330)
+      .move(START + 1000, PLAYER, 14585, 2380, -1330)
+      .cast(START + 2000, START + 9000, BOSS, 37629);
+    expect(counted(buildReplay(log.read())).Greens).toEqual([[5300, 0]]);
+  });
+
+  it("counts how often Xera sends somebody away", () => {
+    const log = fight(16246, 0).event(gain(PLAYER, 34997, 3000, 1000), { ...gain(PLAYER, 34997, 4000, 0), buffRemove: 1 }, gain(PLAYER, 34997, 9000, 1000));
+    expect(counted(buildReplay(log.read())).Ported).toEqual([[3000, 0], [9000, 0]]);
+  });
+
+  it("counts each debuff of a dark orb of Gorseval once", () => {
+    const log = fight(15429, 0).event(gain(OTHER, 31498, 3000, 1000), gain(OTHER, 31498, 3000, 1000), gain(OTHER, 31498, 5000, 1000));
+    expect(counted(buildReplay(log.read())).Darkness).toEqual([[3000, 1], [5000, 1]]);
+  });
+
   it("has nothing to count in a fight without such mechanics", () => {
     expect(buildReplay(fight(15438, 0).read()).mechanics).toBeUndefined();
   });
