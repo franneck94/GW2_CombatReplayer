@@ -152,5 +152,10 @@ export function samarog(scale: number): Sculpture {
 export function spear(scale: number): Sculpture {
   const [stone, wood, light] = [rough(0x55585b), metal(0x5a4a30), glowing(0xff7a2a, 1.2)];
   const { shaft, ropes } = greatSpear(3);
-  return new Sculpture({ height: 3.7, limbs: [{ motion: (part) => void (part.rotation.z = 0.06), shapes: [[stone, shaft()], [wood, ropes()], [light, ring(0.16, 0.02).rotateX(Math.PI / 2).translate(0, 0.05, 0)]] }] }, scale);
+  /* on its way back it lies in the air, with the blade ahead */
+  const flying: Motion = (part, { pose }) => {
+    const share = pose.state?.name === "recalled" ? Math.min(1, pose.state.since / 0.3) : 0;
+    part.rotation.set(share * 1.45, 0, 0.06 * (1 - share));
+  };
+  return new Sculpture({ height: 3.7, limbs: [{ motion: flying, shapes: [[stone, shaft()], [wood, ropes()], [light, ring(0.16, 0.02).rotateX(Math.PI / 2).translate(0, 0.05, 0)]] }] }, scale);
 }

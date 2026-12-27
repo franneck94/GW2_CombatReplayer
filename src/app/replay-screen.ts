@@ -10,6 +10,7 @@ import { PhaseBanner } from "../hud/phase-banner.ts";
 import { SkillBarView } from "../hud/skill-bar-view.ts";
 import { buildSkillIcons } from "../hud/skill-icons.ts";
 import { SquadPanel } from "../hud/squad-panel.ts";
+import { AllyBars } from "../hud/ally-bar.ts";
 import { TargetFrame } from "../hud/target-frame.ts";
 import { Timeline } from "../hud/timeline.ts";
 import { Tooltip } from "../hud/tooltip.ts";
@@ -42,6 +43,7 @@ export class ReplayScreen {
   private readonly aliases: Map<number, string>;
   private readonly skillBar: SkillBarView;
   private readonly targetFrame: TargetFrame;
+  private readonly allyBars: AllyBars;
   private readonly squad: SquadPanel;
   private readonly meter: DamageMeter;
   /** The players that were clicked away in the squad panel */
@@ -91,6 +93,7 @@ export class ReplayScreen {
     const select = (actor: number) => this.select(actor);
     this.skillBar = new SkillBarView(skillName);
     this.targetFrame = new TargetFrame(skillName);
+    this.allyBars = new AllyBars(replay);
     this.squad = new SquadPanel(replay, select, (actor) => this.togglePlayer(actor));
     this.minimap = new Minimap(replay, world.arena, world.map, select);
     this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), (actor) => world.isWanted(actor), seek);
@@ -110,7 +113,7 @@ export class ReplayScreen {
       element(".top-left", element(".log-title", close, element("strong", replay.name), result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root, this.meter.root),
       this.targetFrame.root,
       this.phaseBanner.root,
-      element(".top-right", settings.root),
+      element(".top-right", settings.root, this.allyBars.root),
       element(".bottom-left", this.feed.root),
       this.skillBar.root,
       element(".bottom-right", this.minimap.root),
@@ -295,6 +298,7 @@ export class ReplayScreen {
     }
     this.skillBar.update(time);
     this.targetFrame.update(time, this.world.views[this.target]?.isPresent ?? false);
+    this.allyBars.update(time);
     this.squad.update(time, this.meter.target);
     this.meter.update(time);
     this.minimap.update(time, this.world.views, this.selected, this.replay.bosses);

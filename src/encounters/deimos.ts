@@ -4,6 +4,8 @@ import { area, placeFixtures, standing, timesWith, type Place, type TimeSpan } f
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const SAUL = 17126;
+/** Saul in his chains, a gadget with the same health in every log */
+const PRISONER_HEALTH = 1_000_980;
 const DEIMOS = 17154;
 /** In the last phase a gadget with these amounts of health takes the place of the boss. */
 const GIANT_HEALTH = 50_049_000;
@@ -209,7 +211,7 @@ export const deimos: EncounterModule = {
 
   isRelevant(agent, events) {
     const health = events.histories.get(agent)?.maxHealth ?? 0;
-    return agent.kind === "gadget" && (health === GIANT_HEALTH || health === BOND_HEALTH);
+    return agent.kind === "gadget" && (health === GIANT_HEALTH || health === BOND_HEALTH || health === PRISONER_HEALTH);
   },
 
   adjust(context) {
@@ -222,6 +224,9 @@ export const deimos: EncounterModule = {
     const giant = replay.actors.find((actor) => actor.maxHealth === GIANT_HEALTH);
     const saul = find(SAUL);
     if (saul) [saul.side, saul.role] = ["friendly", "friend"];
+    /* the squad loses if he dies, so his health is on the screen */
+    const prisoner = replay.actors.find((actor) => actor.kind === "gadget" && actor.maxHealth === PRISONER_HEALTH);
+    if (prisoner) [prisoner.side, prisoner.role, prisoner.healthBar] = ["friendly", "friend", "Shackled Prisoner"];
 
     const lastPhase = giant && awakeTime(giant);
     const end = giant?.health.times.at(-1) ?? replay.end;

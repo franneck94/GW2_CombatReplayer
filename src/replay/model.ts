@@ -167,6 +167,8 @@ export interface Actor {
   sitting?: StepTrack;
   /** It has its health above its head although it is not an enemy, like the reapers at Dhuum */
   showsHealth?: boolean;
+  /** Under this title, the health is shown in a bar on the screen */
+  healthBar?: string;
   /** Times that run out above its head, only for those whose encounter knows them */
   countdowns?: Countdown[];
   casts: Cast[];

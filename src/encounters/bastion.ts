@@ -1,5 +1,6 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
 import type { Actor } from "../replay/model.ts";
+import { positionAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, markTank, npcsOf } from "./casts.ts";
 import { area, findGadgets, standing, timesIn, timesWith, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -34,6 +35,9 @@ const WARNING_DURATION = 3600;
 const EFFIGY_PULSE = 37901;
 const PULSE_INTERVAL = 3000;
 const PULSE_DURATION = 900;
+
+/** Now and then all spears that are there fly back to him. The log only has the moment at which they are gone. */
+const RECALL = { duration: 900, steps: 8, arc: 320, chest: 160 };
 
 /** Runs from him to all sides. The spears that it reaches send out one of their own. */
 const WAVE_EFFECT = "CCC4AB4F";
@@ -113,6 +117,34 @@ function addSpears({ events, replay }: EncounterContext): void {
   }
 }
 
+/** Lets those that are gone at the same moment fly to him, in an arc. It changes until when they are there, so their areas are made before. */
+function recallSpears({ replay }: EncounterContext, boss: Actor): void {
+  const spears = replay.actors.filter((actor) => actor.look === "spear");
+  const ends = spears.map((spear) => spear.end);
+  for (const spear of spears) {
+    const end = spear.end;
+    /* a single one can have been destroyed, and at the end of the fight everything is gone */
+    const isRecalled = end < replay.end - RECALL.duration && ends.filter((other) => Math.abs(other - end) < 100).length > 1;
+    const target = { x: 0, y: 0, z: 0 };
+    if (!isRecalled || !positionAt(boss.path, end, target)) continue;
+    const [x, y, z] = spear.path.points;
+    const times = [spear.path.times[0], end - 100, end];
+    const points = [x, y, z, x, y, z, x, y, z];
+    for (let step = 1; step <= RECALL.steps; step++) {
+      const part = step / RECALL.steps;
+      /* faster and faster, as he pulls at them. Up is where the height gets smaller. */
+      const way = part * part;
+      times.push(end + part * RECALL.duration);
+      points.push(x + (target.x - x) * way, y + (target.y - y) * way, z + (target.z - RECALL.chest - z) * way - Math.sin(Math.PI * part) * RECALL.arc);
+    }
+    spear.path = { times: Int32Array.from(times), points: Float32Array.from(points), jumps: new Uint8Array(times.length) };
+    spear.facing = { times: Int32Array.of(end), values: Float32Array.of(Math.atan2(target.y - y, target.x - x)) };
+    spear.states = { times: [end], names: ["recalled"] };
+    spear.end = end + RECALL.duration;
+    spear.presence = { times: Int32Array.of(spear.start, spear.end), values: Float32Array.of(1, 0) };
+  }
+}
+
 /** When he stands in the recess */
 function alcoveStays({ path: { times, points } }: Actor, end: number): TimeSpan[] {
   const spans: TimeSpan[] = [];
@@ -185,6 +217,7 @@ export const samarog: EncounterModule = {
       boss.states = brutalizeStates(boss);
       addSlams(boss, context.events.effects.filter((effect) => effect.guid.startsWith(WAVE_EFFECT)).map((effect) => effect.time));
       addAlcoveSpears(context, boss);
+      recallSpears(context, boss);
       for (const span of timesWith(boss, INVULNERABLE)) replay.shapes.push(areaAt(boss, span, { size: [BUBBLE_RADIUS], color: "#c9a4ff", opacity: 0.3, style: "dome" }));
     }
     markTank(replay, FIXATE_SAMAROG);
