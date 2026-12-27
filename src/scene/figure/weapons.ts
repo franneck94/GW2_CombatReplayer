@@ -14,6 +14,10 @@ interface WeaponModel {
   wood?: () => BufferGeometry;
   glow?: () => BufferGeometry;
   ice?: () => BufferGeometry;
+  /** Dark steel, where the silver of the metal would be too bright for a large blade */
+  steel?: () => BufferGeometry;
+  /** A quieter green light than a glow, for large areas that would blind else */
+  soul?: () => BufferGeometry;
 }
 
 const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).translate(0, offset, 0);
@@ -80,7 +84,7 @@ const MODELS: Record<string, WeaponModel> = {
   /* that of Dhuum: a head like a maw around a green vortex, with fangs, and a long blade below it */
   Soulscythe: {
     hold: "grip",
-    metal: () => turnedAside(
+    steel: () => turnedAside(
       plate([[-0.1, 1.06], [-0.02, 1.02], [0.14, 1.14], [0.36, 1.17], [0.58, 1.12], [0.52, 1.2], [0.3, 1.26], [0.1, 1.25], [0.0, 1.34], [-0.04, 1.48], [-0.12, 1.3]], 0.07),
       plate([[-0.02, 1.48], [0.16, 1.6], [0.4, 1.63], [0.62, 1.54], [0.76, 1.38], [0.62, 1.44], [0.42, 1.52], [0.2, 1.5], [0.04, 1.4]], 0.07),
       plate([[0.5, 1.14], [0.72, 1.34], [0.88, 1.24], [1.02, 0.98], [1.08, 0.66], [1.05, 0.34], [0.96, 0.1], [0.94, 0.44], [0.86, 0.7], [0.72, 0.9], [0.56, 1.03], [0.44, 1.08]], 0.035),
@@ -96,7 +100,7 @@ const MODELS: Record<string, WeaponModel> = {
       ...[[0.14, 1.27, 0.15], [0.3, 1.28, 0], [0.46, 1.23, -0.2], [0.16, 1.47, 3.3], [0.34, 1.49, 3.14], [0.52, 1.45, 2.9]].flatMap(([x, y, turn]) =>
         [0.045, -0.045].map((z) => cone(0.028, 0.13, 4).rotateZ(turn).translate(x, y, z))),
     ),
-    glow: () => turnedAside(
+    soul: () => turnedAside(
       plate([[0.04, 1.3], [0.14, 1.23], [0.36, 1.22], [0.56, 1.18], [0.68, 1.32], [0.56, 1.45], [0.36, 1.52], [0.14, 1.49], [0.05, 1.4]], 0.02),
       tube([[0.6, 1.13, 0.028], [0.82, 0.96, 0.028], [0.94, 0.72, 0.028], [1.0, 0.42, 0.028]], [0.028, 0.022, 0.014, 0.002], 4),
       tube([[0.6, 1.13, -0.028], [0.82, 0.96, -0.028], [0.94, 0.72, -0.028], [1.0, 0.42, -0.028]], [0.028, 0.022, 0.014, 0.002], 4),
@@ -183,17 +187,19 @@ export class Armory {
   private readonly metal = new MeshStandardMaterial({ color: 0xaab2bd, metalness: 0.85, roughness: 0.32 });
   private readonly wood = new MeshStandardMaterial({ color: 0x4a3220, metalness: 0.05, roughness: 0.75 });
   private readonly ice = new MeshStandardMaterial({ color: 0xa9c9ea, metalness: 0.35, roughness: 0.25, emissive: 0x3f7fc0, emissiveIntensity: 0.35 });
+  private readonly steel = new MeshStandardMaterial({ color: 0x465458, metalness: 0.45, roughness: 0.6 });
+  private readonly soul = new MeshStandardMaterial({ color: 0x0c5c3e, emissive: 0x12c87c, emissiveIntensity: 0.45, roughness: 0.4 });
   private readonly geometries = new Map<string, BufferGeometry>();
 
   build(weapon: string, glow: Material): Group {
     const group = new Group();
     const model = MODELS[weapon];
     if (!model) return group;
-    for (const [part, material] of [["metal", this.metal], ["wood", this.wood], ["ice", this.ice], ["glow", glow]] as const) {
+    for (const [part, material] of [["metal", this.metal], ["wood", this.wood], ["ice", this.ice], ["steel", this.steel], ["soul", this.soul], ["glow", glow]] as const) {
       const build = model[part];
       if (!build) continue;
       const mesh = new Mesh(this.geometryOf(`${weapon} ${part}`, build), material);
-      mesh.castShadow = part !== "glow";
+      mesh.castShadow = part !== "glow" && part !== "soul";
       group.add(mesh);
     }
     return group;
