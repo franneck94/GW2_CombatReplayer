@@ -4,7 +4,9 @@ import { ball, boulder, bowl, box, cone, crag, join, plate, ring, rod, shard, tu
 import { glowing, rough, smooth } from "../creature.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, type Limb, type Motion } from "../sculpture.ts";
+import type { Point } from "./bones.ts";
 import { sleeves, trousers } from "./clothes.ts";
+import { vein } from "./traced.ts";
 
 const ease = (share: number) => share * share * (3 - 2 * share);
 /** Back to where it belongs, before other motions add something */
@@ -22,9 +24,17 @@ const falling = (x: number, y: number, z: number, lean: number): Motion => (part
   part.rotation.z += lean * away;
 };
 
+const mix = (from: Point, to: Point, share: number) => from.map((value, axis) => value + (to[axis] - value) * share) as Point;
+
 /** Pieces of broken statues that hang in the air around a core of crimson magic */
 function keepConstruct(scale: number): Sculpture {
-  const [stone, shade, core] = [rough(0x98a39c, {}, { contrast: 1.1 }), rough(0x5d4a36, {}, { contrast: 1.1 }), rough(0x6a0c14, { roughness: 0.3, metalness: 0.2, emissive: 0xc0081c, emissiveIntensity: 0.55 }, { contrast: 0.9 })], ember = glowing(0xff7a1e, 1.5);
+  const [stone, shade, core] = [rough(0x66676f, {}, { contrast: 0.9, depth: 1.3 }), rough(0x554a4a, {}, { contrast: 1.2 }), rough(0x6a0c14, { roughness: 0.3, metalness: 0.2, emissive: 0xc0081c, emissiveIntensity: 0.55 }, { contrast: 0.9 })];
+  /* the lines that are cut into the stone, and the lightning that holds the pieces together */
+  const [carved, bolt] = [rough(0x3e3e4a, {}, { contrast: 0.8 }), glowing(0xff2458, 2.2)];
+  /** A band of carved teeth around a round piece */
+  const frieze = (radius: number, y: number) => join(...around(16, (angle) => box(0.05, 0.035, 0.02).rotateZ(0.6).translate(0, y, radius).rotateY(angle)));
+  /** Jagged lightning from one place to another */
+  const arc = (from: Point, to: Point, seed: number) => vein([from, mix(from, to, 0.33), mix(from, to, 0.66), to], [0.07, 0.09, 0.09, 0.07], seed, seed, 0.018);
   /** The end of a column with two scrolls */
   const scrolls = (width: number, y: number) => [box(width, 0.09, 0.3).translate(0, y, 0), ...both((side) => rod(0.075, 0.075, 0.32, 10).rotateX(Math.PI / 2).translate(side * width * 0.5, y - 0.05, 0))];
   /** A wide bowl that has lost its column */
@@ -34,17 +44,17 @@ function keepConstruct(scale: number): Sculpture {
   const arms = both((side): Limb => ({
     at: [side * 0.74, 1.98, 0], motion: all(resting, striking(side, 1.3), falling(side * 0.5, -0.5, 0.25, side * 0.5)), shapes: [],
     limbs: [
-      { motion: floating(side), shapes: [[stone, side < 0 ? column().translate(0, 0.2, 0) : dish().rotateZ(-0.12).translate(0.02, 0.1, 0), boulder(0.4, 0.34, 0.36, 41 + side, 0.14, 3).translate(side * 0.12, -0.36, 0)], ...(side < 0 ? [[ember, ...around(9, (angle, index) => cone(0.05, 0.13 + (index % 3) * 0.05, 4).translate(0, 0.38, 0.17).rotateY(angle))], [core, shard(0.17, 0.74, 0.13).rotateZ(0.1).translate(0, 0.88, 0)]] as Limb["shapes"] : [])] },
-      { at: [side * 0.24, -0.72, 0.04], motion: floating(side + 1), shapes: [[stone, rod(0.17, 0.21, 0.36, 8).rotateZ(side * 0.3), box(0.3, 0.09, 0.34).rotateZ(side * 0.3).translate(-side * 0.05, 0.19, 0)], [core, ball(0.07).translate(side * 0.02, -0.3, 0)]] },
-      { at: [side * 0.34, -1.24, 0.12], motion: floating(side + 2), shapes: [[stone, box(0.34, 0.44, 0.34).rotateZ(-side * 0.2), rod(0.21, 0.24, 0.12, 8).translate(side * 0.05, -0.28, 0)], [shade, crag(0.28, 0.34, 0.3, 47 + side, 9).translate(-side * 0.08, 0.16, 0)]] },
+      { motion: floating(side), shapes: [[stone, side < 0 ? column().translate(0, 0.2, 0) : dish().rotateZ(-0.12).translate(0.02, 0.1, 0), boulder(0.4, 0.34, 0.36, 41 + side, 0.14, 3).translate(side * 0.12, -0.36, 0)], [carved, side < 0 ? frieze(0.262, 0.28) : frieze(0.432, 0.19)], [bolt, arc([0, -0.05, 0.12], [side * 0.22, -0.7, 0.18], 3 + side)], [stone, ...[0, 1, 2, 3, 4].map((index) => boulder(0.11 + (index % 3) * 0.035, 0.1, 0.11, 100 + index + side * 7).translate(side * (0.34 + (index % 2) * 0.16), -0.4 - index * 0.29, (index % 3) * 0.09 - 0.05))]], flames: side < 0 ? [{ at: [0, 0.34, 0], width: 0.62, height: 1.15, colors: [0xffd8e4, 0xe80c48], speed: 1.2 }, { at: [0, 0.1, -0.3], width: 1.5, height: 1.7, colors: [0xe0104a, 0x700424], opacity: 0.45, speed: 0.5 }] : undefined },
+      { at: [side * 0.24, -0.72, 0.04], motion: floating(side + 1), shapes: [[stone, rod(0.17, 0.21, 0.36, 8).rotateZ(side * 0.3), box(0.3, 0.09, 0.34).rotateZ(side * 0.3).translate(-side * 0.05, 0.19, 0)], [core, ball(0.07).translate(side * 0.02, -0.3, 0)], [carved, frieze(0.2, 0)], [bolt, arc([side * 0.05, -0.1, 0.2], [side * 0.12, -0.55, 0.2], 7 + side)]] },
+      { at: [side * 0.34, -1.24, 0.12], motion: floating(side + 2), shapes: [[stone, box(0.34, 0.44, 0.34).rotateZ(-side * 0.2), rod(0.21, 0.24, 0.12, 8).translate(side * 0.05, -0.28, 0)], [shade, crag(0.28, 0.34, 0.3, 47 + side, 9).translate(-side * 0.08, 0.16, 0)], [carved, ...[-0.1, 0.06].map((y) => box(0.36, 0.03, 0.36).rotateZ(-side * 0.2).translate(0, y, 0)), ring(0.09, 0.02, Math.PI * 1.6).translate(side * 0.2, -0.05, 0.14)], [bolt, arc([0, -0.3, 0.2], [side * 0.05, -0.55, 0.22], 11 + side)]] },
       { at: [side * 0.36, -1.7, 0.2], motion: floating(side + 3), shapes: [[stone, boulder(0.3, 0.26, 0.28, 45 + side), ...[-0.14, 0, 0.14].map((x) => box(0.09, 0.26, 0.11).rotateX(-0.3).translate(x, -0.24, 0.08)), box(0.1, 0.22, 0.1).rotateZ(side * 0.8).translate(-side * 0.2, -0.04, 0.05)]] },
     ],
   }));
   const legs = both((side): Limb => ({
     at: [side * 0.24, 1.02, 0], motion: all(resting, stepping(side > 0 ? 0 : 1, 0.3), falling(side * 0.75, 0.1, side * 0.5, side * 1.1)), shapes: [],
     limbs: [
-      { motion: floating(side + 0.5, 0.025), shapes: [[shade, crag(0.36, 0.6, 0.34, 81 + side, 10).translate(0, -0.12, 0)], [stone, box(0.34, 0.16, 0.36).rotateZ(-side * 0.35).translate(0, -0.2, 0.02)], [core, ball(0.05).translate(0, -0.42, 0)]] },
-      { at: [side * 0.04, -0.62, 0], motion: floating(side + 1.7, 0.025), shapes: [[stone, rod(0.03, 0.17, 0.62, 7).translate(0, -0.12, 0), ...scrolls(0.36, 0.26), rod(0.19, 0.19, 0.1, 8).translate(0, 0.16, 0)]] },
+      { motion: floating(side + 0.5, 0.025), shapes: [[shade, crag(0.36, 0.6, 0.34, 81 + side, 10).translate(0, -0.12, 0)], [stone, box(0.34, 0.16, 0.36).rotateZ(-side * 0.35).translate(0, -0.2, 0.02)], [core, ball(0.05).translate(0, -0.42, 0)], [bolt, arc([side * -0.06, 0.2, 0.2], [side * 0.06, -0.6, 0.18], 15 + side)]] },
+      { at: [side * 0.04, -0.62, 0], motion: floating(side + 1.7, 0.025), shapes: [[stone, rod(0.03, 0.17, 0.62, 7).translate(0, -0.12, 0), ...scrolls(0.36, 0.26), rod(0.19, 0.19, 0.1, 8).translate(0, 0.16, 0)], [carved, ...[-0.3, -0.18, -0.06, 0.06].map((y) => box(0.07, 0.05, 0.02).rotateZ(0.6).translate(0, y, 0.06 + (y + 0.43) * 0.22))]] },
     ],
   }));
   const debris = Array.from({ length: 12 }, (_, index) => boulder(0.08 + (index % 4) * 0.035, 0.09 + (index % 3) * 0.03, 0.09, 60 + index).translate(Math.cos(index * 2.4) * (0.62 + (index % 3) * 0.16), 0.75 + ((index * 0.37) % 1.5), Math.sin(index * 2.4) * (0.5 + (index % 3) * 0.14)));
@@ -56,6 +66,8 @@ function keepConstruct(scale: number): Sculpture {
         [stone, plate([[0.04, 2.1], [0.42, 2.06], [0.5, 1.72], [0.3, 1.42], [0.12, 1.5]], 0.36, 0.05).rotateZ(-0.05), plate([[-0.06, 2.08], [-0.46, 2.1], [-0.5, 1.78], [-0.24, 1.36], [-0.1, 1.62]], 0.34, 0.05).rotateZ(0.06), box(0.44, 0.24, 0.32).rotateZ(0.08).translate(0, 1.14, 0)],
         [shade, crag(0.6, 0.95, 0.42, 71, 12).translate(0, 1.6, -0.1), crag(0.26, 0.55, 0.24, 72, 10).translate(0.16, 1.12, 0)],
         [core, tube([[0, 2.02, 0.02], [0.03, 1.86, 0.06], [-0.03, 1.52, 0.07], [0.02, 1.2, 0.02]], [0.02, 0.07, 0.075, 0.01], 5)],
+        [bolt, arc([0, 1.95, 0.16], [0.52, 2.08, 0.1], 21), arc([0.02, 1.75, 0.17], [-0.5, 1.9, 0.12], 23), arc([0, 1.55, 0.16], [0.3, 1.2, 0.16], 25), arc([0, 1.4, 0.16], [-0.24, 1.05, 0.18], 27)],
+        [carved, ...both((side) => [1.62, 1.72].map((y) => box(0.3, 0.025, 0.05).rotateZ(side * 0.5).translate(side * 0.3, y, 0.2))).flat()],
       ], limbs: arms },
       { at: [0, 2.32, 0.08], motion: all(floating(6), nodding(0.15), falling(0.6, -0.5, 0.7, -0.9)), shapes: [
         /* two faces of different statues, each with half of a miter, and red crystal where they meet */
