@@ -1,8 +1,9 @@
 /* Ura: a titan of round stones like those around hot springs. The springs themselves are on its back and on one shoulder. */
-import { type BufferGeometry } from "three";
+import { BufferGeometry, Float32BufferAttribute } from "three";
+import { createRandom } from "../../arena/random.ts";
 import { ball, boulder, cone, mirror, shard, tinted, tube, turned } from "../../figure/geometry.ts";
 import type { ActorPose } from "../body.ts";
-import { glowing, painted, rough, smooth } from "../creature.ts";
+import { burning, glowing, painted, rough, smooth } from "../creature.ts";
 import { both, crawling, floating, nodding, Sculpture, type Limb, type Motion } from "../sculpture.ts";
 import { curved, mirrored, pointTo, stones, type Point } from "./bones.ts";
 
@@ -141,5 +142,82 @@ export function ura(scale: number): Sculpture {
         ],
       },
     ],
+  }, scale);
+}
+
+/** Along the length of a bloodstone shard: the place, and half of its height and depth there, in meters */
+const CRYSTAL: [x: number, height: number, depth: number][] = [[-1.2, 0, 0], [-0.98, 0.25, 0.2], [-0.45, 0.4, 0.31], [0.4, 0.37, 0.29], [0.92, 0.25, 0.2], [1.22, 0, 0]];
+const SIDES = 6;
+
+/** The corners around each of those places, a bit uneven like a broken stone. At the tips they are all the same. */
+function crystalCorners(): Point[][] {
+  const random = createRandom(38);
+  return CRYSTAL.map(([x, height, depth]) => Array.from({ length: SIDES }, (_, side): Point => {
+    const angle = (side / SIDES) * Math.PI * 2;
+    const [shift, reach] = [(random() - 0.5) * 0.22, 0.88 + random() * 0.24];
+    return height === 0 ? [x, 0, 0] : [x + shift, Math.cos(angle) * height * reach, Math.sin(angle) * depth * reach];
+  }));
+}
+
+/** Flat faces between the corners */
+function facets(corners: Point[][]): BufferGeometry {
+  const positions: number[] = [];
+  const triangle = (...points: Point[]) => {
+    if (new Set(points.map(String)).size === 3) positions.push(...points.flat());
+  };
+  for (let ring = 0; ring + 1 < corners.length; ring++) {
+    for (let side = 0; side < SIDES; side++) {
+      const next = (side + 1) % SIDES;
+      const [a, b, c, d] = [corners[ring][side], corners[ring][next], corners[ring + 1][next], corners[ring + 1][side]];
+      triangle(a, b, c);
+      triangle(a, c, d);
+    }
+  }
+  const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** A line along each edge of the faces */
+function edgesOf(corners: Point[][]): BufferGeometry[] {
+  const line = (from: Point, to: Point) => tube([from, to], [0.005, 0.005], 4);
+  return corners.slice(1).flatMap((ring, index) => ring.flatMap((corner, side) => [
+    line(corners[index][side], corner),
+    ...(index + 2 < corners.length ? [line(corner, ring[(side + 1) % SIDES])] : []),
+  ]));
+}
+
+/** Thin red threads that arc over the crystal */
+const threadsOf = (count: number, first: number): BufferGeometry[] =>
+  Array.from({ length: count }, (_, index) => {
+    const x = -0.75 + (first + index) * 0.36;
+    return tube([[x - 0.34, -0.3, 0.36], [x - 0.08, 0.46, 0.42], [x + 0.18, 0.66, -0.04], [x + 0.46, 0.22, -0.5]], [0.002, 0.008, 0.006, 0.001], 5).rotateX(((index % 3) - 1) * 0.45);
+  });
+const swaying = (speed: number): Motion => (part, { time }) => {
+  part.rotation.x = Math.sin(time * speed) * 0.3;
+};
+
+/** A bloodstone shard at Ura: a long crystal of red magic that lies on the ground where it was dropped, after the picture of the wiki */
+export function bloodstoneShard(scale: number): Sculpture {
+  const shell = smooth(0xe01828, { opacity: 0.36, emissive: 0xa0000c, emissiveIntensity: 0.55, roughness: 0.2, depthWrite: false });
+  const core = burning(0xd00200, 0x580006, 0.8, 0.6);
+  const [edges, streak, thread] = [glowing(0xff2c40, 1.1), glowing(0xff1c10, 1.5), glowing(0xf00018, 1.5)];
+  const corners = crystalCorners();
+  return new Sculpture({
+    height: 0.95,
+    limbs: [{
+      /* its lower faces are on the ground */
+      at: [0, 0.37, 0],
+      shapes: [
+        [core, facets(corners).scale(0.84, 0.66, 0.66)],
+        [streak, tube([[-0.82, -0.06, 0.05], [-0.1, -0.12, -0.03], [0.82, -0.05, 0.02]], [0.012, 0.07, 0.012], 6)],
+        [shell, facets(corners)],
+        [edges, ...edgesOf(corners)],
+      ],
+      limbs: [
+        { motion: swaying(1.3), shapes: [[thread, ...threadsOf(3, 0)]] },
+        { motion: swaying(-0.9), shapes: [[thread, ...threadsOf(2, 3)]] },
+      ],
+    }],
   }, scale);
 }

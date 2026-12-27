@@ -20,6 +20,7 @@ import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
 import { prison, STRIKES_NORTH } from "./bosses/strikes-north.ts";
 import { restlessSoul } from "./bosses/undead.ts";
+import { bloodstoneShard } from "./bosses/ura.ts";
 import { giantXera, phantomXera } from "./bosses/xera.ts";
 import type { CreatureColors } from "./creature.ts";
 import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
@@ -73,7 +74,7 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "toxic-geyser": { build: geyser(0x6fe03a), scale: 1.7 },
   "sulfuric-geyser": { build: geyser(0xf2d21e), scale: 2 },
   "titanspawn-geyser": { build: geyser(0xff9a1e), scale: 2 },
-  "bloodstone-shard": { build: bloodstone, scale: 1 },
+  "bloodstone-shard": { build: bloodstoneShard, scale: 1 },
   dragon: { build: (scale) => new DragonHead(scale), scale: 7 },
   "giant-xera": { build: giantXera, scale: 13.5 },
   "phantom-xera": { build: phantomXera, scale: 10 },

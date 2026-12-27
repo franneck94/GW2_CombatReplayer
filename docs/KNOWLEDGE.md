@@ -465,7 +465,8 @@ _No notes yet._
 - All geysers with their fields: toxic 480 (larger in the challenge mode, by the scale of effect 2FCF…), sulfuric 580, titanspawn. The water only rises while they are active.
 - Aura 300, shockwave (CC50996D…) up to 3400 in 8 s, steam prison 400 to 500, slam 1000 with 60°, impacts of 160 and 300, final ones of 200 and 350, pressure blast 180 with a bubble.
 - Fumarollers and Ventshots: Mantle Grinder, Full Steam, Rock Smash (350, 90°), Stone Slam (90°), pressure release, and their snipe (200).
-- Bloodstone shards are gadgets with their own look, and the tether is skill 74707.
+- Bloodstone shards are gadgets with their own look, and the tether is skill 74707. The look is a long faceted crystal with red threads that lies on the ground (picture of the wiki; the user says that it does not hover after the drop).
+- Steam Prison has three steps in the log: the warning on the player (effect 093D22A7…, 3 s), the same effect at the place where it was put (1.5 s), then 1B48612F… for 10 s. With the last one a crust comes out of the ground, long mounds with water in them (`fixtures/stone-rings.ts`), after a picture of the game from the user. The minimap shows it as a ring of 400 to 500.
 - Bodies for the Fumaroller (26744, the smaller 26797 and others) and the Ventshot (26824) after the models of the game. Ura has large rear legs now.
 - Arena: khaki ground with dark stripes, white terraces and golden knobs.
 - Rock walls close the field (`src/scene/arena/ura-wall.ts`). Their line is the inner edge of the rocks in the picture of Elite Insights, traced by hand. The players of 80 logs stay inside of it. How high and what shape the walls are is a guess.

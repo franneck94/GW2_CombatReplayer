@@ -50,6 +50,8 @@ const Effect = {
   Snipe: "CDD7221F6D56A648A58C3ED13F669859",
   Eruption: "2D2DC06E421CCD41B2E612283EB3B2E9",
   StoneSlam: "B7C12219102F3440A45F63DCD8C6C7AD",
+  /** The ring of rock that stays where a Steam Prison was put */
+  SteamPrisonGround: "1B48612F7622A1459219292165055192",
 };
 /** Its area is already known. */
 const VENT_JET = "37BA83DEA82A6E4DB5AB1997CC7DF942";
@@ -58,6 +60,8 @@ const [WARNING, WATER, TOXIC, SULFUR, HEAT] = ["#fa7800", "#8fe6e0", "#5ee02c", 
 const TOXIC_RADIUS = 480;
 const SULFURIC_RADIUS = 580;
 const SHOCKWAVE = { width: 220, radius: 3400 };
+/** The wall of rock reaches from the inner to the outer radius, and stays for this long if the log does not say more */
+const PRISON = { inner: 400, outer: 500, duration: 10_000 };
 /** On players: they see where the attack comes, and then they are lifted in a bubble. */
 const PRESSURE_BLAST = { target: 75067, bubble: 74754, radius: 180 };
 /** Around one who floats in it */
@@ -177,6 +181,11 @@ export const ura: EncounterModule = {
       if (own) {
         const { seconds, radius, perScale = 0, color = WARNING, ...look } = own;
         shapes.push(area({ start: time, end: seconds ? time + seconds * 1000 : Math.max(end, time + 500), size: [radius ?? perScale * scale], color, ...look, ...place }));
+      }
+      if (guid === Effect.SteamPrisonGround) {
+        const last = end > time ? Math.min(end, time + PRISON.duration) : time + PRISON.duration;
+        fixtures.push({ kind: "stone-ring", ...standing(point), states: { times: [time, last], names: ["on", "off"] }, radius: (PRISON.inner + PRISON.outer) / 2 });
+        shapes.push(area({ start: time, end: last, kind: "doughnut", size: [PRISON.inner, PRISON.outer], color: "#8a6848", opacity: 0.6, point, isOnlyOnMap: true }));
       }
       const water = SPLASHES[guid];
       if (water) splash(time, water.seconds, point, water.radius ?? water.perScale! * scale, water.color);
