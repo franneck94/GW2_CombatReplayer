@@ -40,3 +40,20 @@ describe("phases of Ura", () => {
     expect(phasesOf(log)).toEqual([["100% - 70%", 0, 10_000], ["70% - 40%", 10_000, 20_000], ["40% - 1%", 20_000, 30_000], ["Healed", 40_000, 60_000]]);
   });
 });
+
+describe("phases of Sabir", () => {
+  it("leave out the way from a Walloping Wind to where it fights again", () => {
+    const log = fight(21964, [[0, 100]])
+      .cast(START + 20_000, START + 22_000, BOSS, 56094)
+      .event(...([[0, 1], [20_000, 0], [31_000, 1]] as const).map(([time, value]) => ({ time: START + time, state: StateChange.Targetable, source: BOSS, target: value })));
+    expect(phasesOf(log)).toEqual([["Phase 1", 0, 20_000], ["Phase 2", 31_000, 60_000]]);
+  });
+});
+
+describe("phases of Dagda", () => {
+  it("has one for each group of Tormented", () => {
+    const tormented = { source: BOSS, target: BOSS, skill: 70516, buff: 1, id: 1 };
+    const log = fight(25705, [[0, 100]]).event({ ...tormented, time: START + 20_000, value: 60_000 }, { ...tormented, time: START + 30_000, buffRemove: 1, value: 50_000 });
+    expect(phasesOf(log)).toEqual([["Phase 1", 0, 20_000], ["Tormented 1", 20_000, 30_000], ["Phase 2", 30_000, 60_000]]);
+  });
+});
