@@ -110,19 +110,19 @@ export function gorseval(scale: number): Sculpture {
   web.emissiveIntensity = 2.6;
 
   const arms = both((side): Limb => {
-    const line: Point[] = [[side * -0.1, -0.05, -0.1], [side * 0.46, 0.14, 0.08], [side * 1.02, 0.0, 0.24], [side * 1.3, -0.55, 0.44], [side * 1.46, -1.2, 0.6]];
+    const line: Point[] = [[side * -0.1, -0.05, -0.1], [side * 0.46, 0.14, 0.08], [side * 1.0, -0.04, 0.24], [side * 1.28, -0.66, 0.44], [side * 1.46, -1.4, 0.6]];
     const thick = [0.27, 0.23, 0.2, 0.15, 0.1];
     return {
-      at: [side * 0.32, 1.42, 0.16], motion: all(striking(side, 0.7), stampingArm(side)),
+      at: [side * 0.32, 1.62, 0.16], motion: all(striking(side, 0.7), stampingArm(side)),
       shapes: [
         /* a little further out than the strands, so that they can be seen */
         [sap, ...[-0.5, 0.45, 1.5].map((angle, index) => vein(line, thick.map((radius) => radius * 1.12), angle * side, index * 5 + side, 0.022))],
         [
           wood, tube(line, thick.map((radius) => radius * 0.8), 14), ...strands(line, thick, side),
-          ...twigs(random, [[side * 0.42, 0.3, 0], [side * 0.76, 0.22, 0.12], [side * 1.08, 0.1, 0.2], [side * 1.26, -0.3, 0.36], [side * 1.4, -0.7, 0.42], [side * 0.66, -0.12, 0.2]], 0.42),
+          ...twigs(random, [[side * 0.42, 0.3, 0], [side * 0.76, 0.22, 0.12], [side * 1.08, 0.1, 0.2], [side * 1.26, -0.3, 0.36], [side * 1.38, -0.82, 0.44], [side * 0.66, -0.12, 0.2]], 0.42),
           ...[-0.9, -0.3, 0.3, 0.85].map((turn) => {
             const [x, z] = [Math.sin(turn), Math.cos(turn)];
-            return tube([[side * 1.46, -1.14, 0.6], [side * 1.47 + x * 0.17, -1.24, 0.6 + z * 0.19], [side * 1.48 + x * 0.3, -1.32, 0.6 + z * 0.36], [side * 1.48 + x * 0.34, -1.42, 0.6 + z * 0.46]], [0.09, 0.07, 0.05, 0.008], 6);
+            return tube([[side * 1.46, -1.34, 0.6], [side * 1.47 + x * 0.17, -1.44, 0.6 + z * 0.19], [side * 1.48 + x * 0.3, -1.52, 0.6 + z * 0.36], [side * 1.48 + x * 0.34, -1.62, 0.6 + z * 0.46]], [0.09, 0.07, 0.05, 0.008], 6);
           }),
         ],
         [coil, tube([[side * 0.7, 0.1, -0.05], [side * 0.95, 0.55, -0.2], [side * 1.3, 0.72, -0.22], [side * 1.55, 0.52, -0.18], [side * 1.48, 0.34, -0.14], [side * 1.34, 0.42, -0.12]], vertebrae(25, 0.06), 6)],
@@ -156,9 +156,9 @@ export function gorseval(scale: number): Sculpture {
     const [x, z] = [Math.cos(angle) * (0.08 + random() * 0.22), -0.1 + Math.sin(angle) * 0.32];
     return tube([[x * 1.5, 1.12, z], [x * 1.2, 0.98, z + 0.05], [x * 0.8, 0.95 - length * 0.6, z - 0.03], [x, 0.94 - length, z + 0.08]], [0.1, 0.085, 0.05, 0.008], 5);
   });
-  const back: Point[] = [[0, 0.88, -0.6], [0, 1.14, -0.3], [0, 1.4, 0.08], [0, 1.66, 0.42]];
+  const back: Point[] = [[0, 0.88, -0.6], [0, 1.18, -0.3], [0, 1.54, 0.08], [0, 1.9, 0.42]];
   return new Sculpture({
-    height: 2.55,
+    height: 2.85,
     motion: shaking,
     limbs: [
       {
@@ -170,7 +170,7 @@ export function gorseval(scale: number): Sculpture {
       },
       ...arms, ...legs, ...spines,
       {
-        at: [0, 1.76, 0.52], motion: nodding(0.3),
+        at: [0, 2.04, 0.52], motion: nodding(0.3), size: 1.12,
         shapes: [
           /* grooves that run from the forehead to the edge of the crest */
           [groove, ...[-1.05, -0.6, -0.24, -0.08, 0.08, 0.24, 0.6, 1.05].map((angle) => tube([0.12, 0.4, 0.68, 0.94].map((part): Point => {
@@ -193,7 +193,11 @@ export function gorseval(scale: number): Sculpture {
       },
       { shapes: [[web, ring(0.3, 0.02).rotateX(Math.PI / 2).translate(0, 1.42, -0.14)]] },
       /* the blue fire that surrounds him */
-      { shapes: [], flames: ([[-1.35, 0.5, 0.05], [1.35, 0.5, 0.05], [-0.8, 1.05, -0.7], [0.8, 1.05, -0.7], [0, 1.35, -0.6]] as const).map(([x, y, z], index) => ({ at: [x, y, z] as Point, width: 1.15, height: 1.15, colors: [0x30c8ff, 0x0838c8] as [number, number], opacity: 0.55, speed: 0.6 + index * 0.08 })) },
+      { shapes: [], flames: ([
+        /* a tall wall of it behind his back and along both arms, which reaches down to the ground */
+        [-0.55, 1.5, -0.75, 1.35], [0.55, 1.5, -0.75, 1.35], [-1.2, 1.35, -0.45, 1.25], [1.2, 1.35, -0.45, 1.25],
+        [-1.75, 0.8, -0.05, 1.1], [1.75, 0.8, -0.05, 1.1], [-1.95, 0.05, 0.2, 0.95], [1.95, 0.05, 0.2, 0.95], [0, 1.7, -0.85, 1.3],
+      ] as const).map(([x, y, z, size], index) => ({ at: [x, y, z] as Point, width: size, height: size * 1.25, colors: [0x28b4ff, 0x0838d0] as [number, number], opacity: 0.75, speed: 0.55 + (index % 5) * 0.09 })) },
     ],
   }, scale);
 }
