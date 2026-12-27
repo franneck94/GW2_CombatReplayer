@@ -1,13 +1,15 @@
 /* The strikes of End of Dragons: the hideout of the Aetherblades, Ankka, Minister Li and the Dragonvoid */
 import type { Actor, Phase } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
-import { castsOf } from "./casts.ts";
-import { area, findGadgets, isNear, toFixture, type TimeSpan } from "./tools.ts";
+import { castsOf, npcsOf } from "./casts.ts";
+import { area, findGadgets, isNear, timesWith, toFixture, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 /** The middle of the arena, where the lamps draw a ring on the ground */
 const HIDEOUT: [number, number, number] = [2764, 1624, -1801];
 const RING = [735, 765];
+const MAI_TRIN = 24033;
+const INVULNERABLE = 762;
 /** Mai Trin while the echo of Scarlet fights */
 const MAI_TRIN_LATER = 23826;
 /** At 60 and 20 % a phantom outside of the arena aims a laser through it, while three circles travel around the echo and then burst. */
@@ -102,6 +104,11 @@ export const aetherbladeHideout: EncounterModule = {
 
   adjust(context) {
     const { replay } = context;
+    for (const actor of npcsOf(replay, MAI_TRIN)) {
+      /* she is defeated when she becomes invulnerable for the echo, and the game takes her away */
+      const [defeated] = timesWith(actor, INVULNERABLE);
+      if (defeated) actor.end = defeated.start;
+    }
     replay.shapes.push(area({ kind: "doughnut", size: RING, start: 0, end: replay.end, color: "#ffd9b0", opacity: 0.3, point: HIDEOUT }));
     showPuzzle(context);
   },

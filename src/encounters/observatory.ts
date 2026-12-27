@@ -23,16 +23,15 @@ function showBlast(replay: Replay, dagda: Actor): void {
   }
 }
 
-/** A green arrow above the target, and one from Dagda to it until the stars fly */
+/** A green arrow on the ground from Dagda to the target, until the stars fly */
 function showStars({ events, replay, actorOf, guidOf }: EncounterContext): void {
   const guid = guidOf(STARS.effect);
   const targets = playersOf(replay).flatMap((player) => timesWith(player, STARS.buff).map((span) => ({ player, ...span })));
-  for (const { player, start, end } of targets) (player.marks ??= []).push({ start, end, color: STARS.color });
   for (const effect of events.effects) {
     const dagda = actorOf(effect.source);
     if (effect.guid !== guid || !dagda) continue;
     const target = targets.find(({ start }) => Math.abs(start - effect.time) < 500);
-    if (target) replay.links.push({ kind: "arrow", from: dagda.id, to: target.player.id, start: effect.time, end: effect.end, color: STARS.color, width: STARS.width });
+    if (target) replay.links.push({ kind: "floor-arrow", from: dagda.id, to: target.player.id, start: effect.time, end: effect.end, color: STARS.color, width: STARS.width });
   }
   replay.links.sort((a, b) => a.start - b.start);
 }

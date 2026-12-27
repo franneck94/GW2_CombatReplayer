@@ -1,6 +1,6 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
 import type { Actor } from "../replay/model.ts";
-import { areaAt, castsOf, npcsOf } from "./casts.ts";
+import { areaAt, castsOf, markTank, npcsOf } from "./casts.ts";
 import { area, findGadgets, standing, timesIn, timesWith, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -52,6 +52,12 @@ const ALCOVE = {
   middle: [-5700, 3050, -5100] as [number, number, number],
   size: [1400, 1260],
 };
+
+/** The one whom Samarog is fixed on, whom he looks at and hits: the tank */
+const FIXATE_SAMAROG = 37868;
+/** While his two helpers fight, a large bubble is around him. The log has no size of it. */
+const INVULNERABLE = 762;
+const BUBBLE_RADIUS = 420;
 
 /** He jumps on the one whom he follows, and stomps on them until his bar is broken. */
 const BRUTALIZE_JUMP = 38136;
@@ -162,7 +168,9 @@ export const samarog: EncounterModule = {
     for (const boss of replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === SAMAROG)) {
       boss.states = brutalizeStates(boss);
       addAlcoveSpears(context, boss);
+      for (const span of timesWith(boss, INVULNERABLE)) replay.shapes.push(areaAt(boss, span, { size: [BUBBLE_RADIUS], color: "#c9a4ff", opacity: 0.3, style: "dome" }));
     }
+    markTank(replay, FIXATE_SAMAROG);
     for (const effect of context.events.effects) {
       if (!effect.guid.startsWith(WAVE_EFFECT)) continue;
       /* only its front, as a filled area or a dome would cover the whole fight */

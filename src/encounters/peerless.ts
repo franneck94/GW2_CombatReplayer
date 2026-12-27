@@ -2,6 +2,7 @@
 import type { Events } from "../replay/build/events.ts";
 import type { Actor, Cast, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
+import { markTank } from "./casts.ts";
 import { area, findGadgets, isNear, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -11,6 +12,8 @@ const PYLON_HELPER = 21962;
 const PYLON_HEALTH = 14_940;
 
 const PEERLESS = 22000;
+/** Fixated: he holds it for most of the fight, and Qadim looks at him. */
+const FIXATED = 56510;
 /** He looks onto the arena from outside. */
 const GIANT = 21953;
 const DOME_RADIUS = 650;
@@ -140,6 +143,7 @@ export const qadimThePeerless: EncounterModule = {
     }
     addEffects(events, replay);
     addCircles(replay);
+    markTank(replay, FIXATED);
     const boss = replay.actors.find((actor) => actor.speciesId === PEERLESS);
     if (boss) addPeerlessAttacks(replay, boss, replay.actors.filter((actor) => actor.speciesId === PYLON));
   },

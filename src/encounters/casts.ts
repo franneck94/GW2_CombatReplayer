@@ -1,12 +1,21 @@
 /* Areas that follow from what somebody casts or has, instead of from an effect in the log */
 import type { Actor, Cast, GroundShape, Replay } from "../replay/model.ts";
 import { facingAt } from "../replay/tracks.ts";
-import { area, type TimeSpan } from "./tools.ts";
+import { area, timesWith, type TimeSpan } from "./tools.ts";
+
+const TANK_COLOR = "#b44cff";
 
 type AreaLook = Partial<GroundShape> & Pick<GroundShape, "size" | "color">;
 
 export const npcsOf = ({ actors }: Replay, ...species: number[]): Actor[] => actors.filter((actor) => actor.kind === "npc" && species.includes(actor.speciesId));
 export const playersOf = ({ actors }: Replay): Actor[] => actors.filter((actor) => actor.kind === "player");
+
+/** The diamond over whoever the boss is after. With it he holds this buff. */
+export function markTank(replay: Replay, buff: number): void {
+  for (const player of playersOf(replay)) {
+    for (const { start, end } of timesWith(player, buff)) (player.marks ??= []).push({ start, end, color: TANK_COLOR, symbol: "tank" });
+  }
+}
 
 export function castsOf(actors: Actor[], ...skills: number[]): { actor: Actor; cast: Cast }[] {
   return actors.flatMap((actor) => actor.casts.filter((cast) => skills.includes(cast.skill)).map((cast) => ({ actor, cast })));

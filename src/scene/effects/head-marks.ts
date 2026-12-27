@@ -10,12 +10,23 @@ const BOB = 0.18;
 const NEAR = 24;
 /** In meters: the tip of the shard above the head */
 const SHARD_HEIGHT = 0.4;
+/** Above the name of the tank */
+const TANK_HEIGHT = 1.1;
 
 /** It points down to the origin and is about 1.5 m high. */
 function arrowShape(): Shape {
   const shape = new Shape();
   shape.moveTo(0, 0);
   for (const [x, y] of [[0.62, 0.72], [0.27, 0.72], [0.27, 1.5], [-0.27, 1.5], [-0.27, 0.72], [-0.62, 0.72]]) shape.lineTo(x, y);
+  shape.closePath();
+  return shape;
+}
+
+/** A diamond over the tank, about 0.8 m high */
+function diamondShape(): Shape {
+  const shape = new Shape();
+  shape.moveTo(0, 0);
+  for (const [x, y] of [[0.34, 0.4], [0, 0.8], [-0.34, 0.4]]) shape.lineTo(x, y);
   shape.closePath();
   return shape;
 }
@@ -36,7 +47,7 @@ export class HeadMarks {
 
   constructor(actors: Actor[]) {
     const [arrow, shard] = [new ShapeGeometry(arrowShape()), new ShapeGeometry(shardShape())];
-    this.shapes = { arrow, shard };
+    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()) };
     const layer = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
     const edge = new MeshBasicMaterial({ ...layer, color: "#06240c" });
     this.signs = actors.flatMap(({ id, marks }) => {
@@ -62,12 +73,12 @@ export class HeadMarks {
       const symbol = mark.symbol ?? "arrow";
       back.geometry = front.geometry = this.shapes[symbol];
       /* the edge around the sign: the small shard needs a relatively wider one */
-      const [wide, high] = symbol === "arrow" ? [1.24, 1.14] : [1.4, 1.22];
+      const [wide, high] = symbol === "shard" ? [1.4, 1.22] : [1.24, 1.14];
       back.scale.set(wide, high, 1);
-      back.position.y = symbol === "arrow" ? -0.1 : -0.08;
+      back.position.y = symbol === "shard" ? -0.08 : -0.1;
       const size = Math.max(1, place.position.distanceTo(camera.position) / NEAR);
       /* the arrow points at somebody and moves, the shard only stays with who carries it */
-      const above = symbol === "arrow" ? HEIGHT + (BOB * Math.sin(time / 180)) / size : SHARD_HEIGHT;
+      const above = symbol === "arrow" ? HEIGHT + (BOB * Math.sin(time / 180)) / size : symbol === "tank" ? TANK_HEIGHT : SHARD_HEIGHT;
       sign.position.copy(place.position).y += place.height + above * size;
       sign.scale.setScalar(size);
       sign.quaternion.copy(camera.quaternion);

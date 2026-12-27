@@ -1,7 +1,7 @@
 /* Hall of Chains: Dhuum */
-import { StepTrackBuilder } from "../replay/tracks.ts";
+import { positionAt, StepTrackBuilder } from "../replay/tracks.ts";
 import type { Actor, PathTrack, Replay } from "../replay/model.ts";
-import { standing, timesWith, type TimeSpan } from "./tools.ts";
+import { area, standing, timesWith, type TimeSpan } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const DHUUM = 19450;
@@ -34,6 +34,10 @@ const PILLAR_TOP = FLOOR - 2700;
 /** The player with the bomb sets it off with the special action key, or it goes off by itself. */
 const ARCING_AFFLICTION = 47646;
 const BOMB_TIME = 13_000;
+/** The size is a guess. */
+const BLAST = { radius: 240, ground: 700, ball: 500 };
+/** The soul leaves or comes back this long before or after the buff, to take the place of the body from there. */
+const SPLIT = { before: 600, duration: 1600, radius: 110, width: 34, color: "#7dffd2" };
 
 /** A position each 300 ms along these waypoints, as the replay takes a longer gap for standing still */
 function walk(waypoints: [time: number, point: [number, number, number]][]): [number, [number, number, number]][] {
@@ -99,11 +103,41 @@ function addPillar(replay: Replay): void {
   replay.fixtures.push({ kind: "pillar", ...standing(PILLAR), to: [PILLAR[0], PILLAR[1], PILLAR_TOP], radius: PILLAR_RADIUS, states });
 }
 
+/** When the buff is gone, the bomb goes off where its player is. No effect of the log shows it. */
+function addExplosion(replay: Replay, player: Actor, time: number): void {
+  const place = { x: 0, y: 0, z: 0 };
+  if (time >= replay.end || !positionAt(player.path, time, place)) return;
+  const at = { point: [place.x, place.y, place.z] as [number, number, number], start: time };
+  replay.shapes.push(
+    area({ ...at, size: [BLAST.radius], startRadius: 40, end: time + BLAST.ground, color: "#ff4a1a", opacity: 0.9, style: "burst" }),
+    area({ ...at, size: [BLAST.radius * 0.6], startRadius: 30, growsFor: 180, end: time + BLAST.ball, color: "#ffb03c", opacity: 0.75, style: "dome" }),
+    area({ ...at, size: [BLAST.radius * 1.5], startRadius: 60, end: time + BLAST.ground, color: "#ffe0a0", opacity: 0.8, style: "shockwave" }),
+  );
+}
+
 function addBombs(replay: Replay): void {
   for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
     const bombs = timesWith(player, ARCING_AFFLICTION);
     if (bombs.length > 0) player.countdowns = bombs.map(({ start, end }) => ({ start, end, zero: start + BOMB_TIME, title: "Bomb" }));
+    for (const { end } of bombs) addExplosion(replay, player, end);
   }
+}
+
+/** Smoke where the body is left, and a strand from there to the soul that flies up, and the other way around when it comes back */
+function addSoulSplits(replay: Replay): void {
+  const place = { x: 0, y: 0, z: 0 };
+  for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
+    for (const { start, end } of timesWith(player, MORTAL_COIL)) {
+      for (const [time, at] of [[start, start - SPLIT.before], [end, end + SPLIT.before]]) {
+        if (time >= replay.end || !positionAt(player.path, at, place)) continue;
+        const body: [number, number, number] = [place.x, place.y, place.z];
+        const span = { start: time, end: time + SPLIT.duration };
+        replay.shapes.push(area({ ...span, size: [SPLIT.radius], startRadius: 20, point: body, color: SPLIT.color, opacity: 0.85, style: "burst" }));
+        replay.links.push({ ...span, kind: "braid", from: body, to: player.id, color: SPLIT.color, width: SPLIT.width });
+      }
+    }
+  }
+  replay.links.sort((a, b) => a.start - b.start);
 }
 
 export const dhuum: EncounterModule = {
@@ -116,5 +150,6 @@ export const dhuum: EncounterModule = {
     addThrone(replay);
     addPillar(replay);
     addBombs(replay);
+    addSoulSplits(replay);
   },
 };

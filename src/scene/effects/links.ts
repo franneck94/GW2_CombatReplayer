@@ -12,8 +12,9 @@ const PIECES = 16;
 const FADE = 140;
 /** In meters */
 const PLACE_HEIGHT = 1.2;
+const FLOOR_LIFT = 0.15;
 const MAX_HEIGHT = 2.6;
-const KINDS: Record<LinkKind, number> = { beam: 0, chain: 1, lightning: 2, warning: 3, arrow: 4, braid: 5, curtain: 6, thorns: 7 };
+const KINDS: Record<LinkKind, number> = { beam: 0, chain: 1, lightning: 2, warning: 3, arrow: 4, "floor-arrow": 4.25, braid: 5, curtain: 6, thorns: 7 };
 
 const VERTEX = /* glsl */ `
   attribute vec3 start;
@@ -28,6 +29,10 @@ const VERTEX = /* glsl */ `
     float distance = length(along);
     vec3 middle = mix(start, end, position.x);
     vec3 side = normalize(cross(along, cameraPosition - middle));
+    if (look.y > 4.1 && look.y < 4.4) {
+      /* it lies flat */
+      side = normalize(cross(vec3(0.0, 1.0, 0.0), along));
+    }
     if (look.y > 5.5) {
       /* it stands on the ground */
       side = vec3(0.0, 1.0, 0.0);
@@ -102,6 +107,14 @@ const FRAGMENT = /* glsl */ `
       float rays = 0.62 + wander(vec2(vPlace.x * 0.05, time * 0.05)) * 0.8 + 0.7 * abs(wander(vec2(vPlace.x * 0.21 + 0.4, time * 0.11)));
       color = mix(vec3(0.6, 0.95, 1.0) * 1.2, color, smoothstep(0.02, 0.22, up));
       alpha = exp(-up * 22.0) + pow(1.0 - up, 1.5) * rays * 0.8;
+    } else if (vLook.y > 4.1 && vLook.y < 4.4) {
+      /* an arrow on the ground: a shaft, and a head at its front */
+      float head = min(vLook.x * 2.6, vLook.z * 0.5);
+      float left = vLook.z - vPlace.x;
+      float half_ = left < head ? left / head : 0.45;
+      float edge = smoothstep(half_ - 0.16, half_ - 0.08, side);
+      color = mix(color, vec3(0.9, 1.0, 0.9), edge * 0.6);
+      alpha = smoothstep(half_, half_ - 0.04, side) * (0.6 + edge * 0.4);
     } else if (vLook.y > 4.5) {
       /* two strands that cross each other, with thin lines at their sides */
       float wave = sin(vPlace.x / vLook.x * 1.15 + time * 2.0) * 0.55;
@@ -172,13 +185,14 @@ export class Links {
 
   /** The middle of an actor, or something above a point of the game */
   private place(end: LinkEnd, kind: LinkKind, placeOf: (actor: number) => ActorPlace | undefined, result: Vector3): boolean {
+    const isFlat = kind === "floor-arrow";
     if (typeof end !== "number") {
-      toScene(end, result).y += kind === "curtain" ? 0 : PLACE_HEIGHT;
+      toScene(end, result).y += isFlat ? FLOOR_LIFT : kind === "curtain" ? 0 : PLACE_HEIGHT;
       return true;
     }
     const place = placeOf(end);
     if (!place?.isVisible) return false;
-    result.copy(place.position).y += kind === "thorns" ? 0 : Math.min(MAX_HEIGHT, place.height * 0.6);
+    result.copy(place.position).y += isFlat ? FLOOR_LIFT : kind === "thorns" ? 0 : Math.min(MAX_HEIGHT, place.height * 0.6);
     return true;
   }
 

@@ -104,13 +104,13 @@ export interface Leap {
   height: number;
 }
 
-/** A sign above the head of somebody: an arrow for the target of an attack, or a small shard for who carries one */
+/** A sign above the head of somebody: an arrow for the target of an attack, a small shard for who carries one, or a diamond for the tank */
 export interface HeadMark {
   start: number;
   end: number;
   color: string;
   /** An arrow without it */
-  symbol?: "shard";
+  symbol?: "shard" | "tank";
 }
 
 export interface Actor {
@@ -333,8 +333,8 @@ export interface GroundShape {
   isOnlyOnMap?: boolean;
 }
 
-/** A chain has rings, an arrow points to the second actor, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */
-export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "curtain" | "thorns";
+/** A chain has rings, an arrow points to the second actor, a floor arrow lies on the ground, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */
+export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "floor-arrow" | "curtain" | "thorns";
 
 /** An actor, or a place that does not move */
 export type LinkEnd = number | [number, number, number];

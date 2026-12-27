@@ -96,10 +96,6 @@ describe("Dagda", () => {
     expect(circles).toEqual([[800, 10_000, 11_900], [800, 11_900, 20_000]]);
   });
 
-  it("marks the target of the Shooting Stars", () => {
-    const { actors } = buildReplay(fight(25705, -5962).event(gain(PLAYER, 70026, 2000, 8000), lose(PLAYER, 70026, 10_000)).read());
-    expect(actors.find((actor) => actor.kind === "player")!.marks).toMatchObject([{ start: 2000, end: 10_000 }]);
-  });
 });
 
 describe("Captain Mai Trin", () => {
