@@ -83,7 +83,7 @@ const SLOTHASOR: Theme = {
   ],
   scenery: [
     { kind: "toadstools", color: 0xb3241c, count: 34, gap: [0.6, 7], giants: { count: 11, gap: [5, 10] } },
-    { kind: "cliffs", color: 0x8d8468, moss: 0x55682a, growth: 0.34, holes: 2.6, gap: 13, height: 32, stretch: 1, vines: { color: 0x43521f, count: 46 } },
+    { kind: "cliffs", color: 0x8d8468, moss: 0x55682a, growth: 0.34, holes: 2.6, gap: 2.5, height: 34, stretch: 1, vines: { color: 0x43521f, count: 60 } },
   ],
   particles: { color: 0xd0f060, size: 0.07, rise: 0.15 },
 };
