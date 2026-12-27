@@ -412,7 +412,23 @@ export interface SquadMarker {
   point: [number, number, number];
 }
 
+/** How long one player gave Quickness or Alacrity to the others of their subgroup */
+export interface BoonSum {
+  player: number;
+  buff: number;
+  /** How many others are in the subgroup */
+  others: number;
+  /** When the number of those who have it from the player changes */
+  times: Int32Array;
+  /** By then, the time that all of them had it */
+  totals: Float64Array;
+  /** How many of them have it from then on */
+  rates: Uint16Array;
+}
+
 export interface Replay {
+  /** Not known for reports, which do not have it over time */
+  boons?: BoonSum[];
   bossId: number;
   /** The name of the class in Elite Insights, see src/data/encounters.json. Empty for an unknown one */
   encounter: string;

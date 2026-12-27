@@ -26,6 +26,8 @@ export const StateChange = {
   AttackTarget: 23,
   Targetable: 24,
   MapId: 25,
+  /** Which stack of a buff that stacks in duration runs from now on */
+  StackActive: 27,
   BuffInfo: 30,
   DefianceState: 34,
   DefiancePercent: 35,

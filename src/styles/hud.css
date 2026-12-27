@@ -420,6 +420,12 @@
   color: var(--muted);
 }
 
+.damage-meter .boons .subgroup {
+  padding: 3px 5px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 /* Target */
 .target-frame {
   top: 12px;

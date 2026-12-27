@@ -7,6 +7,7 @@ import { DefianceState, LifeState, type Actor, type ActorRole, type Control, typ
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { buildBorders } from "./borders.ts";
+import { buildBoons } from "./boons.ts";
 import { buildDamage } from "./damage.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
 import { findGliding } from "./gliding.ts";
@@ -300,6 +301,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
   replay.messages = findMessages(replay);
   /* after the encounter, as it can still change who is a boss */
   Object.assign(replay, buildDamage(events.hits, actors, idOf));
+  if (!events.isSummary) replay.boons = buildBoons(events, actors, idOf);
   return replay;
 }
 

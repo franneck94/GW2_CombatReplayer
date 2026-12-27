@@ -4,7 +4,7 @@
  */
 import { encounters, minions as minionRoles, PROFESSION_NAMES, skills, specs } from "../data/index.ts";
 import { ownerOf, type Agent } from "../replay/build/agents.ts";
-import { AgentHistory, LONG_AGO, type Events, type RawBuffApply, type RawBuffLoss, type RawHit } from "../replay/build/events.ts";
+import { AgentHistory, LONG_AGO, type Events, type RawBoonChange, type RawBuffApply, type RawBuffLoss, type RawHit } from "../replay/build/events.ts";
 import { ALIASES } from "../replay/build/skill-bar.ts";
 import { DefianceState, HitKind, LifeState } from "../replay/model.ts";
 import type { StepTrackBuilder } from "../replay/tracks.ts";
@@ -77,6 +77,8 @@ class ReportEvents implements Events {
   /* a report does not say who was knocked down */
   readonly controls: Events["controls"] = [];
   readonly buffLosses: RawBuffLoss[] = [];
+  /* a report does not have the single stacks */
+  readonly boonChanges: RawBoonChange[] = [];
   readonly effects = [];
   readonly missiles = [];
   readonly attackTargets = new Map<Agent, Agent>();

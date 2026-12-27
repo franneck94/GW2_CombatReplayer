@@ -8,6 +8,7 @@ import { DefianceState, HitKind, LifeState, type Cast, type Control, type PathTr
 import { StepTrackBuilder } from "../tracks.ts";
 import { AgentTable, type Agent } from "./agents.ts";
 import { BuffStacks } from "./buff-stacks.ts";
+import { GROUP_BOONS } from "../boons.ts";
 
 /** Stacking types of arcdps for buffs where each stack makes it stronger */
 const INTENSITY_TYPES = new Set([0, 2, 4]);
@@ -103,6 +104,22 @@ export interface RawBuffApply {
   duration: number;
 }
 
+/** Something that happens to the stacks of Quickness or Alacrity */
+export interface RawBoonChange {
+  time: number;
+  buff: number;
+  target: Agent;
+  /** Who applied it or made it longer */
+  source: Agent | undefined;
+  kind: "apply" | "activate" | "extend" | "remove" | "clear";
+  /** The stack */
+  id: number;
+  /** What was applied or added */
+  duration: number;
+  /** How long the stack lasts after it was made longer */
+  total: number;
+}
+
 export interface RawBuffLoss {
   time: number;
   buff: number;
@@ -154,6 +171,7 @@ export interface Events {
   hits: RawHit[];
   buffApplies: RawBuffApply[];
   buffLosses: RawBuffLoss[];
+  boonChanges: RawBoonChange[];
   controls: RawControl[];
   effects: RawEffect[];
   missiles: RawMissile[];
@@ -207,6 +225,7 @@ class EventCollector implements Events {
   readonly buffApplies: RawBuffApply[] = [];
   readonly controls: RawControl[] = [];
   readonly buffLosses: RawBuffLoss[] = [];
+  readonly boonChanges: RawBoonChange[] = [];
   readonly effects: RawEffect[] = [];
   readonly missiles: RawMissile[] = [];
   readonly attackTargets = new Map<Agent, Agent>();
@@ -283,7 +302,7 @@ class EventCollector implements Events {
         return;
       case StateChange.BuffChange: {
         const agent = this.agents.find(event.target);
-        if (agent) this.stacks(agent, event.skill).extend(this.timeOf(event), event.trackableId, event.value, event.overstack);
+        if (agent) this.extendBuff(event, agent);
         return;
       }
       case StateChange.BuffInitial:
@@ -396,6 +415,9 @@ class EventCollector implements Events {
       case StateChange.AnimationStop:
         this.endCast(event, agent);
         break;
+      case StateChange.StackActive:
+        this.changeBoon(event, agent, "activate", undefined, event.targetNumber);
+        break;
       case StateChange.BuffRemoveSingle:
       case StateChange.BuffRemoveAll:
         this.removeBuff(event, agent, event.stateChange === StateChange.BuffRemoveAll);
@@ -420,7 +442,7 @@ class EventCollector implements Events {
       if (event.buff !== 0 && event.buffDamage === 0 && event.value > 0) {
         const target = this.agents.find(event.target);
         if (target && event.isOffcycle !== 0) {
-          this.stacks(target, event.skill).extend(this.timeOf(event), event.trackableId, event.value, event.overstack);
+          this.extendBuff(event, target);
         } else this.applyBuff(event);
         return;
       }
@@ -495,13 +517,25 @@ class EventCollector implements Events {
     if (!target) return;
     const time = this.timeOf(event);
     this.stacks(target, event.skill).apply(time, event.trackableId, event.value);
+    this.changeBoon(event, target, "apply", this.agents.find(event.source));
     if (event.stateChange === StateChange.BuffInitial) return;
     this.buffApplies.push({ time, buff: event.skill, source: this.agents.find(event.source), target, duration: event.value });
+  }
+
+  private extendBuff(event: EventCursor, target: Agent): void {
+    this.stacks(target, event.skill).extend(this.timeOf(event), event.trackableId, event.value, event.overstack);
+    this.changeBoon(event, target, "extend", this.agents.find(event.source));
+  }
+
+  private changeBoon(event: EventCursor, target: Agent, kind: RawBoonChange["kind"], source?: Agent, id = event.trackableId): void {
+    if (!GROUP_BOONS.some(({ buff }) => buff === event.skill)) return;
+    this.boonChanges.push({ time: this.timeOf(event), buff: event.skill, target, source, kind, id, duration: event.value, total: event.overstack });
   }
 
   /** The source is the one who lost it. */
   private removeBuff(event: EventCursor, agent: Agent, isAll: boolean): void {
     const time = this.timeOf(event);
+    this.changeBoon(event, agent, isAll ? "clear" : "remove");
     if (isAll) {
       this.stacks(agent, event.skill).clear(time);
       this.buffLosses.push({ time, buff: event.skill, target: agent });

@@ -1,16 +1,18 @@
-/* The damage or the CC of the squad up to the moment of the replay, like the window of the arcdps add-on, and the mechanics of the boss */
+/* The damage or the CC of the squad up to the moment of the replay, like the window of the arcdps add-on, the mechanics of the boss and who gave the boons */
 import { PROFESSION_COLORS, specIcon } from "../data/index.ts";
 import { damageTable, type DamageTarget } from "../replay/damage.ts";
+import { BoonTable } from "./boon-table.ts";
 import { CONJURED_SWORD, type Actor, type DamageSum, type Replay } from "../replay/model.ts";
 import { element, icon, setStyle, setText } from "./dom.ts";
 import { MechanicsTable } from "./mechanics-table.ts";
 
 export type MeterMode = DamageTarget | "off";
-export type MeterValue = "damage" | "cc" | "mechanics";
+export type MeterValue = "damage" | "cc" | "boons" | "mechanics";
 
 const VALUES: [value: MeterValue, label: string, title: string][] = [
   ["damage", "Damage", "Damage and damage per second"],
   ["cc", "CC", "Damage on defiance bars"],
+  ["boons", "Boons", "Who gave their subgroup Quickness and Alacrity"],
   ["mechanics", "Mechanics", "Whom the mechanics of the boss hit or chose"],
 ];
 
@@ -49,6 +51,7 @@ export class DamageMeter {
   readonly head: HTMLElement;
   private readonly mechanics: MechanicsTable;
   private readonly hasMechanics: boolean;
+  private readonly boons: BoonTable;
   /** What only the tables of damage and CC have */
   private readonly damageParts: HTMLElement[];
   private readonly rows = new Map<number, Row>();
@@ -111,7 +114,11 @@ export class DamageMeter {
     const tab = this.valueButtons.get("mechanics")!;
     tab.disabled = !this.hasMechanics;
     if (tab.disabled) tab.title = "No mechanics are counted in this fight";
-    this.root.append(this.head, ...this.damageParts, this.mechanics.root);
+    this.boons = new BoonTable(replay, onSelect);
+    const boonTab = this.valueButtons.get("boons")!;
+    boonTab.disabled = !replay.boons;
+    if (boonTab.disabled) boonTab.title = "A report does not tell when the boons were given";
+    this.root.append(this.head, ...this.damageParts, this.boons.root, this.mechanics.root);
   }
 
   /** What damage is counted, also for those who show it elsewhere */
@@ -126,12 +133,13 @@ export class DamageMeter {
   show(mode: MeterMode, value: MeterValue): void {
     this.mode = mode;
     /* the choice stays for the next fight, which can have mechanics again */
-    this.value = value === "mechanics" && !this.hasMechanics ? "damage" : value;
+    this.value = (value === "mechanics" && !this.hasMechanics) || (value === "boons" && !this.replay.boons) ? "damage" : value;
     value = this.value;
-    const showsMechanics = value === "mechanics";
-    for (const part of this.damageParts) part.hidden = showsMechanics;
-    this.mechanics.root.hidden = !showsMechanics;
-    for (const button of this.buttons.values()) button.hidden = showsMechanics;
+    const isSum = value === "damage" || value === "cc";
+    for (const part of this.damageParts) part.hidden = !isSum;
+    this.mechanics.root.hidden = value !== "mechanics";
+    this.boons.root.hidden = value !== "boons";
+    for (const button of this.buttons.values()) button.hidden = !isSum;
     this.root.hidden = mode === "off";
     this.root.classList.toggle("cc", value === "cc");
     setText(this.heading, value === "cc" ? "CC" : "Damage");
@@ -145,17 +153,19 @@ export class DamageMeter {
   setNames(nameOf: (actor: Actor) => string): void {
     for (const [player, row] of this.rows) setText(row.name, player === CONJURED_SWORD ? "Conjured swords" : nameOf(this.replay.actors[player]));
     this.mechanics.setNames(nameOf);
+    this.boons.setNames(nameOf);
   }
 
   select(actor: number): void {
     for (const [player, row] of this.rows) row.root.classList.toggle("selected", player === actor);
     this.mechanics.select(actor);
+    this.boons.select(actor);
   }
 
   update(time: number): void {
     if (this.mode === "off") return;
-    if (this.value === "mechanics") {
-      this.mechanics.update(time);
+    if (this.value === "mechanics" || this.value === "boons") {
+      (this.value === "boons" ? this.boons : this.mechanics).update(time);
       return;
     }
     const table = damageTable(this.value === "cc" ? this.replay.cc : this.replay.damage, time, this.targetOf(this.value));

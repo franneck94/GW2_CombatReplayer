@@ -101,6 +101,8 @@ Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 
 
 ## Damage meter
 
+- **Group boons (src/replay/build/boons.ts):** Quickness and Alacrity are a queue of stacks on each player, and the running time counts for who applied or extended it. StackActive (27) says which stack runs. Extensions have no source in the log; those of Herald's True Nature (51696) go to whoever casts it then. Other extensions without a source count for nobody. Checked against Wingman on a Gorseval kill: within 0.6 points.
+
 - CC is damage on a defiance bar: strikes with result 10, the value in tenths (also in Elite Insights). Those of the generic skill 23276 without a source are the bar recovering or soft CC, and belong to nobody.
 - What counts follows Elite Insights (`src/replay/build/damage.ts`): strikes, buff damage and life leech of a player and their minions, not against friends, not against the defiance bar. Results 8 and 9 (killing blow, downed) are only signs. Damage into a barrier counts, except on Nikare, Kenut and Cardinal Sabir. The swords thrown at the Conjured Amalgamate (skill 52370) are a row of their own.
 - arcdps in the game has no such rules for single bosses, so there it may show the sword and barrier damage for the player. This was not checked in the game.
