@@ -187,6 +187,37 @@ button.primary:hover {
   font-weight: 700;
 }
 
+.mode-filter {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 2px 0;
+}
+
+.mode-filter button {
+  min-width: 52px;
+  padding: 3px 10px;
+  border: 1px solid var(--edge);
+  background: var(--panel-solid);
+  color: var(--muted);
+}
+
+.mode-filter button + button {
+  border-left: 0;
+}
+
+.mode-filter button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.mode-filter button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.mode-filter button[aria-pressed="true"] {
+  background: rgba(96, 66, 34, 0.8);
+  color: var(--text);
+}
+
 .log-list h2 {
   margin: 26px 2px 8px;
   color: var(--gold);

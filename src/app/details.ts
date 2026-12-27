@@ -7,7 +7,7 @@ const STORE = "log-details";
 export class LogDetails {
   /** By path and size, null for a log that cannot be read */
   private readonly known: Record<string, LogDetail | null> = read();
-  private queue: [log: LocalLog, show: (detail: LogDetail) => void][] = [];
+  private queue: [log: LocalLog, show: (detail: LogDetail | null) => void][] = [];
   private worker: Worker | undefined;
   private isBusy = false;
 
@@ -16,11 +16,16 @@ export class LogDetails {
     this.queue = [];
   }
 
-  /** `show` is called now or later, unless the log cannot be read. */
-  ask(log: LocalLog, show: (detail: LogDetail) => void): void {
-    const known = this.known[keyOf(log)];
+  /** Undefined if it was not read yet, null if it cannot be read */
+  peek(log: LocalLog): LogDetail | null | undefined {
+    return this.known[keyOf(log)];
+  }
+
+  /** `show` is called now or later, with null for a log that cannot be read. */
+  ask(log: LocalLog, show: (detail: LogDetail | null) => void): void {
+    const known = this.peek(log);
     if (known !== undefined) {
-      if (known) show(known);
+      show(known);
       return;
     }
     this.queue.push([log, show]);
@@ -33,11 +38,17 @@ export class LogDetails {
     let next;
     while ((next = this.queue.shift())) {
       const [log, show] = next;
+      /* it can have been asked for again while it was read */
+      const known = this.peek(log);
+      if (known !== undefined) {
+        show(known);
+        continue;
+      }
       try {
         const detail = await this.read(await downloadLocalLog(log.path));
         this.known[keyOf(log)] = detail ?? null;
         keep(this.known);
-        if (detail) show(detail);
+        show(detail ?? null);
       } catch {
         /* it is tried again the next time */
         this.worker?.terminate();

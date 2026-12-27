@@ -7,6 +7,14 @@ import { buildSettings, loadSettings } from "./settings.ts";
 
 /** The latest days are open until they have this many logs, older ones are closed */
 const OPEN_LOGS = 150;
+/** While logs are read for the filter, the list is built again this often. In milliseconds */
+const FILTER_REFRESH = 1000;
+/** The legendary challenge mode counts as one */
+const FILTERS = [
+  { label: "All", title: "Every log", fits: () => true },
+  { label: "NM", title: "Only fights in normal mode", fits: (mode?: string) => mode === "NM" },
+  { label: "CM", title: "Only fights in challenge mode, also the legendary one", fits: (mode?: string) => mode === "CM" || mode === "LCM" },
+];
 const PASTE_LINK = "Paste a link from Wingman or dps.report";
 const FOLDER = /^(.*?)\s*\((\d+)\)$/;
 const LOG_NAME = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
@@ -67,6 +75,11 @@ export class OpenScreen {
   /** The days that were opened or closed by hand */
   private readonly openDays = new Map<string, boolean>();
   private readonly details = new LogDetails();
+  private filter = FILTERS[0];
+  private readonly filters = element(".mode-filter");
+  private refresh: number | undefined;
+  /** Counts how often the list was built, so that what was asked for an earlier one is ignored */
+  private builds = 0;
 
   constructor(private readonly actions: OpenActions) {
     const file = element("input");
@@ -81,6 +94,21 @@ export class OpenScreen {
     this.reload.hidden = true;
     this.reload.onclick = () => void this.reloadLogs();
 
+    this.filters.hidden = true;
+    this.filters.append(
+      ...FILTERS.map((filter) => {
+        const choice = element("button", filter.label);
+        choice.title = filter.title;
+        choice.setAttribute("aria-pressed", String(filter === this.filter));
+        choice.onclick = () => {
+          this.filter = filter;
+          for (const other of this.filters.children) other.setAttribute("aria-pressed", String(other === choice));
+          this.showLogs();
+        };
+        return choice;
+      }),
+    );
+
     this.search.type = "search";
     this.search.placeholder = PASTE_LINK;
     this.search.oninput = () => this.showLogs();
@@ -94,6 +122,7 @@ export class OpenScreen {
       element(".open-row", this.search, this.reload, button, file),
       this.status,
       this.folder.root,
+      this.filters,
       this.note,
       this.list,
       element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser and are not uploaded."),
@@ -123,6 +152,7 @@ export class OpenScreen {
 
   private showFolder(folder: LogFolder): void {
     this.reload.hidden = false;
+    this.filters.hidden = false;
     this.folder.show(folder);
     this.logs = (folder.logs ?? []).map(describe);
     this.search.placeholder = this.logs.length > 0 ? `Search for a boss or a date, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;
@@ -138,6 +168,9 @@ export class OpenScreen {
 
   private showLogs(): void {
     this.details.clear();
+    this.builds++;
+    clearTimeout(this.refresh);
+    this.refresh = undefined;
     const query = this.search.value.trim().toLowerCase();
     /* not the query, as links depend on capital letters */
     const report = parseReportLink(this.search.value);
@@ -148,13 +181,14 @@ export class OpenScreen {
       return;
     }
     const words = query.split(/\s+/);
-    const found = this.logs.filter((log) => words.every((word) => log.text.includes(word)));
-    setText(this.note, this.logs.length > 0 && found.length === 0 ? "No log fits your search." : "");
+    const searched = this.logs.filter((log) => words.every((word) => log.text.includes(word)));
+    const found = this.filter === FILTERS[0] ? searched : this.filterByMode(searched);
     const byDay = new Map<string, ListedLog[]>();
     for (const log of found) {
       const day = dayFormat.format(log.date);
       if (!byDay.get(day)?.push(log)) byDay.set(day, [log]);
     }
+    if (this.filter === FILTERS[0]) setText(this.note, this.logs.length > 0 && found.length === 0 ? "No log fits your search." : "");
     let before = 0;
     const days = [...byDay].flatMap(([day, logs]) => {
       const isOpen = this.openDays.get(day) ?? before < OPEN_LOGS;
@@ -162,6 +196,28 @@ export class OpenScreen {
       return this.buildDay(day, logs, isOpen);
     });
     this.list.replaceChildren(...days);
+  }
+
+  /** The mode is only known once a log was read, so the list grows while they are. */
+  private filterByMode(logs: ListedLog[]): ListedLog[] {
+    const unread = logs.filter((log) => this.details.peek(log) === undefined);
+    let left = unread.length;
+    const build = this.builds;
+    const showNote = (found: number) => {
+      if (left > 0) setText(this.note, `Reading ${left.toLocaleString()} more logs to tell their mode…`);
+      else setText(this.note, found === 0 && this.logs.length > 0 ? "No log fits your search." : "");
+    };
+    const found = logs.filter((log) => this.filter.fits(this.details.peek(log)?.mode));
+    showNote(found.length);
+    for (const log of unread) {
+      this.details.ask(log, () => {
+        if (build !== this.builds) return;
+        left--;
+        showNote(found.length);
+        this.refresh ??= window.setTimeout(() => this.showLogs(), left > 0 ? FILTER_REFRESH : 0);
+      });
+    }
+    return found;
   }
 
   /** The heading of a day, which opens and closes its logs. Their rows are only built once they are seen. */
@@ -193,7 +249,9 @@ export class OpenScreen {
     const mode = element("span.mode");
     const length = element("span.length");
     length.title = "Length of the fight";
-    this.details.ask(log, ({ mode: name, length: milliseconds }) => {
+    this.details.ask(log, (detail) => {
+      if (!detail) return;
+      const { mode: name, length: milliseconds } = detail;
       setText(length, formatTime(milliseconds));
       if (!name) return;
       setText(mode, name);
