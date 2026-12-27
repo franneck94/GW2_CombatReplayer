@@ -18,6 +18,9 @@ interface WeaponModel {
 
 const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).translate(0, offset, 0);
 
+/** Turns it around its shaft, so that its blade points away from the body and shows from the front */
+const turnedAside = (...parts: BufferGeometry[]) => join(...parts).rotateY(Math.PI / 2).rotateX(-0.42);
+
 const MODELS: Record<string, WeaponModel> = {
   Sword: {
     hold: "grip",
@@ -73,6 +76,31 @@ const MODELS: Record<string, WeaponModel> = {
     metal: () => join(plate([[-0.06, 1.12], [0.05, 1.3], [0.34, 1.36], [0.66, 1.2], [0.9, 0.86], [0.98, 0.5], [0.76, 0.84], [0.5, 1.04], [0.2, 1.1]], 0.02), ...[0, 1, 2].map((index) => cone(0.035, 0.22, 4).rotateZ(0.5 - index * 0.5).translate(0.02 + index * 0.13, 1.42, 0)), cone(0.03, 0.2, 5).rotateX(Math.PI).translate(0, -0.98, 0)),
     wood: () => rod(0.024, 0.028, 2.2).translate(0, 0.14, 0),
     glow: () => join(ball(0.09, 1).translate(0.06, 1.2, 0), plate([[0.2, 1.13], [0.5, 1.07], [0.76, 0.87], [0.95, 0.56], [0.72, 0.8], [0.48, 0.98], [0.2, 1.05]], 0.008)),
+  },
+  /* that of Dhuum: a head like a maw around a green vortex, with fangs, and a long blade below it */
+  Soulscythe: {
+    hold: "grip",
+    metal: () => turnedAside(
+      plate([[-0.1, 1.06], [-0.02, 1.02], [0.14, 1.14], [0.36, 1.17], [0.58, 1.12], [0.52, 1.2], [0.3, 1.26], [0.1, 1.25], [0.0, 1.34], [-0.04, 1.48], [-0.12, 1.3]], 0.07),
+      plate([[-0.02, 1.48], [0.16, 1.6], [0.4, 1.63], [0.62, 1.54], [0.76, 1.38], [0.62, 1.44], [0.42, 1.52], [0.2, 1.5], [0.04, 1.4]], 0.07),
+      plate([[0.5, 1.14], [0.72, 1.34], [0.88, 1.24], [1.02, 0.98], [1.08, 0.66], [1.05, 0.34], [0.96, 0.1], [0.94, 0.44], [0.86, 0.7], [0.72, 0.9], [0.56, 1.03], [0.44, 1.08]], 0.035),
+      ...[0.2, 0.42].map((x) => cone(0.045, 0.16, 4).rotateZ(-x).translate(x, 1.68, 0)),
+      cone(0.06, 0.3, 4).rotateZ(Math.PI * 0.2).translate(-0.12, 1.55, 0),
+    ),
+    wood: () => turnedAside(
+      rod(0.03, 0.036, 2.3).translate(0, 0.08, 0),
+      ...[1.0, -0.5].map((y) => ring(0.045, 0.02).rotateX(Math.PI / 2).translate(0, y, 0)),
+      tube([[0, -1.02, 0], [0.1, -1.1, 0], [0.18, -1.04, 0], [0.19, -0.94, 0]], [0.055, 0.045, 0.028, 0.004], 6),
+      cone(0.05, 0.26, 5).rotateX(Math.PI).translate(0, -1.2, 0),
+      /* the fangs that reach into the vortex */
+      ...[[0.14, 1.27, 0.15], [0.3, 1.28, 0], [0.46, 1.23, -0.2], [0.16, 1.47, 3.3], [0.34, 1.49, 3.14], [0.52, 1.45, 2.9]].flatMap(([x, y, turn]) =>
+        [0.045, -0.045].map((z) => cone(0.028, 0.13, 4).rotateZ(turn).translate(x, y, z))),
+    ),
+    glow: () => turnedAside(
+      plate([[0.04, 1.3], [0.14, 1.23], [0.36, 1.22], [0.56, 1.18], [0.68, 1.32], [0.56, 1.45], [0.36, 1.52], [0.14, 1.49], [0.05, 1.4]], 0.02),
+      tube([[0.6, 1.13, 0.028], [0.82, 0.96, 0.028], [0.94, 0.72, 0.028], [1.0, 0.42, 0.028]], [0.028, 0.022, 0.014, 0.002], 4),
+      tube([[0.6, 1.13, -0.028], [0.82, 0.96, -0.028], [0.94, 0.72, -0.028], [1.0, 0.42, -0.028]], [0.028, 0.022, 0.014, 0.002], 4),
+    ),
   },
   Blade: {
     hold: "grip",
@@ -144,7 +172,7 @@ MODELS.Trident = MODELS.Spear;
 MODELS.Speargun = MODELS.Rifle;
 
 /** The weapons where both hands are used */
-export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe"]);
+export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe"]);
 
 export function holdOf(weapon: string): Hold {
   return MODELS[weapon]?.hold ?? "grip";

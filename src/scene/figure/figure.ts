@@ -197,7 +197,8 @@ export class Figure {
     if (isResting) {
       this.resting = main.clone();
       this.resting.position.set(-0.5, 0.98, 0.15);
-      this.resting.rotation.set(0, -Math.PI / 2, 0);
+      /* the blade of Dhuum's scythe is turned aside in the model itself */
+      this.resting.rotation.set(0, this.held.startsWith("Soulscythe") ? Math.PI : -Math.PI / 2, 0);
       this.resting.scale.setScalar(1);
       this.model.add(this.resting);
     } else {

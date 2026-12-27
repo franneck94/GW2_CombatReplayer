@@ -1,9 +1,9 @@
 /* Soulless Horror, the statues of Grenth, Dhuum, and all the undead with them */
-import { pair } from "../../figure/armor.ts";
-import { ball, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
+import { ball, bowl, box, cone, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { glowing, rough, smooth } from "../creature.ts";
-import type { Costume, LookTable, Move } from "../look.ts";
+import type { LookTable, Move } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
+import { DHUUM } from "./dhuum.ts";
 import { SOULLESS_HORROR } from "./soulless-horror.ts";
 import { burningWall, deathling, enervator, HOLLOWED, reaper, skeleton, tormentedDead } from "./undead.ts";
 
@@ -16,24 +16,6 @@ const HORROR_MOVES: Record<number, Move> = {
   47915: { turns: 1, bends: 0.45, during: [0.2, 0.9] },
   48500: { turns: 1, rises: 0.7, bends: 0.5 },
   48662: { rises: 0.3, trembles: true, upper: "Spell_Simple_Idle_Loop" },
-};
-
-/** Black spikes all over, a crown like horns, and the cold light of the underworld in his chest */
-const DHUUM: Costume = {
-  colors: { body: 0x1a1f20, joints: 0x0a0d0e, armor: 0x23292b, cloth: 0x0d3f3a, accent: 0x31403f, glow: 0x36ffc0 },
-  proportions: { spine003: 1.22, head: 0.92, handL: 1.25, handR: 1.25 },
-  parts: [
-    { bone: "head", finish: "armor", build: () => join(turned([[0.125, 1.56], [0.14, 1.68], [0.11, 1.8], [0.05, 1.9], [0.01, 1.96]], 9), ...both((side) => tube([[side * 0.1, 1.72, -0.01], [side * 0.24, 1.82, 0], [side * 0.27, 1.98, 0.02], [side * 0.19, 2.14, 0.04]], [0.05, 0.05, 0.032, 0.004], 6)), cone(0.05, 0.34, 5).translate(0, 2.02, 0.02), ...both((side) => cone(0.026, 0.2, 4).rotateZ(-side * 0.35).translate(side * 0.08, 1.95, 0.02)), plate([[-0.05, 0], [0.05, 0], [0, -0.16]], 0.02).translate(0, 1.58, 0.11)) },
-    { bone: "head", finish: "glow", build: () => join(...both((side) => plate([[side * 0.012, -0.012], [side * 0.09, 0.028], [side * 0.07, -0.01]], 0.012).translate(0, 1.69, 0.13)), plate([[-0.03, 0], [0.03, 0], [0, -0.09]], 0.01).translate(0, 1.64, 0.128)) },
-    { bone: "spine003", finish: "armor", build: () => join(turned([[0.165, 1.12], [0.2, 1.28], [0.21, 1.4], [0.12, 1.5]], 10).scale(1, 1, 0.86), ...both((side) => join(...[0, 1, 2, 3].map((index) => cone(0.05, 0.36 - index * 0.05, 5).rotateZ(-side * (0.35 + index * 0.4)).translate(side * (0.2 + index * 0.045), 1.62 - index * 0.055, -0.03)))), ...[0, 1, 2].map((row) => cone(0.04, 0.26, 4).rotateX(-0.9 - row * 0.3).translate(0, 1.52 - row * 0.14, -0.22))) },
-    { bone: "spine003", finish: "glow", build: () => join(plate([[-0.09, 0.09], [-0.03, 0.03], [0, 0.11], [0.03, 0.03], [0.09, 0.09], [0.06, -0.07], [0, -0.2], [-0.06, -0.07]], 0.014).translate(0, 1.36, 0.185), ...both((side) => ball(0.03).translate(side * 0.2, 1.46, 0.13))) },
-    ...pair("upper_arm", "armor", () => join(bowl(0.14).scale(1.2, 0.9, 1.1).rotateZ(-0.45).translate(0.27, 1.46, -0.01), rod(0.078, 0.07, 0.18, 8).rotateZ(-Math.PI / 2).translate(0.4, 1.46, -0.02))),
-    ...pair("forearm", "armor", () => join(rod(0.082, 0.062, 0.24, 8).rotateZ(-Math.PI / 2).translate(0.61, 1.46, -0.02), ...[0, 1, 2].map((index) => cone(0.026, 0.16, 4).rotateZ(-0.6).translate(0.53 + index * 0.07, 1.57, -0.02)))),
-    ...pair("thigh", "armor", () => join(rod(0.1, 0.11, 0.32, 8).translate(0.1, 0.76, 0), cone(0.035, 0.2, 4).rotateZ(-0.9).translate(0.21, 0.82, 0))),
-    ...pair("shin", "armor", () => join(rod(0.075, 0.092, 0.38, 8).translate(0.098, 0.29, -0.005), cone(0.045, 0.22, 4).rotateX(0.5).translate(0.098, 0.56, 0.09))),
-    { bone: "hips", finish: "armor", build: () => join(ring(0.175, 0.036).scale(1, 0.85, 1.4).rotateX(Math.PI / 2).translate(0, 1, 0.01), ...[-0.75, 0.75].map((angle) => plate([[-0.07, 0], [0.07, 0], [0.06, -0.28], [0, -0.38], [-0.06, -0.28]], 0.02).rotateX(-0.14).translate(0, 0.98, 0.18).rotateY(angle))) },
-    { bone: "hips", finish: "cloth", build: () => join(plate([[-0.07, 0], [0.07, 0], [0.1, -0.42], [0.03, -0.6], [-0.02, -0.5], [-0.09, -0.62]], 0.008).rotateX(-0.06).translate(0, 0.98, 0.185), plate([[-0.14, 0], [0.14, 0], [0.2, -0.6], [0.06, -0.8], [-0.04, -0.66], [-0.18, -0.78]], 0.008).rotateX(0.12).translate(0, 1, -0.17)) },
-  ],
 };
 
 /** A heavy minion with a horn on its nose, made of raw flesh. It walks bent over. */
@@ -168,8 +150,8 @@ export const HALL_OF_CHAINS: LookTable = [
   [[19536], { build: eaterOfSouls, scale: 2.3 }],
   [[19651, 19844], { build: eye, scale: 1.9 }],
   /* he is a giant, and fills his throne before he stands up */
-  [[19450], { costume: DHUUM, weapons: ["Scythe", ""], scale: 6 }],
-  [[19628], { costume: DHUUM, weapons: ["Scythe", ""], scale: 3.4, opacity: 0.55 }],
+  [[19450], { costume: DHUUM, weapons: ["Soulscythe", ""], scale: 6 }],
+  [[19628], { costume: DHUUM, weapons: ["Soulscythe", ""], scale: 3.4, opacity: 0.55 }],
   /* 5.85 m to the tips of the crown, as in the game */
   [[19831], { build: reaper, scale: 2.65 }],
   [[19681], { build: skeleton, scale: 1.9 }],
