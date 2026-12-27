@@ -8,6 +8,7 @@ import { around } from "../sculpture.ts";
 import { adina, sabir } from "./cardinals.ts";
 import { peerless } from "./peerless.ts";
 import { guardian } from "./construct.ts";
+import { splitGuardian } from "./vale-guardian.ts";
 
 const smoothly = (progress: number) => { const t = Math.min(1, Math.max(0, progress)); return t * t * (3 - 2 * t); };
 
@@ -166,7 +167,8 @@ export const AHDASHIM: LookTable = [
   [[22000], { build: peerless, scale: 3.1 }],
   /* the one that looks at the platform from outside */
   [[21953], { build: peerless, scale: 11 }],
-  [[21973], { build: guardian(0x8d6cff), scale: 2.4 }],
+  /* the anomalies, which look like the guardians that the Vale Guardian splits into */
+  [[21973], { build: splitGuardian(0x7a2cf0, 0xd8a8ff), scale: 1.95 }],
 ];
 /** Not used by the species, as they are gadgets */
 export const earthHand = (light: number, hasRune: boolean) => (scale: number) => new EarthHand(scale, light, hasRune);
