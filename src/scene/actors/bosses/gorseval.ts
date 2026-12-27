@@ -3,7 +3,7 @@ import { BufferGeometry, Float32BufferAttribute } from "three";
 import { ball, cone, join, ring, tube } from "../../figure/geometry.ts";
 import { createRandom } from "../../arena/random.ts";
 import { cracked, rough, smooth } from "../creature.ts";
-import { both, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
+import { all, both, nodding, Sculpture, stepping, striking, waving, type Limb, type Moment, type Motion } from "../sculpture.ts";
 
 type Point = [x: number, y: number, z: number];
 
@@ -60,6 +60,43 @@ function strands(line: Point[], thick: number[], phase: number): BufferGeometry[
   });
 }
 
+/** Ghastly Rampage. While his defiance bar is up, he stamps on the ground. */
+const RAMPAGE = 31834;
+/** For each leg, in a second */
+const STAMPS = 1.5;
+
+/** 1 while he stamps, with a soft start and end */
+function rampaging({ pose }: Moment): number {
+  const { action } = pose;
+  return action?.skill === RAMPAGE ? Math.max(0, Math.min(1, action.progress * 8, (1 - action.progress) * 8)) : 0;
+}
+
+/** How high a limb is, from 0 on the ground to 1. It rises slowly and slams down. `phase` says which half of the beat it has. */
+function stamp(moment: Moment, phase: number): number {
+  const beat = (moment.time * STAMPS + phase) % 1;
+  const height = beat < 0.7 ? Math.sin((beat / 0.7) * (Math.PI / 2)) : beat < 0.85 ? 1 - ((beat - 0.7) / 0.15) ** 2 : 0;
+  return height * rampaging(moment);
+}
+
+/* A leg and the arm across from it go together. */
+const stampingLeg = (side: 1 | -1): Motion => (part, moment) => {
+  const height = stamp(moment, side > 0 ? 0 : 0.5);
+  part.position.y = height * 0.3;
+  part.rotation.x -= height * 0.6;
+};
+/** Instead of the strike of a skill */
+const stampingArm = (side: 1 | -1): Motion => (part, moment) => {
+  const height = stamp(moment, side > 0 ? 0.5 : 0);
+  if (rampaging(moment) === 0) return;
+  part.rotation.x = -height * 0.75;
+  part.rotation.z += side * height * 0.3;
+};
+/** The body drops a bit each time that a foot lands. */
+const shaking: Motion = (part, moment) => {
+  const sinceLanding = ((moment.time * STAMPS + 0.15) % 0.5) / 0.5;
+  part.position.y = -0.08 * Math.max(0, 1 - sinceLanding * 3) * rampaging(moment);
+};
+
 export function gorseval(scale: number): Sculpture {
   const random = createRandom(12);
   const wood = rough(0x363957, {}, { contrast: 1, grain: [0.5, 0.5, 0.5] });
@@ -74,7 +111,7 @@ export function gorseval(scale: number): Sculpture {
     const line: Point[] = [[side * -0.1, -0.05, -0.1], [side * 0.42, 0.14, 0.08], [side * 0.92, 0.02, 0.24], [side * 1.14, -0.55, 0.44], [side * 1.24, -1.2, 0.6]];
     const thick = [0.27, 0.23, 0.2, 0.15, 0.1];
     return {
-      at: [side * 0.32, 1.42, 0.16], motion: striking(side, 0.7),
+      at: [side * 0.32, 1.42, 0.16], motion: all(striking(side, 0.7), stampingArm(side)),
       shapes: [
         [
           wood, tube(line, thick.map((radius) => radius * 0.8), 14), ...strands(line, thick, side),
@@ -91,7 +128,7 @@ export function gorseval(scale: number): Sculpture {
   const legs = both((side): Limb => {
     const line: Point[] = [[0, 0.08, 0], [side * 0.14, 0.02, -0.12], [side * 0.16, -0.36, -0.2], [side * 0.18, -0.74, 0.02]];
     return {
-      at: [side * 0.24, 0.82, -0.4], motion: stepping(side > 0 ? 0 : 1, 0.35),
+      at: [side * 0.24, 0.82, -0.4], motion: all(stepping(side > 0 ? 0 : 1, 0.35), stampingLeg(side)),
       shapes: [[
         wood, tube(line, [0.2, 0.17, 0.11, 0.1], 12), ...strands(line, [0.22, 0.18, 0.12, 0.11], side * 2),
         ...[-0.75, -0.25, 0.25, 0.75].map((turn) => tube([[side * 0.18, -0.68, 0], [side * 0.18 + Math.sin(turn) * 0.18, -0.77, Math.cos(turn) * 0.2], [side * 0.18 + Math.sin(turn) * 0.28, -0.8, Math.cos(turn) * 0.38]], [0.1, 0.075, 0.015], 6)),
@@ -114,6 +151,7 @@ export function gorseval(scale: number): Sculpture {
   const back: Point[] = [[0, 0.88, -0.6], [0, 1.12, -0.3], [0, 1.3, 0.08], [0, 1.42, 0.44]];
   return new Sculpture({
     height: 2.55,
+    motion: shaking,
     limbs: [
       {
         shapes: [

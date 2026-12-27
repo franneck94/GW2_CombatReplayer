@@ -1,6 +1,7 @@
 /* Ura: a titan of round stones like those around hot springs. The springs themselves are on its back and on one shoulder. */
 import { type BufferGeometry } from "three";
 import { ball, boulder, cone, mirror, shard, tinted, tube, turned } from "../../figure/geometry.ts";
+import type { ActorPose } from "../body.ts";
 import { glowing, painted, rough, smooth } from "../creature.ts";
 import { both, crawling, floating, nodding, Sculpture, type Limb, type Motion } from "../sculpture.ts";
 import { curved, mirrored, pointTo, stones, type Point } from "./bones.ts";
@@ -50,11 +51,24 @@ function claw(hand: Point, fingers: Point[], thickness: number, seed: number): B
   });
 }
 
+/** Steam Prison, which puts the rings around players. Both hands are raised high for it. */
+const STEAM_PRISON = 74932;
+
+/** From 0 to 1 while the hands go up, and back at the end */
+function raised({ action }: ActorPose): number {
+  if (action?.skill !== STEAM_PRISON) return 0;
+  const part = Math.max(0, Math.min(1, action.progress / 0.2, (1 - action.progress) / 0.12));
+  return part * part * (3 - 2 * part);
+}
+
 /** An arm stands on its claw. It is lifted for a strike, and for each step. */
-const leaning = (side: 1 | -1): Motion => (part, { time, stride, strike }) => {
+const leaning = (side: 1 | -1): Motion => (part, { time, stride, strike, pose }) => {
   const step = Math.max(0, Math.sin((stride + (side > 0 ? 1 : 0)) * Math.PI)) * 0.3;
-  part.rotation.x = -step - strike * (side > 0 ? 0.5 : 1);
-  part.rotation.z = side * (strike * 0.14 + Math.sin(time * 1.1 + side) * 0.012);
+  const up = raised(pose);
+  /* while the hands are up, they do not strike */
+  const hit = pose.action?.skill === STEAM_PRISON ? 0 : strike;
+  part.rotation.x = -step - hit * (side > 0 ? 0.5 : 1) - up * 2.4;
+  part.rotation.z = side * (hit * 0.14 + up * 0.25 + Math.sin(time * 1.1 + side) * 0.012);
 };
 
 export function ura(scale: number): Sculpture {

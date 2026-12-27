@@ -165,6 +165,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - Dark orbs are gadgets named "Spectral Darkness" with 29,880 health. The state `launch` is their start, `destroy` their end. Without the second one they stay until the boss is dead. One comes every 6 s from his second phase on. Many of them never fight, so they are no actors.
 - The circle around an orb grows by 9.6 inches per second, starting at 0. This was measured with the first hits of players in 90 logs: 166 after 15 s, 390 after 40 s, 713 after 77 s.
 - Ghastly Rampage has one effect for each ring, each 360 wide: layer 0 `029CD345…` is a circle, layer 1 `D9F8F612…`, 2 `7D9FC827…`, 3 `94776998…`, 4 `A0CB3F87…` are rings up to 1800. The middle is (1657, -4483.6). 3 s of warning.
+- While his defiance bar is up, he casts Ghastly Rampage (31834), 3.6 to 6 s until it is broken. He stamps with legs and arms for it (the user says so about the game, the pose itself is made up).
 - World Eater 31616: r 600, 10 s. Spectral Impact 31875: hits after 1.2 s, r 320. Protective Shadow 31877 is a buff on the boss: r 300.
 - Charged Soul 15434: r 220. Ghastly Prison `16BBFDBE…`: r 80, 2 s. Spectral Prison has 44,820 health.
 
@@ -473,6 +474,7 @@ _No notes yet._
 - The toxic fields really grow that far: their hits reach the drawn radius. Only their edge is drawn, as they cover each other.
 
 **Found out**
+- Steam Prison (74932, 7.4 s) is the cast that puts the rings around players. Ura raises both hands for it (the user says so about the game, the pose itself is made up).
 - Fields of geysers must stay at the point of their effect. If they are anchored, they can be below uneven ground.
 - The effects 929B4F8D…, D5C6761C… and 74D24FC5… appear at all bosses, so they belong to players.
 
