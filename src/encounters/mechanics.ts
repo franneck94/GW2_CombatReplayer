@@ -222,6 +222,8 @@ const greensTaken: Rule = (context) => {
 const SPECTRAL_DARKNESS = 31498;
 
 const CAIRN_GREENS = [37611, 37629, 37642, 37673, 38074, 38302];
+/** Displacement of Cairn, which teleports whom it hits */
+const DISPLACEMENT = 38113;
 /** Rake the Rot and Sweep the Mold of Greer and the helpers */
 const GREER_KNOCKS = [75036, 75195, 75286, 74804, 75070, 75210];
 /** Also the ones in a row and those of the challenge mode */
@@ -249,7 +251,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Sacrif.", title: "Sacrificed", find: gained([SACRIFICE]) },
     { name: "CC", title: "CC on those who were sacrificed", isAmount: true, find: sacrificeCc },
   ],
-  Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken }],
+  Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken }, { name: "Ported", title: "Teleported (Displacement)", find: hitBy([DISPLACEMENT], 500) }],
   Samarog: [{ name: "Tank CC", title: "Jumped on while his defiance bar is up (Brutalize)", find: gained([38199]) }],
   Deimos: [
     {
