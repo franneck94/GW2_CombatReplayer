@@ -12,6 +12,8 @@ export interface Part {
   finish: Finish;
   /** A color of its own instead of that of the finish, for eyes, lips or hair */
   tint?: number;
+  /** How bright a color of its own shines */
+  shine?: number;
   build: () => BufferGeometry;
 }
 

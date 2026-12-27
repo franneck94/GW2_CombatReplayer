@@ -29,20 +29,25 @@ const ridges = () => join(...both((side) => spread(join(
   curved(mirrored([[0.74, 2.24, 0], [0.82, 2.33, 0.01], [0.92, 2.34, 0.03], [1.0, 2.28, 0.05]], side), 0.03, 6),
 ), side)));
 
-/** Rows of shining dashes from the upper edge down to the tails. They get smaller to their lower end. */
-const dashes = () => join(...both((side) => spread(join(...Array.from({ length: RAYS }, (_, ray) => {
+/** Rows of shining dashes from the upper edge down to the tails. They get smaller to their lower end. One of three bands of them, from the top. */
+const dashes = (band: number) => () => join(...both((side) => spread(join(...Array.from({ length: RAYS }, (_, ray) => {
   const part = (ray + 0.7) / RAYS;
   const top: Spot = [0.1 + part * 0.86, 1.47 + Math.sin(part * 2.1) * 0.66];
   const low: Spot = [0.14 + part * 0.8, 0.98 - Math.sin(part * 9) * 0.12 - part * 0.1];
-  return join(...Array.from({ length: DASHES }, (_, index) => {
+  return join(...Array.from({ length: DASHES }, (_, index) => index).filter((index) => bandOf(index) === band).map((index) => {
     const down = (index + 0.5) / DASHES;
     const [length, width] = [((top[1] - low[1]) / DASHES) * 0.92 * (1 - down * 0.2), 0.026 * (1 - down * 0.45) * (0.75 + part * 0.4)];
     const bend = Math.sin(down * Math.PI) * 0.035 * (1 - part * 0.4);
     return ball(1, 1).scale(width, length, 0.012).translate(side * (top[0] + (low[0] - top[0]) * down - bend), top[1] + (low[1] - top[1]) * down, 0);
   }));
-}), ...DOTS.map(([x, y, size]) => ball(1, 1).scale(size, size * 1.2, 0.011).translate(side * x, y, 0))), side)));
+}), ...(band === 2 ? DOTS.map(([x, y, size]) => ball(1, 1).scale(size, size * 1.2, 0.011).translate(side * x, y, 0)) : [])), side)));
+const bandOf = (index: number) => (index < 3 ? 0 : index < 5 ? 1 : 2);
 
-const FINS: Part[] = [{ bone: "spine003", finish: "cloth", build: () => join(fins(), ridges()) }, { bone: "spine003", finish: "glow", build: dashes }];
+/** Their light fades from the upper edge to the tails into another color. */
+const wings = (...shades: [top: number, middle: number, bottom: number]): Part[] => [
+  { bone: "spine003", finish: "cloth", build: () => join(fins(), ridges()) },
+  ...shades.map((tint, band): Part => ({ bone: "spine003", finish: "glow", tint, shine: [0.55, 0.6, 0.5][band], build: dashes(band) })),
+];
 
 /** Scales over each other, like on the belly of a snake */
 const ribs = (from: number, to: number, count: number, width: number, depth: number) => Array.from({ length: count }, (_, index) => {
@@ -64,7 +69,7 @@ export const NIKARE: Costume = {
   proportions: { spine003: 1.08 },
   slim: 0.01,
   parts: [
-    ...FINS,
+    ...wings(0x30d8f0, 0x1c6cf0, 0x5424c8),
     /* a golden mask with a long nose guard, pale hair that falls back, and fins at the ears */
     { bone: "head", finish: "armor", build: () => join(
       plate([[-0.085, 0.09], [0, 0.11], [0.085, 0.09], [0.09, 0.01], [0.05, -0.07], [0.018, -0.14], [-0.018, -0.14], [-0.05, -0.07], [-0.09, 0.01]], 0.03, 0.012).translate(0, 1.69, 0.122),
@@ -94,7 +99,7 @@ export const KENUT: Costume = {
   proportions: { spine003: 0.95 },
   slim: 0.02,
   parts: [
-    ...FINS,
+    ...wings(0x60f090, 0x18c8a0, 0x14609c),
     { bone: "head", finish: "accent", build: () => join(
       bowl(0.146, Math.PI * 0.55).rotateX(-0.3).scale(0.96, 1.06, 1.06).translate(0, 1.69, -0.012),
       ...[-0.09, -0.045, 0, 0.045, 0.09].map((x, index) => tube([[x, 1.76, -0.08], [x * 1.3, 1.6, -0.17], [x * 1.6, 1.4, -0.2 - (index % 2) * 0.02], [x * 1.9 + 0.01, 1.2, -0.18]], [0.05, 0.048, 0.034, 0.005], 6)),

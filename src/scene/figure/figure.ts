@@ -154,7 +154,7 @@ export class Figure {
   private readonly upperActions = new Map<string, AnimationAction>();
   private readonly bodyMaterials: MeshStandardMaterial[] = [];
   /** For the parts with a color of their own */
-  private readonly tints = new Map<number, MeshStandardMaterial>();
+  private readonly tints = new Map<string, MeshStandardMaterial>();
   private weapons: Object3D[] = [];
   /** The names of both weapons */
   private held = "";
@@ -192,14 +192,15 @@ export class Figure {
   }
 
   private addPart(part: Part): void {
-    const mesh = new Mesh(this.source.geometryOf(part), part.tint === undefined ? this.style.materials[part.finish] : this.tinted(part.tint));
+    const mesh = new Mesh(this.source.geometryOf(part), part.tint === undefined ? this.style.materials[part.finish] : this.tinted(part.tint, part.shine));
     mesh.castShadow = part.finish !== "glow";
     this.bones.get(part.bone)?.add(mesh);
   }
 
-  private tinted(color: number): MeshStandardMaterial {
-    let material = this.tints.get(color);
-    if (!material) this.tints.set(color, (material = new MeshStandardMaterial({ color, roughness: 0.6, side: DoubleSide, forceSinglePass: true })));
+  private tinted(color: number, shine = 0): MeshStandardMaterial {
+    const key = `${color} ${shine}`;
+    let material = this.tints.get(key);
+    if (!material) this.tints.set(key, (material = new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: shine, roughness: 0.6, side: DoubleSide, forceSinglePass: true })));
     return material;
   }
 
