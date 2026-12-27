@@ -457,7 +457,7 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Model:** own body in `cardinals.ts` after `docs/bosses/real_pics/sabir.png` (a picture from the user).
 
-Asked for by the user (2026-12-27): the blows of both hands (56620, 56307) and their projectiles are not shown.
+Asked for by the user (2026-12-27): the blows of both hands (56620, 56307) and their projectiles are not shown. Later the same day: the blue field (r 450) around Sabir while he throws everybody back (56403) is not shown either.
 
 #### Qadim the Peerless
 

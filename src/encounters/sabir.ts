@@ -17,22 +17,15 @@ const BOLT_BREAK = { buff: 56394, radius: 180 };
 const TORNADOES: Record<number, number> = { 21961: 120, 21987: 480 };
 /** Winds at the edge of a platform that carry everybody up to the next one, from when it is cleared */
 const UPDRAFT = "072068C443852F4B9A49741209F5C302";
-/** A field around him that throws everybody back again and again until his bar is broken */
-const REPULSION = { skill: 56403, radius: 450, delay: 1000, step: 1000 };
 const WALLOPING_WIND = { skill: 56094, hit: 1400, radius: 420 };
 /** The lightning of the wisps on the way up */
 const SPARK = { shown: "D2F1933F9E1EDA4E8842F6C752022FE7", strike: "7ABE54B2772ABE4684693040E8E67308", radius: 120 };
 const VENOMOUS_VOLTAGE = 56340;
-/** Storm's Edge, the blows of both hands, and their many projectiles are not shown. */
+/** Storm's Edge, the blows of both hands, and their many projectiles are not shown. Nor is the field around him that throws everybody back until his bar is broken (56403). */
 const HIDDEN_BLOWS = [56620, 56307];
 const [ORANGE, YELLOW, LIGHTNING] = ["#ff8a30", "#fff04a", "#a8dcff"];
 
 function addBlows(replay: Replay, boss: Actor, { skill, start, end }: Cast): void {
-  if (skill === REPULSION.skill) {
-    const field = { size: [REPULSION.radius], color: LIGHTNING, anchor: boss.id };
-    replay.shapes.push(area({ ...field, start, end, opacity: 0.3, style: "energy" }));
-    for (let time = start + REPULSION.delay; time < end; time += REPULSION.step) replay.shapes.push(area({ ...field, start: time, end: Math.min(end, time + 600), opacity: 0.9, isOutline: true, isGrowing: true }));
-  }
   if (skill === WALLOPING_WIND.skill) {
     const [hit, ring] = [start + WALLOPING_WIND.hit, { size: [WALLOPING_WIND.radius], anchor: boss.id }];
     replay.shapes.push(area({ ...ring, start, end: Math.min(hit, end), color: ORANGE, opacity: 0.35, isGrowing: true }));
