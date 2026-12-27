@@ -1,7 +1,7 @@
 /* Spirit Vale: Vale Guardian, Gorseval and Sabetha */
 import type { Fixture, GroundShape } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
-import { areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
+import { addExplosion, areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, isNear, placeFixtures, standing, timesIn, timesWith, type Place } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -58,8 +58,11 @@ const CANNON_HEALTH = 74_700;
 const TURRET_HEALTH = 67_230;
 /** A wall of flames that starts where she looks and turns once around her. The numbers follow from the hits in many logs. */
 const FLAME_WALL = { skill: 31332, warning: 2780, duration: 9520, length: 1300, width: 60, spin: (Math.PI * 2) / 9.52 };
-const TIME_BOMB = 31485;
-const SAPPER_BOMB = 31473;
+/** Each goes off when its buff ends. */
+const BOMBS = [
+  { buff: 31485, radius: 280, color: "#ff4a2a" },
+  { buff: 31473, radius: 180, color: "#b4ff4a" },
+];
 const BULLET_HAIL = 31721;
 const BULLET_CONES = [28, 54, 81];
 const PLATFORM_QUAKE = 31763;
@@ -168,8 +171,13 @@ export const sabetha: EncounterModule = {
       replay.fixtures.push({ kind: "flames", path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) }, facing: { times: Int32Array.of(start), values: Float32Array.of(rotation) }, states: { times: [start, end], names: ["on", "off"] }, radius: length, spin });
     }
     for (const player of playersOf(replay)) {
-      for (const { start } of timesWith(player, TIME_BOMB)) replay.shapes.push(areaAt(player, { start, end: start + 3000 }, { size: [280], color: "#ff4a2a", opacity: 0.3, isGrowing: true }));
-      for (const span of timesWith(player, SAPPER_BOMB)) replay.shapes.push(areaAt(player, span, { size: [180], color: "#b4ff4a", opacity: 0.3, isGrowing: true }));
+      for (const { buff, radius, color } of BOMBS) {
+        for (const { start, end } of timesWith(player, buff)) {
+          replay.shapes.push(areaAt(player, { start, end }, { size: [radius], color, opacity: 0.4, isGrowing: true }));
+          (player.marks ??= []).push({ start, end, color });
+          addExplosion(replay, player, end, radius);
+        }
+      }
     }
     for (const { actor, cast } of castsOf(npcsOf(replay, KERNAN), BULLET_HAIL)) {
       BULLET_CONES.forEach((angle, index) => replay.shapes.push(areaAhead(actor, cast, index * 800, index * 800 + 700, { kind: "pie", size: [1500, angle], color: "#ffb04a", opacity: 0.35 })));

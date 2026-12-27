@@ -1,6 +1,7 @@
 /* Hall of Chains: Dhuum */
 import { positionAt, StepTrackBuilder } from "../replay/tracks.ts";
 import type { Actor, PathTrack, Replay } from "../replay/model.ts";
+import { addExplosion } from "./casts.ts";
 import { area, standing, timesWith, type TimeSpan } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -35,7 +36,7 @@ const PILLAR_TOP = FLOOR - 2700;
 const ARCING_AFFLICTION = 47646;
 const BOMB_TIME = 13_000;
 /** The size is a guess. */
-const BLAST = { radius: 240, ground: 700, ball: 500 };
+const BLAST_RADIUS = 240;
 /** The soul leaves or comes back this long before or after the buff, to take the place of the body from there. */
 const SPLIT = { before: 600, duration: 1600, radius: 110, width: 34, color: "#7dffd2" };
 
@@ -103,23 +104,11 @@ function addPillar(replay: Replay): void {
   replay.fixtures.push({ kind: "pillar", ...standing(PILLAR), to: [PILLAR[0], PILLAR[1], PILLAR_TOP], radius: PILLAR_RADIUS, states });
 }
 
-/** When the buff is gone, the bomb goes off where its player is. No effect of the log shows it. */
-function addExplosion(replay: Replay, player: Actor, time: number): void {
-  const place = { x: 0, y: 0, z: 0 };
-  if (time >= replay.end || !positionAt(player.path, time, place)) return;
-  const at = { point: [place.x, place.y, place.z] as [number, number, number], start: time };
-  replay.shapes.push(
-    area({ ...at, size: [BLAST.radius], startRadius: 40, end: time + BLAST.ground, color: "#ff4a1a", opacity: 0.9, style: "burst" }),
-    area({ ...at, size: [BLAST.radius * 0.6], startRadius: 30, growsFor: 180, end: time + BLAST.ball, color: "#ffb03c", opacity: 0.75, style: "dome" }),
-    area({ ...at, size: [BLAST.radius * 1.5], startRadius: 60, end: time + BLAST.ground, color: "#ffe0a0", opacity: 0.8, style: "shockwave" }),
-  );
-}
-
 function addBombs(replay: Replay): void {
   for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
     const bombs = timesWith(player, ARCING_AFFLICTION);
     if (bombs.length > 0) player.countdowns = bombs.map(({ start, end }) => ({ start, end, zero: start + BOMB_TIME, title: "Bomb" }));
-    for (const { end } of bombs) addExplosion(replay, player, end);
+    for (const { end } of bombs) addExplosion(replay, player, end, BLAST_RADIUS);
   }
 }
 
