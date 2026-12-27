@@ -436,6 +436,8 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Model:** own body in `cardinals.ts` after `docs/bosses/real_pics/sabir.png` (a picture from the user).
 
+Asked for by the user (2026-12-27): the blows of both hands (56620, 56307) and their projectiles are not shown.
+
 #### Qadim the Peerless
 
 **Model:** own body in `peerless.ts` after `docs/bosses/real_pics/qadim_the_peerless.png` (a picture from the user). The pink bubble of the picture is left out, it looks like a shield that he has only at times.
@@ -461,6 +463,8 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 **Missing**
 - The aura is not drawn, as nothing in the log says when it is active.
 
+Asked for by the user (2026-12-27): the tiles along the arrows are as wide as the arrow (200), and the walls of the cages and ripples (effects 200 × 100) stand as vines (`scene/effects/vine-walls.ts`).
+
 #### Decima
 
 **Done**
@@ -471,6 +475,8 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 **Found out**
 - In the files a white plateau covers the east of the arena. No video shows it, so it probably belongs to another state of the map and is left out.
 - The model 26774 in the files is nearly black with white veins. The picture of the user (`docs/bosses/real_pics/decima.png`) shows black rock around lava with magenta crystals and pale blocks in one hand, and the body follows it (`decima.ts`). Videos had suggested pale rock with golden crystal.
+
+Asked for by the user (2026-12-27): a Fluxlance is shown as the golden arrow of the game (shape kind `arrow`, 2600 long, the length is an estimate), not as a tether to the target.
 
 #### Ura
 

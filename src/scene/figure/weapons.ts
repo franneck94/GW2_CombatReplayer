@@ -25,6 +25,9 @@ const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).transla
 /** Turns it around its shaft, so that its blade points away from the body and shows from the front */
 const turnedAside = (...parts: BufferGeometry[]) => join(...parts).rotateY(Math.PI / 2).rotateX(-0.42);
 
+/** For the scythe of Dhuum, which would be too large next to him */
+const small = (geometry: BufferGeometry) => geometry.scale(0.65, 0.65, 0.65);
+
 const MODELS: Record<string, WeaponModel> = {
   Sword: {
     hold: "grip",
@@ -210,7 +213,4 @@ export class Armory {
     if (!geometry) this.geometries.set(key, (geometry = build()));
     return geometry;
   }
-}/** For the scythe of Dhuum, which would be too large next to him */
-const small = (geometry: BufferGeometry) => geometry.scale(0.65, 0.65, 0.65);
-
-
+}

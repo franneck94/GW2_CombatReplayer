@@ -14,23 +14,23 @@ function buildVines(): { stems: BufferGeometry; leaves: BufferGeometry } {
   const leaves: BufferGeometry[] = [];
   for (let stem = 0; stem < 5; stem++) {
     const phase = random() * 6;
-    const high = 0.25 + stem * 0.22;
+    const high = 0.4 + stem * 0.42;
     const points = Array.from({ length: 9 }, (_, step): [number, number, number] => [
       (step / 8 - 0.5) * VINE_LENGTH,
       Math.max(0.03, high * 0.7 + Math.sin(step * 1.7 + phase) * high * 0.6),
       Math.cos(step * 2.1 + phase) * 0.22,
     ]);
-    stems.push(tube(points, [0.09, 0.13, 0.08], 5));
+    stems.push(tube(points, [0.17, 0.24, 0.15], 6));
     for (const [x, y, z] of points.slice(1, -1)) {
-      stems.push(cone(0.045, 0.3, 4).rotateX(random() * 4).rotateZ(random() * 4).translate(x, y + 0.08, z));
-      if (random() < 0.8) leaves.push(cone(0.13, 0.34, 4).scale(1, 1, 0.25).rotateZ((random() - 0.5) * 2.4).rotateY(random() * 6).translate(x + random() * 0.3, y + 0.18, z));
+      stems.push(cone(0.09, 0.55, 4).rotateX(random() * 4).rotateZ(random() * 4).translate(x, y + 0.16, z));
+      if (random() < 0.8) leaves.push(cone(0.3, 0.7, 4).scale(1, 1, 0.25).rotateZ((random() - 0.5) * 2.4).rotateY(random() * 6).translate(x + random() * 0.3, y + 0.34, z));
     }
   }
   /* shoots that grow up out of the wall */
   for (let index = 0; index < 7; index++) {
     const x = ((index + random() * 0.6) / 7 - 0.46) * VINE_LENGTH;
     const lean = (random() - 0.5) * 0.7;
-    stems.push(tube([[x, 0, 0], [x + lean * 0.3, 0.8, (random() - 0.5) * 0.3], [x + lean, 1.2 + random() * 0.6, (random() - 0.5) * 0.4]], [0.1, 0.06, 0.01], 5));
+    stems.push(tube([[x, 0, 0], [x + lean * 0.3, 1.5, (random() - 0.5) * 0.4], [x + lean, 2.3 + random() * 1, (random() - 0.5) * 0.6]], [0.22, 0.12, 0.02], 6));
   }
   return { stems: join(...stems), leaves: join(...leaves) };
 }
@@ -42,7 +42,7 @@ export class VineWalls {
 
   constructor() {
     const { stems, leaves } = buildVines();
-    this.meshes = [[stems, 0x5a4020], [leaves, 0x567a1c]].map(([geometry, color]) => {
+    this.meshes = [[stems, 0x9a7438], [leaves, 0x86b82c]].map(([geometry, color]) => {
       const mesh = new InstancedMesh(geometry as BufferGeometry, new MeshStandardMaterial({ color: color as number, roughness: 0.9 }), COUNT);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
