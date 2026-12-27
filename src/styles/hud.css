@@ -875,6 +875,21 @@
   background: rgba(170, 80, 235, 0.42);
 }
 
+/* A mechanic of the boss in its color, low so that the names of the phases stay readable */
+.track .highlight.mechanic {
+  top: auto;
+  height: 14px;
+  border-color: var(--color);
+  background: color-mix(in srgb, var(--color) 45%, transparent);
+}
+
+/* a single moment */
+.track .highlight.point {
+  margin-left: -1.5px;
+  border-width: 0;
+  background: var(--color);
+}
+
 .track .mark {
   position: absolute;
   bottom: -6px;

@@ -1,12 +1,14 @@
 import { SPEEDS, type Player } from "../app/player.ts";
-import { LifeState, type Replay } from "../replay/model.ts";
+import { LifeState, type Highlight, type Replay } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
 import { element, formatTime, setStyle, setText } from "./dom.ts";
 
 const CHART_WIDTH = 1200;
 const CHART_HEIGHT = 34;
+/** As a part of the fight, how close the mouse has to be to a mark of a single moment */
+const POINT_REACH = 0.004;
 
-/** The bar at the bottom with the phases, the health of the boss, its weaknesses, and who was down when */
+/** The bar at the bottom with the phases, the health of the boss, its weaknesses and mechanics, and who was down when */
 export class Timeline {
   readonly root: HTMLElement;
   private readonly playButton = element("button.play");
@@ -19,6 +21,7 @@ export class Timeline {
   constructor(
     private readonly replay: Replay,
     private readonly player: Player,
+    private readonly nameOf: (actor: number) => string,
     ...controls: HTMLElement[]
   ) {
     this.track = element(".track", this.drawHealth(), ...this.buildPhases(), ...this.buildHighlights(), ...this.buildMarks(), this.head, this.hint);
@@ -73,12 +76,19 @@ export class Timeline {
     this.track.onpointermove = (event) => {
       const time = timeAt(event);
       const phase = this.replay.phases.findLast((entry) => entry.start <= time && time <= entry.end);
-      const highlight = this.replay.highlights?.find((entry) => entry.start <= time && time <= entry.end);
-      setText(this.hint, [formatTime(time), phase?.name, highlight?.name].filter(Boolean).join(" · "));
+      setText(this.hint, [formatTime(time), phase?.name, ...this.highlightsAt(time)].filter(Boolean).join(" · "));
       setStyle(this.hint, "left", `${this.toPart(time) * 100}%`);
       if (isDragging) this.player.seek(time);
     };
     this.track.onpointerup = this.track.onpointercancel = () => (isDragging = false);
+  }
+
+  /** What is marked at this time, with those whom it got */
+  private highlightsAt(time: number): string[] {
+    const reach = (this.replay.end - this.replay.start) * POINT_REACH;
+    const isNear = ({ start, end }: Highlight) => (start === end ? Math.abs(time - start) <= reach : start <= time && time <= end);
+    const texts = (this.replay.highlights ?? []).filter(isNear).map(({ name, players }) => (players ? `${name}: ${players.map(this.nameOf).join(", ")}` : name));
+    return [...new Set(texts)];
   }
 
   /** The bosses one after the other, as a line that falls */
@@ -120,7 +130,8 @@ export class Timeline {
 
   private buildHighlights(): HTMLElement[] {
     return (this.replay.highlights ?? []).map((highlight) => {
-      const node = element(".highlight");
+      const node = element(`.highlight${highlight.color ? ".mechanic" : ""}${highlight.start === highlight.end ? ".point" : ""}`);
+      if (highlight.color) setStyle(node, "--color", highlight.color);
       setStyle(node, "left", `${this.toPart(highlight.start) * 100}%`);
       setStyle(node, "width", `${(this.toPart(highlight.end) - this.toPart(highlight.start)) * 100}%`);
       return node;

@@ -97,7 +97,7 @@ export class ReplayScreen {
     this.labels = new Labels(world, replay.bosses);
     this.combatText = new CombatText(replay, world);
     this.phaseBanner = new PhaseBanner(replay.phases);
-    this.timeline = new Timeline(replay, this.player, ...this.buildCameraButtons());
+    this.timeline = new Timeline(replay, this.player, (actor) => this.nameOf(replay.actors[actor]), ...this.buildCameraButtons());
     const settings = buildSettings(this.settings, () => this.applySettings());
     this.meter = new DamageMeter(replay, (mode) => settings.setDamageMeter(mode), (value) => settings.setMeterValue(value), select);
 
