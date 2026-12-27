@@ -31,6 +31,33 @@ const STOLEN = { count: 4, apart: 90, flight: 550, color: "#ffd24a", radius: 22 
 
 const smooth = (progress: number) => { const t = Math.min(1, Math.max(0, progress)); return t * t * (3 - 2 * t); };
 
+/** Kenut's Aquatic Vortex. Each of its missiles is one stretch of the way of a water tornado. The size is a guess. */
+const AQUATIC_VORTEX = 52130;
+const SPOUT_RADIUS = 90;
+/**
+ * Where Nikare's bubbles come up: the warning of each, and its burst. Neither effect has a name in the files of the game
+ * that are known here, and the size is a guess.
+ */
+const BUBBLE_WARNING = { guid: "CF2C0CD6", radius: 110 };
+const BUBBLE_BURST = { guid: "50AE5083", lasts: 500 };
+
+function addSpouts(replay: Replay): void {
+  for (const { skill, start, end, from, to } of replay.missiles) {
+    if (skill !== AQUATIC_VORTEX) continue;
+    const path: PathTrack = { times: Int32Array.of(start, end), points: Float32Array.of(...from, ...to), jumps: Uint8Array.of(0, 0) };
+    replay.fixtures.push({ kind: "waterspout", path, facing: { times: Int32Array.of(0), values: Float32Array.of(0) }, states: { times: [start, end], names: ["on", "off"] }, radius: SPOUT_RADIUS });
+  }
+  replay.missiles = replay.missiles.filter((missile) => missile.skill !== AQUATIC_VORTEX);
+}
+
+function addBubbleWarnings({ events, replay }: EncounterContext): void {
+  for (const { guid, time, duration, point } of events.effects) {
+    if (!point) continue;
+    if (guid.startsWith(BUBBLE_WARNING.guid)) replay.shapes.push(area({ start: time, end: time + duration, size: [BUBBLE_WARNING.radius], color: "#7fdcff", opacity: 0.4, isGrowing: true, point }));
+    else if (guid.startsWith(BUBBLE_BURST.guid)) replay.shapes.push(area({ start: time, end: time + BUBBLE_BURST.lasts, size: [BUBBLE_WARNING.radius], startRadius: 20, color: "#d8f6ff", opacity: 0.85, style: "burst", point }));
+  }
+}
+
 /** How high the bubble has carried its player, in inches, this long after it appeared and with this duration */
 function liftAt(since: number, duration: number): number {
   const rise = (time: number) => LIFT.first * smooth(time / LIFT.firstFor) + LIFT.more * Math.min(1, Math.max(0, time - LIFT.firstFor) / LIFT.moreFor);
@@ -101,6 +128,8 @@ export const twinLargos: EncounterModule = {
   adjust(context) {
     const { events, replay } = context;
     replay.fixtures.push(...findGadgets(events, ({ agent }) => agent.hitboxWidth === LARGOS_PLATFORM_SIZE).map((platform) => toFixture("sinking", platform)));
+    addSpouts(replay);
+    addBubbleWarnings(context);
     const place = { x: 0, y: 0, z: 0 };
     for (const player of playersOf(replay)) {
       for (const span of timesWith(player, TIDAL_POOL)) {
