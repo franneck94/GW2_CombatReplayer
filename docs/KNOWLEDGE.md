@@ -109,6 +109,10 @@ Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 
 - "Boss" is every actor with the role boss. Elite Insights also counts split guardians, hands and the like as targets of the full fight.
 - Checked against the reports of Elite Insights 3.27.1 for 13 logs: within the window of its fight every player has the same damage, except for one shot of a mech at Deimos.
 
+## Crowd control
+
+arcdps writes knockdown (23294, 23300), knockdown or pull (23295), float (23296), launch (23297) and fear (23307) as events with result 12 on the player, with the duration in the value. It also writes them when Stability stopped them: those players keep casting and moving. So they are left out while the player had Stability.
+
 ## Mechanics and timeline marks
 
 `src/encounters/mechanics.ts` has the ids for each boss. Each one was counted in real logs. A report of Elite Insights only gets those that follow from buffs and casts.
@@ -180,6 +184,8 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 **Missing:** the updrafts at the edge and the white sky while the platform breaks.
 
+- The dark orbs give buff 31498. The log writes each application twice.
+
 #### Sabetha
 
 **Done:** flame wall with its warning (`fixtures/flames.ts`), bridge from the stump of a tree in the north-east (`gangway.ts`), cannon plates at their real height, shields around the cannons, burning spots of the turrets, time bombs, sapper bombs, the cones of Kernan, the quake of Knuckles, the fire of Karde and the arsonists. New clothes for her, darker wood and violet-blue steel, large trees.
@@ -196,6 +202,8 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 **Missing:** the nets below the platform, and the state "damage" of the platform when it breaks at the end.
 
+- The timed bomb (31485) goes off after 4 s, when its buff ends; Elite Insights draws it for 3 s. No effect marks the explosion.
+
 #### Slothasor
 
 **Done:** circles around all mushrooms that can be eaten, and a filled one while they spit; the blue mushrooms that turn a player into a slubling; tantrum with its circles below the players; fire breath with its warning; spores; volatile poison and its growing puddle; fixation. New bodies for the boss and the slublings after the models 1376614 and 1376599, dark red mushrooms, and the cave: pale rock with round holes (`scenery/holes.ts`), toadstools and giant mushrooms (`scenery/toadstools.ts`), moss with a dusty path (paving "swamp").
@@ -210,6 +218,8 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - The floor is uneven. Flat circles were hidden in it, so `drape.ts` lays them on the floor.
 
 **Missing:** the boss does not lie down while he sleeps (34467), and the dark branches above the cave, as they would cover the view from above.
+
+- A slubling eats a poisonous mushroom with skill 34408. The mushroom changes to `demolish` 2.36 s after the cast starts.
 
 #### Matthias
 
@@ -278,11 +288,13 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 **Missing:** a check of Orbital Sweep and Gravity Wave with a long fight.
 
+- Greens taken are counted from who stands in a circle when it triggers, so reports without hits have them too.
+
 #### Mursaat Overseer
 
 **Done**
 - Plates like in the game: nine fields of 4 × 4 holes, a triangle of leaves on each side, a border of stone. Holes below the triangles are left out, and so are their spears (`src/scene/arena/grates.ts`).
-- Shockwave of the boss (`MursaarOverseerShockwave`, 0F62A131…): every 3 s from 2.7 s on, 1.6 s long, on the boss. Skill 37952 hits everybody with it. It is drawn up to 1800.
+- Shockwave of the boss (`MursaarOverseerShockwave`, 0F62A131…): every 3 s from 2.7 s on, 1.6 s long, on the boss. Skill 37952 hits everybody with it. It is not drawn: the user does not want to see it.
 - Jade scouts (17181): a yellow dome of 100 while they have the shield (buff 38155), and a red circle of 1200 for their explosion (skill 37788).
 - Protect: the circle of 180 and a bubble that unfolds out of it, also when the skills of players are hidden.
 
@@ -308,6 +320,8 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 - The log only has one cast per second for the stomping. The three stomps per second in the replay are an estimate.
 
 **Missing:** lines of the fixation, areas of Bludgeon and Prisoner Sweep, Anguished Bolt of Guldhem.
+
+- Whom he is after has buff 37868 "Fixate: Samarog": it is whom he faces. The dome of the add phases has a guessed size of 420.
 
 #### Deimos
 
@@ -377,6 +391,8 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Model:** costume in `dhuum.ts` and the weapon "Soulscythe" after `docs/bosses/real_pics/dhuum.png` (a picture from the user). Large blades use a dark steel, as the silver of the other weapons blinds in his hall.
 
+- Bomb and soul split have no effect in the log. Their looks and sizes are made up.
+
 #### Conjured Amalgamate
 
 **Done:** body and arms after the real model, orbs of the collecting phase, white bubble around the boss and the conjured shields, bubble of the players' shield, arm smash with its tremor, falling junk, the wall of gold that turns around him and the broken ground behind it, the gold that he throws, and the great swords of the players (`src/scene/effects/thrown.ts`, `replay.thrown`). New file for the bodies that he calls (`conjured.ts`).
@@ -410,6 +426,9 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Model:** costumes in `largos.ts` after `docs/bosses/real_pics/twin_lagos.png` (a picture from the user), Nikare left, Kenut right.
 
+- Bubbles of Nikare: effect `CF2C0CD6` for 2 s where they come up, then `50AE5083`. Water tornados of Kenut: missiles of skill 52130, each one a stretch of 10 s.
+- Phases: a Largos starts one when it fights and ends it with buff 762 or its death. Those of Kenut are in the second row of the timeline.
+
 #### Qadim
 
 - **The lamp:** a flicker (effect 1AD3AB702AE2A84D926166F71D867136) comes 2.7 s before the lamp appears. With the lamp there is a gadget with a hitbox width of 50 at its place, for 3 s or up to about 5 s while nobody goes in. That is the circle that pulls (209 of 210 entries of 80 logs happen while it is there).
@@ -432,6 +451,8 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Model:** own body in `cardinals.ts` after `docs/bosses/real_pics/adina.png` (a picture from the user).
 
+- The effects `AdinaPillarDestroyedByProjectiles` (96D31AA1, 0DCF064D) are at the pillar. There is no missile for the shot.
+
 #### Sabir
 
 **Model:** own body in `cardinals.ts` after `docs/bosses/real_pics/sabir.png` (a picture from the user).
@@ -441,6 +462,9 @@ Asked for by the user (2026-12-27): the blows of both hands (56620, 56307) and t
 #### Qadim the Peerless
 
 **Model:** own body in `peerless.ts` after `docs/bosses/real_pics/qadim_the_peerless.png` (a picture from the user). The pink bubble of the picture is left out, it looks like a shield that he has only at times.
+
+- The tank has buff 56510 "Fixated".
+- Phases: his two Repercussions (56223) before the first pylon start the magma drops. Each pylon is one of the casts 56329 with the eating before it; he is at the pylon about 3 s after that cast starts. One more pylon agent is far outside of the arena and gone after 24 s.
 
 #### Greer
 
