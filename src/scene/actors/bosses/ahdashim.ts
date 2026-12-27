@@ -7,7 +7,6 @@ import { colors, type LookTable } from "../look.ts";
 import { around } from "../sculpture.ts";
 import { adina, sabir } from "./cardinals.ts";
 import { peerless } from "./peerless.ts";
-import { guardian } from "./construct.ts";
 import { splitGuardian } from "./vale-guardian.ts";
 
 const smoothly = (progress: number) => { const t = Math.min(1, Math.max(0, progress)); return t * t * (3 - 2 * t); };
