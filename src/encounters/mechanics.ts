@@ -313,8 +313,23 @@ function portMarks(context: EncounterContext): Highlight[] {
   return marks;
 }
 
+/** While it is cast, he throws everybody back until his defiance bar is broken. */
+const ELECTRICAL_REPULSION = 56403;
+/** They come to the corners of the last platform, one after the other. */
+const PARALYZING_WISP = 21955;
+
+/** His defiance bar, and each wisp that comes to a corner */
+function sabirMarks(context: EncounterContext): Highlight[] {
+  const wisps = context.replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === PARALYZING_WISP);
+  return [
+    ...castMarks(context, "Defiance bar (Electrical Repulsion)", "#5fe8ec", { [ELECTRICAL_REPULSION]: undefined }),
+    ...wisps.map(({ start }) => ({ name: "Corner (Paralyzing Wisp)", start, end: start, color: "#c98aff" })),
+  ];
+}
+
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Deimos: oilMarks,
+  Sabir: sabirMarks,
   Xera: portMarks,
   /* until the circles trigger, see src/encounters/cairn.ts */
   Cairn: (context) => castMarks(context, "Green circles", "#3ee05a", { 37611: 6300, 37629: 3300, 37642: 6300, 37673: 6300, 38074: 6300, 38302: 3300 }),
