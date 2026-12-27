@@ -209,6 +209,34 @@ button.primary:hover {
   font-weight: 500;
 }
 
+/* the mode of the fight, empty until the log was read */
+.log .mode {
+  width: 42px;
+  padding: 1px 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.log .mode[data-mode="NM"] {
+  border-color: #5c5749;
+  color: var(--muted);
+}
+
+.log .mode[data-mode="CM"] {
+  border-color: #c8862e;
+  background: rgba(200, 134, 46, 0.22);
+  color: #ffc064;
+}
+
+.log .mode[data-mode="LCM"] {
+  border-color: #b44cff;
+  background: rgba(180, 76, 255, 0.22);
+  color: #d9a8ff;
+}
+
 .log .time {
   font-variant-numeric: tabular-nums;
 }

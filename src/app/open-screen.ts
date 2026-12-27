@@ -2,6 +2,7 @@ import { encounters, iconUrl, speciesIcons } from "../data/index.ts";
 import { element, icon, setText } from "../hud/dom.ts";
 import { FolderChooser } from "./folder-chooser.ts";
 import { findByLink, loadLogFolder, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
+import { LogModes } from "./modes.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 
 const SHOWN_LOGS = 150;
@@ -60,6 +61,7 @@ export class OpenScreen {
     this.showFolder(folder);
   });
   private logs: ListedLog[] = [];
+  private readonly modes = new LogModes();
 
   constructor(private readonly actions: OpenActions) {
     const file = element("input");
@@ -116,6 +118,7 @@ export class OpenScreen {
   }
 
   private showLogs(): void {
+    this.modes.clear();
     const query = this.search.value.trim().toLowerCase();
     /* not the query, as links depend on capital letters */
     const report = parseReportLink(this.search.value);
@@ -147,7 +150,13 @@ export class OpenScreen {
   }
 
   private buildRow(log: ListedLog): HTMLElement {
-    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
+    const mode = element("span.mode");
+    this.modes.ask(log, (name) => {
+      setText(mode, name);
+      mode.title = name === "NM" ? "Normal mode" : name === "CM" ? "Challenge mode" : "Legendary challenge mode";
+      mode.dataset.mode = name;
+    });
+    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     row.onclick = () => this.actions.openLocal(log.path);
     return row;
   }
