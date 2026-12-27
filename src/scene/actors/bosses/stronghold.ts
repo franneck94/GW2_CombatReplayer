@@ -5,7 +5,7 @@ import { glowing, rough, smooth } from "../creature.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, type Limb, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
-import { sleeves, trousers } from "./clothes.ts";
+import { face, sleeves, trousers } from "./clothes.ts";
 import { vein } from "./traced.ts";
 
 const ease = (share: number) => share * share * (3 - 2 * share);
@@ -97,7 +97,8 @@ const sun = (x: number, y: number, z: number, size: number) => [
  */
 const XERA: Costume = {
   colors: { body: 0xd2a590, joints: 0x261416, armor: 0xb7a272, cloth: 0xddd7cf, accent: 0x6e101c, glow: 0xd8b060, shine: 0.25 },
-  proportions: { upper_armL: 0.92, upper_armR: 0.92, head: 1.05 },
+  proportions: { head: 1.04 },
+  slim: 0.016,
   parts: [
     /* the miter: two points with a red stone between them, on a golden band */
     { bone: "head", finish: "cloth", build: () => join(turned([[0.138, 1.76], [0.128, 1.83], [0.1, 1.87]], 16).scale(1, 1, 0.9), plate([[-0.1, 1.83], [-0.082, 1.91], [-0.014, 1.99], [0, 1.9], [0.014, 1.99], [0.082, 1.91], [0.1, 1.83]], 0.09)) },
@@ -109,22 +110,21 @@ const XERA: Costume = {
       tube([[0, 1.74, -0.09], [0, 1.58, -0.14], [0, 1.4, -0.15]], [0.12, 0.11, 0.02], 8),
     ) },
     { bone: "head", finish: "armor", build: () => join(ring(0.14, 0.018).scale(1, 0.94, 1).rotateX(Math.PI / 2).translate(0, 1.775, 0), plate([[-0.035, 1.775], [0, 1.72], [0.035, 1.775]], 0.02).translate(0, 0, 0.14)) },
-    { bone: "head", finish: "cloth", build: () => join(...both((side) => ball(0.01, 1).scale(1.3, 0.8, 0.8).translate(side * 0.038, 1.7, 0.114))) },
-    { bone: "head", finish: "accent", build: () => join(...both((side) => ball(0.006, 1).translate(side * 0.036, 1.7, 0.124)), tube([[-0.022, 1.635, 0.116], [0, 1.632, 0.124], [0.022, 1.635, 0.116]], [0.003, 0.007, 0.003], 5)) },
+    ...face({ skin: 0xd2a590, iris: 0x5c7a92, lips: 0xb4504c, brows: 0x5a1a16 }),
     /* a white top with a dark opening below the chest, and a high dark collar */
-    { bone: "spine003", finish: "cloth", build: () => join(turned([[0.156, 1.14], [0.17, 1.22], [0.19, 1.32], [0.17, 1.42], [0.1, 1.48]], 18).scale(1, 1, 0.82), ...both((side) => ball(0.075, 2).scale(1, 0.92, 0.72).translate(side * 0.066, 1.315, 0.102))) },
+    { bone: "spine003", finish: "cloth", build: () => join(turned([[0.156, 1.14], [0.17, 1.22], [0.19, 1.32], [0.17, 1.42], [0.1, 1.48]], 18).scale(1, 1, 0.82), ...both((side) => ball(0.062, 2).scale(1, 0.92, 0.68).translate(side * 0.06, 1.315, 0.1))) },
     { bone: "spine003", finish: "accent", build: () => join(
       turned([[0.092, 1.47], [0.085, 1.55], [0.095, 1.58]], 14, 0.45, Math.PI * 2 - 0.9),
       /* the short cape around her shoulders */
       turned([[0.262, 1.36], [0.23, 1.45], [0.13, 1.52]], 22, 0.75, Math.PI * 2 - 1.5).scale(1, 1, 0.72),
     ) },
-    { bone: "spine003", finish: "accent", build: () => plate([[-0.075, 1.27], [0, 1.34], [0.075, 1.27], [0.09, 1.16], [-0.09, 1.16]], 0.014).translate(0, 0, 0.16) },
+    { bone: "spine003", finish: "accent", tint: 0x1c1216, build: () => plate([[-0.075, 1.27], [0, 1.34], [0.075, 1.27], [0.09, 1.16], [-0.09, 1.16]], 0.014).translate(0, 0, 0.16) },
     { bone: "spine003", finish: "armor", build: () => join(tube([[-0.21, 1.38, 0.13], [-0.1, 1.46, 0.14], [0, 1.43, 0.165], [0.1, 1.46, 0.14], [0.21, 1.38, 0.13]], [0.008, 0.008, 0.008, 0.008, 0.008], 5), ...sun(-0.075, 1.42, 0.185, 0.045)) },
     { bone: "spine003", finish: "accent", build: () => tube([[-0.075, 1.4, 0.18], [-0.072, 1.3, 0.19], [-0.07, 1.22, 0.175]], [0.026, 0.024, 0.022], 6) },
     { bone: "spine002", finish: "cloth", build: () => turned([[0.17, 0.97], [0.15, 1.08], [0.158, 1.2]], 16).scale(1, 1, 0.86) },
     /* the plates on her shoulders with golden points to the outside */
-    ...pair("upper_arm", "cloth", () => join(...[0, 1, 2].map((row) => bowl(0.105 - row * 0.008).scale(1.15, 0.6, 1.15).rotateZ(-0.35 - row * 0.22).translate(0.24 + row * 0.04, 1.5 - row * 0.035, -0.01)))),
-    ...pair("upper_arm", "glow", () => join(shard(0.075, 0.2, 0.075, 4).rotateZ(-Math.PI / 2 - 0.35).translate(0.37, 1.53, -0.01), ...[0, 1].map((row) => ring(0.104 - row * 0.008, 0.008).rotateX(Math.PI / 2).scale(1.15, 1, 1.15).rotateZ(-0.35 - row * 0.22).translate(0.24 + row * 0.04, 1.5 - row * 0.035, -0.01)))),
+    ...pair("upper_arm", "armor", () => join(...[0, 1, 2].map((row) => bowl(0.096 - row * 0.008).scale(1.15, 0.6, 1.15).rotateZ(-0.35 - row * 0.22).translate(0.24 + row * 0.04, 1.5 - row * 0.035, -0.01)))),
+    ...pair("upper_arm", "glow", () => join(shard(0.095, 0.27, 0.095, 4).rotateZ(-Math.PI / 2 - 0.35).translate(0.37, 1.53, -0.01), ...[0, 1].map((row) => ring(0.104 - row * 0.008, 0.008).rotateX(Math.PI / 2).scale(1.15, 1, 1.15).rotateZ(-0.35 - row * 0.22).translate(0.24 + row * 0.04, 1.5 - row * 0.035, -0.01)))),
     ...sleeves("cloth"),
     /* gauntlets, red gloves */
     ...pair("forearm", "armor", () => join(turned([[0.05, 0], [0.062, 0.08], [0.086, 0.17]], 12).rotateZ(Math.PI / 2).translate(0.72, 1.46, -0.02))),

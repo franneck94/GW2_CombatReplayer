@@ -2,7 +2,7 @@
 import { ball, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { pair } from "../../figure/armor.ts";
 import { glowing, rough } from "../creature.ts";
-import { boots, eyes, top, trousers } from "./clothes.ts";
+import { boots, eyes, face, top, trousers } from "./clothes.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
 import { around, both, Sculpture } from "../sculpture.ts";
 import { gorseval } from "./gorseval.ts";
@@ -30,7 +30,8 @@ const coatEdge = (inner: number, outer: number, bottom: number, inside: number) 
  */
 const SABETHA: Costume = {
   colors: { body: 0xc99a80, joints: 0x2a1614, armor: 0x46281f, cloth: 0x1f1716, accent: 0x8e2812, glow: 0xb8934e, shine: 0.18 },
-  proportions: { upper_armL: 0.9, upper_armR: 0.9, head: 1.06 },
+  proportions: { head: 1.04 },
+  slim: 0.016,
   parts: [
     {
       bone: "head", finish: "cloth", build: () => join(
@@ -43,10 +44,9 @@ const SABETHA: Costume = {
         )),
       ),
     },
-    { bone: "head", finish: "accent", build: () => join(tube([[-0.022, 1.635, 0.116], [0, 1.632, 0.124], [0.022, 1.635, 0.116]], [0.003, 0.007, 0.003], 5)) },
-    { bone: "head", finish: "cloth", build: () => join(...both((side) => join(ball(0.01, 1).scale(1.3, 0.8, 0.8).translate(side * 0.036, 1.7, 0.116), tube([[side * 0.015, 1.722, 0.118], [side * 0.04, 1.731, 0.12], [side * 0.062, 1.722, 0.11]], [0.003, 0.004, 0.002], 4)))) },
+    ...face({ skin: 0xc99a80, iris: 0x5a6e7a, lips: 0xa8483c, brows: 0x2a1a16 }),
     /* the red top, with a collar of darker red over the chest */
-    { bone: "spine003", finish: "accent", build: () => join(turned([[0.155, 1.16], [0.168, 1.24], [0.19, 1.33], [0.17, 1.4], [0.155, 1.43]], 18).scale(1, 1, 0.82), ...both((side) => ball(0.078, 2).scale(1, 0.92, 0.72).translate(side * 0.068, 1.315, 0.105))) },
+    { bone: "spine003", finish: "accent", build: () => join(turned([[0.155, 1.16], [0.168, 1.24], [0.19, 1.33], [0.17, 1.4], [0.155, 1.43]], 18).scale(1, 1, 0.82), ...both((side) => ball(0.063, 2).scale(1, 0.92, 0.68).translate(side * 0.06, 1.315, 0.102))) },
     { bone: "spine003", finish: "armor", build: () => join(turned([[0.176, 1.41], [0.13, 1.47], [0.075, 1.53], [0.07, 1.57]], 18).scale(1, 1, 0.82), bowl(0.1).scale(1.15, 0.7, 1.1).rotateZ(-0.45).translate(0.23, 1.46, -0.01)) },
     { bone: "spine003", finish: "glow", build: () => join(
       shard(0.075, 0.07, 0.025, 4).rotateZ(Math.PI / 2).translate(0, 1.455, 0.135),

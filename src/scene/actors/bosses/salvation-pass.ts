@@ -9,7 +9,7 @@ import { glowing, rough, smooth } from "../creature.ts";
 import type { Humanoid } from "../humanoid.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
 import { around, Sculpture, turning, waving, type Limb } from "../sculpture.ts";
-import { top } from "./clothes.ts";
+import { face, top } from "./clothes.ts";
 import { slothasor, slubling } from "./slothasor.ts";
 
 /** Ruby shards that grow from a place: each with its lean to the side, its lean to the back, its length and its thickness */
@@ -45,7 +45,9 @@ const ABOMINATION: Costume = {
 /** The man before that: a long coat of red leather with rows of studs, a red sash over his shoulder, bronze gauntlets, a painted mask, and his staff on his back */
 const MATTHIAS: Costume = {
   colors: { body: 0xa8765a, joints: 0x3a1410, armor: 0x9a5c38, cloth: 0x6a2018, accent: 0x1a0d0c, glow: 0x9a0e14, shine: 0.2 },
+  slim: 0.008,
   parts: [
+    ...face({ skin: 0xa8765a, iris: 0x8a4a1a, lips: 0x6a2a24, brows: 0x140a08 }),
     /* short black hair, and a mask below his eyes with dark swirls */
     { bone: "head", finish: "accent", build: () => join(bowl(0.137, Math.PI * 0.5).rotateX(-0.34).scale(0.96, 1.08, 1.05).translate(0, 1.705, -0.01), ...[-0.06, -0.02, 0.02, 0.06].map((x) => shard(0.05, 0.07, 0.04, 4).rotateX(0.7).translate(x, 1.83, 0.06)), ...[-1, 1].map((side) => ball(0.011, 1).scale(1.4, 0.8, 0.8).translate(side * 0.036, 1.703, 0.118))) },
     { bone: "head", finish: "cloth", build: () => plate([[-0.092, 1.685], [-0.03, 1.69], [0, 1.68], [0.03, 1.69], [0.092, 1.685], [0.065, 1.6], [0, 1.565], [-0.065, 1.6]], 0.02).translate(0, 0, 0.11) },
@@ -53,7 +55,7 @@ const MATTHIAS: Costume = {
     /* the closed coat with a high collar */
     ...top("cloth"),
     { bone: "spine003", finish: "cloth", build: () => turned([[0.085, 1.47], [0.09, 1.54], [0.13, 1.61]], 14, 0.5, Math.PI * 2 - 1) },
-    ...pair("upper_arm", "cloth", () => join(rod(0.082, 0.07, 0.3, 10).rotateZ(Math.PI / 2).translate(0.34, 1.46, -0.01), ball(0.092, 2).translate(0.21, 1.455, -0.01))),
+    ...pair("upper_arm", "cloth", () => join(rod(0.082, 0.07, 0.3, 10).rotateZ(Math.PI / 2).translate(0.34, 1.46, -0.01), ball(0.082, 2).translate(0.21, 1.455, -0.01))),
     ...pair("forearm", "cloth", () => rod(0.07, 0.055, 0.22, 10).rotateZ(Math.PI / 2).translate(0.55, 1.46, -0.02)),
     ...skirt(0.86, 0.23),
     /* the sash over his right shoulder */

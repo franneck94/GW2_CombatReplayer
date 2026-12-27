@@ -9,6 +9,8 @@ export interface Costume {
   colors: Palette;
   /** Makes some bones and everything on them larger or smaller. */
   proportions?: Record<string, number>;
+  /** How much thinner than the mannequin its body and limbs are, in meters at the scale 1 */
+  slim?: number;
   /** It hangs this high in the air and has no legs, in meters at the scale 1. */
   floats?: number;
 }

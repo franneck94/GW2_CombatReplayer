@@ -10,6 +10,8 @@ export type Finish = "armor" | "cloth" | "accent" | "glow";
 export interface Part {
   bone: Bone;
   finish: Finish;
+  /** A color of its own instead of that of the finish, for eyes, lips or hair */
+  tint?: number;
   build: () => BufferGeometry;
 }
 

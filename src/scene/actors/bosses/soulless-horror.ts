@@ -145,6 +145,7 @@ const PARTS: Part[] = [
 export const SOULLESS_HORROR: Costume = {
   colors: { body: 0x1c1a20, joints: 0x121014, armor: 0x1a181d, cloth: 0x45424a, accent: 0xa81420, glow: 0xbab7c2, shine: 0.12 },
   proportions: { spine003: 0.94 },
+  slim: 0.018,
   parts: [
     ...PARTS,
     /* the eyes shine a little golden in the game, but they are too small to need a color of their own */

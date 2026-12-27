@@ -1,4 +1,5 @@
 import {
+  DoubleSide,
   AnimationMixer, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SkinnedMesh, Vector3,
   type AnimationAction, type AnimationClip, type BufferGeometry, type Material,
 } from "three";
@@ -39,6 +40,8 @@ export interface FigureStyle {
   materials: Record<Finish, Material>;
   /** Makes some bones and everything on them larger or smaller. */
   proportions?: Record<string, number>;
+  /** In meters, see Costume */
+  slim?: number;
 }
 
 /**
@@ -48,6 +51,7 @@ export interface FigureStyle {
 export class FigureModel {
   readonly armory = new Armory();
   private readonly outfits = new Map<Part, BufferGeometry>();
+  private readonly slimmed = new Map<string, BufferGeometry>();
 
   private constructor(
     readonly scene: Group,
@@ -77,12 +81,45 @@ export class FigureModel {
     return new FigureModel(scene, clips, upperClips, boneSpaces);
   }
 
+  /** The body of the mannequin, thinner. Kept, as several figures can be as thin as each other. */
+  slimmedBody(mesh: SkinnedMesh, amount: number): BufferGeometry {
+    const key = `${mesh.geometry.uuid} ${amount}`;
+    let geometry = this.slimmed.get(key);
+    if (!geometry) this.slimmed.set(key, (geometry = slimmed(mesh, amount)));
+    return geometry;
+  }
+
   /** In the space of its bone */
   geometryOf(part: Part): BufferGeometry {
     let geometry = this.outfits.get(part);
     if (!geometry) this.outfits.set(part, (geometry = part.build().applyMatrix4(this.boneSpaces.get(part.bone)!)));
     return geometry;
   }
+}
+
+/** The bones of the parts that get thinner. Hands, feet and the head keep their size. */
+const THINNING = /spine|hips|chest|breast|shoulder|upper_arm|forearm|thigh|shin/;
+
+/** Moves the surface to the inside, as far as a vertex belongs to the bones that get thinner */
+function slimmed(mesh: SkinnedMesh, amount: number): BufferGeometry {
+  const geometry = mesh.geometry.clone();
+  const { position, normal, skinIndex, skinWeight } = geometry.attributes;
+  const places = Array.from({ length: position.count }, (_, index) => [position.getX(index), position.getY(index), position.getZ(index)].map((value) => Math.round(value * 1e4)).join());
+  /* one direction for all vertices at a place, as the surface would tear apart at its edges */
+  const directions = new Map<string, Vector3>();
+  places.forEach((place, index) => {
+    const sum = directions.get(place) ?? new Vector3();
+    directions.set(place, sum.add(new Vector3().fromBufferAttribute(normal, index)));
+  });
+  /* the units of the mesh may not be meters */
+  const unit = 1 / mesh.getWorldScale(new Vector3()).x;
+  places.forEach((place, index) => {
+    let weight = 0;
+    for (let slot = 0; slot < 4; slot++) if (THINNING.test(mesh.skeleton.bones[skinIndex.getComponent(index, slot)].name)) weight += skinWeight.getComponent(index, slot);
+    const moved = new Vector3().fromBufferAttribute(position, index).addScaledVector(directions.get(place)!.clone().normalize(), -amount * unit * weight);
+    position.setXYZ(index, moved.x, moved.y, moved.z);
+  });
+  return geometry;
 }
 
 /** The axes of a weapon in the rest pose, where the arms point to the sides and the thumbs to the front */
@@ -116,6 +153,8 @@ export class Figure {
   private readonly bodyActions = new Map<string, AnimationAction>();
   private readonly upperActions = new Map<string, AnimationAction>();
   private readonly bodyMaterials: MeshStandardMaterial[] = [];
+  /** For the parts with a color of their own */
+  private readonly tints = new Map<number, MeshStandardMaterial>();
   private weapons: Object3D[] = [];
   /** The names of both weapons */
   private held = "";
@@ -144,6 +183,7 @@ export class Figure {
     const isJoints = (mesh.material as Material).name === "M_Joints";
     const material = new MeshStandardMaterial({ color: isJoints ? this.style.joints : this.style.body, roughness: 0.7, metalness: 0.1 });
     mesh.material = material;
+    if (this.style.slim) mesh.geometry = this.source.slimmedBody(mesh, this.style.slim);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     /* the bounds of the rest pose do not fit when it is lying */
@@ -152,9 +192,15 @@ export class Figure {
   }
 
   private addPart(part: Part): void {
-    const mesh = new Mesh(this.source.geometryOf(part), this.style.materials[part.finish]);
+    const mesh = new Mesh(this.source.geometryOf(part), part.tint === undefined ? this.style.materials[part.finish] : this.tinted(part.tint));
     mesh.castShadow = part.finish !== "glow";
     this.bones.get(part.bone)?.add(mesh);
+  }
+
+  private tinted(color: number): MeshStandardMaterial {
+    let material = this.tints.get(color);
+    if (!material) this.tints.set(color, (material = new MeshStandardMaterial({ color, roughness: 0.6, side: DoubleSide, forceSinglePass: true })));
+    return material;
   }
 
   /** Attaches something to a bone, given in the rest pose of the figure. */
@@ -295,6 +341,6 @@ export class Figure {
       if (!(object instanceof Mesh)) return;
       object.visible = opacity > 0.02;
     });
-    for (const material of [...this.bodyMaterials, ...Object.values(this.style.materials)]) setSeeThrough(material, opacity);
+    for (const material of [...this.bodyMaterials, ...this.tints.values(), ...Object.values(this.style.materials)]) setSeeThrough(material, opacity);
   }
 }

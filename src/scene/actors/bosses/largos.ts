@@ -62,6 +62,7 @@ const boots = (height: number) => [
 export const NIKARE: Costume = {
   colors: { body: 0x453418, joints: 0x1d1a14, armor: 0x8d6c30, cloth: 0x070b1a, accent: 0xb4d0dc, glow: 0x0a52f0, shine: 1.05 },
   proportions: { spine003: 1.08 },
+  slim: 0.01,
   parts: [
     ...FINS,
     /* a golden mask with a long nose guard, pale hair that falls back, and fins at the ears */
@@ -91,6 +92,7 @@ export const NIKARE: Costume = {
 export const KENUT: Costume = {
   colors: { body: 0x9fc4bf, joints: 0x27303a, armor: 0xb8893a, cloth: 0x070b14, accent: 0xaed8d2, glow: 0x06c884, shine: 0.85 },
   proportions: { spine003: 0.95 },
+  slim: 0.02,
   parts: [
     ...FINS,
     { bone: "head", finish: "accent", build: () => join(

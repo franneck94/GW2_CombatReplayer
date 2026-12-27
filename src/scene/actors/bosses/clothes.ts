@@ -27,6 +27,25 @@ export const belt = (finish: Finish, height = 0.022): Part => ({ bone: "hips", f
 export const hem = (finish: Finish, length: number, width: number): Part[] => pair("thigh", finish, () => turned([[width + 0.004, 0.94 - length + 0.035], [width + 0.01, 0.94 - length - 0.004]], 14, -0.16, Math.PI + 0.32).scale(1, 1, 0.94));
 export const eyes = (finish: Finish, size = 1): Part => ({ bone: "head", finish, build: () => join(...both((side) => ball(0.017 * size, 1).scale(1.2, 0.9, 0.7).translate(side * 0.042, 1.7, 0.112))) });
 
+/**
+ * A face with the whites of the eyes, colored irises, lids, brows, a nose and lips.
+ * Without it the head of the mannequin is blank.
+ */
+export function face({ skin, iris, lips, brows }: { skin: number; iris: number; lips: number; brows: number }): Part[] {
+  const part = (tint: number, build: Part["build"]): Part => ({ bone: "head", finish: "cloth", tint, build });
+  return [
+    part(0xd9d2cc, () => join(...both((side) => ball(0.0125, 2).scale(1.35, 0.68, 0.6).translate(side * 0.034, 1.7, 0.111)))),
+    part(iris, () => join(...both((side) => ball(0.0058, 2).scale(1, 1, 0.6).translate(side * 0.033, 1.7, 0.119)))),
+    /* the upper lids and the brows */
+    part(brows, () => join(...both((side) => join(
+      tube([[side * 0.015, 1.704, 0.116], [side * 0.033, 1.71, 0.121], [side * 0.052, 1.705, 0.112]], [0.0018, 0.0028, 0.0012], 4),
+      tube([[side * 0.012, 1.724, 0.118], [side * 0.034, 1.733, 0.122], [side * 0.06, 1.724, 0.108]], [0.0032, 0.0036, 0.0012], 4),
+    )))),
+    part(skin, () => join(tube([[0, 1.708, 0.113], [0, 1.678, 0.126], [0, 1.664, 0.13]], [0.006, 0.0075, 0.0095], 6), ...both((side) => ball(0.0065, 1).translate(side * 0.009, 1.664, 0.122)))),
+    part(lips, () => join(tube([[-0.022, 1.636, 0.113], [-0.008, 1.64, 0.122], [0, 1.637, 0.123], [0.008, 1.64, 0.122], [0.022, 1.636, 0.113]], [0.0018, 0.0045, 0.0036, 0.0045, 0.0018], 5), tube([[-0.019, 1.634, 0.113], [0, 1.628, 0.121], [0.019, 1.634, 0.113]], [0.002, 0.0062, 0.002], 5))),
+  ];
+}
+
 /** Hair that lies on the head, with a free forehead */
 export const cap = (thickness = 0): Part["build"] => () => bowl(0.146 + thickness, Math.PI * 0.55).rotateX(-0.24).scale(0.96, 1.06, 1.06).translate(0, 1.69, -0.012);
 export const bun = () => join(cap()(), ball(0.05, 1).translate(0, 1.87, -0.07));
