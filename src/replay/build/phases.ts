@@ -45,6 +45,32 @@ export function phasesFrom(starts: { name: string; start: number | undefined }[]
   return reached.map(({ name, start }, index) => ({ name, start, end: reached[index + 1]?.start ?? end })).filter((phase) => phase.end - phase.start > MIN_PART);
 }
 
+/**
+ * The time from start to end, interrupted by the breaks, which come in their order. The parts in between and the breaks
+ * get their names by their number, from 0 on. Without a name for them, the breaks belong to no phase.
+ */
+export function splitPhases(
+  start: number,
+  end: number,
+  breaks: { start: number; end: number }[],
+  partName: (index: number) => string,
+  breakName?: (index: number) => string,
+): Phase[] {
+  const phases: Phase[] = [];
+  const add = (name: string, from: number, to: number) => {
+    if (to - from > MIN_PART) phases.push({ name, start: from, end: to });
+  };
+  const inside = breaks.filter((entry) => entry.start < end && entry.end > start);
+  let from = start;
+  inside.forEach((entry, index) => {
+    add(partName(index), from, entry.start);
+    if (breakName) add(breakName(index), Math.max(from, entry.start), Math.min(entry.end, end));
+    from = Math.max(from, entry.end);
+  });
+  add(partName(inside.length), from, end);
+  return phases;
+}
+
 /** Split where the health falls to the thresholds, named like "100% - 70%" */
 export function healthPhases(boss: Actor, thresholds: number[], end: number, { start = Math.max(0, boss.start), lowest = 0 } = {}): Phase[] {
   const limits = [100, ...thresholds, lowest];

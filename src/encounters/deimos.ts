@@ -62,14 +62,15 @@ const CAGE: [number, number, number] = [-8412, 3089, -4110];
 const CHAINS: Place[] = [{ point: [-8368, 4256, -4011] }, { point: [-8447, 1882, -4010] }, { point: [-7237, 3035, -4011] }, { point: [-9611, 3119, -4011] }];
 
 /** The giant is there all the time, but only awakes in the last phase. */
-function awakeTime(giant: Actor): number | undefined {
-  return giant.health.times.find((_, index) => giant.health.values[index] <= 10.01);
+function awakeTime(giant: Actor, fightStart: number): number | undefined {
+  /* before the fight its health is not known, and the log can have anything there */
+  return giant.health.times.find((time, index) => time > fightStart && giant.health.values[index] <= 10.01 && giant.health.values[index] > 0);
 }
 
 function findPhases(boss: Actor | undefined, lastPhase: number | undefined, adds: Actor[], end: number): Phase[] {
   const start = boss?.health.times[0] ?? 0;
   const phases: Phase[] = [];
-  if (start > MIN_PRE_EVENT) phases.push({ name: "Prisoner", start: 0, end: start });
+  if (start > MIN_PRE_EVENT) phases.push({ name: "Pre Event", start: 0, end: start });
   phases.push({ name: "100% - 10%", start, end: lastPhase ?? end });
   for (const add of adds) {
     if (lastPhase === undefined || add.start < lastPhase) phases.push({ name: /\((.+)\)/.exec(add.name)?.[1] ?? add.name, start: add.start, end: Math.min(add.end, end), isExtra: true });
@@ -90,7 +91,8 @@ function findSignets(bosses: Actor[]): Highlight[] {
       else signets.push({ name: "Unnatural Signet", start, end });
     });
   }
-  return signets.sort((a, b) => a.start - b.start);
+  /* the damage in one of these is a burst */
+  return signets.sort((a, b) => a.start - b.start).map((signet, index) => ({ ...signet, name: `Burst ${index + 1} (Unnatural Signet)` }));
 }
 
 function addGreenTeleports({ replay }: EncounterContext): void {
@@ -228,8 +230,9 @@ export const deimos: EncounterModule = {
     const prisoner = replay.actors.find((actor) => actor.kind === "gadget" && actor.maxHealth === PRISONER_HEALTH);
     if (prisoner) [prisoner.side, prisoner.role, prisoner.healthBar] = ["friendly", "friend", "Shackled Prisoner"];
 
-    const lastPhase = giant && awakeTime(giant);
-    const end = giant?.health.times.at(-1) ?? replay.end;
+    const lastPhase = giant && awakeTime(giant, boss?.health.times[0] ?? 0);
+    /* without the last phase, what the giant has there says nothing about the end */
+    const end = (lastPhase !== undefined && giant?.health.times.at(-1)) || replay.end;
     if (giant) {
       giant.name = "Deimos";
       giant.look = "deimos-giant";

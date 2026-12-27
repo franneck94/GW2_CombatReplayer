@@ -2,7 +2,8 @@
 import type { Actor, Phase } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { castsOf, npcsOf } from "./casts.ts";
-import { area, findGadgets, isNear, timesWith, toFixture, type TimeSpan } from "./tools.ts";
+import { goneAt } from "./phases/tools.ts";
+import { area, findGadgets, isNear, timesOpen, timesWith, toFixture, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 /** The middle of the arena, where the lamps draw a ring on the ground */
@@ -75,16 +76,6 @@ function showPuzzle({ events, replay, actorOf, guidOf }: EncounterContext): void
 
 const nameOf = (dragon: string) => dragon.replace(/(^|-)[a-z]/g, (letter) => letter.toUpperCase());
 
-/** When a gadget can be hit, from the first time on */
-function timesOpen({ events, replay, actorOf }: EncounterContext, gadget: Actor): TimeSpan[] {
-  for (const [target, owner] of events.attackTargets) {
-    const track = actorOf(owner) === gadget ? events.histories.get(target)?.targetable.build() : undefined;
-    if (!track?.values.includes(1)) continue;
-    return [...track.values].flatMap((value, index) => (value === 1 ? [{ start: track.times[index], end: track.times[index + 1] ?? replay.end }] : []));
-  }
-  return [];
-}
-
 /** The gadget has another shape for each of the dragons. */
 function showDragons(gadget: Actor, spans: TimeSpan[], names: string[]): void {
   gadget.look = "dragon";
@@ -144,8 +135,30 @@ export const harvestTemple: EncounterModule = {
     seen.forEach(({ gadget, spans }, index) => {
       showDragons(gadget, spans, index === 0 ? DRAGONS : [LAST_DRAGON]);
       if (index === 0) phases.push(...spans.map((span, dragon) => ({ name: nameOf(DRAGONS[dragon] ?? LAST_DRAGON), ...span })));
-      else phases.push({ name: nameOf(LAST_DRAGON), start: spans[0].start, end: spans.at(-1)!.end });
+      else phases.push(...spans.map((span, part) => ({ name: spans.length > 1 ? `${nameOf(LAST_DRAGON)} ${part + 1}` : nameOf(LAST_DRAGON), ...span })));
     });
-    replay.phases = phases;
+    replay.phases = [...phases, ...purifications(context), ...voidChampions(context)].sort((a, b) => a.start - b.start);
   },
 };
+
+/** The orbs that the group pushes between the dragons, and the one inside of the fight against Soo-Won */
+const [PUSHED_ORB, LAST_ORB] = [24375, 23956];
+/** The ones that stand around at the start can never be hit, and are gone at once */
+const MIN_ORB = 5000;
+
+function purifications({ replay }: EncounterContext): Phase[] {
+  const orbs = npcsOf(replay, PUSHED_ORB, LAST_ORB).filter(({ speciesId, targetable, start, end }) => end - start > MIN_ORB && (speciesId === LAST_ORB || (targetable.values[0] === 0 && targetable.values.includes(1))));
+  return orbs.sort((a, b) => a.start - b.start).map((orb, index) => ({ name: `Purification ${index + 1}`, start: Math.max(0, orb.start), end: Math.min(goneAt(orb), replay.end) }));
+}
+
+/** The enemies of their own that come with some of these, or with a dragon */
+const CHAMPIONS: [name: string, species: number][] = [["Void Time Caster", 25025], ["Void Saltspray Dragon", 23846], ["Giants", 24450], ["Void Goliath", 24761], ["Void Obliterator", 23995]];
+
+function voidChampions({ replay }: EncounterContext): Phase[] {
+  return CHAMPIONS.flatMap(([name, species]) => {
+    const actors = npcsOf(replay, species);
+    if (actors.length === 0) return [];
+    const start = Math.min(...actors.map((actor) => actor.start));
+    return [{ name, start, end: Math.min(Math.max(...actors.map(goneAt)), replay.end), isExtra: true }];
+  });
+}

@@ -3,6 +3,7 @@ import type { Agent } from "../replay/build/agents.ts";
 import type { AgentHistory, Events } from "../replay/build/events.ts";
 import type { Actor, Fixture, FixtureKind, GroundShape, StateTrack } from "../replay/model.ts";
 import { buffAt } from "../replay/tracks.ts";
+import type { EncounterContext } from "./types.ts";
 
 /** A thing of the arena, like a platform, a pylon or a tile. Most of them never fight, so they are not actors. */
 export interface Gadget {
@@ -77,6 +78,16 @@ export function timesWith(actor: Actor, buff: number): TimeSpan[] {
     spans.push({ start: time, end: loss >= 0 ? track.times[loss] : time + (buffAt(track, time)?.remaining ?? 0) });
   });
   return spans;
+}
+
+/** When a gadget can be hit, from the first time on. arcdps writes that for its attack target. */
+export function timesOpen({ events, replay, actorOf }: EncounterContext, gadget: Actor): TimeSpan[] {
+  for (const [target, owner] of events.attackTargets) {
+    const track = actorOf(owner) === gadget ? events.histories.get(target)?.targetable.build() : undefined;
+    if (!track?.values.includes(1)) continue;
+    return [...track.values].flatMap((value, index) => (value === 1 ? [{ start: track.times[index], end: track.times[index + 1] ?? replay.end }] : []));
+  }
+  return [];
 }
 
 export const area = (shape: Partial<GroundShape> & Pick<GroundShape, "size" | "start" | "end" | "color">): GroundShape => ({

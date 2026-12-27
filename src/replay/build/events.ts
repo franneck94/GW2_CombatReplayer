@@ -45,6 +45,8 @@ export class AgentHistory {
   /** 1 when the glider is opened */
   readonly glider = new StepTrackBuilder(true);
   readonly casts: RawCast[] = [];
+  /** When it got into combat, each time */
+  readonly combatEntries: number[] = [];
   readonly buffs = new Map<number, BuffStacks>();
   /** What a gadget does, by the names of its animations */
   readonly states: StateTrack = { times: [], names: [] };
@@ -368,6 +370,9 @@ class EventCollector implements Events {
         break;
       case StateChange.DefiancePercent:
         this.history(agent).defiance.push(this.timeOf(event), event.float(24) * 100);
+        break;
+      case StateChange.EnterCombat:
+        this.history(agent).combatEntries.push(this.timeOf(event));
         break;
       case StateChange.ChangeUp:
         this.history(agent).life.push(this.timeOf(event), LifeState.Alive);

@@ -61,7 +61,7 @@ describe("Mursaat Overseer", () => {
 describe("Deimos", () => {
   it("marks the times of his Unnatural Signet for the timeline", () => {
     const log = fight(17154, -4013).event(gain(BOSS, 38224, 4000, 10_000), lose(BOSS, 38224, 14_000));
-    expect(buildReplay(log.read()).highlights).toEqual([{ name: "Unnatural Signet", start: 4000, end: 14_000 }]);
+    expect(buildReplay(log.read()).highlights).toEqual([{ name: "Burst 1 (Unnatural Signet)", start: 4000, end: 14_000 }]);
   });
 
   it("ends a signet after its time, if the log misses that it was removed", () => {
