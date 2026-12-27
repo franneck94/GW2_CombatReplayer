@@ -31,6 +31,21 @@ export function parseLog(buffer: ArrayBuffer, keepAs?: string): Promise<Replay> 
   });
 }
 
+/** The browser only says "Failed to fetch" for this. */
+export class NoServer extends Error {
+  constructor(what: string) {
+    super(`${what}, because the server of this page does not answer. Start it again ("npm run dev", or restart the desktop app), then press Reload.`);
+  }
+}
+
+async function askServer(address: string, what: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(address, init);
+  } catch {
+    throw new NoServer(what);
+  }
+}
+
 /** Undefined if the page does not run on the computer with the logs */
 export async function loadLogFolder(): Promise<LogFolder | undefined> {
   try {
@@ -44,16 +59,21 @@ export async function loadLogFolder(): Promise<LogFolder | undefined> {
 
 /** The server remembers the folder. An empty text goes back to the default. */
 export async function changeLogFolder(folder: string): Promise<LogFolder> {
-  const response = await fetch("api/logs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder }) });
+  const response = await askServer("api/logs", "The folder could not be changed", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder }) });
   const answer = (await response.json()) as LogFolder & { error?: string };
   if (!response.ok) throw new Error(answer.error);
   return answer;
 }
 
 export async function downloadLocalLog(path: string): Promise<ArrayBuffer> {
-  const response = await fetch(`api/logs/${path.split("/").map(encodeURIComponent).join("/")}`);
-  if (!response.ok) throw new Error("The log is not there anymore.");
-  return response.arrayBuffer();
+  const what = `The log ${path} could not be loaded`;
+  const response = await askServer(`api/logs/${path.split("/").map(encodeURIComponent).join("/")}`, what);
+  if (response.status === 404) throw new Error(`${what}, because it is not there anymore. Press Reload to read the folder again.`);
+  if (!response.ok) throw new Error(`${what}: the server of this page answered with error ${response.status} (${response.statusText}).`);
+  /* the server can stop while it sends the log */
+  return response.arrayBuffer().catch(() => {
+    throw new NoServer(what);
+  });
 }
 
 /** A log that somebody uploaded, as the report that the website made of it */

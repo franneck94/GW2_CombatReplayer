@@ -2,7 +2,7 @@ import { encounters, iconUrl, speciesIcons } from "../data/index.ts";
 import { element, formatTime, icon, setText } from "../hud/dom.ts";
 import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
-import { findByLink, loadLogFolder, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
+import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 
 /** The latest days are open until they have this many logs, older ones are closed */
@@ -74,7 +74,10 @@ export class OpenScreen {
   private logs: ListedLog[] = [];
   /** The days that were opened or closed by hand */
   private readonly openDays = new Map<string, boolean>();
-  private readonly details = new LogDetails();
+  private readonly details = new LogDetails((message) => {
+    this.setStatus(message, true);
+    setText(this.note, "");
+  });
   private filter = FILTERS[0];
   private readonly filters = element(".mode-filter");
   private refresh: number | undefined;
@@ -147,7 +150,7 @@ export class OpenScreen {
     const folder = await loadLogFolder();
     this.reload.disabled = false;
     if (folder) this.showFolder(folder);
-    this.setStatus(folder ? "" : "The logs could not be read again. Is the server of this page still running?", !folder);
+    this.setStatus(folder ? "" : new NoServer("The folder could not be read again").message, !folder);
   }
 
   private showFolder(folder: LogFolder): void {

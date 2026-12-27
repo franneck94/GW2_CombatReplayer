@@ -1,6 +1,6 @@
 /* The mode and the length of the logs in the list. Each log has to be read for them, so they come one after the other and are kept in the browser. */
 import type { DetailAnswer, LogDetail } from "./details-worker.ts";
-import { downloadLocalLog, type LocalLog } from "./logs.ts";
+import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 
 const STORE = "log-details";
 
@@ -10,6 +10,9 @@ export class LogDetails {
   private queue: [log: LocalLog, show: (detail: LogDetail | null) => void][] = [];
   private worker: Worker | undefined;
   private isBusy = false;
+
+  /** `onLost` hears why, if the logs cannot be loaded anymore. */
+  constructor(private readonly onLost: (message: string) => void) {}
 
   /** Forgets what was not read yet, as the list has changed */
   clear(): void {
@@ -49,7 +52,12 @@ export class LogDetails {
         this.known[keyOf(log)] = detail ?? null;
         keep(this.known);
         show(detail ?? null);
-      } catch {
+      } catch (error) {
+        /* none of the others could be loaded either */
+        if (error instanceof NoServer) {
+          this.queue = [];
+          this.onLost(error.message);
+        }
         /* it is tried again the next time */
         this.worker?.terminate();
         this.worker = undefined;
