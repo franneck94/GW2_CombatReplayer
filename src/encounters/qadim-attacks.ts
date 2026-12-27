@@ -92,12 +92,12 @@ function blow(actor: Actor, { start, end }: Cast, { hit, radius, ahead = 0, wave
 }
 
 /** A cone in front of somebody: first a warning, and then for a moment the attack itself */
-function sweepOf(actor: Actor, { start, end }: Cast, { hit, length, angle, lasts = 250 }: { hit: number; length: number; angle: number; lasts?: number }): GroundShape[] {
+function sweepOf(actor: Actor, { start, end }: Cast, { hit, length, angle, lasts = 250, style = "fire" }: { hit: number; length: number; angle: number; lasts?: number; style?: GroundShape["style"] }): GroundShape[] {
   const pose = poseAt(actor, start + Math.min(1000, hit));
   if (!pose) return [];
   const look = { ...pose, kind: "pie" as const, size: [length, angle] };
   const warned = area({ ...look, start, end: Math.min(start + hit, end), color: ORANGE, opacity: 0.4, isGrowing: true });
-  return end < start + hit ? [warned] : [warned, area({ ...look, start: start + hit, end: Math.min(start + hit + lasts, Math.max(end, start + hit + 200)), color: FLAME, opacity: 0.8, style: "fire" })];
+  return end < start + hit ? [warned] : [warned, area({ ...look, start: start + hit, end: Math.min(start + hit + lasts, Math.max(end, start + hit + 200)), color: FLAME, opacity: 0.8, style })];
 }
 
 function attacksOf(actor: Actor, cast: Cast): GroundShape[] {
@@ -108,7 +108,8 @@ function attacksOf(actor: Actor, cast: Cast): GroundShape[] {
     if (WIDE_SLASHES.includes(skill)) return sweepOf(actor, cast, { hit: 1400, length: 400, angle: 80 });
     if (FLAME_SLASHES.includes(skill)) return sweepOf(actor, cast, { hit: 1080, length: 440, angle: 60 });
   }
-  if (actor.speciesId === HYDRA && skill === ELEMENTAL_BREATH) return sweepOf(actor, cast, { hit: 2600, length: 1300, angle: 70, lasts: 1000 });
+  /* a blast that is over at once: it leaves no fire behind, unlike the breath of the wyverns */
+  if (actor.speciesId === HYDRA && skill === ELEMENTAL_BREATH) return sweepOf(actor, cast, { hit: 2600, length: 1300, angle: 70, lasts: 400, style: "energy" });
   if (actor.speciesId === APOCALYPSE_BRINGER) {
     if (skill === SHATTERED_EARTH) return blow(actor, cast, { hit: 1840, radius: 240, wave: 3000 });
     if (skill === SEISMIC_STOMP) return blow(actor, cast, { hit: 1600, radius: 500, ahead: 270, wave: 3500 });
