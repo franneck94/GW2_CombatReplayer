@@ -4,6 +4,7 @@ import type { Thrown } from "../../replay/model.ts";
 import { indexAt } from "../../replay/tracks.ts";
 import { greatsword } from "../actors/bosses/conjured.ts";
 import { METERS, toScene } from "../space.ts";
+import { Breaths } from "./breath.ts";
 
 const MAX_COINS = 2400;
 /** As many swords as can be seen at the same time */
@@ -25,6 +26,7 @@ export class ThrownThings {
   /** The longest one, so that older ones do not have to be looked at */
   private readonly maxDuration: number;
   private readonly coins: InstancedMesh;
+  private readonly breaths = new Breaths();
   private readonly swords: { object: Group; materials: MeshStandardMaterial[] }[] = [];
   private coinCount = 0;
   private readonly matrix = new Matrix4();
@@ -42,7 +44,7 @@ export class ThrownThings {
     this.coins.instanceMatrix.setUsage(DynamicDrawUsage);
     this.coins.frustumCulled = false;
     this.coins.count = 0;
-    this.group.add(this.coins);
+    this.group.add(this.coins, this.breaths.mesh);
     if (list.some((thrown) => thrown.kind === "sword")) this.buildSwords();
   }
 
@@ -65,16 +67,19 @@ export class ThrownThings {
   update(time: number, isWanted: (actor: number) => boolean): void {
     this.coinCount = 0;
     let swords = 0;
+    this.breaths.clear();
     for (let index = indexAt(this.times, time); index >= 0 && this.times[index] >= time - this.maxDuration; index--) {
       const thrown = this.list[index];
       if (time >= thrown.end || (thrown.source >= 0 && !isWanted(thrown.source))) continue;
       if (thrown.kind === "coins") this.addHeap(thrown, index, time);
       else if (thrown.kind === "coin-wall") this.addWall(thrown, time);
+      else if (thrown.kind === "breath") this.breaths.add(thrown, time);
       else if (swords < this.swords.length) this.placeSword(this.swords[swords++], thrown, time);
     }
     for (let index = swords; index < this.swords.length; index++) this.swords[index].object.visible = false;
     this.coins.count = this.coinCount;
     this.coins.instanceMatrix.needsUpdate = true;
+    this.breaths.done();
   }
 
   private addCoin(x: number, y: number, z: number, size: number, turnX: number, turnZ: number): void {

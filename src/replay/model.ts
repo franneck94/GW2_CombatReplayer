@@ -285,7 +285,7 @@ export interface Missile {
 /** Something with a body that flies through the air: the sword that a player throws, or gold */
 export interface Thrown {
   /** A heap of coins that flies from one place to another, or a wall of them that sweeps over the floor */
-  kind: "sword" | "coins" | "coin-wall";
+  kind: "sword" | "coins" | "coin-wall" | "breath";
   start: number;
   /** When it arrives */
   hit: number;
@@ -295,7 +295,8 @@ export interface Thrown {
   to: [number, number, number];
   /** Of a wall, its other end at the start and at the end */
   wide?: [[number, number, number], [number, number, number]];
-  /** Of coins, in inches: how high they rise above the straight way, and how far they scatter where they land */
+  /** Of coins, in inches: how high they rise above the straight way, and how far they scatter where they land.
+   * Of a breath: the height of the mouth, and the angle in degrees to which it widens. */
   arc?: number;
   spread?: number;
   count?: number;

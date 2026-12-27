@@ -1,7 +1,7 @@
 /* Salvation Pass: Slothasor and Matthias */
-import type { Actor, GroundShape, Missile, Replay } from "../replay/model.ts";
-import { positionAt } from "../replay/tracks.ts";
-import { areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
+import type { Actor, Cast, GroundShape, Missile, Replay } from "../replay/model.ts";
+import { facingAt, positionAt } from "../replay/tracks.ts";
+import { areaAhead, areaAt, castsOf, markTank, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, placeFixtures, timesIn, timesWith, toFixture, type Place, type TimeSpan } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -13,7 +13,8 @@ const IMBUED_MUSHROOMS: Place[] = [{ point: [8856, -528, 16] }, { point: [7596, 
 const IMBUED_RADIUS = 70;
 /** A mushroom spits every second while somebody is that near. */
 const SPIT = { radius: 360, duration: 1000, pause: 500 };
-const HALITOSIS = { skill: 34516, warning: 1000, duration: 3000 };
+/** A breath of flames out of his mouth. It leaves nothing on the ground. */
+const HALITOSIS = { skill: 34516, warning: 1000, duration: 3000, length: 600, angle: 60, mouth: 110 };
 const SPORE_RELEASE = 34482;
 const VOLATILE_POISON = 34387;
 const SLUBLING = 34362;
@@ -85,6 +86,19 @@ function addGazes(replay: Replay, boss: Actor[]): void {
   replay.missiles.sort((a, b) => a.start - b.start);
 }
 
+function addBreath(replay: Replay, boss: Actor, cast: Cast): void {
+  const place = { x: 0, y: 0, z: 0 };
+  if (!positionAt(boss.path, cast.start, place)) return;
+  const facing = facingAt(boss.facing, cast.start, 0);
+  const [start, end] = [cast.start + HALITOSIS.warning, cast.start + HALITOSIS.duration];
+  (replay.thrown ??= []).push({
+    kind: "breath", start, hit: start, end, source: boss.id,
+    from: [place.x, place.y, place.z],
+    to: [place.x + Math.cos(facing) * HALITOSIS.length, place.y + Math.sin(facing) * HALITOSIS.length, place.z],
+    arc: HALITOSIS.mouth, spread: HALITOSIS.angle,
+  });
+}
+
 export const slothasor: EncounterModule = {
   looks: {
     SlothasorTantrum: { color: "#ffa51e", opacity: 0.55 },
@@ -110,16 +124,16 @@ export const slothasor: EncounterModule = {
     }
     const boss = npcsOf(replay, SLOTHASOR);
     for (const { actor, cast } of castsOf(boss, HALITOSIS.skill)) {
-      const breath = { kind: "pie", size: [600, 60], color: "#ff8a1e" } satisfies Partial<GroundShape>;
-      shapes.push(areaAhead(actor, cast, 0, HALITOSIS.warning, { ...breath, opacity: 0.3, isGrowing: true }));
-      shapes.push(areaAhead(actor, cast, HALITOSIS.warning, HALITOSIS.duration, { ...breath, opacity: 0.8, style: "fire" }));
+      shapes.push(areaAhead(actor, cast, 0, HALITOSIS.warning, { kind: "pie", size: [HALITOSIS.length, HALITOSIS.angle], color: "#ff8a1e", opacity: 0.3, isGrowing: true }));
+      addBreath(replay, actor, cast);
     }
     for (const { actor, cast } of castsOf(boss, SPORE_RELEASE)) shapes.push(areaAhead(actor, cast, 0, cast.end - cast.start, { size: [700], color: "#ff7a1e", opacity: 0.15, isGrowing: true }));
     for (const player of playersOf(replay)) {
       for (const span of timesWith(player, VOLATILE_POISON)) shapes.push(areaAt(player, span, { size: [180], color: "#d8ff2a", opacity: 0.4, isGrowing: true }));
       for (const span of timesWith(player, SLUBLING)) shapes.push(areaAt(player, span, { size: [180], color: "#5a9bff", opacity: 0.02, isOutline: true }));
-      for (const span of timesWith(player, FIXATED)) shapes.push(areaAt(player, span, { size: [120], color: "#c84aff", opacity: 0.35 }));
     }
+    /* he is after the tank */
+    markTank(replay, FIXATED);
   },
 };
 
