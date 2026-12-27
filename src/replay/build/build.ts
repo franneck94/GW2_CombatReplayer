@@ -115,11 +115,16 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
   };
 }
 
+const STABILITY = 1122;
+
 /** Some knocks are written as several kinds at once, and one can follow the other before it is over. */
-function buildControls(all: Events["controls"], agent: Agent): Control[] {
+function buildControls(all: Events["controls"], agent: Agent, buffs: Actor["buffs"]): Control[] {
+  const stability = buffs.find((track) => track.buff === STABILITY);
+  /* arcdps also writes what Stability has stopped. The stack that it takes for this is gone at the same moment. */
+  const isStopped = (time: number) => stability !== undefined && (stability.stacks[stability.times.findLastIndex((change) => change < time)] ?? 0) > 0;
   const controls: Control[] = [];
   for (const { time: start, target, kind, duration } of all) {
-    if (target !== agent) continue;
+    if (target !== agent || isStopped(start)) continue;
     const last = controls.at(-1);
     if (last && start < last.end && (kind === last.kind || start - last.start < 100)) last.end = Math.max(last.end, start + duration);
     else controls.push({ start, end: start + duration, kind });
@@ -234,7 +239,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
     const actor = buildActor(id, agent, history, participants.sideOf(agent), events);
     const skillBar = agent.kind === "player" ? buildSkillBar(actor, history.casts, actor.weaponSet, actor.buffs, (skill) => nameOf(skill, log)) : undefined;
     if (agent.kind === "player") {
-      actor.controls = buildControls(events.controls, agent);
+      actor.controls = buildControls(events.controls, agent, actor.buffs);
       actor.marks = actor.controls.map(({ start, end, kind }) => ({ start, end, color: CONTROL_COLORS[kind], symbol: "stun" }));
     }
     return { ...actor, skillBar, master: agent.master ? idOf(ownerOf(agent)) : -1, casts: history.casts.map((cast) => ({ ...cast, target: idOf(cast.target) })) };

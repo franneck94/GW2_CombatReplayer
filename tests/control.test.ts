@@ -17,6 +17,7 @@ describe("crowd control", () => {
       .move(START, PLAYER, 50, 0, 0)
       .move(START, BOSS, 100, 0, 0)
       .event({ time: START + 10, source: PLAYER, target: BOSS, value: 5, iff: 1, skill: 9137 })
+      .event({ source: PLAYER, target: PLAYER, skill: 1122, buff: 1, id: 1, time: START + 30_000, value: 5000 }, { ...hit, time: START + 31_000, skill: 23294, value: 2000 })
       .event({ ...hit, time: START + 5000, skill: 23295, value: 1500 }, { ...hit, time: START + 5000, skill: 23294, value: 2000 }, { ...hit, time: START + 20_000, skill: 23307, value: 1000 });
     const player = buildReplay(log.read()).actors.find((actor) => actor.kind === "player")!;
     expect(player.controls).toEqual([{ start: 5000, end: 7000, kind: "knockdown" }, { start: 20_000, end: 21_000, kind: "fear" }]);
