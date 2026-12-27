@@ -94,6 +94,7 @@ Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 
 
 ## Damage meter
 
+- CC is damage on a defiance bar: strikes with result 10, the value in tenths (also in Elite Insights). Those of the generic skill 23276 without a source are the bar recovering or soft CC, and belong to nobody.
 - What counts follows Elite Insights (`src/replay/build/damage.ts`): strikes, buff damage and life leech of a player and their minions, not against friends, not against the defiance bar. Results 8 and 9 (killing blow, downed) are only signs. Damage into a barrier counts, except on Nikare, Kenut and Cardinal Sabir. The swords thrown at the Conjured Amalgamate (skill 52370) are a row of their own.
 - arcdps in the game has no such rules for single bosses, so there it may show the sword and barrier damage for the player. This was not checked in the game.
 - A hit can have no source address, for example of a mech that is far away. It is found by the instance id within 300 ms of the time that the agent was there.
@@ -279,7 +280,7 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 #### Deimos
 
-**Done:** own body (`actors/bosses/deimos.ts`: hood of quills, horns with lanterns, pale arms that hold him, maces on chains), chains between the bonds and the demon at the start, green beams and circles where players leave for the demonic realm and where they arrive, time in the realm as a phase of its own. The realm is an arena of its own above the platform.
+**Done:** own body (`actors/bosses/deimos.ts`: hood of quills, horns with lanterns, pale arms that hold him, maces on chains), chains between the bonds and the demon at the start, green circles on the ground where players leave for the demonic realm and where they arrive (no beams, they were not wanted), time in the realm as a phase of its own, and the times of Unnatural Signet (38224) marked violet on the timeline (`highlights` of the replay). The realm is an arena of its own above the platform. Of his attacks, only the Annihilate slices and the black oil are drawn as areas, more was not wanted (no Mind Crush dome, no circles for the hands or the shock waves).
 
 **Found out**
 - Teleport: buff 38169, 1.5 s before they leave and again before they come back. Chosen by the green circle: 37730.

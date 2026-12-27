@@ -1,10 +1,16 @@
-/* The damage of the squad up to the moment of the replay, like the window of the arcdps add-on */
+/* The damage or the CC of the squad up to the moment of the replay, like the window of the arcdps add-on */
 import { PROFESSION_COLORS, specIcon } from "../data/index.ts";
 import { damageTable, type DamageTarget } from "../replay/damage.ts";
-import { CONJURED_SWORD, type Actor, type Replay } from "../replay/model.ts";
+import { CONJURED_SWORD, type Actor, type DamageSum, type Replay } from "../replay/model.ts";
 import { element, icon, setStyle, setText } from "./dom.ts";
 
 export type MeterMode = DamageTarget | "off";
+export type MeterValue = "damage" | "cc";
+
+const VALUES: [value: MeterValue, label: string, title: string][] = [
+  ["damage", "Damage", "Damage and damage per second"],
+  ["cc", "CC", "Damage on defiance bars"],
+];
 
 const MODES: [mode: DamageTarget, label: string, title: string][] = [
   ["boss", "Boss", "Damage on the bosses only"],
@@ -26,11 +32,11 @@ function formatDamage(value: number): string {
   return String(value);
 }
 
-const formatDps = (value: number) => Math.round(value).toLocaleString("en-US");
+const formatWhole = (value: number) => Math.round(value).toLocaleString("en-US");
 
 function buildRow(root: HTMLElement, ...start: Node[]): Row {
   const name = element("span.name");
-  const [damage, dps, share] = [element("span.number"), element("span.number"), element("span.number")];
+  const [damage, dps, share] = [element("span.number"), element("span.number.dps"), element("span.number")];
   root.append(element(".fill"), ...start, name, damage, dps, share);
   return { root, name, damage, dps, share };
 }
@@ -40,16 +46,28 @@ export class DamageMeter {
   private readonly rows = new Map<number, Row>();
   private readonly total: Row;
   private readonly buttons = new Map<DamageTarget, HTMLButtonElement>();
-  /** Without any damage on a boss, as in fights without one, everything is shown. */
-  private readonly hasBoss: boolean;
+  private readonly valueButtons = new Map<MeterValue, HTMLButtonElement>();
+  private readonly heading = element("span.number");
+  /** Without any damage on a boss, as in fights without one, everything is shown. The same goes for CC. */
+  private readonly hasBoss: Record<MeterValue, boolean>;
   private mode: MeterMode = "boss";
+  private value: MeterValue = "damage";
 
   constructor(
     private readonly replay: Replay,
     onMode: (mode: MeterMode) => void,
+    onValue: (value: MeterValue) => void,
     onSelect: (actor: number) => void,
   ) {
-    this.hasBoss = replay.damage.some((sum) => (sum.boss.at(-1) ?? 0) > 0);
+    const hitsBoss = (sums: DamageSum[]) => sums.some((sum) => (sum.boss.at(-1) ?? 0) > 0);
+    this.hasBoss = { damage: hitsBoss(replay.damage), cc: hitsBoss(replay.cc) };
+    const values = VALUES.map(([value, label, title]) => {
+      const button = element("button.mode", label);
+      button.title = title;
+      button.onclick = () => onValue(value);
+      this.valueButtons.set(value, button);
+      return button;
+    });
     const buttons = MODES.map(([mode, label, title]) => {
       const button = element("button.mode", label);
       button.title = title;
@@ -57,10 +75,6 @@ export class DamageMeter {
       this.buttons.set(mode, button);
       return button;
     });
-    if (!this.hasBoss) {
-      this.buttons.get("boss")!.disabled = true;
-      this.buttons.get("boss")!.title = "Nobody damaged a boss in this fight";
-    }
     const close = element("button.mode", "×");
     close.title = "Close the damage meter, the settings open it again";
     close.onclick = () => onMode("off");
@@ -80,19 +94,30 @@ export class DamageMeter {
     }
     this.total = buildRow(element(".row.total"));
     setText(this.total.name, "Squad");
-    const heads = ["Damage", "DPS", "%"].map((label) => element("span.number", label));
-    this.root.append(element(".head", element("span.title", "Damage"), ...buttons, close), element(".columns", ...heads), list, this.total.root);
+    const heads = [this.heading, element("span.number.dps", "DPS"), element("span.number", "%")];
+    this.root.append(element(".head", ...values, element("span.space"), ...buttons, close), element(".columns", ...heads), list, this.total.root);
   }
 
-  /** What is counted, also for those who show it elsewhere */
+  /** What damage is counted, also for those who show it elsewhere */
   get target(): DamageTarget {
-    return this.mode === "boss" && this.hasBoss ? "boss" : "all";
+    return this.targetOf("damage");
   }
 
-  setMode(mode: MeterMode): void {
+  private targetOf(value: MeterValue): DamageTarget {
+    return this.mode === "boss" && this.hasBoss[value] ? "boss" : "all";
+  }
+
+  show(mode: MeterMode, value: MeterValue): void {
     this.mode = mode;
+    this.value = value;
     this.root.hidden = mode === "off";
-    for (const [key, button] of this.buttons) button.classList.toggle("selected", key === this.target);
+    this.root.classList.toggle("cc", value === "cc");
+    setText(this.heading, value === "cc" ? "CC" : "Damage");
+    for (const [key, button] of this.valueButtons) button.classList.toggle("selected", key === value);
+    for (const [key, button] of this.buttons) button.classList.toggle("selected", key === this.targetOf(value));
+    const boss = this.buttons.get("boss")!;
+    boss.disabled = !this.hasBoss[value];
+    boss.title = boss.disabled ? (value === "cc" ? "Nobody did CC on a boss in this fight" : "Nobody damaged a boss in this fight") : MODES[0][2];
   }
 
   setNames(nameOf: (actor: Actor) => string): void {
@@ -105,7 +130,7 @@ export class DamageMeter {
 
   update(time: number): void {
     if (this.mode === "off") return;
-    const table = damageTable(this.replay.damage, time, this.target);
+    const table = damageTable(this.value === "cc" ? this.replay.cc : this.replay.damage, time, this.targetOf(this.value));
     const most = table.rows[0]?.damage ?? 0;
     table.rows.forEach(({ player, damage, dps, share }, index) => {
       const row = this.rows.get(player)!;
@@ -118,8 +143,8 @@ export class DamageMeter {
   }
 
   private write(row: Row, damage: number, dps: number, share: number): void {
-    setText(row.damage, formatDamage(damage));
-    setText(row.dps, formatDps(dps));
+    setText(row.damage, this.value === "cc" ? formatWhole(damage) : formatDamage(damage));
+    setText(row.dps, formatWhole(dps));
     setText(row.share, `${(share * 100).toFixed(1)}`);
   }
 }

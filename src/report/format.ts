@@ -79,6 +79,9 @@ export interface ReportPlayer extends ReportActor {
   damage1S?: number[][];
   /** By target and phase */
   targetDamage1S?: number[][][];
+  /** The same for the damage on defiance bars. It is missing in fights without any. */
+  breakbarDamage1S?: (number[] | null)[] | null;
+  targetBreakbarDamage1S?: (number[] | null)[][] | null;
   minions?: ReportMinions[];
 }
 

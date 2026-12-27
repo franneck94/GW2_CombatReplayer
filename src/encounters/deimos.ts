@@ -1,4 +1,4 @@
-import type { Actor, Phase } from "../replay/model.ts";
+import type { Actor, Highlight, Phase } from "../replay/model.ts";
 import { valueAt } from "../replay/tracks.ts";
 import { area, placeFixtures, standing, timesWith, type Place, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -24,18 +24,14 @@ const BOSS_ADDS = [17206, 17335, 17163];
 /** The time to free the prisoner, before the boss appears */
 const MIN_PRE_EVENT = 5000;
 
+const UNNATURAL_SIGNET = 38224;
 const SHOCK_WAVE = 37982;
-const MIND_CRUSH = 37613;
-const MIND_CRUSH_DURATION = 5000;
-const SAFE_DOME: [number, number, number] = [-8421.8, 3091.7, -4013];
-const DOME_RADIUS = 180;
 
 const CHOSEN_BY_GREEN = 37730;
 const GREEN_RADIUS = 180;
 /** Everybody inside of the green circle gets it shortly before they go to the demonic realm, and again before they come back. */
 const TELEPORT = 38169;
 const ARRIVAL_DURATION = 900;
-const BEAM_HEIGHT = 700;
 /** The realm is far above the platform. */
 const REALM_HEIGHT = -14083;
 const isInRealm = (z: number) => Math.abs(z - REALM_HEIGHT) < 1500;
@@ -48,12 +44,9 @@ const SLICE_ANGLE = 36;
 /** At rotation 0 effects look to the north. */
 const NORTH = Math.PI / 2;
 const HANDS_EFFECT = "DeimosSoulFeast";
-const HANDS_RADIUS = 90;
 
 /** The giant hits the platform, and the wave runs over it in steps. */
 const WAVE_EFFECT = "90211D9C24B56945A18891E5D7D793B9";
-const WAVE_RADIUS = 260;
-const WAVE_DURATION = 750;
 const WAVE_GAP = 2000;
 const STRIKE_BEFORE = 1700;
 const STRIKE_AFTER = 900;
@@ -82,11 +75,19 @@ function findPhases(boss: Actor | undefined, lastPhase: number | undefined, adds
   return phases;
 }
 
-function addMindCrush({ replay }: EncounterContext, boss: Actor): void {
-  for (const cast of boss.casts.filter((entry) => entry.skill === MIND_CRUSH)) {
-    const end = cast.start + MIND_CRUSH_DURATION;
-    replay.shapes.push(area({ size: [DOME_RADIUS], start: cast.start, end, color: "#cfc4ff", opacity: 0.3, style: "dome", point: SAFE_DOME }));
+/** The log can miss that it was removed, so it also ends when its time has run out. */
+function findSignets(bosses: Actor[]): Highlight[] {
+  const signets: Highlight[] = [];
+  for (const track of bosses.flatMap((boss) => boss.buffs.filter(({ buff }) => buff === UNNATURAL_SIGNET))) {
+    track.times.forEach((start, index) => {
+      if (track.stacks[index] === 0) return;
+      const end = Math.min(track.ends[index], track.times[index + 1] ?? Infinity);
+      const last = signets.at(-1);
+      if (last && start <= last.end) last.end = Math.max(last.end, end);
+      else signets.push({ name: "Unnatural Signet", start, end });
+    });
   }
+  return signets.sort((a, b) => a.start - b.start);
 }
 
 function addGreenTeleports({ replay }: EncounterContext): void {
@@ -95,13 +96,10 @@ function addGreenTeleports({ replay }: EncounterContext): void {
   }
 }
 
-/** A beam where somebody disappears, and one where they arrive. The time that players spend in the realm is a phase of its own. */
+/** A circle on the ground where somebody disappears, and one where they arrive. The time that players spend in the realm is a phase of its own. */
 function addPorts({ replay }: EncounterContext, end: number): void {
   const visits: TimeSpan[] = [];
-  const beam = (point: [number, number, number], start: number, end: number) => {
-    replay.links.push({ kind: "beam", from: point, to: [point[0], point[1], point[2] - BEAM_HEIGHT], start, end, color: "#5cffa0", width: 34 });
-    replay.shapes.push(area({ size: [60], start, end, color: "#5cffa0", opacity: 0.7, point }));
-  };
+  const mark = (point: [number, number, number], start: number, end: number) => replay.shapes.push(area({ size: [60], start, end, color: "#5cffa0", opacity: 0.7, point }));
   for (const { buffs, path: { times, points } } of replay.actors.filter((actor) => actor.kind === "player")) {
     const track = buffs.find(({ buff }) => buff === TELEPORT);
     const ports = [...(track?.times ?? [])].filter((_, index) => track!.stacks[index] > 0);
@@ -111,8 +109,8 @@ function addPorts({ replay }: EncounterContext, end: number): void {
       if (isInside === (entered !== undefined)) return;
       if (index > 0) {
         const [x, y, z] = points.slice(index * 3 - 3, index * 3);
-        beam([x, y, z], ports.findLast((start) => start <= time && start > time - 2500) ?? time - ARRIVAL_DURATION, time);
-        beam([points[index * 3], points[index * 3 + 1], points[index * 3 + 2]], time, time + ARRIVAL_DURATION);
+        mark([x, y, z], ports.findLast((start) => start <= time && start > time - 2500) ?? time - ARRIVAL_DURATION, time);
+        mark([points[index * 3], points[index * 3 + 1], points[index * 3 + 2]], time, time + ARRIVAL_DURATION);
       }
       if (entered !== undefined) visits.push({ start: entered, end: time });
       entered = isInside ? time : undefined;
@@ -129,7 +127,6 @@ function addPorts({ replay }: EncounterContext, end: number): void {
   /* the fights against the shapes of Saul are there too, but they have their own names */
   const isNamed = ({ start }: TimeSpan) => replay.phases.some((phase) => phase.isExtra && Math.abs(phase.start - start) < MAX_REALM_GAP);
   replay.phases.push(...groups.filter((group) => !isNamed(group)).map((group) => ({ name: "Demonic Realm", ...group, isExtra: true })));
-  replay.links.sort((a, b) => a.start - b.start);
 }
 
 function addCage({ events, replay }: EncounterContext, boss: Actor | undefined): void {
@@ -145,16 +142,12 @@ function addCage({ events, replay }: EncounterContext, boss: Actor | undefined):
   replay.fixtures.push(...chains, ...placeFixtures(events, "cage", [{ point: CAGE }]));
 }
 
-function addEffects({ events, replay, guidOf }: EncounterContext): void {
+/** The pizza slices of Annihilate. The black oil comes from the effects that are known by their size. */
+function addSlices({ events, replay, guidOf }: EncounterContext): void {
   const slices = guidOf(SLICE_EFFECT);
-  const hands = guidOf(HANDS_EFFECT);
-  for (const effect of events.effects) {
-    const { time: start, point } = effect;
-    if (effect.guid === slices) {
-      replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end: effect.end, color: "#ff9a18", opacity: 0.14, isGrowing: true, point, rotation: effect.rotation + NORTH }));
-    } else if (effect.guid === hands) {
-      replay.shapes.push(area({ size: [HANDS_RADIUS], start, end: effect.end, color: "#c00c24", opacity: 0.35, style: "hands", point }));
-    }
+  for (const { guid, time: start, end, point, rotation } of events.effects) {
+    if (guid !== slices) continue;
+    replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end, color: "#ff9a18", opacity: 0.14, isGrowing: true, point, rotation: rotation + NORTH }));
   }
 }
 
@@ -172,8 +165,7 @@ function placeGiant(giant: Actor): void {
 /** arcdps does not log the attacks of gadgets, but their effects show when he strikes. */
 function addShockWaves({ events, replay }: EncounterContext, giant: Actor): void {
   const waves = events.effects.filter((effect) => effect.guid === WAVE_EFFECT);
-  waves.forEach(({ time: start, point }, index) => {
-    replay.shapes.push(area({ size: [WAVE_RADIUS], start, end: start + WAVE_DURATION, color: "#ff3a14", opacity: 0.6, point }));
+  waves.forEach(({ time: start }, index) => {
     if (index > 0 && start - waves[index - 1].time < WAVE_GAP) return;
     giant.casts.push({ skill: SHOCK_WAVE, start: start - STRIKE_BEFORE, end: start + STRIKE_AFTER, duration: STRIKE_BEFORE + STRIKE_AFTER, isInstant: false, isCancelled: false, target: -1, slot: -1, ready: start });
   });
@@ -195,6 +187,7 @@ function showBonds({ events, replay, actorOf }: EncounterContext): void {
 }
 
 export const deimos: EncounterModule = {
+  /* The hands are there to see, so their effect is not drawn, not even as a glow. */
   effects: [SLICE_EFFECT, HANDS_EFFECT],
 
   isRelevant(agent, events) {
@@ -230,11 +223,11 @@ export const deimos: EncounterModule = {
     const bonds = replay.actors.filter((actor) => actor.look === "bond");
     replay.bosses = [boss, giant, ...adds, ...bonds].filter((actor) => actor !== undefined).map((actor) => actor.id);
     replay.phases = findPhases(boss, lastPhase, adds, end);
+    replay.highlights = findSignets([boss, giant].filter((actor) => actor !== undefined));
     addCage(context, boss);
-    if (boss) addMindCrush(context, boss);
     addGreenTeleports(context);
     /* in the last phase everybody is there */
     addPorts(context, lastPhase ?? end);
-    addEffects(context);
+    addSlices(context);
   },
 };

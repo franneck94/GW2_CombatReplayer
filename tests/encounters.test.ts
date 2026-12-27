@@ -58,6 +58,18 @@ describe("Mursaat Overseer", () => {
   });
 });
 
+describe("Deimos", () => {
+  it("marks the times of his Unnatural Signet for the timeline", () => {
+    const log = fight(17154, -4013).event(gain(BOSS, 38224, 4000, 10_000), lose(BOSS, 38224, 14_000));
+    expect(buildReplay(log.read()).highlights).toEqual([{ name: "Unnatural Signet", start: 4000, end: 14_000 }]);
+  });
+
+  it("ends a signet after its time, if the log misses that it was removed", () => {
+    const log = fight(17154, -4013).event(gain(BOSS, 38224, 4000, 10_000), gain(BOSS, 38224, 20_000, 10_000), lose(BOSS, 38224, 30_000));
+    expect(buildReplay(log.read()).highlights!.map(({ start, end }) => [start, end])).toEqual([[4000, 14_000], [20_000, 30_000]]);
+  });
+});
+
 describe("Samarog", () => {
   it("jumps, stomps while his bar is there, and recovers after it", () => {
     const log = fight(17188, -5100).event(...cast(38136, 4000, 4900), ...cast(38013, 4900, 5900), ...cast(38013, 5900, 11_000), gain(BOSS, 38226, 4900, 60_000), lose(BOSS, 38226, 8000));

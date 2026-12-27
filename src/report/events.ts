@@ -314,16 +314,21 @@ class ReportEvents implements Events {
   }
 
   /** One hit for each second and target, with the damage of the player and their minions. It is only for the damage meter. */
-  private addDamage(player: Agent, { damage1S, targetDamage1S = [] }: ReportPlayer): void {
-    const all = damage1S?.[0] ?? [];
-    const byTarget = this.targets.map((_, index) => targetDamage1S[index]?.[0] ?? []);
+  private addDamage(player: Agent, { damage1S, targetDamage1S = [], breakbarDamage1S, targetBreakbarDamage1S }: ReportPlayer): void {
+    this.addSums(player, HitKind.Strike, damage1S?.[0], this.targets.map((_, index) => targetDamage1S[index]?.[0]));
+    /* like in a log, in tenths */
+    const tenths = (sums: number[] | null | undefined) => sums?.map((sum) => Math.round(sum * 10));
+    this.addSums(player, HitKind.Defiance, tenths(breakbarDamage1S?.[0]), this.targets.map((_, index) => tenths(targetBreakbarDamage1S?.[index]?.[0])));
+  }
+
+  private addSums(player: Agent, kind: RawHit["kind"], all: number[] = [], byTarget: (number[] | undefined)[]): void {
     const added = (sums: number[], second: number) => (sums[second] ?? 0) - (sums[second - 1] ?? 0);
     const add = (second: number, target: Agent | undefined, amount: number) => {
-      if (amount > 0) this.hits.push({ time: Math.min(second * SECOND, this.end), source: ownerOf(player), target, skill: 0, amount, kind: HitKind.Strike, isFoe: true, isFriend: false, barrier: 0 });
+      if (amount > 0) this.hits.push({ time: Math.min(second * SECOND, this.end), source: ownerOf(player), target, skill: 0, amount, kind, isFoe: true, isFriend: false, barrier: 0 });
     };
     for (let second = 0; second < all.length; second++) {
       let rest = added(all, second);
-      byTarget.forEach((sums, index) => {
+      byTarget.forEach((sums = [], index) => {
         const amount = added(sums, second);
         rest -= amount;
         add(second, this.targets[index], amount);

@@ -6,6 +6,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { setSeeThrough } from "../fade.ts";
 import type { Finish, Part } from "./armor.ts";
+import { downedClips } from "./downed.ts";
 import { Armory, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
 
 const UPPER_BODY = /^DEF-(?:spine00[123]|neck|head|shoulder|upper_arm|forearm|hand|f_|thumb)/;
@@ -16,7 +17,7 @@ const JOG_SPEED = 5.2;
 const SPRINT_SPEED = 7.6;
 const WALK_SPEED = 1.6;
 
-export type BodyAnimation = "Idle_Loop" | "Walk_Loop" | "Jog_Fwd_Loop" | "Sprint_Loop" | "Crouch_Idle_Loop" | "Crouch_Fwd_Loop" | "Roll" | "Death01" | "Fixing_Kneeling" | "Jump_Loop" | "Swim_Idle_Loop" | "Sitting_Idle_Loop";
+export type BodyAnimation = "Idle_Loop" | "Walk_Loop" | "Jog_Fwd_Loop" | "Sprint_Loop" | "Crouch_Idle_Loop" | "Crouch_Fwd_Loop" | "Roll" | "Death01" | "Fixing_Kneeling" | "Jump_Loop" | "Swim_Idle_Loop" | "Sitting_Idle_Loop" | "Downed_Loop" | "Downed_Throw";
 export type UpperAnimation = "Sword_Attack" | "Sword_Idle" | "Spell_Simple_Enter" | "Spell_Simple_Shoot" | "Spell_Simple_Idle_Loop" | "Pistol_Idle_Loop" | "Pistol_Shoot" | "Punch_Cross" | "Punch_Jab" | "Interact" | "Hit_Chest";
 
 export interface FigurePose {
@@ -65,7 +66,7 @@ export class FigureModel {
     });
     /* so that the bones can have another size for some figures */
     for (const clip of animations) clip.tracks = clip.tracks.filter((track) => !track.name.endsWith(".scale"));
-    const clips = new Map(animations.map((clip) => [clip.name, clip]));
+    const clips = new Map([...animations, ...downedClips(scene)].map((clip) => [clip.name, clip]));
     const upperClips = new Map(
       animations.map((clip) => {
         const upper = clip.clone();

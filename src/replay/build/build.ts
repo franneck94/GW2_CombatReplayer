@@ -275,6 +275,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
     /* the damage of a second is not a hit that could be shown */
     hits: events.isSummary ? buildHits([], idOf) : hits,
     damage: [],
+    cc: [],
     sparks,
     shapes,
     links: buildLinks(events, encounterModule?.links ?? [], idOf),
@@ -290,7 +291,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
   replay.missiles.sort((a, b) => a.start - b.start);
   replay.messages = findMessages(replay);
   /* after the encounter, as it can still change who is a boss */
-  replay.damage = buildDamage(events.hits, actors, idOf);
+  Object.assign(replay, buildDamage(events.hits, actors, idOf));
   return replay;
 }
 

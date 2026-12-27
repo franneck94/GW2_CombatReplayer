@@ -6,7 +6,7 @@ import { element, formatTime, setStyle, setText } from "./dom.ts";
 const CHART_WIDTH = 1200;
 const CHART_HEIGHT = 34;
 
-/** The bar at the bottom with the phases, the health of the boss, and who was down when */
+/** The bar at the bottom with the phases, the health of the boss, its weaknesses, and who was down when */
 export class Timeline {
   readonly root: HTMLElement;
   private readonly playButton = element("button.play");
@@ -21,7 +21,7 @@ export class Timeline {
     private readonly player: Player,
     ...controls: HTMLElement[]
   ) {
-    this.track = element(".track", this.drawHealth(), ...this.buildPhases(), ...this.buildMarks(), this.head, this.hint);
+    this.track = element(".track", this.drawHealth(), ...this.buildPhases(), ...this.buildHighlights(), ...this.buildMarks(), this.head, this.hint);
     for (const speed of SPEEDS) this.speed.append(new Option(`${speed}×`, String(speed)));
     this.speed.title = "Speed (arrow up and down)";
     this.speed.onchange = () => {
@@ -73,7 +73,8 @@ export class Timeline {
     this.track.onpointermove = (event) => {
       const time = timeAt(event);
       const phase = this.replay.phases.findLast((entry) => entry.start <= time && time <= entry.end);
-      setText(this.hint, `${formatTime(time)}${phase ? ` · ${phase.name}` : ""}`);
+      const highlight = this.replay.highlights?.find((entry) => entry.start <= time && time <= entry.end);
+      setText(this.hint, [formatTime(time), phase?.name, highlight?.name].filter(Boolean).join(" · "));
       setStyle(this.hint, "left", `${this.toPart(time) * 100}%`);
       if (isDragging) this.player.seek(time);
     };
@@ -113,6 +114,15 @@ export class Timeline {
       const node = element(`.phase${phase.isExtra ? ".inner" : ""}`, element("span", phase.name));
       setStyle(node, "left", `${this.toPart(phase.start) * 100}%`);
       setStyle(node, "width", `${(this.toPart(phase.end) - this.toPart(phase.start)) * 100}%`);
+      return node;
+    });
+  }
+
+  private buildHighlights(): HTMLElement[] {
+    return (this.replay.highlights ?? []).map((highlight) => {
+      const node = element(".highlight");
+      setStyle(node, "left", `${this.toPart(highlight.start) * 100}%`);
+      setStyle(node, "width", `${(this.toPart(highlight.end) - this.toPart(highlight.start)) * 100}%`);
       return node;
     });
   }

@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
 import { addRelief } from "../relief.ts";
 import { METERS } from "../space.ts";
+import { isOnFloor, layOnFloor, type BakedFloor } from "./baked-floor.ts";
 import { walkOutline, type Blueprint, type Outline } from "./blueprint.ts";
 import { paintFloor, type FloorLook } from "./floor-texture.ts";
 import { createFrieze, FRIEZE_HEIGHT } from "./frieze.ts";
@@ -30,18 +31,20 @@ export interface PlatformLook {
   rim?: { width: number; height: number; color: number };
 }
 
-export function createFloorMaterial(blueprint: Blueprint, look: FloorLook): MeshStandardMaterial {
+export function createFloorMaterial(blueprint: Blueprint, look: FloorLook, baked?: BakedFloor): MeshStandardMaterial {
   const textures = paintFloor(blueprint, look);
+  if (baked) layOnFloor(textures, baked, blueprint.rect);
   const material = new MeshStandardMaterial({ map: textures.color, bumpMap: textures.bump, bumpScale: 2.2, roughness: 0.88, metalness: 0.02, alphaTest: 0.5 });
   if (textures.glow) {
     material.emissiveMap = textures.glow;
     material.emissive.set(0xffffff);
     material.emissiveIntensity = 1.8;
   }
-  return addRelief(material);
+  /* a real floor has its own stones, so the made up ones are weak on it */
+  return addRelief(material, baked && { contrast: 0.2, depth: 0.4 });
 }
 
-function buildTop(blueprint: Blueprint, floor: Floor, look: FloorLook): Mesh {
+function buildTop(blueprint: Blueprint, floor: Floor, look: FloorLook, baked?: BakedFloor): Mesh {
   const [minX, minY, maxX, maxY] = blueprint.rect;
   const segments = floor.isFlat ? 1 : GRID;
   const geometry = new PlaneGeometry((maxX - minX) * METERS, (maxY - minY) * METERS, segments, segments).rotateX(-Math.PI / 2);
@@ -49,7 +52,8 @@ function buildTop(blueprint: Blueprint, floor: Floor, look: FloorLook): Mesh {
   const { array } = geometry.attributes.position;
   for (let index = 0; index < array.length; index += 3) array[index + 1] = -floor.at(array[index] / METERS, -array[index + 2] / METERS) * METERS;
   geometry.computeVertexNormals();
-  const mesh = new Mesh(geometry, createFloorMaterial(blueprint, look));
+  const own = baked && isOnFloor(baked, blueprint.rect, floor.level) ? baked : undefined;
+  const mesh = new Mesh(geometry, createFloorMaterial(blueprint, look, own));
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -97,9 +101,9 @@ export function sweep(outline: Outline, floor: Floor, profile: [out: number, up:
   return flat;
 }
 
-export function buildPlatform(blueprint: Blueprint, floor: Floor, look: PlatformLook): Group {
+export function buildPlatform(blueprint: Blueprint, floor: Floor, look: PlatformLook, baked?: BakedFloor): Group {
   const group = new Group();
-  group.add(buildTop(blueprint, floor, look.floor));
+  group.add(buildTop(blueprint, floor, look.floor, baked));
   const { staves } = look;
   const wallMaterial = staves
     ? brickMaterial({ tint: staves.tint, spread: 0.42, joint: "#12141a", length: [staves.height * 0.6, staves.height * 1.3], row: staves.width, gap: 0.1, size: staves.width * 9, isUpright: true, dirt: { colors: ["#1c1f26", "#59606c"], amount: 0.2 } }, { contrast: 0.8 })

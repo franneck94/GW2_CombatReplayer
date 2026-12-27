@@ -223,7 +223,7 @@ export interface Hits {
 /** Instead of a player in a DamageSum: the swords that players throw at the Conjured Amalgamate */
 export const CONJURED_SWORD = -1;
 
-/** The damage of a player and their minions, added up over the fight */
+/** The damage of a player and their minions, added up over the fight. Also used for their damage on defiance bars (CC). */
 export interface DamageSum {
   /** The id of the actor, or CONJURED_SWORD */
   player: number;
@@ -357,6 +357,13 @@ export interface Phase {
   isExtra?: boolean;
 }
 
+/** A time that matters for the fight, like a weakness of the boss. The timeline marks it. */
+export interface Highlight {
+  name: string;
+  start: number;
+  end: number;
+}
+
 export type MessageKind = "down" | "dead" | "up" | "cast" | "defiance";
 
 export interface Message {
@@ -393,9 +400,12 @@ export interface Replay {
   /** The actors for the health bar at the top, the most important one first */
   bosses: number[];
   phases: Phase[];
+  highlights?: Highlight[];
   hits: Hits;
   /** For each player, in the order of the actors, and for the conjured swords if they were thrown */
   damage: DamageSum[];
+  /** The same players as in damage, in the same order */
+  cc: DamageSum[];
   sparks: Sparks;
   shapes: GroundShape[];
   links: Link[];

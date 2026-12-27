@@ -72,6 +72,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+  /* down to the event feed */
+  max-height: calc(100vh / var(--ui, 1) - 260px);
 }
 
 .log-title {
@@ -257,15 +259,13 @@
 }
 
 /* Damage meter */
-.hud > .damage-meter {
-  top: 56px;
-  right: 12px;
+.damage-meter {
   display: flex;
   flex-direction: column;
   gap: 2px;
   width: 318px;
-  /* down to the minimap */
-  max-height: calc(100vh / var(--ui, 1) - 368px);
+  /* in a low window the rows scroll, a few of them stay in view */
+  min-height: 140px;
   padding: 4px;
   border: 1px solid var(--edge);
   border-radius: 4px;
@@ -274,7 +274,7 @@
   text-shadow: var(--shadow);
 }
 
-.hud > .damage-meter[hidden] {
+.damage-meter[hidden] {
   display: none;
 }
 
@@ -284,11 +284,12 @@
   gap: 4px;
 }
 
-.damage-meter .title {
+.damage-meter .space {
   flex: 1;
-  padding-left: 3px;
-  color: #f7e6c0;
-  font: 600 17px/1 "Cormorant SC", serif;
+}
+
+.damage-meter.cc .dps {
+  display: none;
 }
 
 .damage-meter .mode {
@@ -518,6 +519,26 @@
   text-shadow: var(--shadow);
 }
 
+/* A new phase of the fight, below the target */
+.phase-banner {
+  top: 148px;
+  left: 50%;
+  padding: 6px 56px 8px;
+  background: linear-gradient(90deg, transparent, rgba(20, 14, 10, 0.82) 22% 78%, transparent);
+  color: #ffd884;
+  font: 600 30px/1.2 "Cormorant SC", serif;
+  text-shadow: var(--shadow);
+  white-space: nowrap;
+  transform: translate(-50%, -6px);
+  opacity: 0;
+  transition: opacity 0.35s, transform 0.35s;
+}
+
+.phase-banner.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
 /* Settings */
 .top-right {
   top: 12px;
@@ -682,6 +703,17 @@
   gap: 2px;
 }
 
+/* In a low window the feed is shorter, so that the damage meter has room above it */
+@media (max-height: 820px) {
+  .top-left {
+    max-height: calc(100vh / var(--ui, 1) - 170px);
+  }
+
+  .event-feed > :nth-last-child(n + 4) {
+    display: none;
+  }
+}
+
 .hud .message {
   max-width: 100%;
   padding: 1px 9px;
@@ -801,6 +833,16 @@
   top: -1px;
   color: #bfeef0;
   font-size: 12px;
+}
+
+.track .highlight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 3px;
+  border: solid #d58cff;
+  border-width: 0 1px 3px;
+  background: rgba(170, 80, 235, 0.42);
 }
 
 .track .mark {

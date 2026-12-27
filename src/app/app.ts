@@ -45,7 +45,7 @@ export class App {
     const path = parameters.get("log");
     const report = parseReportLink(parameters.get("report") ?? "");
     if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
-    else if (report) await this.open(waitingFor(report), () => downloadReport(report), time);
+    else if (report) await this.open(waitingFor(report), () => downloadReport(report), time, linkOf(report));
     else this.close();
   }
 
@@ -62,10 +62,10 @@ export class App {
 
   private async openReport(report: ReportLink): Promise<void> {
     history.pushState(undefined, "", `#report=${encodeURIComponent(linkOf(report))}`);
-    await this.open(waitingFor(report), () => downloadReport(report));
+    await this.open(waitingFor(report), () => downloadReport(report), 0, linkOf(report));
   }
 
-  private async open(message: string, load: () => Promise<ArrayBuffer>, time = 0): Promise<void> {
+  private async open(message: string, load: () => Promise<ArrayBuffer>, time = 0, keepAs?: string): Promise<void> {
     this.close();
     const { current } = this;
     const isOutdated = () => current !== this.current;
@@ -73,7 +73,7 @@ export class App {
     this.loading.hidden = false;
     this.loading.lastElementChild!.textContent = message;
     try {
-      const replay = await parseLog(await load());
+      const replay = await parseLog(await load(), keepAs);
       if (isOutdated()) return;
       if (!replay.actors.some((actor) => actor.kind === "player")) throw new Error("There are no players in this log.");
       this.loading.lastElementChild!.textContent = "Building the arena";

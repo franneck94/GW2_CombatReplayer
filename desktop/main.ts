@@ -5,6 +5,7 @@
 import { join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, Menu, net, protocol } from "electron";
+import { answerArenaRequest, ROUTE as ARENA_ROUTE } from "../server/arena-cache.ts";
 import { answerLogRequest, defaultLogFolder, FolderSetting, ROUTE, SETTINGS_FILE } from "../server/local-logs.ts";
 
 const SCHEME = "replayer";
@@ -15,6 +16,13 @@ const PAGE_FOLDER = join(import.meta.dirname, "..", "dist");
 async function answerLogs(request: Request, path: string, setting: FolderSetting): Promise<Response> {
   const answer = await answerLogRequest(request.method, path, () => request.json(), setting);
   if ("data" in answer) return Response.json(answer.data, { status: answer.status, headers: { "Cache-Control": "no-store" } });
+  return net.fetch(pathToFileURL(answer.file).href);
+}
+
+/** The floor pictures of arenas, which the user can bake from their own game */
+async function answerArenas(path: string, folder: string): Promise<Response> {
+  const answer = await answerArenaRequest(path, folder);
+  if (answer.status !== 200) return new Response(null, { status: answer.status });
   return net.fetch(pathToFileURL(answer.file).href);
 }
 
@@ -44,8 +52,10 @@ protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: 
 function start(): void {
   Menu.setApplicationMenu(null);
   const setting = new FolderSetting(join(app.getPath("userData"), SETTINGS_FILE), defaultLogFolder(app.getPath("documents")));
+  const arenas = join(app.getPath("userData"), "arenas");
   protocol.handle(SCHEME, (request) => {
     const path = new URL(request.url).pathname;
+    if (path.startsWith(`${ARENA_ROUTE}/`)) return answerArenas(path.slice(ARENA_ROUTE.length), arenas);
     const isLogs = path === ROUTE || path.startsWith(`${ROUTE}/`);
     return isLogs ? answerLogs(request, path.slice(ROUTE.length), setting) : answerPage(path);
   });

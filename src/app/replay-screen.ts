@@ -5,6 +5,7 @@ import { EventFeed } from "../hud/event-feed.ts";
 import { Labels } from "../hud/labels.ts";
 import { Minimap } from "../hud/minimap.ts";
 import { aliasesOf } from "../hud/names.ts";
+import { PhaseBanner } from "../hud/phase-banner.ts";
 import { SkillBarView } from "../hud/skill-bar-view.ts";
 import { buildSkillIcons } from "../hud/skill-icons.ts";
 import { SquadPanel } from "../hud/squad-panel.ts";
@@ -47,6 +48,7 @@ export class ReplayScreen {
   private readonly minimap: Minimap;
   private readonly feed: EventFeed;
   private readonly timeline: Timeline;
+  private readonly phaseBanner: PhaseBanner;
   private readonly labels: Labels;
   private readonly combatText: CombatText;
   private readonly hud: HTMLElement;
@@ -91,9 +93,10 @@ export class ReplayScreen {
     this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), (actor) => world.isWanted(actor), seek);
     this.labels = new Labels(world, replay.bosses);
     this.combatText = new CombatText(replay, world);
+    this.phaseBanner = new PhaseBanner(replay.phases);
     this.timeline = new Timeline(replay, this.player, ...this.buildCameraButtons());
     const settings = buildSettings(this.settings, () => this.applySettings());
-    this.meter = new DamageMeter(replay, (mode) => settings.setDamageMeter(mode), select);
+    this.meter = new DamageMeter(replay, (mode) => settings.setDamageMeter(mode), (value) => settings.setMeterValue(value), select);
 
     const close = element("button.close", "← Logs");
     close.onclick = onClose;
@@ -101,10 +104,10 @@ export class ReplayScreen {
     const date = replay.startedAt > 0 ? new Date(replay.startedAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
     this.hud = element(
       ".hud",
-      element(".top-left", element(".log-title", close, element("strong", replay.name), result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root),
+      element(".top-left", element(".log-title", close, element("strong", replay.name), result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root, this.meter.root),
       this.targetFrame.root,
+      this.phaseBanner.root,
       element(".top-right", settings.root),
-      this.meter.root,
       element(".bottom-left", this.feed.root),
       this.skillBar.root,
       element(".bottom-right", this.minimap.root),
@@ -160,7 +163,7 @@ export class ReplayScreen {
     this.world.setQuality({ bloom: settings.bloom, shadows: settings.shadows, resolution: settings.resolution });
     this.world.showsPlayerSkills = settings.showsPlayerSkills;
     this.applyVisibility();
-    this.meter.setMode(settings.damageMeter);
+    this.meter.show(settings.damageMeter, settings.meterValue);
     this.combatText.mode = settings.combatText;
     this.labels.root.hidden = !settings.showsLabels;
     this.root.style.setProperty("--ui", String(settings.interfaceSize));
@@ -285,6 +288,7 @@ export class ReplayScreen {
     this.minimap.update(time, this.world.views, this.selected, this.replay.bosses);
     this.feed.update(time);
     this.timeline.update();
+    this.phaseBanner.update(time, this.player.speed);
     const { isBehind } = this.world.camera;
     if (this.behindButton.disabled !== isBehind) this.behindButton.disabled = isBehind;
     this.labels.update(time, this.selected);

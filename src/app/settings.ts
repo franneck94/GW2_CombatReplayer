@@ -1,5 +1,5 @@
 import type { CombatTextMode } from "../hud/combat-text.ts";
-import type { MeterMode } from "../hud/damage-meter.ts";
+import type { MeterMode, MeterValue } from "../hud/damage-meter.ts";
 import { element } from "../hud/dom.ts";
 
 const STORAGE_KEY = "gw2-combat-replayer";
@@ -18,6 +18,7 @@ export interface Settings {
   showsPlayerSkills: boolean;
   combatText: CombatTextMode;
   damageMeter: MeterMode;
+  meterValue: MeterValue;
   bloom: boolean;
   shadows: boolean;
   resolution: number;
@@ -34,6 +35,7 @@ const DEFAULTS: Settings = {
   showsPlayerSkills: true,
   combatText: "selected",
   damageMeter: "boss",
+  meterValue: "damage",
   bloom: true,
   shadows: true,
   resolution: 1,
@@ -82,6 +84,7 @@ export interface SettingsView {
   root: HTMLElement;
   /** For the damage meter, which has its own buttons */
   setDamageMeter(mode: MeterMode): void;
+  setMeterValue(value: MeterValue): void;
 }
 
 /** A button that opens the settings. They are saved right away. */
@@ -121,5 +124,5 @@ export function buildSettings(settings: Settings, onChange: () => void): Setting
     meter.querySelector("select")!.selectedIndex = METER_MODES.findIndex(([option]) => option === mode);
     change("damageMeter")(mode);
   };
-  return { root: element(".settings", button, panel), setDamageMeter };
+  return { root: element(".settings", button, panel), setDamageMeter, setMeterValue: change("meterValue") };
 }

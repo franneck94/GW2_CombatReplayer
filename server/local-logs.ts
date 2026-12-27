@@ -97,7 +97,7 @@ function sendJson(response: ServerResponse, status: number, data: unknown): void
 }
 
 /** Logs contain the names of other players, so no other website may read them. */
-function isFromThisPage(request: IncomingMessage): boolean {
+export function isFromThisPage(request: IncomingMessage): boolean {
   const site = request.headers["sec-fetch-site"];
   return site === undefined || site === "same-origin" || site === "none";
 }

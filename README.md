@@ -56,7 +56,7 @@ You can also open or drop the `.json` file that Elite Insights writes.
 
 The timeline shows the phases, the health of the boss, and who was downed or died. The settings are behind the gear at the top right.
 
-The damage meter on the right shows the damage, the damage per second since the start of the fight and the share of each player up to the moment of the replay, on the bosses or on everything. It counts like [Elite Insights](https://github.com/baaron4/GW2-Elite-Insights-Parser), and can be closed there or in the settings.
+The damage meter below the squad list on the left shows the damage, the damage per second since the start of the fight and the share of each player up to the moment of the replay, on the bosses or on everything. Its CC view shows the damage on defiance bars in the same way. It counts like [Elite Insights](https://github.com/baaron4/GW2-Elite-Insights-Parser), and can be closed there or in the settings.
 
 ## What is real and what is estimated
 

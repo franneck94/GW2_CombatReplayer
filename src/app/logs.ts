@@ -1,5 +1,6 @@
 import type { Replay } from "../replay/model.ts";
-import type { WorkerAnswer } from "./replay-worker.ts";
+import type { WorkerAnswer, WorkerRequest } from "./replay-worker.ts";
+import { keptReport } from "./report-cache.ts";
 
 export interface LocalLog {
   path: string;
@@ -17,13 +18,17 @@ export interface LogFolder {
 /** The names of logs are the time when they ended, like 20261225-002826. Links to dps.report and Wingman also have it. */
 const LOG_TIME = /\d{8}-\d{6}/;
 
-export function parseLog(buffer: ArrayBuffer): Promise<Replay> {
+/** A report is also kept in the browser under the link in keepAs, once it was read. The worker closes itself. */
+export function parseLog(buffer: ArrayBuffer, keepAs?: string): Promise<Replay> {
   const worker = new Worker(new URL("./replay-worker.ts", import.meta.url), { type: "module" });
   return new Promise<Replay>((resolve, reject) => {
     worker.onmessage = ({ data }: MessageEvent<WorkerAnswer>) => ("replay" in data ? resolve(data.replay) : reject(new Error(data.error)));
-    worker.onerror = (event) => reject(new Error(event.message || "The log could not be read."));
-    worker.postMessage(buffer, [buffer]);
-  }).finally(() => worker.terminate());
+    worker.onerror = (event) => {
+      worker.terminate();
+      reject(new Error(event.message || "The log could not be read."));
+    };
+    worker.postMessage({ buffer, keepAs } satisfies WorkerRequest, [buffer]);
+  });
 }
 
 /** Undefined if the page does not run on the computer with the logs */
@@ -84,20 +89,35 @@ export function linkOf({ website, id }: ReportLink): string {
   return website === "Wingman" ? `https://gw2wingman.nevermindcreations.de/log/${id}` : `https://dps.report/${id}`;
 }
 
-/** Both websites allow other pages to load their reports. */
-export async function downloadReport({ website, id }: ReportLink): Promise<ArrayBuffer> {
+/* Wingman also lists logs from dps.report, under the same names. dps.report keeps its reports and sends them packed, so it is much faster for those. */
+const DPS_REPORT_ID = /^[A-Za-z0-9]{4}-\d{8}-\d{6}_[a-z0-9]+$/;
+
+/** Undefined if the website cannot be reached */
+async function requestReport({ website, id }: ReportLink): Promise<Response | undefined> {
   const { addresses } = REPORT_LINKS.find((entry) => entry.website === website)!;
   for (const address of addresses(id)) {
-    let response: Response;
     try {
-      response = await fetch(address, { referrerPolicy: "no-referrer" });
+      return await fetch(address, { referrerPolicy: "no-referrer" });
     } catch {
-      continue;
+      /* the next address */
     }
-    if (response.ok) return response.arrayBuffer();
-    throw new Error(response.status === 403 || response.status === 404 ? `${website} does not have this log, or it is private.` : `${website} could not make the report (error ${response.status}). Try it again later.`);
   }
-  throw new Error(`${website} cannot be reached.`);
+  return undefined;
+}
+
+/** A report that was read before comes from this browser. Both websites allow other pages to load their reports. */
+export async function downloadReport(link: ReportLink): Promise<ArrayBuffer> {
+  const kept = await keptReport(linkOf(link));
+  if (kept) return kept;
+  const { website, id } = link;
+  if (website === "Wingman" && DPS_REPORT_ID.test(id)) {
+    const answer = await requestReport({ website: "dps.report", id });
+    if (answer?.ok) return answer.arrayBuffer();
+  }
+  const response = await requestReport(link);
+  if (!response) throw new Error(`${website} cannot be reached.`);
+  if (response.ok) return response.arrayBuffer();
+  throw new Error(response.status === 403 || response.status === 404 ? `${website} does not have this log, or it is private.` : `${website} could not make the report (error ${response.status}). Try it again later.`);
 }
 
 /** Others in the squad save the same fight up to this much earlier or later. In milliseconds */

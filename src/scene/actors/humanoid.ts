@@ -89,7 +89,7 @@ export class Humanoid implements Body {
     const pace = speed / this.root.scale.x;
     const base = { speed: pace, moveAngle };
     if (life === "dead") return { ...base, body: "Death01", bodyProgress: Math.min(1, lifeTime / DEATH_SECONDS) };
-    if (life === "down") return { ...base, body: pace > 0.3 ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop", ...this.upperOf(action) };
+    if (life === "down") return { ...base, speed: 0, body: action ? "Downed_Throw" : "Downed_Loop", bodyProgress: action?.progress };
     if (action?.kind === "roll") return { ...base, body: "Roll", bodyProgress: 0.05 + action.progress * 0.8 };
     if (action?.kind === "revive") return { ...base, body: "Fixing_Kneeling" };
     if (isSitting) return { ...base, speed: 0, body: "Sitting_Idle_Loop" };

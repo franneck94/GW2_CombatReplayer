@@ -94,7 +94,7 @@ export class ActorView {
     body.root.position.y += (this.pose.leap?.height ?? 0) * METERS;
     body.root.rotation.y = toHeading(this.reader.facing);
     if (body instanceof Humanoid && this.actor.kind === "player") {
-      const { mainHand, offHand } = this.pose.isGliding ? EMPTY_HANDS : heldAt(this.actor, time);
+      const { mainHand, offHand } = this.pose.isGliding || this.pose.life === "down" ? EMPTY_HANDS : heldAt(this.actor, time);
       body.hold(mainHand, offHand);
     }
     if (this.actor.size) this.resize(body, smoothValueAt(this.actor.size, time, 1, GROWING));

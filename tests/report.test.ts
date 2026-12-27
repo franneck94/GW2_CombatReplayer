@@ -118,6 +118,13 @@ describe("reports of Elite Insights", () => {
     expect(all[times.lastIndexOf(1000)]).toBe(100);
   });
 
+  it("have the CC for each second, apart from the damage", () => {
+    const replay = buildReportReplay(report({ breakbarDamage1S: [[0, 40.5, 40.5, 110.5]], targetBreakbarDamage1S: [[[0, 40.5, 40.5, 60.5]]] }));
+    const [{ all, boss }] = replay.cc;
+    expect([all.at(-1), boss.at(-1)]).toEqual([110.5, 60.5]);
+    expect(replay.damage[0].all.at(-1)).toBe(200);
+  });
+
   it("work for arenas that are not known", () => {
     const { actors: [player] } = buildReportReplay(report({}, { triggerID: 1 }));
     expect([...player.path.points].every(Number.isFinite)).toBe(true);

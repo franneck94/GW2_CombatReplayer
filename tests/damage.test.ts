@@ -92,6 +92,23 @@ describe("damage meter", () => {
     expect(damageTable(replay.damage, 1000, "all").damage).toBe(7010);
   });
 
+  it("adds up CC apart from the damage, with that of minions", () => {
+    const { replay, idOf } = sumsOf(
+      fight().event(
+        /* arcdps has it in tenths, and it is negative when the bar recovers */
+        hit(100, FIRST, BOSS, 1500, { result: 10 }),
+        hit(200, FIRST, ADD, 719, { result: 10 }),
+        hit(300, MECH, BOSS, 1000, { result: 10, sourceMaster: 7 }),
+        hit(400, FIRST, BOSS, -48, { result: 10 }),
+        hit(500, FIRST, SECOND, 300, { result: 10, iff: 0 }),
+      ),
+    );
+    const boss = damageTable(replay.cc, 1000, "boss");
+    expect(boss.rows.map((row) => [row.player, row.damage])).toEqual([[idOf("First"), 150], [idOf("Second"), 100]]);
+    expect(damageTable(replay.cc, 1000, "all").damage).toBeCloseTo(321.9);
+    expect(damageTable(replay.damage, 1000, "all").damage).toBe(0);
+  });
+
   it("finds a minion that is far away by its number in the game", () => {
     const log = fight()
       .event({ time: START, state: StateChange.HealthPercent, source: MECH, target: 10_000, sourceInstance: 40, sourceMaster: 7 })

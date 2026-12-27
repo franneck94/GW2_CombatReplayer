@@ -1,6 +1,8 @@
 import { Group, Mesh, Vector3, type Material } from "three";
+import { encounters } from "../../data/index.ts";
 import type { Replay } from "../../replay/model.ts";
 import { METERS, toScene } from "../space.ts";
+import { loadBakedFloor, type BakedFloor } from "./baked-floor.ts";
 import { createDrape, type Drape } from "./drape.ts";
 import { buildFixtures } from "./fixtures/index.ts";
 import { ease, type Ledge, type MovingGround, type Parts } from "./fixtures/parts.ts";
@@ -70,8 +72,10 @@ export class Arena {
 
   static async build(replay: Replay): Promise<Arena> {
     const arena = new Arena();
-    const plans = await planStages(replay);
-    const stages = plans.map((plan) => arena.addStage(plan));
+    const [plans, baked] = await Promise.all([planStages(replay), loadBakedFloor(encounters[replay.bossId]?.key)]);
+    const stages = plans.map((plan) => arena.addStage(plan, baked));
+    /* it is on the textures now */
+    baked?.image.close();
     plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index));
     for (const parts of buildFixtures(replay.fixtures, { theme: plans[0].theme, detail: arena.noise })) arena.addParts(parts);
     if (arena.grounds.length === 0 && !plans[0].blueprint.hasIslands) arena.drape = createDrape(stages[0].floor, plans[0].blueprint);
@@ -88,12 +92,12 @@ export class Arena {
   }
 
   /** Returns the first part of the platform. */
-  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms, isWay, floor: known }: StagePlan): Stage {
+  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms, isWay, floor: known }: StagePlan, baked?: BakedFloor): Stage {
     const floor = known ?? new Floor(samples, blueprint, theme.platform.isFlat);
     const [minX, minY, maxX, maxY] = blueprint.rect;
     if (buildGround) this.addParts(buildGround(floor.level, { theme, detail: this.noise }));
-    else this.group.add(buildPlatform(blueprint, floor, theme.platform));
-    for (const platform of further) this.group.add(buildPlatform(platform.blueprint, new Floor(platform.samples, platform.blueprint, true), theme.platform));
+    else this.group.add(buildPlatform(blueprint, floor, theme.platform, baked));
+    for (const platform of further) this.group.add(buildPlatform(platform.blueprint, new Floor(platform.samples, platform.blueprint, true), theme.platform, baked));
     /* players can fall, or start somewhere else */
     const onGround = samples.filter(([x, y]) => blueprint.isGround(x, y));
     const areas = rooms ?? [areaOf(onGround.length > 0 ? onGround : samples)];
