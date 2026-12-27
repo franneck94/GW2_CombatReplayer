@@ -26,7 +26,7 @@ const spikes = (...curves: Curve[]) => join(...both((side) => join(...curves.map
 type Place = [x: number, y: number, z: number];
 
 /** A glowing crack that runs in zigzag over the places */
-const crack = (points: Place[], radius = 0.0075) => tube(points.flatMap((point, index): Place[] => {
+const crack = (points: Place[], radius = 0.01) => tube(points.flatMap((point, index): Place[] => {
   const next = points[index + 1];
   if (!next) return [point];
   const bend = index % 2 ? 0.016 : -0.016;
@@ -110,17 +110,24 @@ const ornament = () => join(...[
 
 /** A burning body with a golden skull */
 export const QADIM: Costume = {
-  colors: { body: 0x25262c, joints: 0x17161a, armor: 0x1c1b20, cloth: 0x241d18, accent: 0xc39434, glow: 0xff4610, shine: 1.3 },
+  colors: { body: 0x141318, joints: 0x0e0d10, armor: 0x17161a, cloth: 0x1c1410, accent: 0x7a4c18, glow: 0xff2600, shine: 1.05 },
+  slim: 0.008,
   proportions: { spine003: 1.12, head: 0.95, handL: 1.3, handR: 1.3 },
   floats: 0.5,
   parts: [
     { bone: "head", finish: "accent", build: goldenSkull },
     { bone: "head", finish: "glow", build: () => join(skullLight(), flames()) },
+    /* the mask catches the light of its own fire */
+    { bone: "head", finish: "accent", tint: 0xd8801c, shine: 0.45, build: () => join(...both((side) => thorn([[side * 0.02, 1.74, 0.135], [side * 0.075, 1.76, 0.13], [side * 0.11, 1.83, 0.1], [side * 0.12, 1.93, 0.085]], 0.018))) },
+    /* small fires that burn on its shoulders, its arms and the hems of its clothes */
+    { bone: "spine003", finish: "glow", tint: 0xc01800, shine: 0.9, build: () => join(...both((side) => [[0.34, 1.64, 0.13], [0.5, 1.68, 0.1], [0.66, 1.78, 0.08]].map(([x, y, size]) => shard(size * 0.6, size * 1.7, size * 0.35, 4).rotateZ(-side * 0.3).translate(side * x, y, -0.04))).flat()) },
+    ...pair("forearm", "glow", () => join(...[0.56, 0.68].map((x, index) => shard(0.035, 0.13 - index * 0.03, 0.025, 4).rotateZ(0.5).translate(x, 1.54, -0.03)))).map((part) => ({ ...part, tint: 0xc01800, shine: 0.9 })),
+    { bone: "hips", finish: "glow", build: () => join(...QADIM_PANELS.map(([angle, length, width]) => tube([[-width * 0.52, -length * 0.62, 0], [-width * 0.12, -length * 0.84, 0.004], [width * 0.22, -length, 0], [width * 0.62, -length * 0.55, 0]], [0.004, 0.009, 0.011, 0.002], 4).rotateX(-0.16).translate(0, 1.03, 0.14).rotateY(angle))) },
     { bone: "spine003", finish: "accent", build: goldOnChest },
     { bone: "spine003", finish: "glow", build: () => join(lavaOnChest(), ...lowerArms().map(([, lava]) => lava)) },
     { bone: "spine003", finish: "armor", build: () => join(...lowerArms().map(([skin]) => skin)) },
     { bone: "spine003", finish: "accent", build: () => join(...lowerArms().map(([, , gold]) => gold)) },
-    ...pair("upper_arm", "glow", () => join(crack([[0.2, 1.52, 0.02], [0.3, 1.5, 0.055], [0.42, 1.48, 0.052]]), crack([[0.26, 1.46, 0.07], [0.34, 1.43, 0.064], [0.44, 1.45, 0.056]], 0.006))),
+    ...pair("upper_arm", "glow", () => join(crack([[0.2, 1.52, 0.02], [0.3, 1.5, 0.055], [0.42, 1.48, 0.052]]), crack([[0.26, 1.46, 0.07], [0.34, 1.43, 0.064], [0.44, 1.45, 0.056]], 0.009), crack([[0.18, 1.48, 0.085], [0.25, 1.53, 0.07], [0.33, 1.52, 0.06]], 0.008))),
     ...pair("forearm", "glow", () => crack([[0.46, 1.47, 0.052], [0.53, 1.45, 0.06]], 0.006)),
     ...pair("forearm", "accent", bracer),
     ...pair("forearm", "armor", talons),
