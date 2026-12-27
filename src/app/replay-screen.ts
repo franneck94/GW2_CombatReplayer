@@ -1,6 +1,7 @@
 import { CombatText } from "../hud/combat-text.ts";
 import { DamageMeter } from "../hud/damage-meter.ts";
 import { element, formatTime } from "../hud/dom.ts";
+import { makeDraggable } from "../hud/draggable.ts";
 import { EventFeed } from "../hud/event-feed.ts";
 import { Labels } from "../hud/labels.ts";
 import { Minimap } from "../hud/minimap.ts";
@@ -55,6 +56,8 @@ export class ReplayScreen {
   private readonly cameraButtons = new Map<CameraMode, HTMLButtonElement>();
   private readonly behindButton = element("button.behind", "Behind");
   private readonly cleanup = new AbortController();
+  /** Puts the window of the damage meter where the user dragged it */
+  private readonly placeMeter: () => void;
   private selected: number;
   /** A target that was clicked, otherwise it is chosen by what the player hits */
   private chosenTarget = -1;
@@ -114,6 +117,13 @@ export class ReplayScreen {
       this.timeline.root,
     );
     this.root.append(stage, this.labels.root, this.combatText.root, this.hud, new Tooltip(this.hud, skillName).root, buildSkillIcons(replay.actors));
+    this.placeMeter = makeDraggable(this.meter.root, this.meter.head, {
+      home: this.meter.root.parentElement!,
+      floating: this.hud,
+      place: this.settings.meterPlace,
+      onPlace: (place) => settings.setMeterPlace(place),
+      signal: this.cleanup.signal,
+    });
 
     this.selected = replay.actors.find((actor) => actor.isRecorder)?.id ?? replay.actors.findIndex((actor) => actor.kind === "player");
     this.select(this.selected);
@@ -167,6 +177,7 @@ export class ReplayScreen {
     this.combatText.mode = settings.combatText;
     this.labels.root.hidden = !settings.showsLabels;
     this.root.style.setProperty("--ui", String(settings.interfaceSize));
+    this.placeMeter();
     this.labels.setNames((actor) => this.nameOf(actor));
     this.squad.setNames((actor) => this.nameOf(actor));
     this.meter.setNames((actor) => this.nameOf(actor));

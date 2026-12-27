@@ -274,14 +274,27 @@
   text-shadow: var(--shadow);
 }
 
-.damage-meter[hidden] {
+.damage-meter[hidden],
+.damage-meter [hidden] {
   display: none;
+}
+
+/* dragged away from its usual place */
+.damage-meter.floating {
+  max-height: min(60vh, var(--room, 100vh));
 }
 
 .damage-meter .head {
   display: flex;
   align-items: center;
   gap: 4px;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.damage-meter .head button {
+  cursor: pointer;
 }
 
 .damage-meter .space {
@@ -388,6 +401,23 @@
   border-top-color: var(--edge);
   color: #f0dfb6;
   font-weight: 700;
+}
+
+/* The mechanics of the boss, one column each */
+.damage-meter .mechanics {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.damage-meter .mechanics .number,
+.damage-meter .mechanics .number:last-child {
+  width: 52px;
+}
+
+.damage-meter .mechanics .number.none {
+  color: var(--muted);
 }
 
 /* Target */

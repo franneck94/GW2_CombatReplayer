@@ -1,15 +1,17 @@
-/* The damage or the CC of the squad up to the moment of the replay, like the window of the arcdps add-on */
+/* The damage or the CC of the squad up to the moment of the replay, like the window of the arcdps add-on, and the mechanics of the boss */
 import { PROFESSION_COLORS, specIcon } from "../data/index.ts";
 import { damageTable, type DamageTarget } from "../replay/damage.ts";
 import { CONJURED_SWORD, type Actor, type DamageSum, type Replay } from "../replay/model.ts";
 import { element, icon, setStyle, setText } from "./dom.ts";
+import { MechanicsTable } from "./mechanics-table.ts";
 
 export type MeterMode = DamageTarget | "off";
-export type MeterValue = "damage" | "cc";
+export type MeterValue = "damage" | "cc" | "mechanics";
 
 const VALUES: [value: MeterValue, label: string, title: string][] = [
   ["damage", "Damage", "Damage and damage per second"],
   ["cc", "CC", "Damage on defiance bars"],
+  ["mechanics", "Mechanics", "Whom the mechanics of the boss hit or chose"],
 ];
 
 const MODES: [mode: DamageTarget, label: string, title: string][] = [
@@ -43,13 +45,19 @@ function buildRow(root: HTMLElement, ...start: Node[]): Row {
 
 export class DamageMeter {
   readonly root = element(".damage-meter");
+  /** Where it can be grabbed to drag it */
+  readonly head: HTMLElement;
+  private readonly mechanics: MechanicsTable;
+  private readonly hasMechanics: boolean;
+  /** What only the tables of damage and CC have */
+  private readonly damageParts: HTMLElement[];
   private readonly rows = new Map<number, Row>();
   private readonly total: Row;
   private readonly buttons = new Map<DamageTarget, HTMLButtonElement>();
   private readonly valueButtons = new Map<MeterValue, HTMLButtonElement>();
   private readonly heading = element("span.number");
   /** Without any damage on a boss, as in fights without one, everything is shown. The same goes for CC. */
-  private readonly hasBoss: Record<MeterValue, boolean>;
+  private readonly hasBoss: Record<"damage" | "cc", boolean>;
   private mode: MeterMode = "boss";
   private value: MeterValue = "damage";
 
@@ -95,7 +103,15 @@ export class DamageMeter {
     this.total = buildRow(element(".row.total"));
     setText(this.total.name, "Squad");
     const heads = [this.heading, element("span.number.dps", "DPS"), element("span.number", "%")];
-    this.root.append(element(".head", ...values, element("span.space"), ...buttons, close), element(".columns", ...heads), list, this.total.root);
+    this.head = element(".head", ...values, element("span.space"), ...buttons, close);
+    this.head.title = "Drag to move this window, double click to put it back";
+    this.damageParts = [element(".columns", ...heads), list, this.total.root];
+    this.mechanics = new MechanicsTable(replay, onSelect);
+    this.hasMechanics = (replay.mechanics?.length ?? 0) > 0;
+    const tab = this.valueButtons.get("mechanics")!;
+    tab.disabled = !this.hasMechanics;
+    if (tab.disabled) tab.title = "No mechanics are counted in this fight";
+    this.root.append(this.head, ...this.damageParts, this.mechanics.root);
   }
 
   /** What damage is counted, also for those who show it elsewhere */
@@ -104,32 +120,44 @@ export class DamageMeter {
   }
 
   private targetOf(value: MeterValue): DamageTarget {
-    return this.mode === "boss" && this.hasBoss[value] ? "boss" : "all";
+    return this.mode === "boss" && this.hasBoss[value === "cc" ? "cc" : "damage"] ? "boss" : "all";
   }
 
   show(mode: MeterMode, value: MeterValue): void {
     this.mode = mode;
-    this.value = value;
+    /* the choice stays for the next fight, which can have mechanics again */
+    this.value = value === "mechanics" && !this.hasMechanics ? "damage" : value;
+    value = this.value;
+    const showsMechanics = value === "mechanics";
+    for (const part of this.damageParts) part.hidden = showsMechanics;
+    this.mechanics.root.hidden = !showsMechanics;
+    for (const button of this.buttons.values()) button.hidden = showsMechanics;
     this.root.hidden = mode === "off";
     this.root.classList.toggle("cc", value === "cc");
     setText(this.heading, value === "cc" ? "CC" : "Damage");
     for (const [key, button] of this.valueButtons) button.classList.toggle("selected", key === value);
     for (const [key, button] of this.buttons) button.classList.toggle("selected", key === this.targetOf(value));
     const boss = this.buttons.get("boss")!;
-    boss.disabled = !this.hasBoss[value];
+    boss.disabled = !this.hasBoss[value === "cc" ? "cc" : "damage"];
     boss.title = boss.disabled ? (value === "cc" ? "Nobody did CC on a boss in this fight" : "Nobody damaged a boss in this fight") : MODES[0][2];
   }
 
   setNames(nameOf: (actor: Actor) => string): void {
     for (const [player, row] of this.rows) setText(row.name, player === CONJURED_SWORD ? "Conjured swords" : nameOf(this.replay.actors[player]));
+    this.mechanics.setNames(nameOf);
   }
 
   select(actor: number): void {
     for (const [player, row] of this.rows) row.root.classList.toggle("selected", player === actor);
+    this.mechanics.select(actor);
   }
 
   update(time: number): void {
     if (this.mode === "off") return;
+    if (this.value === "mechanics") {
+      this.mechanics.update(time);
+      return;
+    }
     const table = damageTable(this.value === "cc" ? this.replay.cc : this.replay.damage, time, this.targetOf(this.value));
     const most = table.rows[0]?.damage ?? 0;
     table.rows.forEach(({ player, damage, dps, share }, index) => {

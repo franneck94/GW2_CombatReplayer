@@ -1,0 +1,223 @@
+/*
+ * The mechanics of each boss that are counted for each player, and those that are marked on the timeline.
+ * The ids are those of Elite Insights, and each one was checked in a log.
+ */
+import type { Agent } from "../replay/build/agents.ts";
+import type { RawHit } from "../replay/build/events.ts";
+import { HitKind, LifeState, type Actor, type Highlight, type Mechanic } from "../replay/model.ts";
+import { valueAt } from "../replay/tracks.ts";
+import { timesWith } from "./tools.ts";
+import type { EncounterContext } from "./types.ts";
+
+type Found = Mechanic["events"];
+
+/** Finds the players whom a mechanic got. Undefined if the source cannot tell it, like a report without single hits. */
+type Rule = (context: EncounterContext) => Found | undefined;
+
+interface Column {
+  name: string;
+  title: string;
+  isAmount?: boolean;
+  find: Rule;
+}
+
+const STABILITY = 1122;
+
+/** What happens to the same player right after each other is one time, like the hits of one attack. */
+function once(events: Found, pause: number): Found {
+  const last = new Map<number, number>();
+  return events
+    .sort((a, b) => a.time - b.time)
+    .filter(({ time, player }) => {
+      const before = last.get(player);
+      last.set(player, time);
+      return before === undefined || time - before > pause;
+    });
+}
+
+const isPlayer = (actor: Actor | undefined): actor is Actor => actor?.kind === "player";
+const playersOf = ({ replay }: EncounterContext) => replay.actors.filter(isPlayer);
+
+/** Each time that a player gets one of these buffs */
+const gained = (buffs: number[], pause = 1000): Rule => (context) =>
+  once(playersOf(context).flatMap((player) => buffs.flatMap((buff) => timesWith(player, buff)).map(({ start }) => ({ time: start, player: player.id, amount: 1 }))), pause);
+
+/** Each time that one of these effects is put on a player */
+const marked = (guids: string[], pause = 1000): Rule => ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = events.effects.flatMap(({ guid, time, anchor }) => {
+    const player = guids.includes(guid) ? actorOf(anchor) : undefined;
+    return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+  return once(found, pause);
+};
+
+/** Hits of these skills on players, `counts` can leave some of them out */
+const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, player: Actor) => boolean = () => true): Rule => ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = events.hits.flatMap((hit) => {
+    if (!skills.includes(hit.skill)) return [];
+    const player = actorOf(hit.target);
+    return isPlayer(player) && counts(hit, player) ? [{ time: hit.time, player: player.id, amount: 1 }] : [];
+  });
+  return once(found, pause);
+};
+
+/** Stability keeps a player on their feet. */
+const withoutStability = ({ time }: RawHit, player: Actor) => !timesWith(player, STABILITY).some(({ start, end }) => time >= start && time <= end);
+
+/* ---------------------------------------------------------------- Deimos */
+
+const RAPID_DECAY = 37716;
+
+/** The first hit of each black oil, which makes it grow. One who is down already did not walk into it. */
+function oilTriggers({ events, actorOf }: EncounterContext): { time: number; player: Actor; oil: Agent }[] {
+  const triggered = new Map<Agent, { time: number; player: Actor; oil: Agent }>();
+  for (const { skill, source, target, time } of events.hits) {
+    if (skill !== RAPID_DECAY || !source || triggered.has(source)) continue;
+    const player = actorOf(target);
+    if (isPlayer(player) && valueAt(player.life, time, LifeState.Alive) === LifeState.Alive) triggered.set(source, { time, player, oil: source });
+  }
+  return [...triggered.values()].sort((a, b) => a.time - b.time);
+}
+
+const OIL = 17332;
+const OIL_COLOR = "#8a8a96";
+const TRIGGER_COLOR = "#ff4a5a";
+
+function oilMarks(context: EncounterContext): Highlight[] {
+  const { events } = context;
+  if (events.isSummary) return [];
+  const spawns = events.agents.agents.filter((agent) => agent.kind === "npc" && agent.speciesId === OIL);
+  return [
+    ...spawns.map(({ start }) => ({ name: "Black oil", start: start - events.origin, end: start - events.origin, color: OIL_COLOR })),
+    ...oilTriggers(context).map(({ time, player }) => ({ name: "Black oil triggered", start: time, end: time, color: TRIGGER_COLOR, players: [player.id] })),
+  ];
+}
+
+/* ---------------------------------------------------------------- Matthias */
+
+const SACRIFICE = 34442;
+
+/** The CC that players do on the one who is sacrificed, which frees them */
+const sacrificeCc: Rule = (context) => {
+  const { events, actorOf } = context;
+  if (events.isSummary) return undefined;
+  const sacrifices = new Map(playersOf(context).map((player) => [player, timesWith(player, SACRIFICE)]));
+  const found = events.hits.flatMap(({ kind, source, target, time, amount }) => {
+    const [from, to] = [actorOf(source), actorOf(target)];
+    if (kind !== HitKind.Defiance || !isPlayer(from) || !isPlayer(to) || from === to) return [];
+    const isSacrificed = sacrifices.get(to)!.some(({ start, end }) => time >= start && time <= end);
+    /* the log has CC in tenths */
+    return isSacrificed ? [{ time, player: from.id, amount: amount / 10 }] : [];
+  });
+  return found.sort((a, b) => a.time - b.time);
+};
+
+/* ---------------------------------------------------------------- Sabir */
+
+/** His special action key is Flash Discharge. It takes away the buff that gives the key. */
+const FLASH_DISCHARGE = "40818C8E9CC6EF4388C2821FCC26A9EC";
+const VIOLENT_CURRENTS = 56123;
+
+const discharges: Rule = ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = events.effects.flatMap(({ guid, time, source }) => {
+    if (guid !== FLASH_DISCHARGE) return [];
+    const player = actorOf(source);
+    const lost = events.buffLosses.some((loss) => loss.buff === VIOLENT_CURRENTS && loss.target === source && Math.abs(loss.time - time) < 100);
+    return isPlayer(player) && lost ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+  return once(found, 500);
+};
+
+/* ---------------------------------------------------------------- all of them */
+
+const CAIRN_GREENS = [37611, 37629, 37642, 37673, 38074, 38302];
+/** Rake the Rot and Sweep the Mold of Greer and the helpers */
+const GREER_KNOCKS = [75036, 75195, 75286, 74804, 75070, 75210];
+/** Also the ones in a row and those of the challenge mode */
+const FLUXLANCE_TARGETS = [74774, 75441, 75023, 75151, 74789, 74712, 75034];
+
+/** By the names in src/data/encounters.json */
+const COLUMNS: Record<string, Column[] | undefined> = {
+  Sabetha: [
+    { name: "Timed", title: "Got a timed bomb", find: gained([31485]) },
+    { name: "Sapper", title: "Got a sapper bomb", find: gained([31473]) },
+  ],
+  Matthias: [
+    { name: "Sacrif.", title: "Sacrificed", find: gained([SACRIFICE]) },
+    { name: "CC", title: "CC on those who were sacrificed", isAmount: true, find: sacrificeCc },
+  ],
+  Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }],
+  Samarog: [{ name: "Tank CC", title: "Jumped on while his defiance bar is up (Brutalize)", find: gained([38199]) }],
+  Deimos: [
+    {
+      name: "Black",
+      title: "Triggered a black oil",
+      find: (context) => (context.events.isSummary ? undefined : oilTriggers(context).map(({ time, player }) => ({ time, player: player.id, amount: 1 }))),
+    },
+  ],
+  Dhuum: [{ name: "Bombs", title: "Got the bomb (Arcing Affliction)", find: gained([47646]) }],
+  Sabir: [{ name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges }],
+  Adina: [
+    { name: "Blind", title: "Blinded (Radiant Blindness)", find: gained([56593]) },
+    { name: "Pillar", title: "Chosen for a pillar", find: marked(["591BDFC7F39F7949B1BE60267D3CF437"]) },
+  ],
+  GreerTheBlightbringer: [{ name: "Knocked", title: "Knocked away by Rake the Rot or Sweep the Mold, without stability", find: hitBy(GREER_KNOCKS, 1500, withoutStability) }],
+  DecimaTheStormsinger: [
+    { name: "Arrow", title: "Target of an arrow (Fluxlance)", find: gained(FLUXLANCE_TARGETS) },
+    { name: "Red", title: "Target of the red arrow", find: gained([74845]) },
+  ],
+  UraTheSteamshrieker: [
+    { name: "Bubble", title: "Target of a bubble (Pressure Blast)", find: gained([75067]) },
+    { name: "Donut", title: "Target of a ring (Steam Prison)", find: marked(["093D22A7DBFB0D4ABA9424225954DB68"]) },
+    { name: "Geyser", title: "Target of a sulfuric geyser", find: marked(["EE7B17875C502A499B2DCA60C3A44602", "69D4F4DFC0E74249AF1426C0B6E127E3"]) },
+  ],
+};
+
+/* ---------------------------------------------------------------- timeline */
+
+/** Casts of the boss, from their start to `until` after it, or to their end */
+function castMarks({ replay }: EncounterContext, name: string, color: string, skills: Record<number, number | undefined>): Highlight[] {
+  return replay.bosses.flatMap((id) =>
+    replay.actors[id].casts.filter(({ skill }) => skill in skills).map(({ skill, start, end }) => ({ name, start, end: skills[skill] === undefined ? end : Math.min(end, start + skills[skill]), color })),
+  );
+}
+
+const HEROS_DEPARTURE = 34997;
+/** Those who are sent away at nearly the same time go together. */
+const SAME_PORT = 1000;
+
+/** When Xera sends players to the other platforms */
+function portMarks(context: EncounterContext): Highlight[] {
+  const ports = gained([HEROS_DEPARTURE])(context) ?? [];
+  const marks: Highlight[] = [];
+  for (const { time, player } of ports) {
+    const last = marks.at(-1);
+    if (last && time - last.start < SAME_PORT) last.players!.push(player);
+    else marks.push({ name: "Port", start: time, end: time, color: "#5cd0ff", players: [player] });
+  }
+  return marks;
+}
+
+const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
+  Deimos: oilMarks,
+  Xera: portMarks,
+  /* until the circles trigger, see src/encounters/cairn.ts */
+  Cairn: (context) => castMarks(context, "Green circles", "#3ee05a", { 37611: 6300, 37629: 3300, 37642: 6300, 37673: 6300, 38074: 6300, 38302: 3300 }),
+  SoullessHorror: (context) => castMarks(context, "Defiance bar (Howling Death)", "#5fe8ec", { 48662: undefined }),
+  Dhuum: (context) => castMarks(context, "Dip (Death Mark)", "#ffa03c", { 48176: undefined }),
+};
+
+/** Adds the counted mechanics and the marks of the timeline. It runs after the module of the boss. */
+export function addMechanics(context: EncounterContext): void {
+  const { replay } = context;
+  const mechanics = (COLUMNS[replay.encounter] ?? []).flatMap(({ name, title, isAmount, find }): Mechanic[] => {
+    const events = find(context);
+    return events ? [{ name, title, isAmount, events }] : [];
+  });
+  if (mechanics.length > 0) replay.mechanics = mechanics;
+  const marks = MARKS[replay.encounter]?.(context) ?? [];
+  if (marks.length > 0) replay.highlights = [...(replay.highlights ?? []), ...marks].sort((a, b) => a.start - b.start);
+}

@@ -1,5 +1,6 @@
 import type { CombatTextMode } from "../hud/combat-text.ts";
 import type { MeterMode, MeterValue } from "../hud/damage-meter.ts";
+import type { WindowPlace } from "../hud/draggable.ts";
 import { element } from "../hud/dom.ts";
 
 const STORAGE_KEY = "gw2-combat-replayer";
@@ -19,6 +20,8 @@ export interface Settings {
   combatText: CombatTextMode;
   damageMeter: MeterMode;
   meterValue: MeterValue;
+  /** Where the user dragged the window of the damage meter, or null while it is at its usual place */
+  meterPlace: WindowPlace | null;
   bloom: boolean;
   shadows: boolean;
   resolution: number;
@@ -36,6 +39,7 @@ const DEFAULTS: Settings = {
   combatText: "selected",
   damageMeter: "boss",
   meterValue: "damage",
+  meterPlace: null,
   bloom: true,
   shadows: true,
   resolution: 1,
@@ -85,6 +89,7 @@ export interface SettingsView {
   /** For the damage meter, which has its own buttons */
   setDamageMeter(mode: MeterMode): void;
   setMeterValue(value: MeterValue): void;
+  setMeterPlace(place: WindowPlace | null): void;
 }
 
 /** A button that opens the settings. They are saved right away. */
@@ -124,5 +129,5 @@ export function buildSettings(settings: Settings, onChange: () => void): Setting
     meter.querySelector("select")!.selectedIndex = METER_MODES.findIndex(([option]) => option === mode);
     change("damageMeter")(mode);
   };
-  return { root: element(".settings", button, panel), setDamageMeter, setMeterValue: change("meterValue") };
+  return { root: element(".settings", button, panel), setDamageMeter, setMeterValue: change("meterValue"), setMeterPlace: change("meterPlace") };
 }

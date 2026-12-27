@@ -102,6 +102,29 @@ Buffs that connect two actors: Dhuum shackles 47335 and 48591 (teal), dangerous 
 - "Boss" is every actor with the role boss. Elite Insights also counts split guardians, hands and the like as targets of the full fight.
 - Checked against the reports of Elite Insights 3.27.1 for 13 logs: within the window of its fight every player has the same damage, except for one shot of a mech at Deimos.
 
+## Mechanics and timeline marks
+
+`src/encounters/mechanics.ts` has the ids for each boss. Each one was counted in real logs. A report of Elite Insights only gets those that follow from buffs and casts.
+
+| Boss | Counted | Found by |
+| --- | --- | --- |
+| Sabetha | timed and sapper bombs | buffs 31485, 31473 |
+| Matthias | sacrificed, CC on them | buff 34442; results 10 of players on the sacrificed one (in tenths) |
+| Cairn | lifted by a green | hits of 37611, 37629, 37642, 37673, 38074, 38302 without stability (1122) |
+| Samarog | chosen at his bar | buff 38199 |
+| Deimos | triggered a black oil | first hit of Rapid Decay (37716) of each oil (species 17332) |
+| Dhuum | bombs | buff 47646 |
+| Sabir | special action key | effect `40818C8E…` of the player and the loss of buff 56123 within 100 ms |
+| Adina | blinds, pillars | buff 56593; effect `591BDFC7…` on the player |
+| Greer | knocked | hits of 75036, 75195, 75286, 74804, 75070, 75210 without stability |
+| Decima | arrows, red arrow | buffs 74774, 75441, 75023, 75151, 74789, 74712, 75034; 74845 |
+| Ura | bubbles, rings, geysers | buff 75067; effect `093D22A7…`; effects `EE7B1787…` (normal) and `69D4F4DF…` (challenge) on the player |
+
+- Deimos: of 18 oils in one log only 4 were triggered by a player who was up.
+- Soulless Horror: the defiance state of the log stays 0, its bar drops during Howling Death (48662).
+- Dhuum: the dip is Death Mark (48176), twice in a kill. Greater Death Mark (48210) is not marked.
+- Xera: buff 34997 is on those who are sent to the other platforms. It has no source.
+
 ## Frame rate
 
 - Drawing is mostly limited by the processor: three.js draws 700 to 1,200 objects each on its own, most of them twice because of shadows. At Dhuum and Deimos the graphics chip inside the processor only reached 19 fps.

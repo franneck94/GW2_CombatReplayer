@@ -156,6 +156,8 @@ export interface Actor {
   gliding?: StepTrack;
   /** 1 while it sits on something. Only for those whose encounter knows that */
   sitting?: StepTrack;
+  /** It has its health above its head although it is not an enemy, like the reapers at Dhuum */
+  showsHealth?: boolean;
   /** Times that run out above its head, only for those whose encounter knows them */
   countdowns?: Countdown[];
   casts: Cast[];
@@ -362,6 +364,22 @@ export interface Highlight {
   name: string;
   start: number;
   end: number;
+  /** Of a mechanic, with its own color. Without it, it is a weakness of the boss. */
+  color?: string;
+  /** The players it is about, as their names can be hidden they are not in the name */
+  players?: number[];
+}
+
+/** Something in the fight that chooses or hits players, like a bomb. The window of the squad counts it for each of them. */
+export interface Mechanic {
+  /** Above its column, so it is short */
+  name: string;
+  /** What is counted */
+  title: string;
+  /** It adds up amounts instead of counting, like CC */
+  isAmount?: boolean;
+  /** In the order of their time. The player is the id of the actor. */
+  events: { time: number; player: number; amount: number }[];
 }
 
 export type MessageKind = "down" | "dead" | "up" | "cast" | "defiance";
@@ -401,6 +419,8 @@ export interface Replay {
   bosses: number[];
   phases: Phase[];
   highlights?: Highlight[];
+  /** Only for the fights that have some */
+  mechanics?: Mechanic[];
   hits: Hits;
   /** For each player, in the order of the actors, and for the conjured swords if they were thrown */
   damage: DamageSum[];

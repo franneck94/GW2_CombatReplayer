@@ -1,5 +1,6 @@
 import { encounters, minions, PROFESSION_COLORS, skills, type EncounterInfo } from "../../data/index.ts";
 import { encounterModules } from "../../encounters/index.ts";
+import { addMechanics } from "../../encounters/mechanics.ts";
 import { phaseRules } from "../../encounters/phases/index.ts";
 import type { RawLog } from "../../evtc/reader.ts";
 import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type Message, type Replay, type Side } from "../model.ts";
@@ -265,6 +266,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
   /* before the encounter, as it can rename the phases */
   replay.phases = (boss && phaseRules[replay.encounter]?.(context, boss)) || invulnerablePhases(boss, events.end);
   encounterModule?.adjust?.(context);
+  addMechanics(context);
   replay.shapes.push(...buildBorders(actors, agents, events, replay.end), ...buildPortals(events, idOf));
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);
