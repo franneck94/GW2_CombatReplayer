@@ -29,6 +29,9 @@ const ETHER_STRIKES = { length: 2600, angle: 60, delay: 300, duration: 700 };
 /** Up to three after each other, each one larger than the one before */
 const RAIN = { sizes: [210, 420, 680], within: 7000, duration: 3000 };
 const DISTORTION = 21973;
+/** An orb of a pylon falls for as long as its circle is there, and whoever stands in it catches it. They have Critical Mass while they carry it. */
+const SHOWER = { effect: "845D252D05631740B3B2309457FB4338", height: 650, above: 70, look: { style: "ball", color: "#eadcff", radius: 55 } } as const;
+const CRITICAL_MASS = 56424;
 const ENERGY_ORB = { species: 21946, radius: 200 };
 const TWISTER = { species: 21987, radius: 450 };
 /** This module shows them itself. The cone of Ether Strikes is much too short for him. */
@@ -89,6 +92,17 @@ function addEffects({ effects }: Events, { shapes }: Replay): void {
   }
 }
 
+/** The orbs that the pylons give off: on their way down, and over who has caught one. Up is where the height gets smaller. */
+function addPylonOrbs({ effects }: Events, { actors, missiles }: Replay, boss: Actor): void {
+  for (const { guid, time, end, point: [x, y, z] } of effects) {
+    if (guid === SHOWER.effect) missiles.push({ source: boss.id, skill: 0, start: time, end, from: [x, y, z - SHOWER.height], to: [x, y, z - SHOWER.above], target: -1, look: SHOWER.look });
+  }
+  missiles.sort((a, b) => a.start - b.start);
+  for (const actor of actors) {
+    for (const { start, end } of timesWith(actor, CRITICAL_MASS)) (actor.marks ??= []).push({ start, end, color: SHOWER.look.color, symbol: "orb" });
+  }
+}
+
 /** Circles around whoever carries or is something */
 function addCircles({ actors, shapes }: Replay): void {
   for (const actor of actors) {
@@ -145,6 +159,7 @@ export const qadimThePeerless: EncounterModule = {
     addCircles(replay);
     markTank(replay, FIXATED);
     const boss = replay.actors.find((actor) => actor.speciesId === PEERLESS);
+    if (boss) addPylonOrbs(events, replay, boss);
     if (boss) addPeerlessAttacks(replay, boss, replay.actors.filter((actor) => actor.speciesId === PYLON));
   },
 };

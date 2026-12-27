@@ -1,4 +1,4 @@
-/* A sign above the head of somebody: the large arrow that the game shows for the target of an attack, or a small shard. It can be seen through everything. */
+/* A sign above the head of somebody: the large arrow that the game shows for the target of an attack, a small shard or orb. It can be seen through everything. */
 import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, type BufferGeometry, type Camera } from "three";
 import type { Actor, HeadMark } from "../../replay/model.ts";
 import type { ActorPlace } from "./skill-lights.ts";
@@ -45,6 +45,11 @@ function starShape(): Shape {
   return shape;
 }
 
+/** The orb that somebody carries, about 0.6 m high */
+function orbShape(): Shape {
+  return new Shape().absarc(0, 0.3, 0.3, 0, Math.PI * 2, false) as Shape;
+}
+
 /** A small crystal that points down to the origin, about 0.6 m high */
 function shardShape(): Shape {
   const shape = new Shape();
@@ -61,7 +66,7 @@ export class HeadMarks {
 
   constructor(actors: Actor[]) {
     const [arrow, shard] = [new ShapeGeometry(arrowShape()), new ShapeGeometry(shardShape())];
-    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()) };
+    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()), orb: new ShapeGeometry(orbShape()) };
     const layer = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
     const edge = new MeshBasicMaterial({ ...layer, color: "#06240c" });
     this.signs = actors.flatMap(({ id, marks }) => {

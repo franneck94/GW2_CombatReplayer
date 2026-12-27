@@ -117,7 +117,7 @@ export interface HeadMark {
   end: number;
   color: string;
   /** An arrow without it */
-  symbol?: "shard" | "tank" | "stun";
+  symbol?: "shard" | "tank" | "stun" | "orb";
 }
 
 export interface Actor {
