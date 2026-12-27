@@ -56,6 +56,8 @@ export class OpenScreen {
   private readonly note = element("p.note");
   private readonly status = element("p.status");
   private readonly search = element("input.search");
+  /** Only there if the page can list the logs of this computer */
+  private readonly reload = element("button.reload", "↻ Reload");
   private readonly folder = new FolderChooser((folder) => {
     this.search.value = "";
     this.showFolder(folder);
@@ -72,6 +74,10 @@ export class OpenScreen {
     const button = element("button.primary", "Open a file");
     button.onclick = () => file.click();
 
+    this.reload.title = "Read the folder again, for the logs of new fights";
+    this.reload.hidden = true;
+    this.reload.onclick = () => void this.reloadLogs();
+
     this.search.type = "search";
     this.search.placeholder = PASTE_LINK;
     this.search.oninput = () => this.showLogs();
@@ -82,7 +88,7 @@ export class OpenScreen {
       ".open-screen",
       this.settings,
       element("header", element("h1", "Combat Replayer"), element("p", "Watch arcdps logs of Guild Wars 2 from the point of view of any player.")),
-      element(".open-row", this.search, button, file),
+      element(".open-row", this.search, this.reload, button, file),
       this.status,
       this.folder.root,
       this.note,
@@ -103,7 +109,17 @@ export class OpenScreen {
     if (folder) this.showFolder(folder);
   }
 
+  /** What was searched for stays. */
+  private async reloadLogs(): Promise<void> {
+    this.reload.disabled = true;
+    const folder = await loadLogFolder();
+    this.reload.disabled = false;
+    if (folder) this.showFolder(folder);
+    this.setStatus(folder ? "" : "The logs could not be read again. Is the server of this page still running?", !folder);
+  }
+
   private showFolder(folder: LogFolder): void {
+    this.reload.hidden = false;
     this.folder.show(folder);
     this.logs = (folder.logs ?? []).map(describe);
     this.search.placeholder = this.logs.length > 0 ? `Search for a boss or a date, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;

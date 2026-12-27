@@ -79,6 +79,24 @@ button.primary {
   white-space: nowrap;
 }
 
+.open-row .reload {
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.open-row .reload:hover {
+  background: rgba(96, 66, 34, 0.8);
+}
+
+.open-row .reload:disabled {
+  opacity: 0.5;
+}
+
 button.primary:hover {
   background: linear-gradient(#bd4727, #842615);
 }
