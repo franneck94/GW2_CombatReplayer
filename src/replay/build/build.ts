@@ -1,22 +1,23 @@
 import { encounters, minions, PROFESSION_COLORS, skills, type EncounterInfo } from "../../data/index.ts";
 import { encounterModules } from "../../encounters/index.ts";
+import { phaseRules } from "../../encounters/phases/index.ts";
 import type { RawLog } from "../../evtc/reader.ts";
-import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type Message, type Phase, type Replay, type Side } from "../model.ts";
+import { DefianceState, LifeState, type Actor, type ActorRole, type Hits, type Message, type Replay, type Side } from "../model.ts";
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
-import { buildBorders, INVULNERABLE_BUFFS } from "./borders.ts";
+import { buildBorders } from "./borders.ts";
 import { buildDamage } from "./damage.ts";
 import { AgentHistory, collectEvents, type Events } from "./events.ts";
 import { findGliding } from "./gliding.ts";
 import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
 import { buildLinks } from "./links.ts";
+import { invulnerablePhases } from "./phases.ts";
 import { buildPortals, PORTAL_EFFECTS } from "./portals.ts";
 import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
 import { buildSkillBar } from "./skill-bar.ts";
 
 const ENEMY_COLOR = "#ff5a3c";
 const NEUTRAL_COLOR = "#e0d8c8";
-const MIN_PHASE = 3000;
 const MIN_BOSS_CAST = 500;
 
 /** Everybody who takes part in the fight, without miniatures and critters */
@@ -152,32 +153,6 @@ function markBosses(actors: Actor[], bosses: number[], species: Set<number>): vo
   }
 }
 
-/** Bosses are invulnerable between their phases. */
-function findPhases(boss: Actor | undefined, end: number): Phase[] {
-  if (!boss) return [];
-  const breaks: { start: number; end: number }[] = [];
-  for (const track of boss.buffs.filter((buff) => INVULNERABLE_BUFFS.has(buff.buff))) {
-    track.times.forEach((time, index) => {
-      if (track.stacks[index] === 0 || (index > 0 && track.stacks[index - 1] > 0)) return;
-      const breakEnd = track.times[index + 1] ?? end;
-      if (breakEnd - time > MIN_PHASE) breaks.push({ start: time, end: breakEnd });
-    });
-  }
-  const phases: Phase[] = [];
-  let count = 0;
-  const addPhase = (phaseStart: number, phaseEnd: number) => {
-    if (phaseEnd - phaseStart > MIN_PHASE) phases.push({ name: `Phase ${++count}`, start: phaseStart, end: phaseEnd });
-  };
-  let start = Math.max(0, boss.start);
-  for (const pause of breaks.sort((a, b) => a.start - b.start)) {
-    addPhase(start, pause.start);
-    if (pause.end < end - MIN_PHASE && pause.start > start) phases.push({ name: "Split", start: pause.start, end: pause.end });
-    start = Math.max(start, pause.end);
-  }
-  if (phases.length > 0) addPhase(start, end);
-  return phases;
-}
-
 function findMessages(replay: Replay): Message[] {
   const messages: Message[] = [];
   const states = [undefined, "is downed", "died"];
@@ -271,7 +246,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
     isSuccess: isKill(events, bosses.map((id) => actors[id])),
     actors,
     bosses,
-    phases: findPhases(actors[bosses[0]], events.end),
+    phases: [],
     /* the damage of a second is not a hit that could be shown */
     hits: events.isSummary ? buildHits([], idOf) : hits,
     damage: [],
@@ -285,7 +260,11 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
     fixtures: [],
     skillNames: Object.fromEntries([...usedSkills].map((id) => [id, nameOf(id, log)])),
   };
-  encounterModule?.adjust?.({ events, replay, guidOf, actorOf: (agent) => actors[idOf(agent)] });
+  const context = { events, replay, guidOf, actorOf: (agent: Agent | undefined) => actors[idOf(agent)] };
+  const boss = actors[bosses[0]];
+  /* before the encounter, as it can rename the phases */
+  replay.phases = (boss && phaseRules[replay.encounter]?.(context, boss)) || invulnerablePhases(boss, events.end);
+  encounterModule?.adjust?.(context);
   replay.shapes.push(...buildBorders(actors, agents, events, replay.end), ...buildPortals(events, idOf));
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);
