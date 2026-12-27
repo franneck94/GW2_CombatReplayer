@@ -1,6 +1,6 @@
 /* Cardinal Adina: a floor of stone columns that jump, fall away and become pillars, mines, turning rays with their walls of sand, and the hands at the edge */
 import type { Actor, Cast, Fixture, Replay } from "../replay/model.ts";
-import { facingAt, positionAt } from "../replay/tracks.ts";
+import { positionAt } from "../replay/tracks.ts";
 import { area, findGadgets, standing, timesWith, toFixture } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -15,8 +15,6 @@ const CENTER = [14_909, -1472];
 /** Of the whole floor */
 const REACH = 1150;
 
-/** A cone is shown first, and then a wave runs through the tiles. */
-const STONE_FIST = { skill: 56521, angle: 60, warning: 800 };
 /** Everybody has to be behind a pillar. */
 const BOULDER_BARRAGE = { skill: 56648, duration: 4600, radius: 1040 };
 const TERRAFORM = { skill: 56049, delay: 2000, duration: 3000 };
@@ -33,7 +31,7 @@ const PERILOUS_PULSE = { skill: 56390, hit: 3300, radius: 150 };
 const DIAMOND_PALISADE = { buff: 56636, radius: 90 };
 const [ORANGE, RED] = ["#ff8a2a", "#ff3216"];
 
-/** What the effects on single tiles show, by their names in Elite Insights */
+/** What the effects on single tiles show, by their names in Elite Insights. The sweep is the shock wave of Stone Fist (56521); no cone is drawn for it. */
 const ON_TILES: Record<string, { duration?: number; color: string; opacity: number; isGrowing?: boolean }> = {
   AdinaSweep: { duration: 450, color: RED, opacity: 0.35 },
   AdinaGroundRetractedWarning: { color: ORANGE, opacity: 0.35, isGrowing: true },
@@ -53,10 +51,6 @@ function attacksOf(boss: Actor, { skill, start }: Cast): Parameters<typeof area>
   const place = { x: 0, y: 0, z: 0 };
   if (!positionAt(boss.path, start, place)) return [];
   const around = { point: [place.x, place.y, place.z] as [number, number, number], size: [REACH] };
-  if (skill === STONE_FIST.skill) {
-    const rotation = facingAt(boss.facing, start + STONE_FIST.warning / 2, 0);
-    return [{ ...around, kind: "pie", size: [REACH, STONE_FIST.angle], start, end: start + STONE_FIST.warning + 250, color: RED, opacity: 0.7, style: "energy", rotation }];
-  }
   if (skill === BOULDER_BARRAGE.skill) return [{ ...around, size: [BOULDER_BARRAGE.radius], start, end: start + BOULDER_BARRAGE.duration, color: "#f0300c", style: "molten" }];
   if (skill === TERRAFORM.skill) return [{ ...around, start: start + TERRAFORM.delay, end: start + TERRAFORM.delay + TERRAFORM.duration, color: "#ffd890", opacity: 0.9, isOutline: true, isGrowing: true }];
   if (skill === PERILOUS_PULSE.skill) {

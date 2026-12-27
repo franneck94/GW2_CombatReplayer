@@ -60,8 +60,11 @@ function poseOf(fixture: Fixture, time: number): { rise: number; light: number }
   const { name, since } = stateOf(fixture, time);
   switch (name) {
     case "autoattack":
-    case "autoattackgl":
-      return { rise: Math.sin(Math.min(1, since / 0.7) * Math.PI) * 0.55, light: since < 0.7 ? 1.25 : 1 };
+    case "autoattackgl": {
+      /* a shock wave runs through the tiles: the ones that it reaches jump and light up, so that it can be followed */
+      const jump = Math.sin(Math.min(1, since / 0.7) * Math.PI);
+      return { rise: jump, light: 1 + jump * 1.6 };
+    }
     case "up":
       return { rise: ease(since / 0.45) * PILLAR, light: 1 };
     case "damagea":

@@ -700,3 +700,4 @@ _No notes yet._
 - **Coalescence of Ruin** of revenants (effects `D37B86D5…`, `D66761A1…`) is not drawn at all: its three rectangles were taken for an attack of Deimos.
 - **Shock wave of Samarog** (`CCC4AB4F…`): he rams both spears into the ground. It comes about 3.6 s into the cast that the log calls Claw (37843), so the body follows the effect and not the cast.
 - **Displacement** (38113) of Cairn is the port: whoever it hits jumps about 1000 inches. Counted as "Ported".
+- **Stone Fist** (56521) of Adina is a shock wave: only the tiles that it runs through light up (`AdinaSweep`). The red cone before it was taken out on request.
