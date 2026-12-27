@@ -336,6 +336,8 @@ Each section says what is done, what was found out (GUIDs, ids, sizes, times), a
 
 **Missing:** wurms that come out of the ground when they appear.
 
+**Model:** costume in `soulless-horror.ts` after `docs/bosses/real_pics/soulless_horror.png` (a picture from the user).
+
 #### River of Souls
 
 In the folders of arcdps this fight is named "Desmina" (species 19828), not the Soulless Horror.
@@ -371,6 +373,8 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Missing:** the ritual at the start and the vortex of souls high above the hall.
 
+**Model:** costume in `dhuum.ts` and the weapon "Soulscythe" after `docs/bosses/real_pics/dhuum.png` (a picture from the user). Large blades use a dark steel, as the silver of the other weapons blinds in his hall.
+
 #### Conjured Amalgamate
 
 **Done:** body and arms after the real model, orbs of the collecting phase, white bubble around the boss and the conjured shields, bubble of the players' shield, arm smash with its tremor, falling junk, the wall of gold that turns around him and the broken ground behind it, the gold that he throws, and the great swords of the players (`src/scene/effects/thrown.ts`, `replay.thrown`). New file for the bodies that he calls (`conjured.ts`).
@@ -391,6 +395,8 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Missing:** the body is still smaller than the model of the game, only the arms have its sizes. The orbs that bring swords and shields to him are lights, not swords and shields.
 
+**Model:** head, colors and the column on its back are after `docs/bosses/real_pics/conjoured_amalgamate.png` (a picture from the user).
+
 #### Twin Largos
 
 - **Boons are only stripped by Kenut's Vapor Jet (51965).** In 60 logs, three or more boons of a player went at once only with it (and a few times with her Aquatic Barrage), never with a skill of Nikare. Feedback calls it the jump of Nikare.
@@ -400,12 +406,16 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Guesses:** the mist at both places (splashes of water) and the golden lights that fly from the players to her show what happens, not how the game draws it.
 
+**Model:** costumes in `largos.ts` after `docs/bosses/real_pics/twin_lagos.png` (a picture from the user), Nikare left, Kenut right.
+
 #### Qadim
 
 - **The lamp:** a flicker (effect 1AD3AB702AE2A84D926166F71D867136) comes 2.7 s before the lamp appears. With the lamp there is a gadget with a hitbox width of 50 at its place, for 3 s or up to about 5 s while nobody goes in. That is the circle that pulls (209 of 210 entries of 80 logs happen while it is there).
 - Its radius is 400: those who walk in late get the Lamp Bond (51726) at this distance. The effect with it has the scale 4.
 
 **Guess:** the replay shows the circle already with the flicker, filling until the lamp appears, as most are pulled in the moment it appears.
+
+**Model:** costume in `djinn.ts` after `docs/bosses/real_pics/qadim.png` (a picture from the user). Zommoros wears it too, in other colors.
 
 #### Adina
 
@@ -418,13 +428,15 @@ In the folders of arcdps this fight is named "Desmina" (species 19828), not the 
 
 **Guess:** the height of the walls (3.2 m and some stones above it), and everything about their look. The log has no size of them, and they were not compared with a video.
 
+**Model:** own body in `cardinals.ts` after `docs/bosses/real_pics/adina.png` (a picture from the user).
+
 #### Sabir
 
-_No notes yet._
+**Model:** own body in `cardinals.ts` after `docs/bosses/real_pics/sabir.png` (a picture from the user).
 
 #### Qadim the Peerless
 
-_No notes yet._
+**Model:** own body in `peerless.ts` after `docs/bosses/real_pics/qadim_the_peerless.png` (a picture from the user). The pink bubble of the picture is left out, it looks like a shield that he has only at times.
 
 #### Greer
 
@@ -456,7 +468,7 @@ _No notes yet._
 
 **Found out**
 - In the files a white plateau covers the east of the arena. No video shows it, so it probably belongs to another state of the map and is left out.
-- The model 26774 in the files is nearly black with white veins. In videos of the fight Decima has pale rock with golden crystal, so the body stays like that.
+- The model 26774 in the files is nearly black with white veins. The picture of the user (`docs/bosses/real_pics/decima.png`) shows black rock around lava with magenta crystals and pale blocks in one hand, and the body follows it (`decima.ts`). Videos had suggested pale rock with golden crystal.
 
 #### Ura
 
@@ -483,6 +495,8 @@ _No notes yet._
 
 **Missing**
 - It is not clear what the effects 8181E21A… and BC0C4CCA… are. They are only a glow.
+
+**Model:** `ura.ts`, traced from `docs/bosses/real_pics/ura.png` (a picture from the user).
 
 #### Temple of Febe (Cerus)
 
