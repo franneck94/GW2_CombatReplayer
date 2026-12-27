@@ -2,8 +2,6 @@
 
 Watch [arcdps](https://www.deltaconnected.com/arcdps/) logs of Guild Wars 2 as a 3D replay with the interface of the game. Click on a player to see the fight from behind them, with their skill bar, casts, cooldowns, boons and damage.
 
-![The fight against Deimos from behind a Bladesworn, while Deimos casts Mace Smash](docs/deimos.webp)
-
 ## Getting started
 
 ### Desktop app for Windows
@@ -84,8 +82,6 @@ A report contains less than a log. Positions, health, boons, conditions, casts, 
 - Only the bosses and adds that Elite Insights lists are there. In reports of some older logs, not even they have a position.
 - Positions have no height. Everybody stands on the floor, whose height comes from other logs of the same arena.
 - To what somebody swapped follows from the skills they used after it. The damage is known for each second.
-
-![Mind Crush, with some of the squad under the protective dome](docs/mind-crush.webp)
 
 ## Privacy
 
