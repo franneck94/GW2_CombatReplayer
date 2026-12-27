@@ -1,68 +1,73 @@
 # Boss phases: raids and strikes
 
-A list to check before the phases are built into the log timeline. **Nothing in here is built yet.** Please correct what is wrong, add what is missing and delete what you do not want.
+The phases listed here are **built into the log timeline** (state of 2026-12-27).
 
 **How to read it**
 
 - The phase names and their triggers mostly follow Elite Insights (EI).
-- **(?)** marks a health value or detail from memory of the game. It is not read from EI or a log, so check these first.
-- **Today** is what the timeline shows now, tried on one of your logs per boss (a kill):
-  - **OK**: fits the list.
-  - **Partly**: some phases or names are missing or wrong.
-  - **Missing**: no phases at all.
-- Today most fights only split where the boss is invulnerable ("Phase 1", "Split", "Phase 2"). That is why some are right by chance and many show nothing.
+- The timeline takes the times from the log (invulnerability, effects, casts, who is there). Health values marked **(?)** are from memory of the game and only describe the phase.
+- Phases that run next to others are shown in a second row of the timeline.
+- Where this list numbers the splits and the timeline only says "Split" (Vale Guardian, Samarog, Cardinal Adina), that is as it was before.
 - **CM** = challenge mode.
+- An imported EI report keeps its own phases. These rules are for arcdps logs.
+
+The status in the table below:
+
+- **Built**: tried on one of your logs (a kill).
+- **Built, no log**: built, but you have no log to try it on.
+- **None**: left without phases on purpose.
+- **Left out**: its section was removed from this list, so nothing new was built.
 
 ## Overview
 
-| Fight | Today |
+| Fight | Status |
 | --- | --- |
-| Vale Guardian | OK |
-| Spirit Woods (Spirit Run) | Missing |
-| Gorseval | Missing |
-| Sabetha | Partly |
-| Slothasor | Missing |
-| Bandit Trio | Missing |
-| Matthias | Partly |
-| Escort (McLeod) | Partly |
-| Keep Construct | Missing |
-| Twisted Castle | Missing |
-| Xera | Partly |
-| Cairn | Missing |
-| Mursaat Overseer | Missing |
-| Samarog | OK |
-| Deimos | Partly |
-| Soulless Horror | Missing |
-| River of Souls (Desmina) | Missing |
-| Statue of Ice (Broken King) | no log tried |
-| Statue of Death (Eater of Souls) | no log tried |
-| Statue of Darkness (Eyes) | no log tried |
-| Dhuum | Partly |
-| Conjured Amalgamate | Partly |
-| Twin Largos | Partly (wrong) |
-| Qadim | Missing |
-| Cardinal Adina | OK |
-| Cardinal Sabir | Missing |
-| Qadim the Peerless | Missing |
-| Greer | Missing |
-| Decima | Missing |
-| Ura | OK |
-| Icebrood Construct | OK |
-| Fraenir of Jormag | Partly |
-| Voice and Claw of the Fallen | Missing |
-| Boneskinner | Missing |
-| Whisper of Jormag | no log tried |
-| Cold War | no log tried |
-| Aetherblade Hideout (Mai Trin) | Partly |
-| Xunlai Jade Junkyard (Ankka) | OK |
-| Kaineng Overlook (Minister Li) | Partly |
-| Harvest Temple | Partly |
-| Old Lion's Court | Partly (wrong) |
-| Cosmic Observatory (Dagda) | Missing |
-| Temple of Febe (Cerus) | Missing |
-| Guardian's Glade (Kela) | no log tried |
-| Nexus of Eternity (Vloxx) | Missing |
-| Freezie | OK |
+| Vale Guardian | Built |
+| Spirit Woods (Spirit Run) | Left out |
+| Gorseval | Built |
+| Sabetha | Built |
+| Slothasor | Left out |
+| Bandit Trio | Built |
+| Matthias | Built |
+| Escort (McLeod) | Left out (still "Phase" and "Split") |
+| Keep Construct | Built |
+| Twisted Castle | Left out |
+| Xera | Built |
+| Cairn | Left out |
+| Mursaat Overseer | Left out |
+| Samarog | Built |
+| Deimos | Built |
+| Soulless Horror | Built |
+| River of Souls (Desmina) | Left out |
+| Statue of Ice (Broken King) | Left out |
+| Statue of Death (Eater of Souls) | Left out |
+| Statue of Darkness (Eyes) | Left out |
+| Dhuum | Built |
+| Conjured Amalgamate | Built |
+| Twin Largos | Built |
+| Qadim | Built |
+| Cardinal Adina | Built |
+| Cardinal Sabir | Built |
+| Qadim the Peerless | Built |
+| Greer | Built |
+| Decima | Built |
+| Ura | Built |
+| Icebrood Construct | Built |
+| Fraenir of Jormag | Built |
+| Voice and Claw of the Fallen | Built |
+| Boneskinner | None |
+| Whisper of Jormag | Built, no log |
+| Cold War | None |
+| Aetherblade Hideout (Mai Trin) | Built |
+| Xunlai Jade Junkyard (Ankka) | Built |
+| Kaineng Overlook (Minister Li) | Built |
+| Harvest Temple | Built |
+| Old Lion's Court | Built |
+| Cosmic Observatory (Dagda) | Built |
+| Temple of Febe (Cerus) | Built |
+| Guardian's Glade (Kela) | Left out |
+| Nexus of Eternity (Vloxx) | Built |
+| Freezie | Built |
 
 ---
 
@@ -76,14 +81,6 @@ A list to check before the phases are built into the log timeline. **Nothing in 
 4. **Split 2**: small guardians again
 5. **Phase 3**: 33% to death
 
-Today: **OK**.
-
-### Spirit Woods (Spirit Run)
-
-No boss and no phases in EI. Proposal: keep it as one phase.
-
-Today: **Missing** (nothing to add, unless you want one).
-
 ### Gorseval
 
 1. **Phase 1**: start to 66% (?)
@@ -91,8 +88,6 @@ Today: **Missing** (nothing to add, unless you want one).
 3. **Phase 2**: 66% to 33% (?)
 4. **Split 2**: souls again
 5. **Phase 3**: 33% to death
-
-Today: **Missing**.
 
 ### Sabetha
 
@@ -104,22 +99,7 @@ Today: **Missing**.
 6. **Karde**
 7. **Phase 4**: 25% to death
 
-Today: **Partly**. The times are right, but the three middle phases are called "Split" and not by the lieutenant.
-
 ## Raid wing 2: Salvation Pass
-
-### Slothasor
-
-A new phase after every Narcolepsy (Slothasor falls asleep and is invulnerable).
-
-1. **Phase 1**: start to the first sleep (80% ?)
-2. **Phase 2**: to 60% (?)
-3. **Phase 3**: to 40% (?)
-4. **Phase 4**: to 20% (?)
-5. **Phase 5**: to 10% (?)
-6. **Phase 6**: to death
-
-Today: **Missing**.
 
 ### Bandit Trio
 
@@ -129,8 +109,6 @@ One phase per lieutenant, from the moment it starts fighting until it dies.
 2. **Zane**
 3. **Narella**
 
-Today: **Missing**.
-
 ### Matthias
 
 1. **Ice Phase**: start to the heat wave (80% ?)
@@ -138,20 +116,7 @@ Today: **Missing**.
 3. **Storm Phase**: downpour to the transformation (40% ?)
 4. **Abomination Phase**: from the end of the transformation to death
 
-Today: **Partly**. Only "Phase 1", "Split", "Phase 2".
-
 ## Raid wing 3: Stronghold of the Faithful
-
-### Escort (McLeod)
-
-1. **Escort**: start until McLeod appears
-2. **McLeod Phase 1**: to 66% (?)
-3. **McLeod Split 1**: while McLeod is invulnerable
-4. **McLeod Phase 2**: to 33% (?)
-5. **McLeod Split 2**
-6. **McLeod Phase 3**: to death
-
-Today: **Partly**. The McLeod phases are there, but the escort before them is not, and there is one "Split" too many.
 
 ### Keep Construct
 
@@ -162,13 +127,7 @@ The number of rounds depends on the group.
 3. **Burn n (x orbs)**: after the orbs hit, with the number of orbs
 4. **Leftover n**: the rest of the phase after a burn
 
-Today: **Missing**.
-
-### Twisted Castle
-
-No boss and no phases in EI. Proposal: keep it as one phase.
-
-Today: **Missing**.
+Pre-Burn, Burn and Leftover are in the second row. The logs tried only mark the orbs once per burn, so no number of orbs shows.
 
 ### Xera
 
@@ -177,25 +136,7 @@ Today: **Missing**.
 3. **Gliding**: Xera is away, the group glides and collects shards
 4. **Phase 2**: from Xera coming back to death
 
-Today: **Partly**. Only "Phase 1".
-
 ## Raid wing 4: Bastion of the Penitent
-
-### Cairn
-
-1. **Calm**: start until the enrage
-2. **Angry**: from the enrage to death (only if Cairn gets angry)
-
-Today: **Missing**. Question: would you rather split by health?
-
-### Mursaat Overseer
-
-1. **100% - 75%**
-2. **75% - 50%**
-3. **50% - 25%**
-4. **25% - 0%**
-
-Today: **Missing**.
 
 ### Samarog
 
@@ -205,11 +146,9 @@ Today: **Missing**.
 4. **Split 2**
 5. **Phase 3**: 33% to death
 
-Today: **OK**.
-
 ### Deimos
 
-1. **Pre Event** (today called "Prisoner"): freeing Saul
+1. **Pre Event**: freeing Saul
 2. **100% - 10%**: main fight
 3. **10% - 0%**: on the platform in the middle
 
@@ -218,7 +157,7 @@ On top of these, overlapping:
 - **Thief**, **Gambler**, **Drunkard**: while each one is there
 - **Burst 1, 2, ...**: while Deimos takes more damage (after a signet)
 
-Today: **Partly**. Burst windows are missing. Today also shows "Demonic Realm"; is that wanted?
+The bursts are marks on the timeline and not phases of their own, so they do not cover the Saul phases. The second row also shows **Demonic Realm**. Is that wanted?
 
 ## Raid wing 5: Hall of Chains
 
@@ -229,37 +168,15 @@ Today: **Partly**. Burst windows are missing. Today also shows "Demonic Realm"; 
 3. **Pre-Breakbar 2**, **Howling Death 2**, and so on
 4. **Final**: after the last CC bar to death
 
-Today: **Missing** (one single "Phase 1").
-
-### River of Souls (Desmina)
-
-No phases in EI. Proposal: keep it as one phase.
-
-Today: **Missing**.
-
-### Statue of Ice (Broken King) and Statue of Death (Eater of Souls)
-
-No phases in EI. Proposal: keep each as one phase.
-
-### Statue of Darkness (Eyes)
-
-One phase each time an eye can be damaged.
-
-- **Eye of Fate 1, 2, ...**
-- **Eye of Judgement 1, 2, ...**
-
 ### Dhuum
 
 1. **Pre Event**: before Dhuum starts fighting
-2. **Dhuum Fight**: until 10%, split into:
-   - **Pre-Soulsplit 1**: until the first Greater Death Mark
-   - **Soulsplit 1**: until the end of Cataclysmic Cycle (the suck in)
-   - **Pre-Soulsplit 2**, **Soulsplit 2**, and so on
-   - **Pre-Ritual** (or **Pre-Wipe**): after the last one
+2. **Dhuum Fight**: until 10%, split into (second row):
+   - **Pre-Split**: until the first player loses their soul in the fight
+   - **Soul Split 1**, **Soul Split 2**, and so on: from one split to the next, about 30 seconds each
+   - The suck in (Cataclysmic Cycle) is a mark on the timeline, not a phase.
 3. **Shielded Dhuum**: at 10%, until he can be damaged again
 4. **Ritual**: the last 10%
-
-Today: **Partly**. Only "Phase 1", "Split", "Phase 2".
 
 ## Raid wing 6: Mythwright Gambit
 
@@ -270,7 +187,7 @@ Arm and burn phases take turns.
 1. **Left / Right / Both Arms Phase n**: named after the arm that can be attacked
 2. **Burn Phase n**: the body can be damaged
 
-Today: **Partly**. Only "Phase 1", "Split", "Phase 2".
+A short wipe in which the body was never hit shows no phases.
 
 ### Twin Largos
 
@@ -281,8 +198,6 @@ The two run next to each other, so their phases overlap.
 
 A phase starts when the Largos starts fighting and ends when it becomes invulnerable or dies.
 
-Today: **Partly (wrong)**. The phases come from Nikare alone.
-
 ### Qadim
 
 1. **Hydra**
@@ -291,8 +206,6 @@ Today: **Partly (wrong)**. The phases come from Nikare alone.
 4. **Qadim P2**
 5. **Wyvern**
 6. **Qadim P3**
-
-Today: **Missing**.
 
 ## Raid wing 7: The Key of Ahdashim
 
@@ -306,7 +219,7 @@ Today: **Missing**.
 6. **Split 3**
 7. **Phase 4**: to death
 
-Today: **OK**. Small difference: EI ends a phase at the pillars (6 pillars), not at the split.
+Small difference to EI, left as it is: EI ends a phase at the pillars (6 pillars), not at the split.
 
 ### Cardinal Sabir
 
@@ -317,8 +230,6 @@ A new phase after every Walloping Wind (Sabir moves and the group has to follow)
 3. **Phase 3**
 
 The time between the wind and Sabir's next attack belongs to no phase.
-
-Today: **Missing**.
 
 ### Qadim the Peerless
 
@@ -334,8 +245,6 @@ Today: **Missing**.
 10. **SouthEast Pylon**
 11. **Phase 6**
 
-Today: **Missing**.
-
 ## Raid wing 8: Mount Balrior
 
 ### Greer
@@ -346,11 +255,9 @@ Today: **Missing**.
 4. **Split 2**
 5. **Phase 3**
 
-Inside the phases, the shields also cut by health: **100% - 80%**, **80% - 65%**, **65% - 50%**, **50% - 35%**, **35% - 20%**, **20% - 0%**.
+In the second row, the shields also cut by health: **100% - 80%**, **80% - 65%**, **65% - 50%**, **50% - 35%**, **35% - 20%**, **20% - 0%**.
 
 CM below 20%: **20% - 10%**, then **Proto Greer n** and **Below 10% n** in turns.
-
-Today: **Missing**.
 
 ### Decima
 
@@ -360,7 +267,7 @@ Today: **Missing**.
 4. **Split 2**
 5. **Phase 3**
 
-CM on top of these:
+CM on top of these (second row):
 
 - **Pre-Boulders**, **Boulders**, **Post-Boulders** (1 and 2)
 - **40% - 10%**: until the last jump
@@ -368,16 +275,12 @@ CM on top of these:
 
 Godsquall Decima is the CM.
 
-Today: **Missing**.
-
 ### Ura
 
 1. **100% - 70%**
 2. **70% - 40%**
 3. **40% - 0%** (CM: **40% - 1%**)
 4. **Healed** (CM only): after Ura heals up again
-
-Today: **OK**.
 
 ## Strikes: Icebrood Saga
 
@@ -387,15 +290,11 @@ Today: **OK**.
 2. **Split**: while the construct is invulnerable
 3. **Phase 2**
 
-Today: **OK**.
-
 ### Fraenir of Jormag
 
 1. **Fraenir**: until Fraenir becomes invulnerable
-2. **Icebrood Construct**: the construct in the middle of the fight, which has its own split
+2. **Icebrood Construct**: the construct in the middle of the fight, with its own split in the second row
 3. **Fraenir 2**: to death
-
-Today: **Partly**. Times about right, names missing.
 
 ### Voice and Claw of the Fallen
 
@@ -403,13 +302,11 @@ Today: **Partly**. Times about right, names missing.
 - **Position 1, 2, ...**: while Voice teleports to a new place
 - **Enrage**: the end of the fight
 
-Today: **Missing**.
+Your only log of this fight shows Position 1, Position 2 and Enrage, so **Voice and Claw n** is only covered by a test.
 
 ### Boneskinner
 
-No phases in EI. Proposal: keep it as one phase.
-
-Today: **Missing**.
+No phases in EI, so none here.
 
 ### Whisper of Jormag
 
@@ -421,18 +318,18 @@ Whisper teleports away at 75% and 25%.
 
 ### Cold War
 
-No phases in EI. Proposal: keep it as one phase.
+No phases in EI, so none here.
 
 ## Strikes: End of Dragons
+
+Tried on normal mode logs only.
 
 ### Aetherblade Hideout (Mai Trin)
 
 1. **Mai Trin Phase n** and **Mai Trin Split Phase n** in turns (split while she cannot be targeted)
 2. **Echo of Scarlet Phase n** and **Echo Split Phase n** in turns
 
-CM also: **Pre-Puzzle**, **Puzzle**, **Post-Puzzle**.
-
-Today: **Partly**. Only the first phase.
+In the second row, in normal mode too: **Pre-Puzzle**, **Puzzle**, **Post-Puzzle**.
 
 ### Xunlai Jade Junkyard (Ankka)
 
@@ -442,9 +339,7 @@ Today: **Partly**. Only the first phase.
 4. **Transition 2**
 5. **40% - 0%**
 
-Also **Necrotic Ritual n** while it happens.
-
-Today: **OK**. "Phase 40-0%" shows twice, before and after the ritual.
+Also **Necrotic Ritual n** while it happens. "Phase 40-0%" shows twice, before and after the ritual (left as it was).
 
 ### Kaineng Overlook (Minister Li)
 
@@ -454,33 +349,31 @@ Today: **OK**. "Phase 40-0%" shows twice, before and after the ritual.
 4. **Split 2**: Mech Rider, Sniper
 5. **Phase 3**
 
-Today: **Partly**. All there. The names of the enemies could be added to the splits.
-
 ### Harvest Temple
 
 1. **Purification 1**
 2. **Jormag**
 3. **Primordus**
 4. **Kralkatorrik**
-5. **Void Saltspray Dragon** (timecaster part)
+5. **Purification 2** (second row: **Void Time Caster**)
 6. **Mordremoth**
-7. **Giants**
+7. **Giants** (second row, they run into the start of Zhaitan)
 8. **Zhaitan**
-9. **Void Goliath / Obliterator**
-10. **Soo-Won**, split into **Soo-Won 1, 2, ...**
-
-The exact order of the parts between the dragons (CM) needs your check (?).
-
-Today: **Partly**. Only the six dragons.
+9. **Purification 3** (second row: **Void Saltspray Dragon**)
+10. **Soo-Won 1**
+11. **Purification 4**
+12. **Soo-Won 2**, and so on (second row: **Void Goliath**, **Void Obliterator**)
 
 ### Old Lion's Court
 
-Three parts: **Vermilion**, **Indigo**, **Arsenite** (CM: all three again together). Each splits by health:
+Three parts: **Vermilion**, **Indigo**, **Arsenite**. Each splits by health:
 
-- Normal: **100-60**, **60-20**, **20-0**
-- CM: **100-80**, **80-40**, **40-10**, **10-0**
+- Normal: **100-80**, **80-40**, **40-10**, **10-0**
+- CM: **100-60**, **60-20**, **20-0**
 
-Today: **Partly (wrong)**. Ten phases without names.
+An earlier version of this list had the two the other way round. EI and your normal mode log agree with the one above.
+
+At the end of the CM all three are there again. Those that can be damaged at the same time share one phase, for example "Vermilion, Indigo, Arsenite 20% - 0%" (only covered by a test).
 
 ## Strikes: Secrets of the Obscure
 
@@ -488,8 +381,6 @@ Today: **Partly (wrong)**. Ten phases without names.
 
 - **Phase n**: fighting Dagda
 - **Tormented n**: from a group of Tormented appearing until they die
-
-Today: **Missing**.
 
 ### Temple of Febe (Cerus)
 
@@ -499,44 +390,7 @@ Today: **Missing**.
 4. **Split 2**
 5. **Phase 3**: to death
 
-Inside phase 3:
+Inside phase 3 (second row):
 
 - **50% - 10%**
 - **Enraged Smash**: after the CC bar at 10%
-
-Today: **Missing**.
-
-## Strikes: Visions of Eternity
-
-### Guardian's Glade (Kela)
-
-- **Phase 1, 2, ...**: Kela is above ground
-- **Storm Phase 1, 2, ...**: Kela is burrowed
-
-### Nexus of Eternity (Vloxx)
-
-1. **Staff Phase**: above 70%
-2. **Split 1**
-3. **Spear Phase**: 70% to 40%
-4. **Split 2**
-5. **Sword Phase**: 40% to 10%
-6. **Split 3**
-7. **Final Form Phase**: below 10%
-
-Today: **Missing**.
-
-## Festival
-
-### Freezie
-
-1. **Phase n**: Freezie can be damaged
-2. **Heal n**: Freezie is invulnerable
-
-Today: **OK** (the heal phases are called "Split").
-
-## Questions for you
-
-1. **Names of the splits**: keep "Split", or name them after what happens (for example "Kernan", "Embodiments")?
-2. **Overlapping phases** (Deimos bursts, Cerus 50% - 10%, Greer shields): should the timeline show them as a second row, or leave them out?
-3. **Fights without phases**: fine to leave them empty?
-4. **Fractals and golems** are not in this list. Should they be added?

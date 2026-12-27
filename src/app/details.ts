@@ -1,8 +1,9 @@
-/* The mode and the length of the logs in the list. Each log has to be read for them, so they come one after the other and are kept in the browser. */
+/* The mode, the length and the result of the logs in the list. Each log has to be read for them, so they come one after the other and are kept in the browser. */
 import type { DetailAnswer, LogDetail } from "./details-worker.ts";
 import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 
-const STORE = "log-details";
+/* a new name whenever more is kept, so that the logs are read again */
+const STORE = "log-details-2";
 
 export class LogDetails {
   /** By path and size, null for a log that cannot be read */
@@ -12,7 +13,9 @@ export class LogDetails {
   private isBusy = false;
 
   /** `onLost` hears why, if the logs cannot be loaded anymore. */
-  constructor(private readonly onLost: (message: string) => void) {}
+  constructor(private readonly onLost: (message: string) => void) {
+    localStorage.removeItem("log-details");
+  }
 
   /** Forgets what was not read yet, as the list has changed */
   clear(): void {

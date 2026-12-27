@@ -79,7 +79,8 @@ export class OpenScreen {
     setText(this.note, "");
   });
   private filter = FILTERS[0];
-  private readonly filters = element(".mode-filter");
+  private hideFailed = false;
+  private readonly filters = element(".log-filters");
   private refresh: number | undefined;
   /** Counts how often the list was built, so that what was asked for an earlier one is ignored */
   private builds = 0;
@@ -98,19 +99,29 @@ export class OpenScreen {
     this.reload.onclick = () => void this.reloadLogs();
 
     this.filters.hidden = true;
-    this.filters.append(
+    const modes = element(
+      ".mode-filter",
       ...FILTERS.map((filter) => {
         const choice = element("button", filter.label);
         choice.title = filter.title;
         choice.setAttribute("aria-pressed", String(filter === this.filter));
         choice.onclick = () => {
           this.filter = filter;
-          for (const other of this.filters.children) other.setAttribute("aria-pressed", String(other === choice));
+          for (const other of modes.children) other.setAttribute("aria-pressed", String(other === choice));
           this.showLogs();
         };
         return choice;
       }),
     );
+    const kills = element("button", "Hide failed");
+    kills.title = "Only fights that ended in a kill";
+    kills.setAttribute("aria-pressed", "false");
+    kills.onclick = () => {
+      this.hideFailed = !this.hideFailed;
+      kills.setAttribute("aria-pressed", String(this.hideFailed));
+      this.showLogs();
+    };
+    this.filters.append(element(".kill-filter", kills), modes);
 
     this.search.type = "search";
     this.search.placeholder = PASTE_LINK;
@@ -185,13 +196,14 @@ export class OpenScreen {
     }
     const words = query.split(/\s+/);
     const searched = this.logs.filter((log) => words.every((word) => log.text.includes(word)));
-    const found = this.filter === FILTERS[0] ? searched : this.filterByMode(searched);
+    const isFiltered = this.filter !== FILTERS[0] || this.hideFailed;
+    const found = isFiltered ? this.filterByDetail(searched) : searched;
     const byDay = new Map<string, ListedLog[]>();
     for (const log of found) {
       const day = dayFormat.format(log.date);
       if (!byDay.get(day)?.push(log)) byDay.set(day, [log]);
     }
-    if (this.filter === FILTERS[0]) setText(this.note, this.logs.length > 0 && found.length === 0 ? "No log fits your search." : "");
+    if (!isFiltered) setText(this.note, this.logs.length > 0 && found.length === 0 ? "No log fits your search." : "");
     let before = 0;
     const days = [...byDay].flatMap(([day, logs]) => {
       const isOpen = this.openDays.get(day) ?? before < OPEN_LOGS;
@@ -201,16 +213,19 @@ export class OpenScreen {
     this.list.replaceChildren(...days);
   }
 
-  /** The mode is only known once a log was read, so the list grows while they are. */
-  private filterByMode(logs: ListedLog[]): ListedLog[] {
+  /** The mode and the result are only known once a log was read, so the list grows while they are. */
+  private filterByDetail(logs: ListedLog[]): ListedLog[] {
     const unread = logs.filter((log) => this.details.peek(log) === undefined);
     let left = unread.length;
     const build = this.builds;
     const showNote = (found: number) => {
-      if (left > 0) setText(this.note, `Reading ${left.toLocaleString()} more logs to tell their mode…`);
+      if (left > 0) setText(this.note, `Reading ${left.toLocaleString()} more logs to filter them…`);
       else setText(this.note, found === 0 && this.logs.length > 0 ? "No log fits your search." : "");
     };
-    const found = logs.filter((log) => this.filter.fits(this.details.peek(log)?.mode));
+    const found = logs.filter((log) => {
+      const detail = this.details.peek(log);
+      return this.filter.fits(detail?.mode) && (!this.hideFailed || detail?.isKill === true);
+    });
     showNote(found.length);
     for (const log of unread) {
       this.details.ask(log, () => {

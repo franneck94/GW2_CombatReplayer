@@ -187,13 +187,22 @@ button.primary:hover {
   font-weight: 700;
 }
 
-.mode-filter {
+.log-filters {
   display: flex;
   justify-content: flex-end;
+  gap: 10px;
   margin: 12px 2px 0;
 }
 
-.mode-filter button {
+.log-filters[hidden] {
+  display: none;
+}
+
+.mode-filter {
+  display: flex;
+}
+
+.log-filters button {
   min-width: 52px;
   padding: 3px 10px;
   border: 1px solid var(--edge);
@@ -213,7 +222,11 @@ button.primary:hover {
   border-radius: 0 4px 4px 0;
 }
 
-.mode-filter button[aria-pressed="true"] {
+.kill-filter button {
+  border-radius: 4px;
+}
+
+.log-filters button[aria-pressed="true"] {
   background: rgba(96, 66, 34, 0.8);
   color: var(--text);
 }

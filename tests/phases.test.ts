@@ -103,18 +103,18 @@ describe("phases of the raids", () => {
   });
 
   it("have the soul splits of Dhuum inside of his fight", () => {
+    const split = (time: number) => ({ time: START + time, source: PLAYER, target: PLAYER, skill: 48281, buff: 1, id: time, value: 8000 });
     const log = fight(19450, [[0, 100]])
-      .cast(START + 10_000, START + 11_000, BOSS, 48210)
-      .cast(START + 14_000, START + 20_000, BOSS, 48398)
+      .event(split(10_000), split(20_000), split(45_000))
       .cast(START + 30_000, START + 31_000, BOSS, 47396)
       .cast(START + 40_000, START + 41_000, BOSS, 47304);
     expect(phasesOf(log)).toEqual([
       ["Dhuum Fight", 0, 30_000],
       ["Shielded Dhuum", 30_000, 40_000],
       ["Ritual", 40_000, 60_000],
-      ["Pre-Soulsplit 1", 0, 10_000],
-      ["Soulsplit 1", 10_000, 20_000],
-      ["Pre-Ritual", 20_000, 30_000],
+      ["Pre-Split", 0, 10_000],
+      ["Soul Split 1", 10_000, 20_000],
+      ["Soul Split 2", 20_000, 30_000],
     ]);
   });
 

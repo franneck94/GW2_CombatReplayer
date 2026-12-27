@@ -34,7 +34,9 @@ const soullessHorror: PhaseRule = ({ replay }, boss) => {
   );
 };
 
-const [MAJOR_SOUL_SPLIT, VULNERABLE_AGAIN, GREATER_DEATH_MARK, CATACLYSMIC_CYCLE] = [47396, 47304, 48210, 48398];
+const [MAJOR_SOUL_SPLIT, VULNERABLE_AGAIN] = [47396, 47304];
+/** Somebody whose soul was split off has this. */
+const MORTAL_COIL = 48281;
 /** Dhuum is invulnerable until the events before him are done, which takes at least this long. */
 const MIN_EVENTS = 115_000;
 
@@ -55,13 +57,14 @@ const dhuum: PhaseRule = ({ replay }, boss) => {
   );
 
   const end = shield ?? replay.end;
-  const marks = castsBy(boss, GREATER_DEATH_MARK).filter((cast) => cast.start >= start && cast.start < end);
-  const cycles = castsBy(boss, CATACLYSMIC_CYCLE).filter((cast) => cast.start >= start && cast.start < end);
-  if (cycles.length === 0 || marks.length < cycles.length) return mains;
-  const splits = cycles.map((cycle, index) => ({ start: marks[index].start, end: cycle.end }));
-  const inside = splitPhases(start, end, splits, (index) => `Pre-Soulsplit ${index + 1}`, (index) => `Soulsplit ${index + 1}`);
-  /* after the last one there is no other one to wait for */
-  if (inside.at(-1)?.name === `Pre-Soulsplit ${splits.length + 1}`) inside.at(-1)!.name = ritual === undefined ? "Pre-Wipe" : "Pre-Ritual";
+  /* one player after the other loses their soul, already during the events before him */
+  const splits = replay.actors
+    .filter((actor) => actor.kind === "player")
+    .flatMap((player) => timesWith(player, MORTAL_COIL).map((span) => span.start))
+    .filter((time) => time > start && time < end)
+    .sort((a, b) => a - b);
+  if (splits.length === 0) return mains;
+  const inside = phasesFrom([{ name: "Pre-Split", start }, ...splits.map((time, index) => ({ name: `Soul Split ${index + 1}`, start: time }))], end);
   return [...mains, ...isExtra(inside)];
 };
 

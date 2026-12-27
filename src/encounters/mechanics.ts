@@ -346,7 +346,7 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   /* until the circles trigger, see src/encounters/cairn.ts */
   Cairn: (context) => castMarks(context, "Green circles", "#3ee05a", { 37611: 6300, 37629: 3300, 37642: 6300, 37673: 6300, 38074: 6300, 38302: 3300 }),
   SoullessHorror: (context) => castMarks(context, "Defiance bar (Howling Death)", "#5fe8ec", { 48662: undefined }),
-  Dhuum: (context) => castMarks(context, "Dip (Death Mark)", "#ffa03c", { 48176: undefined }),
+  Dhuum: (context) => [...castMarks(context, "Dip (Death Mark)", "#ffa03c", { 48176: undefined }), ...castMarks(context, "Suck in (Cataclysmic Cycle)", "#c77dff", { 48398: undefined })],
 };
 
 /** Adds the counted mechanics and the marks of the timeline. It runs after the module of the boss. */
