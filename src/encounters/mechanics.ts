@@ -8,6 +8,7 @@ import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mech
 import { positionAt, valueAt } from "../replay/tracks.ts";
 import { greensOf } from "./cairn.ts";
 import { MUSHROOM_HEALTH, MUSHROOM_SIZE } from "./salvation-pass.ts";
+import { greensOfGuardian } from "./spirit-vale.ts";
 import { findGadgets, timesIn, timesWith } from "./tools.ts";
 import type { EncounterContext } from "./types.ts";
 
@@ -206,10 +207,11 @@ const controlled = (kinds: Control["kind"][]): Rule => (context) => {
 
 /* ---------------------------------------------------------------- Cairn */
 
-/** Who stands in one of its green circles when it triggers */
-const greensTaken: Rule = (context) => {
+/** Who stands in a green circle when it triggers */
+const greensTaken = (circlesOf: (context: EncounterContext) => { x: number; y: number; radius: number; end: number }[]): Rule => (context) => {
+  if (context.events.isSummary) return undefined;
   const place = { x: 0, y: 0, z: 0 };
-  return greensOf(context)
+  return circlesOf(context)
     .flatMap(({ x, y, radius, end }) =>
       playersOf(context).flatMap((player) => {
         if (valueAt(player.life, end, LifeState.Alive) !== LifeState.Alive || !positionAt(player.path, end, place)) return [];
@@ -220,6 +222,11 @@ const greensTaken: Rule = (context) => {
 };
 
 const SPECTRAL_DARKNESS = 31498;
+
+/** Unstable Magic Spike of the Vale Guardian and of the green guardian, which teleports whom it hits */
+const MAGIC_SPIKES = [31392, 31860];
+/** Not evaded, blocked or taken by invulnerability */
+const landed = ({ kind }: RawHit) => kind !== HitKind.Block && kind !== HitKind.Evade && kind !== HitKind.Absorb && kind !== HitKind.Miss;
 
 const CAIRN_GREENS = [37611, 37629, 37642, 37673, 38074, 38302];
 /** Displacement of Cairn, which teleports whom it hits */
@@ -236,6 +243,10 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Knocked", title: "Knocked down or launched", find: controlled(["knockdown", "launch", "float"]) },
     { name: "Feared", title: "Feared", find: controlled(["fear"]) },
   ],
+  ValeGuardian: [
+    { name: "Ported", title: "Teleported (Unstable Magic Spike)", find: hitBy(MAGIC_SPIKES, 500, landed) },
+    { name: "Greens", title: "Stood in a green circle when it exploded", find: greensTaken(greensOfGuardian) },
+  ],
   Gorseval: [{ name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) }],
   Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
   ConjuredAmalgamate: [
@@ -251,7 +262,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Sacrif.", title: "Sacrificed", find: gained([SACRIFICE]) },
     { name: "CC", title: "CC on those who were sacrificed", isAmount: true, find: sacrificeCc },
   ],
-  Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken }, { name: "Ported", title: "Teleported (Displacement)", find: hitBy([DISPLACEMENT], 500) }],
+  Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken(greensOf) }, { name: "Ported", title: "Teleported (Displacement)", find: hitBy([DISPLACEMENT], 500) }],
   Samarog: [{ name: "Tank CC", title: "Jumped on while his defiance bar is up (Brutalize)", find: gained([38199]) }],
   Deimos: [
     {

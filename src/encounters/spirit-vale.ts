@@ -3,7 +3,7 @@ import type { Fixture, GroundShape } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { addExplosion, areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, isNear, placeFixtures, standing, timesIn, timesWith, type Place } from "./tools.ts";
-import type { EncounterModule } from "./types.ts";
+import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const GUARDIAN_CENTER: [number, number, number] = [-4757, -20606, -2400];
 const GUARDIAN_RADIUS = 1600;
@@ -71,6 +71,12 @@ const FLAME_BLASTS = [31761, 31664];
 const FLAK = { name: "SabethaFlakShot", radius: 100, fire: 78, duration: 25_000 };
 const CANNON_SHIELD = "SabethaCannonBarrier";
 const CANNON_SHIELD_RADIUS = 170;
+
+/** Where and when one of the green circles explodes */
+export function greensOfGuardian({ events, guidOf }: EncounterContext): { x: number; y: number; radius: number; end: number }[] {
+  const green = guidOf(GREEN_EFFECT);
+  return events.effects.filter((effect) => effect.guid === green).map(({ point: [x, y], end }) => ({ x, y, radius: GREEN_RADIUS, end }));
+}
 
 export const valeGuardian: EncounterModule = {
   looks: {

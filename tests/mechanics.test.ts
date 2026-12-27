@@ -61,8 +61,13 @@ describe("mechanics", () => {
     expect(counted(buildReplay(log.read())).Darkness).toEqual([[3000, 1], [5000, 1]]);
   });
 
+  it("counts the teleports of the Vale Guardian and of its green guardian", () => {
+    const log = fight(15438, 0).event(hit(PLAYER, 31392, 3000), hit(PLAYER, 31392, 3200), hit(PLAYER, 31860, 9000));
+    expect(counted(buildReplay(log.read())).Ported).toEqual([[3000, 0], [9000, 0]]);
+  });
+
   it("has nothing to count in a fight without such mechanics", () => {
-    expect(buildReplay(fight(15438, 0).read()).mechanics).toBeUndefined();
+    expect(buildReplay(fight(16235, 0).read()).mechanics).toBeUndefined();
   });
 
   it("counts the one who got to a black oil of Deimos first", () => {
