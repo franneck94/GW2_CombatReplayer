@@ -263,7 +263,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 318px;
+  /* room for all tabs in one line */
+  width: 364px;
   /* in a low window the rows scroll, a few of them stay in view */
   min-height: 140px;
   padding: 4px;
@@ -306,8 +307,9 @@
 }
 
 .damage-meter .mode {
+  flex: none;
   min-width: 22px;
-  padding: 0 8px;
+  padding: 0 6px;
   font-size: 13px;
   line-height: 18px;
 }
@@ -444,7 +446,7 @@
 /* one icon for each column, and as many columns as there are */
 .damage-meter:has(.gear:not([hidden])) {
   width: max-content;
-  min-width: 318px;
+  min-width: 364px;
   max-width: 60vw;
 }
 
