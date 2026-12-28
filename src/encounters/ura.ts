@@ -193,15 +193,8 @@ export const ura: EncounterModule = {
       const water = SPLASHES[guid];
       if (water) splash(time, water.seconds, point, water.radius ?? water.perScale! * scale, water.color);
 
-      /* Without a scale it is a landing or a new geyser, where the game throws up no water */
-      if (guid === Effect.Impact && scale < 1) {
-        const radius = isHard ? 350 : 200;
-        splash(time, 2, point, radius, WATER);
-        shapes.push(area({ start: time, end: time + 1500, size: [radius], color: WATER, style: "water", point }));
-      } else if (guid === Effect.Slam) {
-        const radius = isHard ? 300 : 160;
-        splash(time, 1.3, point, radius * 0.8, WATER);
-        shapes.push(area({ start: time, end: time + 900, size: [radius], color: HEAT, opacity: 0.6, point }));
+      if (guid === Effect.Slam) {
+        shapes.push(area({ start: time, end: time + 900, size: [isHard ? 300 : 160], color: HEAT, opacity: 0.6, point }));
       } else if (guid === Effect.SlamCone) {
         const facing = boss ? facingAt(boss.facing, time, rotation) : rotation;
         shapes.push(area({ start: time, end: time + 2000, kind: "pie", size: [1000, 60], color: WARNING, isGrowing: true, point, rotation: facing }));

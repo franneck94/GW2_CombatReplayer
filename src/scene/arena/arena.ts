@@ -163,6 +163,16 @@ export class Arena {
     return () => fixed;
   }
 
+  /**
+   * The height in the scene of what lies on the ground below somebody. The log can have them a few inches below the floor,
+   * like Ura in the middle of her arena, and the areas around them would be hidden under it.
+   */
+  standingAt(position: { x: number; y: number; z: number }): number {
+    if (this.grounds.length > 0) return position.y;
+    const below = -this.stageAt(position.y, position).floor.at(position.x / METERS, -position.z / METERS) * METERS - position.y;
+    return below > 0 && below < FLOOR_TOLERANCE ? position.y + below : position.y;
+  }
+
   /** How much the ground rises to the east and to the south at a place in the scene. All arenas but a long way are almost flat. */
   slopeAt(x: number, z: number): [east: number, south: number] {
     const { isOnWay, bottomAt } = this.stages[0];

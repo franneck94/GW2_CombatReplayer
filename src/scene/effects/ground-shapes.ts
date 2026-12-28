@@ -372,6 +372,8 @@ export class GroundShapes {
     groundAt: (point: [number, number, number], start: number) => (time: number) => number,
     /** At a place in the scene */
     private readonly slopeAt: (x: number, z: number) => [east: number, south: number],
+    /** The height of the ground below somebody, for the shapes that go with an actor */
+    private readonly standingAt: (position: Vector3) => number,
     drape?: Drape,
   ) {
     this.times = Int32Array.from(shapes, (shape) => shape.start);
@@ -436,7 +438,7 @@ export class GroundShapes {
     const rotation = shape.rotation === "facing" ? (anchor?.facing ?? 0) : turnAt(shape, time);
     const [x, z] = anchor ? [anchor.position.x, anchor.position.z] : [shape.point[0] * METERS, -shape.point[1] * METERS];
     this.slope.setXY(index, ...this.slopeAt(x, z));
-    this.center.setXYZ(index, x + Math.cos(rotation) * ahead, (anchor ? anchor.position.y : height) + lift, z - Math.sin(rotation) * ahead);
+    this.center.setXYZ(index, x + Math.cos(rotation) * ahead, (anchor ? this.standingAt(anchor.position) : height) + lift, z - Math.sin(rotation) * ahead);
 
     const isRound = shape.kind === "circle" || shape.kind === "pie" || shape.kind === "hexagon";
     const progress = (time - shape.start) / Math.max(1, shape.end - shape.start);

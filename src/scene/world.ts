@@ -104,7 +104,7 @@ export class World {
     this.bordered = new Set(replay.shapes.filter((shape) => shape.style === "border").map((shape) => shape.anchor));
     this.environment = new Environment(this.scene, arena.noise);
     this.map = new ArenaMap(this.renderer, this.scene, arena, this.environment);
-    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), arena.drape);
+    this.shapes = new GroundShapes(replay.shapes, arena.noise, (point, start) => arena.groundAt(point, start), (x, z) => arena.slopeAt(x, z), (position) => arena.standingAt(position), arena.drape);
     this.links = new Links(replay.links, arena.noise);
     this.thrown = new ThrownThings(replay.thrown ?? []);
     this.scene.add(this.thrown.group);
@@ -247,7 +247,7 @@ export class World {
   private placeRing(ring: Mesh, place: ActorPlace | undefined, radius: number): void {
     ring.visible = place?.isVisible ?? false;
     if (!place) return;
-    ring.position.copy(place.position).y += 0.06;
+    ring.position.copy(place.position).y = this.arena.standingAt(place.position) + 0.06;
     ring.scale.setScalar(radius);
   }
 

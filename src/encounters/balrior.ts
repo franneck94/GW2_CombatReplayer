@@ -10,20 +10,22 @@ const CONDUIT = { health: 15_276, width: 50 };
 const CHARGES = [{ buffs: [74846, 75963], radius: 100 }, { buffs: [75128, 75433], radius: 200 }, { buffs: [75017, 75654], radius: 400 }];
 const PRESENCE = { buffs: [74982, 75588], radius: 700 };
 /** They follow a player first, and then they are shot. */
-const BEAMS = [{ loading: [75198, 75960, 75956], shot: [74922, 75726], color: "#ffb81e", width: 80 }, { loading: [75090, 75986, 75451], shot: [74726, 75619], color: "#ff2030", width: 160 }];
+const BEAMS = [{ loading: [75198, 75960, 75956], shot: [74922, 75726], color: "#ff8a0a", width: 80 }, { loading: [75090, 75986, 75451], shot: [74726, 75619], color: "#ff2030", width: 160 }];
 /** The arrow on the ground that shows where one goes: it ends inside of the arena, after a picture of the game. The head is wider than the beam. */
 const ARROW = { length: 2600, head: 2.5 };
 /** Balls that players have to take, for one, two or three of them */
 const GREENS = [{ species: [26798, 26884], radius: 90 }, { species: [26783, 26813], radius: 185 }, { species: [26727, 26871], radius: 285 }];
 /** Eight parts of a ring that break open together */
 const EARTHREND = { effect: "DecimaEarthrendDoughnutSlice", radius: [1200, 3000] };
+/** Chorus of Thunder spreads the squad. The data does not say that its circles go with those whom they are on. */
+const CHORUS = { effect: "DecimaChorusOfThunderAoE", radius: 285 };
 /** The ball above Decima, 800 inches over the ground */
 const CHARGE_BALL = { guid: "F8BEBAA1D2B67548856914173DC52441", radius: 190 };
 
 export const decima: EncounterModule = {
   isRelevant: (agent, events) => agent.kind === "gadget" && agent.hitboxWidth === CONDUIT.width && events.histories.get(agent)?.maxHealth === CONDUIT.health,
 
-  effects: [EARTHREND.effect],
+  effects: [EARTHREND.effect, CHORUS.effect],
   links: [
     { buffs: [74761, 75763], kind: "warning", color: "#ff3848", width: 60 },
     { buffs: [74962, 75479], kind: "lightning", color: "#7428ff", width: 72 },
@@ -53,6 +55,13 @@ export const decima: EncounterModule = {
       if (beam && start && end) replay.links.push({ kind: "beam", from: pointOf(start, time - 500), to: pointOf(end, time + 500), start: time, end: time + 1000, color: beam.color, width: beam.width * 1.6 });
     }
     replay.links.sort((a, b) => a.start - b.start);
+
+    const chorus = guidOf(CHORUS.effect);
+    /* on players, and on the conduits that are charged */
+    for (const { guid, time, end, anchor } of events.effects) {
+      const target = guid === chorus ? actorOf(anchor) : undefined;
+      if (target) replay.shapes.push(area({ start: time, end, size: [CHORUS.radius], color: "#ff7a00", opacity: 0.3, isGrowing: true, anchor: target.id }));
+    }
 
     const slices = events.effects.filter(({ guid }) => guid === guidOf(EARTHREND.effect));
     for (const { time, end, source } of slices.filter((slice, index) => index === 0 || slice.time - slices[index - 1].time > 1000)) {
