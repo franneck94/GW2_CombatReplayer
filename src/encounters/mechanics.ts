@@ -2,6 +2,7 @@
  * The mechanics of each boss that are counted for each player, and those that are marked on the timeline.
  * The ids are those of Elite Insights, and each one was checked in a log.
  */
+import { buffs } from "../data/index.ts";
 import type { Agent } from "../replay/build/agents.ts";
 import type { RawHit } from "../replay/build/events.ts";
 import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mechanic } from "../replay/model.ts";
@@ -211,6 +212,45 @@ const SHOCKWAVE = 37996;
 /** Prisoner Sweep and Bludgeon, the two swings of his spear */
 const SPEAR_SWINGS = [38168, 38305];
 
+/* ---------------------------------------------------------------- Greer */
+
+/** The hit of the wave that goes out after each stomp of Greer. It takes boons away. */
+const WAVE_OF_CORRUPTION = 74867;
+
+const strippedByWave: Rule = (context) => {
+  const { events } = context;
+  const stripped = events.buffLosses.filter(({ buff }) => buffs[buff]?.class === "Boon");
+  /* a wave can hit a player several times */
+  return hitBy([WAVE_OF_CORRUPTION], 2000, ({ time, source, target }) => stripped.some((loss) => loss.target === target && loss.by === source && Math.abs(loss.time - time) < 50))(context);
+};
+
+/** Gree and Reeg send these to Greer, to make it stronger. A player who is in the way takes one. */
+const EMPOWERING_BLAST = 75154;
+/** Played where an orb reaches Greer */
+const ORB_ARRIVES = "F0ADFC05";
+/** How near a player has to be to where an orb ends to be the one who stopped it, in inches */
+const ORB_REACH = 200;
+
+const removedOrbs: Rule = (context) => {
+  const { events } = context;
+  if (events.isSummary) return undefined;
+  const arrivals = events.effects.filter(({ guid }) => guid.startsWith(ORB_ARRIVES));
+  const place = { x: 0, y: 0, z: 0 };
+  return events.missiles
+    .flatMap(({ skill, end, hitAt }) => {
+      if (skill !== EMPOWERING_BLAST || !hitAt) return [];
+      if (arrivals.some(({ time, point: [x, y] }) => Math.abs(time - end) < 100 && Math.hypot(x - hitAt[0], y - hitAt[1]) < 50)) return [];
+      let nearest: { player: number; away: number } | undefined;
+      for (const player of playersOf(context)) {
+        if (valueAt(player.life, end, LifeState.Alive) !== LifeState.Alive || !positionAt(player.path, end, place)) continue;
+        const away = Math.hypot(place.x - hitAt[0], place.y - hitAt[1]);
+        if (away < (nearest?.away ?? ORB_REACH)) nearest = { player: player.id, away };
+      }
+      return nearest ? [{ time: end, player: nearest.player, amount: 1 }] : [];
+    })
+    .sort((a, b) => a.time - b.time);
+};
+
 /* ---------------------------------------------------------------- what throws players around */
 
 const controlled = (kinds: Control["kind"][]): Rule => (context) => {
@@ -299,7 +339,11 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Blind", title: "Blinded (Radiant Blindness)", find: gained([56593]) },
     { name: "Pillar", title: "Chosen for a pillar", find: marked(["591BDFC7F39F7949B1BE60267D3CF437"]) },
   ],
-  GreerTheBlightbringer: [{ name: "Knocked", title: "Knocked away by Rake the Rot or Sweep the Mold, without stability", find: hitBy(GREER_KNOCKS, 1500, withoutStability) }],
+  GreerTheBlightbringer: [
+    { name: "Knocked", title: "Knocked away by Rake the Rot or Sweep the Mold, without stability", find: hitBy(GREER_KNOCKS, 1500, withoutStability) },
+    { name: "Stripped", title: "Boons taken away by a wave (Wave of Corruption)", find: strippedByWave },
+    { name: "Orbs", title: "Stopped an orb on its way to Greer (Empowering Blast)", find: removedOrbs },
+  ],
   DecimaTheStormsinger: [
     { name: "Arrow", title: "Target of an arrow (Fluxlance)", find: gained(FLUXLANCE_TARGETS) },
     { name: "Red", title: "Target of the red arrow", find: gained([74845]) },

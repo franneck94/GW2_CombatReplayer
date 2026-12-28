@@ -7,7 +7,7 @@ import { CatmullRomCurve3, Vector3, type BufferGeometry, type MeshStandardMateri
 import { createRandom } from "../../arena/random.ts";
 import { ball, bowl, cone, crag, ring, shard, tube } from "../../figure/geometry.ts";
 import { glowing, rough, smooth } from "../creature.ts";
-import { around, both, crawling, floating, nodding, Sculpture, striking, waving, type Limb, type Motion } from "../sculpture.ts";
+import { all, around, both, crawling, floating, nodding, Sculpture, striking, waving, type Limb, type Motion } from "../sculpture.ts";
 import { pointTo, type Point } from "./bones.ts";
 
 /** Of the picture in one meter */
@@ -336,6 +336,17 @@ function leg(side: 1 | -1, isFront: boolean): Pieces {
   );
 }
 
+/**
+ * A front leg that is lifted high and brought down hard, 0.9 s after it started to rise. See src/encounters/greer.ts for when.
+ * It comes on top of its crawling.
+ */
+const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
+  const since = state?.name === "stomp" ? state.since : Infinity;
+  const lift = since < 0.65 ? Math.sin((since / 0.65) * (Math.PI / 2)) : since < 0.75 ? 1 : since < 0.9 ? 1 - ((since - 0.75) / 0.15) ** 2 : 0;
+  part.rotation.x = -lift * 0.6;
+  part.rotation.z += side * lift * 0.35;
+};
+
 export function greerTitan(scale: number): Sculpture {
   const grain = { grain: [1, 0.2, 1] as [number, number, number], depth: 2.3, contrast: 1.15 };
   const moss = { color: 0x55602a, amount: 0.3, size: 1.1 };
@@ -358,7 +369,8 @@ export function greerTitan(scale: number): Sculpture {
   });
   const legs = both((side) => [true, false].map((isFront): Limb => {
     const phase = (isFront ? 0 : Math.PI) + (side > 0 ? Math.PI : 0);
-    return part(sided(side)(560, 480, isFront ? 0 : -0.2), crawling(phase, side), leg(side, isFront));
+    const motion = isFront && side > 0 ? all(crawling(phase, side), stomping(side)) : crawling(phase, side);
+    return part(sided(side)(560, 480, isFront ? 0 : -0.2), motion, leg(side, isFront));
   })).flat();
 
   const [purple, yellow] = [smooth(0x6a22a0, { emissive: 0x7a2ac0, emissiveIntensity: 0.55, roughness: 0.6 }), smooth(0xd8d020, { emissive: 0xd0c818, emissiveIntensity: 0.5, roughness: 0.6 })];

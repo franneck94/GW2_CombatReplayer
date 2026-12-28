@@ -126,6 +126,8 @@ export interface RawBuffLoss {
   time: number;
   buff: number;
   target: Agent;
+  /** Who took it away, if somebody did */
+  by?: Agent;
 }
 
 export interface RawEffect {
@@ -155,6 +157,8 @@ export interface RawMissile {
   target: Agent | undefined;
   /** In inches per second */
   speed: number;
+  /** Where it flew into something, if it did not just vanish */
+  hitAt?: Vector;
 }
 
 /** That somebody is thrown around or feared. arcdps writes it like damage of a skill that stands for the kind. */
@@ -543,7 +547,7 @@ class EventCollector implements Events {
     this.changeBoon(event, agent, isAll ? "clear" : "remove");
     if (isAll) {
       this.stacks(agent, event.skill).clear(time);
-      this.buffLosses.push({ time, buff: event.skill, target: agent });
+      this.buffLosses.push({ time, buff: event.skill, target: agent, by: this.agents.find(event.target) });
     } else this.stacks(agent, event.skill).remove(time, event.trackableId, event.value);
   }
 
@@ -606,6 +610,8 @@ class EventCollector implements Events {
     if (!missile) return;
     if (missile.current) missile.current.end = Math.min(missile.current.end, time);
     if (event.stateChange === StateChange.MissileRemove) {
+      /* the byte is not set for those that are taken away, like by the next phase of a fight */
+      if (missile.current && event.isShields) missile.current.hitAt = [event.int16(28) * 10, event.int16(30) * 10, event.int16(32) * 10];
       this.missilesById.delete(id);
       return;
     }

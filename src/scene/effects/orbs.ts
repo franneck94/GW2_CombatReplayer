@@ -6,7 +6,10 @@ import { METERS } from "../space.ts";
 const MAX_ORBS = 600;
 /** Of the ball in its picture, as there is light around it */
 const BALL_PART = 0.68;
-const STYLES: Record<OrbLook["style"], number> = { ball: 0, ring: 1, flash: 2 };
+/** Of the sphere in its picture, as there is smoke around it */
+const SPHERE_PART = 0.62;
+const PARTS: Partial<Record<OrbLook["style"], number>> = { ball: BALL_PART, rot: SPHERE_PART };
+const STYLES: Record<OrbLook["style"], number> = { ball: 0, ring: 1, flash: 2, rot: 3 };
 
 const VERTEX = /* glsl */ `
   attribute vec4 center;    /* and the radius */
@@ -19,7 +22,7 @@ const VERTEX = /* glsl */ `
     vTint = tint;
     vStrength = strength;
     /* the flash is much higher than the orb */
-    vPlace = position.xy * (tint.a > 1.5 ? vec2(1.0, 2.6) : vec2(1.0));
+    vPlace = position.xy * (tint.a > 1.5 && tint.a < 2.5 ? vec2(1.0, 2.6) : vec2(1.0));
     vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
     vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
     float radius = max(center.w, distance(cameraPosition, center.xyz) * 0.0062);
@@ -42,6 +45,25 @@ const FRAGMENT = /* glsl */ `
     return vec4(light * body + color * halo * 0.75, body * 0.95 + halo * 0.45);
   }
 
+  /* a dark sphere with a bright rim, and purple and yellow smoke that turns around it */
+  vec4 rot(vec3 color, float radius) {
+    float away = length(vPlace);
+    float angle = atan(vPlace.y, vPlace.x);
+    float part = away / radius;
+    float twist = angle + away * 4.0 - time * 1.6;
+    float thick = 0.5 + 0.5 * sin(twist * 3.0 + 1.6 * sin(angle * 5.0 + time * 2.1));
+    float bright = smoothstep(0.55, 0.95, 0.5 + 0.5 * sin(twist * 4.0 - time + 2.0 * sin(angle * 2.0 - time * 0.7)));
+    float smoke = smoothstep(0.82, 1.02, part) * smoothstep(1.0, 0.66 + 0.24 * thick, away) * (0.45 + 0.55 * thick);
+    vec4 around = vec4(mix(vec3(0.17, 0.008, 0.27), vec3(1.0, 0.72, 0.02), bright), 1.0) * smoke;
+    float body = smoothstep(1.05, 0.96, part) * 0.9;
+    vec2 inside = vPlace / radius;
+    float cloud = sin(dot(inside, vec2(4.3, 2.1)) + time * 1.7 + 2.0 * sin(inside.y * 3.1 - time)) * sin(dot(inside, vec2(-1.7, 4.9)) - time * 1.1);
+    vec3 glass = mix(vec3(0.07, 0.022, 0.006), color, clamp(part * part * 0.75 + cloud * 0.3, 0.0, 1.0));
+    float rim = smoothstep(0.11, 0.02, abs(part - 0.93));
+    glass = mix(glass, vec3(1.0, 0.82, 0.22), rim * 0.85);
+    return vec4(glass * body, body) + around * (1.0 - body);
+  }
+
   void main() {
     float away = length(vPlace);
     float angle = atan(vPlace.y, vPlace.x);
@@ -52,7 +74,8 @@ const FRAGMENT = /* glsl */ `
       float ring = smoothstep(0.15, 0.04, abs(away - 0.8 + wave));
       light = ball(vTint.rgb, 0.4) + vec4(vec3(ring), ring * 0.9);
       light += vec4(vec3(0.85, 0.95, 1.0), 0.6) * 0.16 * smoothstep(0.84, 0.76, away);
-    } else {
+    } else if (vTint.a > 2.5) light = rot(vTint.rgb, ${SPHERE_PART});
+    else {
       float ray = exp(-abs(vPlace.x) * 15.0) * smoothstep(2.6, 0.0, abs(vPlace.y)) + exp(-abs(vPlace.y) * 26.0) * smoothstep(1.0, 0.0, abs(vPlace.x));
       light = ball(vTint.rgb, 0.6) * smoothstep(1.0, 0.8, away) + vec4(mix(vTint.rgb, vec3(1.0), 0.75), 0.9) * min(1.0, ray * 1.3);
     }
@@ -89,7 +112,7 @@ export class Orbs {
     if (this.count >= MAX_ORBS) return;
     const index = this.count++;
     this.color.set(look.color);
-    this.center.setXYZW(index, center.x, center.y, center.z, (look.radius * METERS) / (look.style === "ball" ? BALL_PART : 1));
+    this.center.setXYZW(index, center.x, center.y, center.z, (look.radius * METERS) / (PARTS[look.style] ?? 1));
     this.tint.setXYZW(index, this.color.r, this.color.g, this.color.b, STYLES[look.style]);
     this.strength.setX(index, strength);
   }

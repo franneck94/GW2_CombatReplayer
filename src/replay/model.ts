@@ -265,8 +265,8 @@ export interface Sparks {
 
 /** How a missile looks that everybody has to watch. `radius` is in inches. */
 export interface OrbLook {
-  /** A shining ball, a light in a white ring, or a light with a high flash */
-  style: "ball" | "ring" | "flash";
+  /** A shining ball, a light in a white ring, a light with a high flash, or a dark sphere in coloured smoke */
+  style: "ball" | "ring" | "flash" | "rot";
   color: string;
   radius: number;
 }

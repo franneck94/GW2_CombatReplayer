@@ -1,10 +1,10 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
 import type { RawEffect } from "../replay/build/events.ts";
-import type { GroundShape, Missile, OrbLook, Replay } from "../replay/model.ts";
+import type { Actor, GroundShape, Missile, OrbLook, Replay } from "../replay/model.ts";
 import { facingAt } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
 import { area, timesWith } from "./tools.ts";
-import type { EncounterModule } from "./types.ts";
+import type { EncounterContext, EncounterModule } from "./types.ts";
 
 /** An area whose size depends on the skill, as the effect is the same for all of them */
 interface Attack {
@@ -19,6 +19,10 @@ const SWEEP: Attack = { effect: "051F8F1650EE0A44960AD1B865DB4BC5", delay: 1000,
 const SWEEP_ANGLE = 120;
 /** A circle around them */
 const STOMP: Attack = { effect: "BA8654BD3D252C4B9A170EE404FBEA15", delay: 3000, radius: { 74710: 800, 75069: 600, 75248: 1000 } };
+/** A stomping one lifts a leg before each hit and puts it down again, in milliseconds around the hit. */
+const LIFT = { before: 900, after: 200 };
+/** Greer also stomps a wave out, the helpers do not. */
+const HELPERS_STOMP = 75069;
 /** After each stomp of Greer a wave goes to the outside. */
 const WAVE = { effect: "C8D276FDFE582E4485FC5FCE2B617A78", radius: 1500, width: 130, duration: 3000 };
 /*
@@ -38,16 +42,15 @@ const WALL = { color: "#dcff00", size: [200, 100], vines: "#5c7a1e" };
 const INFECTION = { buffs: [74900, 74883], radius: 200 };
 /**
  * What flies slowly through the arena. Gree and Reeg make Greer stronger with their orbs, until a player blocks them on their way.
- * The blobs that follow a player are large, and those that fly off to all sides are small. The colors are a guess.
+ * A blob that follows a player sheds small ones to all sides. Only the blob itself is shown, a dark sphere in purple and yellow smoke.
  */
 const EMPOWERING = { skill: 75154, speed: 300 };
 const BLOBS = [75089, 74881, 75294];
 /** They grow into Empowering Beasts where they land. */
 const SEEDS = [75343, 74792, 75082];
-const LOOKS: Record<"empowering" | "chasing" | "blob" | "seed", OrbLook> = {
+const LOOKS: Record<"empowering" | "blob" | "seed", OrbLook> = {
   empowering: { style: "ball", color: "#d2ff1e", radius: 80 },
-  chasing: { style: "ball", color: "#a6d82a", radius: 62 },
-  blob: { style: "ball", color: "#a6d82a", radius: 30 },
+  blob: { style: "rot", color: "#c98a10", radius: 28 },
   seed: { style: "ball", color: "#ff9a3c", radius: 34 },
 };
 /** The blob that hangs in the air while it sends out the small ones */
@@ -78,17 +81,39 @@ function flownBy({ from, to, start, end }: Missile, speed: number): Missile["to"
 }
 
 function showOrbs(replay: Replay, effects: RawEffect[]): void {
+  replay.missiles = replay.missiles.filter(({ skill, target }) => !BLOBS.includes(skill) || target >= 0);
   for (const missile of replay.missiles) {
     if (missile.skill === EMPOWERING.skill) Object.assign(missile, { look: LOOKS.empowering, to: flownBy(missile, EMPOWERING.speed), target: -1 });
-    else if (BLOBS.includes(missile.skill)) missile.look = missile.target >= 0 ? LOOKS.chasing : LOOKS.blob;
+    else if (BLOBS.includes(missile.skill)) missile.look = LOOKS.blob;
     else if (SEEDS.includes(missile.skill)) missile.look = LOOKS.seed;
   }
   for (const { guid, time, end, point: [x, y, z] } of effects) {
     if (guid !== SOURCE_BLOB.effect || end <= time) continue;
     const place: Missile["from"] = [x, y, z - SOURCE_BLOB.above];
-    replay.missiles.push({ source: -1, skill: 0, start: time, end, from: place, to: place, target: -1, look: LOOKS.chasing });
+    replay.missiles.push({ source: -1, skill: 0, start: time, end, from: place, to: place, target: -1, look: LOOKS.blob });
   }
   replay.missiles.sort((a, b) => a.start - b.start);
+}
+
+/* The hits of a stomp are where its warning circles end and where its wave starts. */
+function liftLegs(replay: Replay, effects: RawEffect[], actorOf: EncounterContext["actorOf"]): void {
+  for (const actor of replay.actors) {
+    const states: NonNullable<Actor["states"]> = { times: [], names: [] };
+    for (const { skill, start, end } of actor.casts) {
+      if (!(skill in STOMP.radius)) continue;
+      const hits = effects.flatMap((effect) => {
+        const isOwn = effect.guid === STOMP.effect && actorOf(effect.source) === actor;
+        const isWave = effect.guid === WAVE.effect && skill !== HELPERS_STOMP;
+        const hit = isOwn ? effect.end : effect.time;
+        return (isOwn || isWave) && hit > start && hit <= end + 100 ? [hit] : [];
+      });
+      for (const hit of hits.sort((a, b) => a - b)) {
+        states.times.push(Math.max(hit - LIFT.before, states.times.at(-1) ?? 0), hit + LIFT.after);
+        states.names.push("stomp", "idle");
+      }
+    }
+    if (states.times.length > 0) actor.states = states;
+  }
 }
 
 export const greer: EncounterModule = {
@@ -97,6 +122,7 @@ export const greer: EncounterModule = {
   adjust({ events, replay, actorOf }) {
     const { shapes } = replay;
     showOrbs(replay, events.effects);
+    liftLegs(replay, events.effects, actorOf);
     const circles = events.effects.filter(({ guid }) => guid === CAGE.circle);
     for (const effect of events.effects) {
       const { guid, time, end, point, rotation, source, anchor } = effect;
