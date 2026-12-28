@@ -1,12 +1,12 @@
 /* The strike missions of Old Lion's Court, Secrets of the Obscure and Visions of Eternity */
 import { pair } from "../../figure/armor.ts";
-import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
-import { glowing, rough } from "../creature.ts";
+import { ball, bowl, box, cone, join, plate, rod, shard, turned } from "../../figure/geometry.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
-import { around, both, crawling, Sculpture, type Limb } from "../sculpture.ts";
+import { around, both } from "../sculpture.ts";
 import { cerus } from "./cerus.ts";
 import { belt, bladeFan, petals, top, trousers } from "./clothes.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
+import { kela } from "./kela.ts";
 import { aspect, cosmic, vloxx } from "./vloxx.ts";
 
 /** A watchknight: a thin woman of metal with a fan of blades on her back */
@@ -29,19 +29,6 @@ const prototype = (light: number): Costume => ({
     ...pair("thigh", "armor", () => rod(0.066, 0.088, 0.3, 8).translate(0.098, 0.76, 0)),
   ],
 });
-
-/** A giant crab with a crown of shell */
-function kela(scale: number): Sculpture {
-  const [shell, edge, pale, gem] = [rough(0x5560b0, { roughness: 0.5 }), rough(0xe0702c, { roughness: 0.55 }), rough(0xc8b8c8), glowing(0x3a9cff, 1.6)];
-  return new Sculpture({
-    height: 1.75,
-    limbs: [
-      { shapes: [[shell, ball(0.74, 3).scale(1.15, 0.6, 0.85).translate(0, 0.86, -0.1), ...around(7, (angle, index) => boulder(0.42, 0.24, 0.34, 541 + index).translate(0, 1.06, 0.4).rotateY(((angle / Math.PI) - 1) * 2)).map((part) => part.translate(0, 0, -0.16))], [edge, ...Array.from({ length: 9 }, (_, index) => { const angle = (index - 4) * 0.3; return shard(0.16, 0.56 - Math.abs(index - 4) * 0.05, 0.1, 4).rotateX(-0.25).rotateZ(-angle).translate(Math.sin(angle) * 0.66, 1.3 + Math.cos(angle) * 0.12, -0.02); }), ring(0.76, 0.06).scale(1.12, 0.82, 1).rotateX(Math.PI / 2).translate(0, 0.78, -0.08)], [pale, ball(0.5, 2).scale(1.1, 0.5, 0.8).translate(0, 0.66, 0.1)], [gem, shard(0.18, 0.3, 0.1, 6).translate(0, 0.98, 0.56), ...both((side) => ball(0.045, 1).translate(side * 0.18, 0.84, 0.56))]] },
-      ...both((side) => [0, 1, 2].map((index): Limb => ({ at: [side * 0.56, 0.72, -0.02 - index * 0.24], motion: crawling(index * 2.1 + (side > 0 ? Math.PI : 0), side), shapes: [[shell, tube([[0, 0, 0], [side * 0.4, 0.26, 0], [side * 0.68, -0.08, 0]], [0.12, 0.11, 0.09], 6).rotateY(side * (index - 0.6) * 0.45)], [edge, tube([[side * 0.66, -0.04, 0], [side * 0.8, -0.36, 0], [side * 0.82, -0.72, 0]], [0.1, 0.075, 0.01], 6).rotateY(side * (index - 0.6) * 0.45)]] }))).flat(),
-      ...both((side): Limb => ({ at: [side * 0.52, 0.76, 0.34], motion: (part, { time, strike }) => { part.rotation.y = -side * (0.1 + Math.sin(time * 1.1 + side) * 0.12 + strike * 0.5); part.rotation.x = -strike * 0.6; }, shapes: [[shell, tube([[0, 0, 0], [side * 0.4, 0.06, 0.22], [side * 0.5, -0.1, 0.52]], [0.15, 0.15, 0.17], 7), ball(0.3, 2).scale(0.85, 0.8, 1.2).translate(side * 0.5, -0.16, 0.78)], [edge, tube([[side * 0.6, -0.1, 1], [side * 0.66, -0.12, 1.3], [side * 0.44, -0.14, 1.58]], [0.16, 0.12, 0.008], 6), tube([[side * 0.36, -0.16, 1], [side * 0.26, -0.16, 1.24], [side * 0.36, -0.16, 1.48]], [0.12, 0.09, 0.008], 6), ...[0, 1, 2].map((index) => cone(0.05, 0.2, 4).rotateZ(-side * 1).translate(side * 0.78, 0, 0.6 + index * 0.18))]] })),
-    ],
-  }, scale);
-}
 
 export const STRIKES_ISLES: LookTable = [
   [[25989], { build: cerus, scale: 3 }],

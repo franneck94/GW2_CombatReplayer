@@ -13,6 +13,7 @@ import { BASTION, bond, deimosGiant } from "./bosses/bastion.ts";
 import { DragonHead } from "./bosses/dragonvoid.ts";
 import { ensolyss } from "./bosses/ensolyss.ts";
 import { eparch } from "./bosses/eparch.ts";
+import { KANAXAI } from "./bosses/kanaxai.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
 import { MAGI } from "./bosses/magi.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
@@ -57,6 +58,7 @@ const LOOKS: LookTable = [
   [[17021], { kind: "golem", ...colors(0x7a7f86, 0x33373c, 0x54e36a), scale: 4 }],
   [[16948], { build: ensolyss, scale: 3 }],
   [[26231], { build: eparch, scale: 2.4 }],
+  [[25577], { costume: KANAXAI, weapons: ["Emberaxe", "Emberaxe"], scale: 3 }],
   [[17028], { kind: "ghost", ...colors(0x2a4a34, 0x101f16, 0x8aff5a), scale: 3 }],
   [[17632], { outfit: "Revenant", ...colors(0x5a5a8a, 0x1e1e34, 0xffd884), weapons: ["Staff", ""], scale: 2.6 }],
   /* Helpers of a boss that nobody can see */

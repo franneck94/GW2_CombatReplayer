@@ -8,27 +8,12 @@ import { all, around, both, floating, nodding, Sculpture, stepping, striking, wa
 import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
 import { PEERLESS } from "./djinn.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
+import { MAI_TRIN } from "./mai-trin.ts";
 import { destroyerCrab } from "./mythwright.ts";
 import { wyvern } from "./wyvern.ts";
 
 const SKIN = { body: 0xd2a684, joints: 0x8e6a50 };
 const BLACK_HAIR = { glow: 0x15131a, shine: 0 };
-
-/** A blue captain's coat, light blue in the middle, with trims of bronze */
-const MAI_TRIN: Costume = {
-  colors: { ...SKIN, armor: 0x2a2426, cloth: 0x1d649c, accent: 0xb07c3c, glow: 0xa9d8ea, shine: 0.12 },
-  parts: [
-    { bone: "head", finish: "armor", build: bun }, eyes("armor"),
-    ...top("cloth"), belt("accent"), ...sleeves("cloth"), ...gloves("armor"), ...trousers("armor"), ...boots("armor"),
-    ...skirt(0.72, 0.27), ...hem("accent", 0.72, 0.27),
-    { bone: "spine003", finish: "glow", build: () => plate([[-0.075, 1.47], [0.075, 1.47], [0.07, 1.04], [-0.07, 1.04]], 0.012).translate(0, 0, 0.148) },
-    { bone: "hips", finish: "glow", build: () => plate([[-0.08, 0], [0.08, 0], [0.1, -0.56], [0, -0.62], [-0.1, -0.56]], 0.012).rotateX(-0.17).translate(0, 1.02, 0.17) },
-    { bone: "spine003", finish: "cloth", build: () => join(turned([[0.13, 1.44], [0.15, 1.5], [0.1, 1.56]], 13), tube([[0.12, 1.5, 0.08], [0.02, 1.42, 0.17], [-0.1, 1.3, 0.16]], [0.05, 0.045, 0.02], 6)) },
-    { bone: "spine003", finish: "accent", build: () => join(...both((side) => join(...[0, 1, 2].map((row) => plate([[-0.06, 0], [0.06, 0], [0.05, -0.06], [-0.05, -0.06]], 0.012).rotateX(-0.9).rotateY(side * Math.PI / 2).translate(side * (0.2 + row * 0.04), 1.54 - row * 0.02, -0.01)))), ...both((side) => box(0.012, 0.4, 0.014).translate(side * 0.08, 1.26, 0.156))) },
-    ...pair("forearm", "accent", () => join(ring(0.06, 0.01).rotateY(Math.PI / 2).translate(0.54, 1.46, -0.02), ring(0.054, 0.01).rotateY(Math.PI / 2).translate(0.7, 1.46, -0.02))),
-    ...pair("shin", "accent", () => ring(0.075, 0.012).rotateX(Math.PI / 2).translate(0.098, 0.5, 0)),
-  ],
-};
 
 /** A sylvari with leaves as hair, and a huge glove full of machines */
 const SCARLET: Costume = {
@@ -123,7 +108,7 @@ const VOID_BLUE = 0x58a8ff;
 const timeCaster: Costume = { ...PEERLESS, colors: { body: 0x16141d, joints: 0x0c0a12, armor: 0x2b2638, cloth: 0x14121b, accent: 0x3a3350, glow: VOID_BLUE } };
 
 export const STRIKES_CANTHA: LookTable = [
-  [[24033, 23826], { costume: MAI_TRIN, weapons: ["Sword", "Pistol"], scale: 1.2 }],
+  [[24033, 23826], { costume: MAI_TRIN, weapons: ["Rapier", "Sidearm"], scale: 1.2 }],
   [[24768, 25247], { costume: SCARLET, scale: 3.2 }],
   [[24431, 23656, 24396, 25262], { costume: SCARLET, scale: 1.5, opacity: 0.8 }],
   [[24404], { costume: SCARLET, scale: 1.1, opacity: 0.6 }],

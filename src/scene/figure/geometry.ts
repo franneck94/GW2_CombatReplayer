@@ -145,14 +145,18 @@ export function sheet(columns: number, rows: number, at: (u: number, v: number) 
 export function mirror(part: BufferGeometry): BufferGeometry {
   const geometry = part.index ? part.toNonIndexed() : part.clone();
   geometry.scale(-1, 1, 1);
-  /* this turns the faces inside out */
-  const { array } = geometry.attributes.position;
-  for (let index = 0; index < array.length; index += 9) {
-    for (let axis = 0; axis < 3; axis++) [array[index + 3 + axis], array[index + 6 + axis]] = [array[index + 6 + axis], array[index + 3 + axis]];
+  /* this turns the faces inside out, so two corners of each change places, with all that belongs to them */
+  for (const { array, itemSize } of Object.values(geometry.attributes)) {
+    for (let index = 0; index < array.length; index += itemSize * 3) {
+      for (let axis = index + itemSize; axis < index + itemSize * 2; axis++) [array[axis], array[axis + itemSize]] = [array[axis + itemSize], array[axis]];
+    }
   }
   geometry.computeVertexNormals();
   return geometry;
 }
+
+/** What is built for the left side, for one of the two sides */
+export const onSide = (side: 1 | -1, parts: BufferGeometry[]): BufferGeometry[] => (side > 0 ? parts : parts.map(mirror));
 
 /** Faces that turn less than this against each other look like one round surface, the others have an edge between them. As cosine */
 const EDGE = Math.cos(0.75);
@@ -197,9 +201,12 @@ export function soften(geometry: BufferGeometry, edge = EDGE): BufferGeometry {
   return geometry;
 }
 
-export function join(...parts: BufferGeometry[]): BufferGeometry {
+export const join = (...parts: BufferGeometry[]): BufferGeometry => joined(parts, ["color"]);
+/** For surfaces with a picture, it keeps the places in it. */
+export const joinMapped = (...parts: BufferGeometry[]): BufferGeometry => joined(parts, ["color", "uv"]);
+function joined(parts: BufferGeometry[], extras: string[]): BufferGeometry {
   /* they only stay if all parts have them */
-  const kept = ["position", "normal", ...(parts.every((part) => part.attributes.color) ? ["color"] : [])];
+  const kept = ["position", "normal", ...extras.filter((name) => parts.every((part) => part.attributes[name]))];
   const plain = parts.map((part) => {
     const geometry = part.index ? part.toNonIndexed() : part;
     for (const name of Object.keys(geometry.attributes)) if (!kept.includes(name)) geometry.deleteAttribute(name);

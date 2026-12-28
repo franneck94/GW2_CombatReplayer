@@ -1,6 +1,6 @@
 /* Bodies that are put together from parts. Each part turns around its own joint, and a motion moves it. */
 import { Group, type BufferGeometry, type MeshStandardMaterial } from "three";
-import { join } from "../figure/geometry.ts";
+import { join, joinMapped } from "../figure/geometry.ts";
 import type { ActorPose } from "./body.ts";
 import { add, Creature } from "./creature.ts";
 import { createFlame, type Flame } from "./flames.ts";
@@ -59,7 +59,7 @@ export class Sculpture extends Creature {
     const part = new Group();
     parent.add(joint.add(part));
     for (const [surface, ...geometries] of shapes) {
-      add(part, join(...geometries), surface).castShadow = surface.opacity === 1;
+      add(part, (surface.map ? joinMapped : join)(...geometries), surface).castShadow = surface.opacity === 1;
       this.use(surface);
     }
     for (const plan of flames) {

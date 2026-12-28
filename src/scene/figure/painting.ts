@@ -79,12 +79,16 @@ export interface Texel {
   height?: number;
   metal?: number;
   rough?: number;
+  /** The color of its own light, for embers and runes */
+  light?: Rgb;
 }
 export interface Painting {
   color: DataTexture;
   normal: DataTexture;
   /** Green is the roughness, blue the metal. */
   surface: DataTexture;
+  /** Only if a part of it shines */
+  light?: DataTexture;
 }
 
 function texture(data: Uint8Array, width: number, height: number, isColor: boolean): DataTexture {
@@ -103,6 +107,7 @@ function texture(data: Uint8Array, width: number, height: number, isColor: boole
 export function painting(width: number, height: number, at: (u: number, v: number) => Texel, depth = 5): Painting {
   const [color, normal, surface] = [0, 1, 2].map(() => new Uint8Array(width * height * 4).fill(255));
   const heights = new Float32Array(width * height);
+  let light: Uint8Array | undefined;
   for (let index = 0; index < width * height; index++) {
     const texel = at(((index % width) + 0.5) / width, (Math.floor(index / width) + 0.5) / height);
     color[index * 4] = Math.min(255, Math.max(0, texel.color[0]));
@@ -111,6 +116,7 @@ export function painting(width: number, height: number, at: (u: number, v: numbe
     heights[index] = texel.height ?? 0;
     surface[index * 4 + 1] = limit(texel.rough ?? 0.75) * 255;
     surface[index * 4 + 2] = limit(texel.metal ?? 0) * 255;
+    if (texel.light) (light ??= new Uint8Array(width * height * 4)).set(texel.light.map((value) => Math.min(255, Math.max(0, value))), index * 4);
   }
   for (let index = 0; index < width * height; index++) {
     const x = index % width;
@@ -122,13 +128,13 @@ export function painting(width: number, height: number, at: (u: number, v: numbe
     normal[index * 4 + 1] = (up / size) * 127.5 + 127.5;
     normal[index * 4 + 2] = (1 / size) * 127.5 + 127.5;
   }
-  return { color: texture(color, width, height, true), normal: texture(normal, width, height, false), surface: texture(surface, width, height, false) };
+  return { color: texture(color, width, height, true), normal: texture(normal, width, height, false), surface: texture(surface, width, height, false), ...(light && { light: texture(light, width, height, true) }) };
 }
 
 /** Each figure has its own material, as it can fade, but they share the pictures. */
 export const paintedWith = (picture: () => Painting, glow = 0) => (): MeshStandardMaterial => {
-  const { color, normal, surface } = picture();
-  return new MeshStandardMaterial({ map: color, normalMap: normal, roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, side: DoubleSide, forceSinglePass: true, ...(glow > 0 && { emissive: 0xffffff, emissiveMap: color, emissiveIntensity: glow }) });
+  const { color, normal, surface, light } = picture();
+  return new MeshStandardMaterial({ map: color, normalMap: normal, roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, side: DoubleSide, forceSinglePass: true, ...((glow > 0 || light) && { emissive: 0xffffff, emissiveMap: light ?? color, emissiveIntensity: glow || 1.5 }) });
 };
 /** For shapes with a color in each corner */
 export const colored = (roughness: number, metalness = 0, emissive = 0, shine = 0) => (): MeshStandardMaterial =>

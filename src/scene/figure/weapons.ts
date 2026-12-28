@@ -2,7 +2,7 @@
  * Simple models for all weapon types. The grip is at the origin. Blades and shafts point along +y,
  * and what points away from the body, like a barrel or the front of a bow, along +z.
  */
-import { DoubleSide, Group, Mesh, MeshStandardMaterial, type BufferGeometry, type Material } from "three";
+import { CatmullRomCurve3, DoubleSide, Group, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry, type Material } from "three";
 import { ball, box, cone, join, plate, ring, rod, shard, tube, turned } from "./geometry.ts";
 
 /** How it is held: like a sword, on the forearm, or pointing forward like a gun */
@@ -28,6 +28,12 @@ const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).transla
 
 /** Carried upright beside the body with the blade to the front, so that it does not hide the face */
 const upright = (...parts: BufferGeometry[]) => join(...parts).rotateY(Math.PI).rotateZ(-0.95).rotateX(-0.25);
+
+/** The same blade at both sides of a shaft */
+const crescents = (outer: [number, number][], inner: [number, number][], thickness: number, edge: number) => {
+  const outline = [outer, inner].flatMap((line) => new CatmullRomCurve3(line.map(([x, y]) => new Vector3(x, y, 0))).getPoints(18).map(({ x, y }): [number, number] => [x, y]));
+  return join(...[1, -1].map((side) => plate(outline.map(([x, y]): [number, number] => [x * side, y]), thickness, edge)));
+};
 
 /** The scythe of Dhuum: held across the body, with its head at the right side and the blade hanging down there */
 const reaping = (...parts: BufferGeometry[]) => join(...parts).scale(0.86, 0.86, 0.86).rotateY(2.32).rotateZ(-0.37).rotateX(-1.7);
@@ -84,6 +90,42 @@ const MODELS: Record<string, WeaponModel> = {
     glow: () => ball(0.05, 1).translate(0, 0.48, 0),
   },
   /* only for bosses */
+  Sidearm: {
+    hold: "aim",
+    dyed: [
+      [0x8f8c5e, 0.7, () => join(rod(0.013, 0.015, 0.2, 10).rotateX(Math.PI / 2).translate(0, 0.055, 0.14), ...[0.06, 0.15, 0.235].map((z) => ring(0.0165, 0.004).translate(0, 0.055, z)), rod(0.024, 0.024, 0.055, 12).rotateX(Math.PI / 2).translate(0, 0.05, 0.02), ring(0.018, 0.003).rotateY(Math.PI / 2).translate(0, 0.022, 0.03), ball(0.017, 1).translate(0, -0.085, -0.075))],
+      [0x4e535a, 0.7, () => join(box(0.02, 0.03, 0.1).translate(0, 0.045, 0.05), tube([[0, 0.07, -0.01], [0, 0.092, -0.026], [0, 0.098, -0.05]], [0.006, 0.006, 0.003], 6))],
+      [0x5a3a1c, 0.05, () => tube([[0, 0.045, 0.02], [0, 0.036, -0.025], [0, -0.02, -0.052], [0, -0.08, -0.072]], [0.014, 0.018, 0.0155, 0.016], 9)],
+    ],
+    glow: () => rod(0.009, 0.009, 0.09, 8).rotateX(Math.PI / 2).translate(0, 0.084, 0.075),
+  },
+  /* the axes of Kanaxai: two crescents of dark steel at each side of the shaft, with blue feathers and bands of embers */
+  Emberaxe: {
+    hold: "grip",
+    dyed: [
+      [0x6f7076, 0.75, () => crescents([[0.155, 0.3], [0.235, 0.36], [0.29, 0.49], [0.292, 0.63], [0.235, 0.77], [0.115, 0.875]], [[0.115, 0.875], [0.178, 0.76], [0.165, 0.67], [0.09, 0.625], [0, 0.615], [0, 0.45], [0.08, 0.44], [0.135, 0.385], [0.155, 0.3]], 0.01, 0.004)],
+      [0x6f9698, 0.85, () => crescents([[0.15, 0.29], [0.242, 0.35], [0.305, 0.485], [0.307, 0.635], [0.245, 0.785], [0.105, 0.895]], [[0.105, 0.895], [0.23, 0.767], [0.287, 0.632], [0.285, 0.488], [0.228, 0.363], [0.15, 0.29]], 0.013, 0.002)],
+      [0x12233f, 0.45, () => join(
+        plate([[-0.05, 0.4], [0.05, 0.4], [0.075, 0.46], [0.07, 0.6], [0.045, 0.65], [-0.045, 0.65], [-0.07, 0.6], [-0.075, 0.46]], 0.02, 0.006),
+        ...[-1, 1].flatMap((side) => [-0.75, -0.4, -0.05, 0.3, 0.65].map((turn, index) => plate([[-0.012, 0], [-0.02, 0.05], [-0.016, 0.11], [0.008, 0.185 - Math.abs(index - 2) * 0.02], [0.006, 0.12], [0.018, 0.06], [0.012, 0]], 0.02, 0.003).rotateZ(-side * (Math.PI / 2) + side * turn).translate(side * 0.065, 0.53 + turn * 0.07, 0))),
+        cone(0.028, 0.13, 5).translate(0, 0.71, 0), cone(0.026, 0.12, 5).rotateX(Math.PI).translate(0, -0.29, 0), ball(0.03, 1).translate(0, -0.22, 0), rod(0.024, 0.032, 0.06, 8).translate(0, 0.38, 0),
+      )],
+      [0x7a5a36, 0.05, () => join(rod(0.015, 0.016, 0.62, 10).translate(0, 0.08, 0), ...Array.from({ length: 22 }, (_, index) => ring(0.0165, 0.0045).rotateX(Math.PI / 2 + 0.15).translate(0, -0.19 + index * 0.025, 0)))],
+    ],
+    glow: () => join(...[-1, 1].flatMap((face) => [
+      ...[-1, 1].flatMap((side) => [0.062, 0.093].map((x, index) => tube([[side * x, 0.42, face * 0.01], [side * (x + 0.014), 0.49, face * 0.013], [side * (x - 0.004), 0.56, face * 0.013], [side * (x + 0.02), 0.65, face * 0.009]], [0.007, 0.012 - index * 0.002, 0.012 - index * 0.002, 0.005], 6))),
+      ...([[0, 0.53, 0.026], [0, 0.45, 0.014], [0.036, 0.6, 0.014], [-0.036, 0.6, 0.014], [0.13, 0.5, 0.013], [-0.13, 0.5, 0.013], [0.14, 0.57, 0.011], [-0.14, 0.57, 0.011]] as const).map(([x, y, size]) => ball(size, 2).scale(1, 1, 0.4).translate(x, y, face * (Math.abs(x) > 0.1 ? 0.013 : 0.018))),
+    ])),
+  },
+  Rapier: {
+    hold: "grip",
+    dyed: [
+      [0xb4c4c4, 0.8, () => join(plate([[-0.011, 0.1], [0.011, 0.1], [0.007, 0.8], [0, 1.02], [-0.007, 0.8]], 0.005), rod(0.011, 0.009, 0.05).translate(0, 0.12, 0))],
+      /* bows around the hand */
+      [0x86a09a, 0.7, () => join(ring(0.058, 0.0055).rotateX(Math.PI / 2 - 0.25).translate(0.008, 0.075, 0), ring(0.04, 0.005).rotateX(Math.PI / 2 + 0.3).translate(0, 0.108, 0), tube([[0.05, 0.08, 0], [0.074, 0.0, 0], [0.05, -0.08, 0], [0.006, -0.1, 0]], [0.005, 0.007, 0.006, 0.004], 7), tube([[-0.075, 0.09, 0], [0, 0.072, 0], [0.075, 0.09, 0]], [0.004, 0.008, 0.004], 7), rod(0.017, 0.02, 0.03, 8).translate(0, -0.125, 0))],
+      [0x8a6a38, 0.2, () => join(rod(0.012, 0.014, 0.17, 10).translate(0, -0.02, 0), ...[-0.08, -0.05, -0.02, 0.01, 0.04].map((y) => ring(0.0135, 0.0025).rotateX(Math.PI / 2).translate(0, y, 0)))],
+    ],
+  },
   Scythe: {
     hold: "grip",
     metal: () => join(plate([[-0.06, 1.12], [0.05, 1.3], [0.34, 1.36], [0.66, 1.2], [0.9, 0.86], [0.98, 0.5], [0.76, 0.84], [0.5, 1.04], [0.2, 1.1]], 0.02), ...[0, 1, 2].map((index) => cone(0.035, 0.22, 4).rotateZ(0.5 - index * 0.5).translate(0.02 + index * 0.13, 1.42, 0)), cone(0.03, 0.2, 5).rotateX(Math.PI).translate(0, -0.98, 0)),

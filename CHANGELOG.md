@@ -32,7 +32,11 @@ What changed for each version of the GW2 Combat Replayer.
   legs and round lanterns with spikes.
 - New models for the Icebrood Construct, Cairn, Dhuum with his scythe, Fraenir, Adina and the dragons of Harvest Temple,
   which now have scales, antlers and whiskers.
-- Own models for Ensolyss and Eparch, which had a general one before.
+- New model for Keep Construct: a crowned statue split by a red crystal, with arms and legs of columns, arches and carved
+  stones, and a bowl of fire on its shoulder.
+- New model for Mai Trin: her blue coat with gears and lamps, a sculpted face, a rapier and a pistol.
+- New model for Kela: a crest with two lobes, shells in blue and violet, claws with golden bracelets and an armored tail.
+- Own models for Ensolyss, Eparch and Kanaxai, which had a general one before.
 - Greer is darker and has a mane of broken bark.
 - The picture of the boss at the start is smaller and shows for two seconds instead of three.
 

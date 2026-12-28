@@ -25,6 +25,8 @@ export interface FaceStyle {
   /** How bright the eyes shine by themselves */
   shine?: number;
   ears?: boolean;
+  /** A statue has eyes of one color, without lashes. */
+  isStatue?: boolean;
   fit?: HeadFit;
 }
 export interface HeadFit {
@@ -167,9 +169,11 @@ class Face {
         /* the shadow of the upper lid, and a light that is reflected */
         ball = blend(ball, DARK, 0.7 * smooth(0.0046, 0, eye.upper - eye.up));
         ball = blend(ball, LIGHT, smooth(0.0014, 0.0008, Math.hypot(x - Math.sign(x) * EYE_X - 0.0018, up - 0.0016)) * 0.95);
+        if (style.isStatue) ball = blend(blend(colors.iris, colors.irisLight, bump(x - Math.sign(x) * EYE_X, up, 0.012, 0.004)), DARK, 0.6 * smooth(0.004, 0, eye.upper - eye.up));
         color = blend(color, ball, smooth(0, 0.0005, inside));
-        wet = 1;
+        wet = style.isStatue ? 0 : 1;
       }
+      if (style.isStatue) return { color, wet };
       /* the lashes: a line that is thick above, and drawn out to the side */
       const wing = eye.on > 0.75 ? (eye.on - 0.75) * 0.0052 : 0;
       const line = Math.abs(eye.up - eye.upper - 0.0005 - wing);
