@@ -77,6 +77,33 @@ export function starry(color: number, edge: number, { stars = 0.16, shine = 1, .
   return material;
 }
 
+/** Skin with its own colors, and with thin jagged cracks in it that shine. Here and there they are wide open. The share says how much of it has cracks, from 0 to 1. */
+export function veined(color: number, share: number, extra: Extra = {}, relief: Relief = {}): MeshStandardMaterial {
+  const material = painted(extra, relief);
+  const { onBeforeCompile } = material;
+  const noise = createDetailTexture();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    Object.assign(shader.uniforms, { veinNoise: { value: noise }, veinColor: { value: new Color(color) }, veinShare: { value: share } });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vVein;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvVein = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vVein;\nuniform sampler2D veinNoise;\nuniform vec3 veinColor;\nuniform float veinShare;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `float course = texture2D(veinNoise, vVein.xy * vec2(1.3, 0.45) + vVein.z * 0.9).r * 0.55 + texture2D(veinNoise, vVein.zy * vec2(1.5, 0.5) + 0.37).r * 0.45;
+        float region = texture2D(veinNoise, vVein.xy * 0.43 + vVein.z * 0.31 + 0.6).r * 0.5 + texture2D(veinNoise, vVein.zy * 0.37 + 0.2).r * 0.5;
+        float lit = smoothstep(0.66 - veinShare * 0.4, 0.74 - veinShare * 0.4, region);
+        float away = abs(course - 0.5);
+        float open = smoothstep(0.62, 0.8, region + veinShare * 0.12);
+        float crack = 1.0 - smoothstep(0.004 + open * 0.02, 0.011 + open * 0.04, away);
+        float halo = 1.0 - smoothstep(0.0, 0.07, away);
+        totalEmissiveRadiance += veinColor * lit * (crack * 1.25 + vec3(0.25, 0.55, 1.0) * halo * halo * 0.4);`,
+      );
+  };
+  material.customProgramCacheKey = () => "veined";
+  return material;
+}
+
 /** Thin lines of light in something dark */
 export const cracked = (color: number, crust: number, size = 1): MeshStandardMaterial => shiningThrough(color, crust, size, "1.0 - smoothstep(0.0, 0.03, abs(place - 0.5))");
 

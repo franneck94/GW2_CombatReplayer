@@ -11,6 +11,12 @@ export interface Costume {
   proportions?: Record<string, number>;
   /** How much thinner than the mannequin its body and limbs are, in meters at the scale 1 */
   slim?: number;
+  /** How far the legs stay together, from 0 to 1. Without it they stand wide apart, which does not fit under a long narrow coat. */
+  upright?: number;
+  /** What it wears has its own colors in each corner: `cloth` is cloth and leather then, and `armor` is metal. */
+  painted?: boolean;
+  /** Colors for the parts of the body that belong to some bones, like gloves or tight sleeves. The first one that fits counts. */
+  dyes?: [bones: RegExp, color: number][];
   /** It hangs this high in the air and has no legs, in meters at the scale 1. */
   floats?: number;
 }

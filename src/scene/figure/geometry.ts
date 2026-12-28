@@ -113,6 +113,25 @@ export function tinted(geometry: BufferGeometry, colorAt: (x: number, y: number,
   return geometry;
 }
 
+/** A surface from a formula that gives a place and a color for each u and v from 0 to 1 */
+export function surface(columns: number, rows: number, at: (u: number, v: number) => [place: [x: number, y: number, z: number], color: Color]): BufferGeometry {
+  const [positions, colors] = [new Float32Array((columns + 1) * (rows + 1) * 3), new Float32Array((columns + 1) * (rows + 1) * 3)];
+  const faces: number[] = [];
+  for (let row = 0; row <= rows; row++) {
+    for (let column = 0; column <= columns; column++) {
+      const index = row * (columns + 1) + column;
+      const [place, color] = at(column / columns, row / rows);
+      positions.set(place, index * 3);
+      color.toArray(colors, index * 3);
+      if (row < rows && column < columns) faces.push(index, index + 1, index + columns + 2, index, index + columns + 2, index + columns + 1);
+    }
+  }
+  const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(positions, 3)).setAttribute("color", new BufferAttribute(colors, 3));
+  geometry.setIndex(faces);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 /** The same for the other side of a body */
 export function mirror(part: BufferGeometry): BufferGeometry {
   const geometry = part.index ? part.toNonIndexed() : part.clone();

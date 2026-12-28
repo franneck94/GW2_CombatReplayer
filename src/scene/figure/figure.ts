@@ -1,5 +1,5 @@
 import {
-  DoubleSide,
+  BufferAttribute, Color, DoubleSide,
   AnimationMixer, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SkinnedMesh, Vector3,
   type AnimationAction, type AnimationClip, type BufferGeometry, type Material,
 } from "three";
@@ -42,6 +42,9 @@ export interface FigureStyle {
   proportions?: Record<string, number>;
   /** In meters, see Costume */
   slim?: number;
+  /** See Costume */
+  upright?: number;
+  dyes?: [bones: RegExp, color: number][];
 }
 
 /**
@@ -122,6 +125,23 @@ function slimmed(mesh: SkinnedMesh, amount: number): BufferGeometry {
   return geometry;
 }
 
+/** Paints the body by its bones. A vertex has the color of the bone that moves it most. */
+function dyed(mesh: SkinnedMesh, dyes: [bones: RegExp, color: number][], skin: Color): BufferGeometry {
+  const geometry = mesh.geometry.clone();
+  const { position, skinIndex, skinWeight } = geometry.attributes;
+  const ofBones = mesh.skeleton.bones.map(({ name }) => {
+    const dye = dyes.find(([bones]) => bones.test(name));
+    return dye ? new Color(dye[1]) : skin.clone();
+  });
+  const colors = new Float32Array(position.count * 3);
+  for (let index = 0; index < position.count; index++) {
+    const strongest = [0, 1, 2, 3].reduce((best, slot) => (skinWeight.getComponent(index, slot) > skinWeight.getComponent(index, best) ? slot : best), 0);
+    ofBones[skinIndex.getComponent(index, strongest)].toArray(colors, index * 3);
+  }
+  geometry.setAttribute("color", new BufferAttribute(colors, 3));
+  return geometry;
+}
+
 /** The axes of a weapon in the rest pose, where the arms point to the sides and the thumbs to the front */
 function weaponMatrix(hold: Hold, isRight: boolean): Matrix4 {
   const side = isRight ? -1 : 1;
@@ -161,6 +181,10 @@ export class Figure {
   /** The main weapon while it stands beside somebody who sits */
   private resting?: Object3D;
   private legTurn = 0;
+  /** The bones of the legs in the rest pose, for those who keep their legs together */
+  private readonly straight = new Map<Object3D, Quaternion>();
+  /** How high the joints of the feet are in the rest pose */
+  private ankles = 0;
   /** The bones that the legs were turned with, as the animation had left them */
   private readonly unturned = new Map<Object3D, Quaternion>();
 
@@ -175,6 +199,8 @@ export class Figure {
       if (object.name.startsWith("DEF-")) this.bones.set(object.name.slice(4), object);
       if (object instanceof SkinnedMesh) this.dress(object);
     });
+    if (style.upright) for (const [name, bone] of this.bones) if (/^(?:thigh|shin|foot)/.test(name)) this.straight.set(bone, bone.quaternion.clone());
+    if (style.upright) this.ankles = this.lowestAnkle();
     for (const part of style.outfit) this.addPart(part);
     for (const [bone, size] of Object.entries(style.proportions ?? {})) this.bones.get(bone)?.scale.setScalar(size);
   }
@@ -184,6 +210,11 @@ export class Figure {
     const material = new MeshStandardMaterial({ color: isJoints ? this.style.joints : this.style.body, roughness: 0.7, metalness: 0.1 });
     mesh.material = material;
     if (this.style.slim) mesh.geometry = this.source.slimmedBody(mesh, this.style.slim);
+    if (this.style.dyes) {
+      mesh.geometry = dyed(mesh, this.style.dyes, material.color);
+      material.color.set(0xffffff);
+      material.vertexColors = true;
+    }
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     /* the bounds of the rest pose do not fit when it is lying */
@@ -283,6 +314,7 @@ export class Figure {
     this.blend(this.source.clips, this.bodyActions, pose.body, pose.bodyProgress, 1, blend, this.playbackSpeed(pose));
     this.blend(this.source.upperClips, this.upperActions, pose.upper, pose.upperProgress, UPPER_WEIGHT, blend, 1);
     this.mixer.update(elapsed);
+    this.straighten(pose);
     this.turnLegs(pose, blend);
   }
 
@@ -312,6 +344,26 @@ export class Figure {
         action.time = Math.min(0.999, Math.max(0, progress)) * action.getClip().duration;
       }
     }
+  }
+
+  /** Brings the legs together while it stands or walks */
+  private straighten({ body }: FigurePose): void {
+    if (this.straight.size === 0 || (body !== "Idle_Loop" && body !== "Walk_Loop")) return;
+    for (const [bone, rest] of this.straight) {
+      this.unturned.set(bone, bone.quaternion.clone());
+      bone.quaternion.slerp(rest, this.style.upright! * (body === "Idle_Loop" ? 1 : 0.4));
+    }
+    /* straight legs are longer, so the hips have to be higher */
+    const hips = this.bones.get("hips");
+    if (!hips?.parent) return;
+    const missing = this.ankles - this.lowestAnkle();
+    const [from, to] = [new Vector3(), new Vector3(0, missing, 0)].map((place) => hips.parent!.worldToLocal(this.model.localToWorld(place)));
+    hips.position.add(to.sub(from));
+  }
+
+  private lowestAnkle(): number {
+    this.model.updateWorldMatrix(true, true);
+    return Math.min(...["footL", "footR"].map((name) => this.model.worldToLocal(this.bones.get(name)!.getWorldPosition(new Vector3())).y));
   }
 
   /** Runs to the side with the legs while the upper body keeps looking at the target. */
