@@ -2,7 +2,7 @@
 
 Goal: the replay shows the real floor of a raid arena when the user has extracted it from their own installation, and looks as today when they have not.
 
-Status: plan only. Nothing of it is built yet.
+Status: the replay can load a baked floor (`server/arena-cache.ts`, `src/scene/arena/baked-floor.ts`). Nothing reads the game or bakes a floor yet.
 
 ## Rules that do not change
 
@@ -74,18 +74,17 @@ Clean way for the two decoders: one agent writes a description of the algorithm 
 
 | # | Package | Needs | Can run beside |
 | --- | --- | --- | --- |
-| 1 | Archive reader | decision 2 | 3, 5 |
-| 2 | Pack files and chunks | 1 | 3, 5 |
-| 3 | Texture decoder and PNG writer | decision 2 | 1, 2, 5 |
-| 4 | Ground bake for Decima | 1, 2, 3 | 5 |
-| 5 | Replay loads a baked floor | the format above | 1–4 |
-| 6 | Correct ground blending | 4, 5 | 7, 8 |
-| 7 | Floors of models | 4, 5 | 6, 8 |
+| 1 | Archive reader | decision 2 | 3 |
+| 2 | Pack files and chunks | 1 | 3 |
+| 3 | Texture decoder and PNG writer | decision 2 | 1, 2 |
+| 4 | Ground bake for Decima | 1, 2, 3 | – |
+| 6 | Correct ground blending | 4 | 7, 8 |
+| 7 | Floors of models | 4 | 6, 8 |
 | 8 | Table of all arenas | 4 | 6, 7 |
 | 9 | The unclear arenas | 7, 8 | 10 |
-| 10 | Command, desktop app, readme | 5, 8 | 9 |
+| 10 | Command, desktop app, readme | 8 | 9 |
 
-**Milestone: 1 to 5 give the ground of Decima in the replay.** Its floor is terrain with hardly any models on it, and there are many logs of it.
+**Milestone: 1 to 4 give the ground of Decima in the replay.** Its floor is terrain with hardly any models on it, and there are many logs of it.
 
 ### 1. Archive reader
 
@@ -111,15 +110,9 @@ Clean way for the two decoders: one agent writes a description of the algorithm 
 - Out: `scripts/gw2/bake-terrain.ts`, `.cache/arenas/<key of Decima>/floor.png` and `meta.json`. First blend: the four layers weighted by the mix page, good enough to see the place.
 - Verify: `rect` matches the terrain chunks; heights under 100 player positions of a log differ by a few inches; the picture is looked at locally.
 
-### 5. Replay loads a baked floor
-
-- In: the format above. Needs no game: develop with a generated picture with a grid, letters and a north arrow.
-- Out: `server/arena-cache.ts` (route like `server/local-logs.ts`, for `vite` and for `desktop/main.ts`), loading in `src/scene/arena/` next to `createFloorMaterial`/`paintFloor`. Markings that show mechanics stay on top.
-- Verify: tests for the mapping from game coordinates to picture coordinates and for a missing or broken cache; screenshots with the grid (correct side up, correct size) and without a cache (same as before). `npm run check` and `npm test`.
-
 ### 6. Correct ground blending
 
-- In: 4, 5, stills of videos.
+- In: 4, stills of videos.
 - Out: blend of layers, mix, shade and tiling in the bake, with the found rules in `docs/KNOWLEDGE.md`.
 - Verify: Decima, Greer, Gorseval and Sloth side by side with video stills and with the old look.
 

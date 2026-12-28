@@ -27,4 +27,4 @@ Nothing of the challenge modes can be checked here.
       either, so their sizes would have to be read from hits
 - [ ] Malicious Intent of Cerus: nothing marks where one appears
 - [ ] Sizes and timing against the game
-- [ ] Looks of models and arenas against real pictures, and pictures in `docs/bosses`
+- [ ] Looks of Cerus and of both arenas against real pictures

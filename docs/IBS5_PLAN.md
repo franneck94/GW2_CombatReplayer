@@ -72,9 +72,9 @@ Coalescence, Chains of Frost, Ice Shatter, Ice Tempest, Falling Ice, Icy Slash, 
 
 ## Looks, after the mechanics
 
-- [ ] Compare each boss and arena with real pictures. We have pictures of Fraenir, the construct and Voice and Claw
-      (`docs/bosses/real_pics`), none of Boneskinner or Whisper of Jormag
-- [ ] Refresh the pictures in `docs/bosses`
+- [ ] Compare the models of Voice and Claw and Whisper of Jormag, and the five arenas, with real pictures. We have one
+      of Voice and Claw (`docs/bosses/real_pics`), none of Whisper of Jormag
+- [ ] Pictures in `docs/bosses/tool_pics` of the Voice and Claw models and of Whisper of Jormag
 
 ## Order
 
