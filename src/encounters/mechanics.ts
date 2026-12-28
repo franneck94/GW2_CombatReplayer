@@ -9,7 +9,7 @@ import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mech
 import { positionAt, valueAt } from "../replay/tracks.ts";
 import { greensOf } from "./cairn.ts";
 import { MUSHROOM_HEALTH, MUSHROOM_SIZE } from "./salvation-pass.ts";
-import { greensOfGuardian } from "./spirit-vale.ts";
+import { greensOfGuardian, PRISON } from "./spirit-vale.ts";
 import { findGadgets, timesIn, timesWith } from "./tools.ts";
 import type { EncounterContext } from "./types.ts";
 
@@ -312,6 +312,13 @@ const strippedBy = (species: number): Rule => ({ events, actorOf }) => {
 /** It flies around the platform of the Soulless Horror. */
 const SPINNING_SCYTHE = 19396;
 
+/** The module of the boss has given each egg the path of whom it holds, and hidden its second copy. */
+const egged: Rule = ({ events, replay }) => {
+  if (events.isSummary) return undefined;
+  const eggs = replay.actors.filter((actor) => actor.name === PRISON && actor.look !== "hidden");
+  return eggs.flatMap((egg) => replay.actors.filter(isPlayer).filter((player) => player.path === egg.path).map((player) => ({ time: egg.start, player: player.id, amount: 1 })));
+};
+
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
   Slothasor: [
@@ -323,7 +330,10 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Ported", title: "Teleported (Unstable Magic Spike)", find: hitBy(MAGIC_SPIKES, 500, landed) },
     { name: "Greens", title: "Stood in a green circle when it exploded", find: greensTaken(greensOfGuardian) },
   ],
-  Gorseval: [{ name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) }],
+  Gorseval: [
+    { name: "Egged", title: "Trapped in an egg (Spectral Prison)", find: egged },
+    { name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) },
+  ],
   Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
   ConjuredAmalgamate: [
     { name: "Sword\nthrown", title: "Used the great sword (Conjured Slash)", find: slashes },

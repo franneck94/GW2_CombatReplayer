@@ -45,7 +45,7 @@ const GORSEVAL = 15429;
 const CHARGED_SOUL = 15434;
 const SOUL_RADIUS = 220;
 /** The gadget of the egg has no number that stays the same, so this only works with the English game. */
-const PRISON = "Spectral Prison";
+export const PRISON = "Spectral Prison";
 const PRISON_REACH = 60;
 const SPECTRAL_IMPACT = 31875;
 const WORLD_EATER = 31616;
