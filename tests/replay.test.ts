@@ -193,6 +193,27 @@ describe("skill bar", () => {
     expect([weaponAt(500), weaponAt(1999), weaponAt(2000)]).toEqual(["Greatsword", "Greatsword", "Spear"]);
   });
 
+  it.each([
+    ["Harbinger", 64, 59964, 62611, 62563, [62611, 62621, 62672, 62539, 62563]],
+    ["Ritualist", 76, 76958, 77061, 76607, [77061, 76864, 76961, 76684, 76607]],
+  ])("shows the shroud of the %s while its buff is there", (_, elite, shroud, first, fifth, expected) => {
+    const log = new LogBuilder(20250101, 17194)
+      .agent({ address: PLAYER, name: "Tester", profession: 8, elite })
+      .agent({ address: BOSS, name: "Cairn", species: 17194 })
+      .event({ time: START, state: StateChange.SquadCombatStart, value: 1_798_000_000 }, { time: START, state: StateChange.PointOfView, source: PLAYER })
+      .move(START, PLAYER, 0, 0)
+      .event({ time: START + 2000, source: PLAYER, target: PLAYER, skill: shroud, buff: 1, value: 60_000, id: 1 })
+      .cast(START + 2000, START + 2500, PLAYER, first)
+      .cast(START + 3000, START + 3500, PLAYER, fifth)
+      .event({ time: START + 6000, source: PLAYER, target: PLAYER, skill: shroud, buff: 1, buffRemove: 1, value: 1, id: 1 });
+    const { skillBar, casts } = player(log);
+    const modeAt = (time: number) => skillBar!.modes[valueAt(skillBar!.mode, time, -1)];
+    expect(modeAt(3000).skills).toEqual(expected);
+    expect(modeAt(1000).isShroud).toBeUndefined();
+    expect(modeAt(7000).isShroud).toBeUndefined();
+    expect(casts.filter((cast) => [first, fifth].includes(cast.skill)).map((cast) => cast.slot)).toEqual([Slot.Weapon, Slot.Weapon + 4]);
+  });
+
   it("puts later skills of a chain in the place of the first", () => {
     const { casts } = player(guardianLog().cast(START + 1000, START + 1600, PLAYER, 9138));
     expect(casts[0].slot).toBe(Slot.Weapon);

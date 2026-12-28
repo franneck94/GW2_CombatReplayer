@@ -15,6 +15,17 @@ const KIT_SET = 2;
 const TRANSFORM_SET = 3;
 const UTILITIES = 3;
 
+/**
+ * Shrouds that the log records no weapon swap for, so only their buff shows them. These are their five skills.
+ * The data lists the first four of them as downed skills.
+ */
+const SHROUDS: Record<number, number[]> = {
+  /* Harbinger */
+  59964: [62611, 62621, 62672, 62539, 62563],
+  /* Ritualist */
+  76958: [77061, 76864, 76961, 76684, 76607],
+};
+
 /** Instead of the skill, some attunements are only known by the buff they give. */
 const ATTUNEMENT_BUFFS: Record<number, string> = { 43470: "Fire", 41166: "Water", 42264: "Air", 44857: "Earth" };
 
@@ -103,6 +114,8 @@ interface ModeState {
   attunement: string;
   /** Weavers have the attunement from before in the other hand. */
   offAttunement: string;
+  /** The buff of the shroud from the list above, or 0 */
+  shroud: number;
 }
 
 class SkillBarBuilder {
@@ -118,11 +131,14 @@ class SkillBarBuilder {
     private readonly spec: string,
     casts: RawCast[],
     private readonly weaponSet: StepTrack,
-    private readonly alacrity: BuffTrack | undefined,
+    private readonly buffTracks: BuffTrack[],
     private readonly nameOf: (skill: number) => string,
   ) {
     this.casts = casts.map((raw) => ({ skill: withSlot(raw.skill, profession, nameOf(raw.skill)), start: raw.start, raw }));
+    this.alacrity = buffTracks.find((track) => track.buff === ALACRITY);
   }
+
+  private readonly alacrity: BuffTrack | undefined;
 
   build(start: number): SkillBar {
     this.findModes(start);
@@ -139,7 +155,7 @@ class SkillBarBuilder {
   /** The skills 1 to 5 change with the weapon set, kits, transformations, and attunements. */
   private findModes(start: number): void {
     const kits = this.casts.filter((cast) => skills[cast.skill]?.bundle);
-    const state: ModeState = { set: valueAt(this.weaponSet, start, FIRST_LAND_SET), kit: 0, attunement: "", offAttunement: "" };
+    const state: ModeState = { set: valueAt(this.weaponSet, start, FIRST_LAND_SET), kit: 0, attunement: "", offAttunement: "", shroud: 0 };
     if (this.profession === "Elementalist") {
       state.attunement = this.casts.map((cast) => this.attunementOf(cast.skill)).find(Boolean) ?? "Fire";
       state.offAttunement = state.attunement;
@@ -161,6 +177,9 @@ class SkillBarBuilder {
         if (attunement) changes.push({ time: cast.start, apply: () => this.changeAttunement(state, attunement) });
       }
     }
+    for (const track of this.buffTracks.filter((track) => track.buff in SHROUDS)) {
+      track.times.forEach((time, index) => changes.push({ time, apply: () => (state.shroud = track.stacks[index] > 0 ? track.buff : 0) }));
+    }
     this.enterMode(start, state);
     for (const change of changes.sort((a, b) => a.time - b.time)) {
       change.apply();
@@ -180,9 +199,11 @@ class SkillBarBuilder {
     state.attunement = attunement;
   }
 
-  private enterMode(time: number, state: ModeState): void {
+  private enterMode(time: number, current: ModeState): void {
+    /* a shroud is a transformation, whatever is held */
+    const state = current.shroud ? { ...current, set: TRANSFORM_SET, kit: 0 } : current;
     const isSame = (mode: ModeState) =>
-      mode.set === state.set && mode.kit === state.kit && mode.attunement === state.attunement && mode.offAttunement === state.offAttunement;
+      mode.set === state.set && mode.kit === state.kit && mode.attunement === state.attunement && mode.offAttunement === state.offAttunement && mode.shroud === state.shroud;
     let index = this.modes.findIndex(isSame);
     if (index < 0) index = this.modes.push({ ...state, votes: Array.from({ length: 5 }, () => new Votes<number>()) }) - 1;
     this.modeTrack.push(time, index);
@@ -217,10 +238,11 @@ class SkillBarBuilder {
     return {
       mainHand,
       offHand,
+      ...(mode.shroud && { isShroud: true }),
       skills: mode.votes.map((votes, index) => {
         const weapon = index < 3 || isTwoHanded ? mainHand : offHand;
         const kitSkill = skills[mode.kit]?.bundle?.find((id) => skills[id]?.slot === `Weapon_${index + 1}`);
-        return votes.sorted()[0] ?? kitSkill ?? this.weaponSkill(weapon, index + 1, mode, offHand) ?? 0;
+        return votes.sorted()[0] ?? SHROUDS[mode.shroud]?.[index] ?? kitSkill ?? this.weaponSkill(weapon, index + 1, mode, offHand) ?? 0;
       }),
     };
   }
@@ -340,6 +362,5 @@ export function buildSkillBar(
   buffTracks: BuffTrack[],
   nameOf: (skill: number) => string,
 ): SkillBar {
-  const alacrity = buffTracks.find((track) => track.buff === ALACRITY);
-  return new SkillBarBuilder(player.profession, player.spec, casts, weaponSet, alacrity, nameOf).build(player.start);
+  return new SkillBarBuilder(player.profession, player.spec, casts, weaponSet, buffTracks, nameOf).build(player.start);
 }
