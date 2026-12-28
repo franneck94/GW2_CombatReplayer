@@ -19,9 +19,12 @@ const SEISMIC_STOMP = 52330;
 const FIRE_BREATH = 52726;
 const WING_BUFFET = 52734;
 
-/** The Incineration Orbs: of the pyres, and those that fly around the platforms in challenge mode */
-const FIREBALLS = [52673, 51802, 52030, 52906, 53093];
-const FIREBALL_RADIUS = 80;
+/**
+ * The large Incineration Orb that floats from platform to platform in challenge mode. Three small ones fly along with it,
+ * and the pyres throw some too, but those would only distract.
+ */
+const FIREBALL = 51802;
+const FIREBALL_RADIUS = 150;
 
 const ORANGE = "#fa7800";
 const FLAME = "#ff6a1e";
@@ -135,6 +138,6 @@ function attacksOf(actor: Actor, cast: Cast): GroundShape[] {
 export function addAttacks(events: Events, replay: Replay): void {
   const { shapes } = replay;
   shapes.push(...areasOf(events.effects));
-  for (const missile of replay.missiles) if (FIREBALLS.includes(missile.skill)) missile.look = { style: "ball", color: "#ff5a10", radius: FIREBALL_RADIUS };
+  for (const missile of replay.missiles) if (missile.skill === FIREBALL) missile.look = { style: "ball", color: "#ff5a10", radius: FIREBALL_RADIUS };
   for (const actor of replay.actors) if (actor.kind === "npc") for (const cast of actor.casts) shapes.push(...attacksOf(actor, cast));
 }
