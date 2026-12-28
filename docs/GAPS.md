@@ -2,6 +2,15 @@
 
 What is still open. Finished gaps are removed; what was found out about them is in `docs/KNOWLEDGE.md`.
 
+## Skipped fights
+
+These are not needed. Nothing is worked on or listed as a gap for them; what is already built stays.
+
+- Spirit Woods (Spirit Run; the log is named "Ethereal Barrier")
+- Bandit Trio
+- River of Souls
+- The statue fights: Broken King, Eater of Souls, Eyes
+
 ## How to work on an entry
 
 - Read `docs/KNOWLEDGE.md` first. Check in real logs that a thing is there, and only as long as it is there in the game.
