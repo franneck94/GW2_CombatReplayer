@@ -3,7 +3,8 @@ import { pair } from "../../figure/armor.ts";
 import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { burning, glowing, rough, smooth } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
-import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
+import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, type Limb } from "../sculpture.ts";
+import { boneskinner } from "./boneskinner.ts";
 import { belt, boots, eyes, gloves, sleeves, spikesOnShoulders, top, trousers } from "./clothes.ts";
 import { elemental } from "./mythwright.ts";
 
@@ -20,34 +21,6 @@ function icebroodConstruct(scale: number): Sculpture {
       { at: [-0.72, 1.62, 0.1], motion: striking(-1, 0.8), shapes: [[stone, tube([[0, 0, 0], [-0.44, 0.02, 0.24], [-0.62, -0.66, 0.6], [-0.66, -1.32, 0.86]], [0.3, 0.22, 0.17, 0.2], 7), ...[-0.5, -0.17, 0.17, 0.5].map((angle) => tube([[0, 0, 0], [0, 0.12, 0.24], [0, -0.1, 0.48]], [0.09, 0.075, 0.01], 5).rotateY(angle).translate(-0.66, -1.46, 0.94))], [ice, shard(0.3, 0.62, 0.24, 5).rotateZ(0.6).translate(-0.16, 0.3, 0), shard(0.2, 0.5, 0.18, 5).rotateZ(1).translate(-0.6, -0.2, 0.3)], [light, box(0.04, 0.4, 0.05).rotateX(-0.5).translate(-0.62, -0.62, 0.78)]] },
       /* and the one with the block of ice */
       { at: [0.72, 1.62, 0.1], motion: striking(1, 0.8), shapes: [[stone, tube([[0, 0, 0], [0.46, 0, 0.26], [0.66, -0.56, 0.6]], [0.32, 0.26, 0.24], 7)], [ice, shard(0.3, 0.66, 0.24, 5).rotateZ(-0.6).translate(0.16, 0.3, 0)], [block, boulder(1.06, 0.86, 1.3, 415, 0.45).translate(0.78, -1.16, 1), ...around(7, (angle, index) => shard(0.32, 0.8 + (index % 3) * 0.2, 0.26, 4).rotateX(0.9).translate(0, 0, 0.42).rotateY(angle).translate(0.78, -1, 1))]] },
-    ],
-  }, scale);
-}
-
-/** A thin beast with horns wide as a door, and green fire in its throat */
-function boneskinner(scale: number): Sculpture {
-  const [hide, bone, rot, light] = [rough(0x3a352e), rough(0x8d8064), burning(0x7aff3a, 0x1c2a10), glowing(0x9cff4a, 1.8)];
-  const leg = (side: 1 | -1, isFront: boolean): Limb => ({
-    at: [side * (isFront ? 0.32 : 0.26), isFront ? 1.32 : 1.18, isFront ? 0.36 : -0.8], motion: stepping((side > 0 ? 0 : 1) + (isFront ? 0 : 1), 0.4),
-    shapes: [
-      [hide, isFront ? tube([[0, 0, 0], [side * 0.24, -0.42, -0.1], [side * 0.26, -0.86, 0.12], [side * 0.26, -1.22, 0.16]], [0.2, 0.15, 0.09, 0.1], 6) : tube([[0, 0, 0], [side * 0.2, -0.36, 0.26], [side * 0.2, -0.76, -0.14], [side * 0.22, -1.08, 0]], [0.22, 0.15, 0.075, 0.085], 6)],
-      [bone, ...[-0.4, 0, 0.4].map((angle) => cone(0.035, 0.28, 4).rotateX(Math.PI / 2 + 0.15).translate(0, isFront ? -1.25 : -1.12, isFront ? 0.32 : 0.16).rotateY(angle).translate(side * 0.24, 0, 0)), cone(0.05, 0.34, 4).rotateX(-1.9).translate(side * 0.22, isFront ? -0.44 : -0.76, isFront ? -0.24 : -0.26)],
-    ],
-  });
-  return new Sculpture({
-    height: 2.4,
-    limbs: [
-      { shapes: [[hide, tube([[0, 1.12, -1.06], [0, 1.36, -0.62], [0, 1.66, -0.02], [0, 1.44, 0.56]], [0.18, 0.27, 0.36, 0.3], 8)], [bone, ...[-0.8, -0.5, -0.2, 0.08, 0.34].map((z, index) => tube([[0, 1.5 + index * 0.09, z], [0, 1.8 + index * 0.09, z - 0.12], [0, 1.96 + index * 0.08, z - 0.34]], [0.05, 0.04, 0.004], 5)), ...both((side) => join(...[0, 1, 2, 3].map((index) => tube([[side * 0.05, 1.8 - index * 0.09, -0.05 - index * 0.16], [side * 0.38, 1.5 - index * 0.05, 0.06 - index * 0.16], [side * 0.16, 1.18, 0.1 - index * 0.16]], [0.03, 0.036, 0.02], 5))))], [rot, ball(0.24, 2).scale(1, 0.9, 1.5).translate(0, 1.42, 0.1)]] },
-      leg(1, true), leg(-1, true), leg(1, false), leg(-1, false),
-      {
-        at: [0, 1.4, 0.66], motion: nodding(0.55),
-        shapes: [
-          [bone, plate([[-0.17, -0.2], [0.17, -0.2], [0.2, 0.04], [0.09, 0.5], [0.04, 0.72], [-0.04, 0.72], [-0.09, 0.5], [-0.2, 0.04]], 0.12, 0.05).rotateX(Math.PI / 2 + 0.55), ...both((side) => tube([[side * 0.14, 0.1, 0], [side * 0.56, 0.2, 0.04], [side * 0.86, 0.02, 0.36], [side * 0.72, -0.06, 0.78], [side * 0.5, 0.1, 0.94]], [0.12, 0.11, 0.085, 0.05, 0.004], 7)), ...both((side) => tube([[side * 0.1, 0.16, -0.06], [side * 0.3, 0.52, -0.16], [side * 0.26, 0.86, 0.02]], [0.08, 0.06, 0.004], 6)), ...both((side) => join(...[0.24, 0.38, 0.52].map((z) => cone(0.024, 0.15, 4).rotateX(Math.PI).translate(side * 0.085, -0.2 - z * 0.42, z)))), plate([[-0.1, 0], [0.1, 0], [0.04, 0.5], [-0.04, 0.5]], 0.05).rotateX(Math.PI / 2 + 0.95).translate(0, -0.24, 0)],
-          [light, ...both((side) => ball(0.045).translate(side * 0.13, 0.02, 0.2)), ball(0.1, 1).scale(1, 0.7, 2).translate(0, -0.24, 0.26)],
-          [hide, tube([[0, 0.02, -0.2], [0, -0.04, 0.04]], [0.26, 0.17], 7)],
-        ],
-      },
-      { at: [0, 1.12, -1], motion: waving("y", 0.3, 1), shapes: [[hide, tube([[0, 0, 0.05], [0, -0.1, -0.4], [0, 0, -0.9]], [0.13, 0.07, 0.006], 6)]] },
     ],
   }, scale);
 }
