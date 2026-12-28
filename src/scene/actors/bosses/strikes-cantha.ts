@@ -1,11 +1,11 @@
 /* The strike missions of End of Dragons */
 import { Color, type MeshStandardMaterial } from "three";
 import { pair, skirt, type Part } from "../../figure/armor.ts";
-import { ball, boulder, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { burning, cracked, glowing, metal, rough, smooth } from "../creature.ts";
-import { colors, type Costume, type LookTable, type Move } from "../look.ts";
+import { colors, type Costume, type LookTable } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
-import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, largeEars, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
+import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
 import { PEERLESS } from "./djinn.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
 import { destroyerCrab } from "./mythwright.ts";
@@ -44,32 +44,6 @@ const SCARLET: Costume = {
     { bone: "forearmR", finish: "armor", build: () => join(rod(0.085, 0.07, 0.24, 8).rotateZ(Math.PI / 2).translate(-0.6, 1.46, -0.02), box(0.17, 0.13, 0.15).translate(-0.76, 1.46, -0.01), ...[-1, 0, 1].map((finger) => cone(0.02, 0.2, 4).rotateZ(Math.PI / 2).translate(-0.92, 1.46, finger * 0.045)), rod(0.03, 0.03, 0.22, 6).rotateZ(Math.PI / 2).translate(-0.6, 1.56, -0.02)) },
     { bone: "forearmR", finish: "glow", build: () => join(ball(0.045, 1).translate(-0.76, 1.53, 0), ...[-0.54, -0.6, -0.66].map((x) => ring(0.08, 0.009).rotateY(Math.PI / 2).translate(x, 1.46, -0.02))) },
   ],
-};
-
-/** An asura in a dark blue suit with a hood */
-const ANKKA: Costume = {
-  colors: { body: 0xb9a49c, joints: 0x39343c, armor: 0xb9a49c, cloth: 0x1f2b49, accent: 0xd39a28, glow: 0xb884ff },
-  proportions: { head: 1.85 },
-  parts: [
-    { bone: "head", finish: "armor", build: largeEars },
-    { bone: "head", finish: "cloth", build: () => join(bowl(0.14, Math.PI * 0.6).rotateX(-0.5).scale(0.95, 1.06, 1.06).translate(0, 1.69, -0.012), plate([[-0.03, 0], [0.03, 0], [0, -0.09]], 0.01).rotateX(0.3).translate(0, 1.8, 0.105)) },
-    { bone: "head", finish: "glow", build: () => join(...both((side) => ball(0.026, 1).scale(1.1, 1, 0.6).translate(side * 0.048, 1.68, 0.112))) },
-    ...top("cloth"), ...sleeves("cloth"), ...trousers("cloth"), ...boots("cloth"), ...gloves("cloth"), belt("accent", 0.016),
-    { bone: "spine003", finish: "accent", build: () => join(...[1.4, 1.3, 1.2].map((y) => box(0.09, 0.02, 0.02).translate(0, y, 0.155)), ...both((side) => ball(0.04, 1).translate(side * 0.21, 1.51, 0.02))) },
-    { bone: "spine003", finish: "cloth", build: () => turned([[0.12, 1.44], [0.17, 1.49], [0.12, 1.56]], 13) },
-    { bone: "hips", finish: "cloth", build: () => petals(7, 0.28, 0.07) },
-    ...pair("shin", "accent", () => join(box(0.05, 0.05, 0.03).translate(0.098, 0.46, 0.075), ring(0.076, 0.01).rotateX(Math.PI / 2).translate(0.098, 0.46, 0))),
-  ],
-};
-
-/** Grasping Horror, Death's Hand, also on her way, Death's Embrace, the Necrotic Ritual and her arrival at the last place */
-const ANKKA_MOVES: Record<number, Move> = {
-  66246: { bends: 0.35, during: [0.3, 1], upper: "Spell_Simple_Shoot" },
-  66564: { rises: 0.25, trembles: true, upper: "Spell_Simple_Idle_Loop" },
-  66728: { trembles: true, upper: "Spell_Simple_Idle_Loop" },
-  67160: { rises: 0.9, trembles: true, upper: "Spell_Simple_Idle_Loop" },
-  65449: { rises: 1.1, trembles: true, upper: "Spell_Simple_Idle_Loop" },
-  64754: { turns: 1, rises: 0.5 },
 };
 
 /** What everybody from the ministries wears: a split coat, a sash, and plates of metal */
@@ -198,7 +172,6 @@ export const STRIKES_CANTHA: LookTable = [
   [[24768, 25247], { costume: SCARLET, scale: 3.2 }],
   [[24431, 23656, 24396, 25262], { costume: SCARLET, scale: 1.5, opacity: 0.8 }],
   [[24404], { costume: SCARLET, scale: 1.1, opacity: 0.6 }],
-  [[23957, 24634], { costume: ANKKA, weapons: ["Staff", ""], scale: 0.95, moves: ANKKA_MOVES }],
   [[24485, 24266], { costume: MINISTER_LI, weapons: ["Sword", ""], scale: 1.7 }],
   [[24254, 25280], { costume: MINDBLADE, weapons: ["Sword", "Sword"], scale: 2.3 }],
   [[24261, 25236], { costume: ENFORCER, weapons: ["Greatsword", ""], scale: 2.3 }],

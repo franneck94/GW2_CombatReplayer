@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- New models for Ai, Arkk, Artsariiv, Ankka and Dagda
 - The picture of the boss at the start is smaller and shows for two seconds instead of three.
 
 ## 0.4.0 - 2026-12-28

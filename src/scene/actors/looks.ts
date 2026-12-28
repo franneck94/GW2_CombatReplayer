@@ -11,6 +11,7 @@ import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
 import { BASTION, bond, deimosGiant } from "./bosses/bastion.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
+import { MAGI } from "./bosses/magi.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
 import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
 import { spear } from "./bosses/samarog.ts";
@@ -46,12 +47,13 @@ const LOOKS: LookTable = [
   ...STRIKES_NORTH,
   ...STRIKES_CANTHA,
   ...ANKKA_ADDS,
+  ...MAGI,
   ...STRIKES_ISLES,
   ...PETS,
   /* Fractals */
   [[17021], { kind: "golem", ...colors(0x7a7f86, 0x33373c, 0x54e36a), scale: 4 }],
   [[17028, 16948], { kind: "ghost", ...colors(0x2a4a34, 0x101f16, 0x8aff5a), scale: 3 }],
-  [[17632, 17949, 17759], { outfit: "Revenant", ...colors(0x5a5a8a, 0x1e1e34, 0xffd884), weapons: ["Staff", ""], scale: 2.6 }],
+  [[17632], { outfit: "Revenant", ...colors(0x5a5a8a, 0x1e1e34, 0xffd884), weapons: ["Staff", ""], scale: 2.6 }],
   /* Helpers of a boss that nobody can see */
   [[16271, 16223, 16280, 17106, 21291, 21978, 21341, 22224, 22468], { kind: "none" }],
   /* Training area */

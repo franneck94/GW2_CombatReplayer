@@ -50,9 +50,6 @@ export function face({ skin, iris, lips, brows }: { skin: number; iris: number; 
 export const cap = (thickness = 0): Part["build"] => () => bowl(0.146 + thickness, Math.PI * 0.55).rotateX(-0.24).scale(0.96, 1.06, 1.06).translate(0, 1.69, -0.012);
 export const bun = () => join(cap()(), ball(0.05, 1).translate(0, 1.87, -0.07));
 export const longHair = (length: number) => join(cap(0.008)(), ...[-0.07, 0, 0.07].map((x) => tube([[x, 1.76, -0.09], [x * 1.3, 1.58, -0.17], [x * 1.4, 1.7 - length, -0.16]], [0.062, 0.055, 0.008], 6)));
-/** Long pointed ears of the asura */
-export const largeEars = () => join(...both((side) => plate([[0, 0.05], [side * 0.12, 0.09], [side * 0.29, 0.02], [side * 0.2, -0.05], [side * 0.06, -0.06]], 0.012).rotateY(side * 0.35).translate(side * 0.1, 1.7, 0.01)));
-
 /** The armor of the Canthan ministries: plates of metal on the chest and in rows on the shoulders */
 export const lamellar = (finish: Finish, below: Finish): Part[] => [
   waist(below),

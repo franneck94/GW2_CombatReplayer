@@ -5,24 +5,9 @@ import { glowing, rough } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
 import { around, both, crawling, Sculpture, type Limb } from "../sculpture.ts";
 import { cerus } from "./cerus.ts";
-import { belt, bladeFan, boots, eyes, gloves, petals, top, trousers } from "./clothes.ts";
+import { belt, bladeFan, petals, top, trousers } from "./clothes.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
 import { aspect, cosmic, vloxx } from "./vloxx.ts";
-
-/** A wizard with blue skin, in a dark dress with silver */
-const DAGDA: Costume = {
-  colors: { body: 0x7ba3cf, joints: 0x3a5678, armor: 0xbcc3d8, cloth: 0x222a55, accent: 0x9aa6cc, glow: 0x14121a, shine: 0 },
-  parts: [
-    { bone: "head", finish: "glow", build: () => join(...[0, 1, 2, 3, 4].map((index) => plate([[-0.03, 0], [0.03, 0], [0.022, 0.13 - index * 0.012], [-0.022, 0.13 - index * 0.012]], 0.05).rotateX(-index * 0.45).translate(0, 1.8 - index * 0.025, 0.07 - index * 0.055))) }, eyes("glow"),
-    ...top("cloth"), belt("armor", 0.018), ...boots("cloth"), ...gloves("accent"),
-    ...pair("thigh", "cloth", () => turned([[0.16, 1.02], [0.18, 0.92], [0.25, 0.66], [0.3, 0.42]], 13, 0.5, Math.PI - 0.34).scale(1, 1, 0.96)),
-    ...pair("thigh", "accent", () => turned([[0.297, 0.45], [0.306, 0.415]], 13, 0.5, Math.PI - 0.34).scale(1, 1, 0.96)),
-    { bone: "spine003", finish: "armor", build: () => join(plate([[0, 0.06], [0.02, 0.02], [0.06, 0], [0.02, -0.02], [0, -0.06], [-0.02, -0.02], [-0.06, 0], [-0.02, 0.02]], 0.012).translate(0, 1.33, 0.16), ...both((side) => tube([[side * 0.03, 1.12, 0.14], [side * 0.12, 1.26, 0.14], [side * 0.15, 1.42, 0.1]], [0.01, 0.012, 0.006], 4)), turned([[0.09, 1.49], [0.1, 1.55], [0.12, 1.57]], 13)) },
-    ...pair("upper_arm", "armor", () => join(...[0, 1, 2].map((row) => plate([[-0.07, 0], [0, 0.05], [0.07, 0], [0.05, -0.07], [-0.05, -0.07]], 0.012).rotateX(-0.9 + row * 0.2).rotateY(Math.PI / 2).translate(0.2 + row * 0.04, 1.54 - row * 0.02, -0.01)), cone(0.02, 0.18, 4).rotateZ(-0.7).translate(0.24, 1.6, 0))),
-    ...pair("upper_arm", "accent", () => join(...[0.34, 0.39].map((x) => ring(0.056, 0.009).rotateY(Math.PI / 2).translate(x, 1.46, -0.01)))),
-    ...pair("forearm", "armor", () => join(...[0.54, 0.62, 0.7].map((x) => ring(0.058, 0.009).rotateY(Math.PI / 2).translate(x, 1.46, -0.02)))),
-  ],
-};
 
 /** A watchknight: a thin woman of metal with a fan of blades on her back */
 const prototype = (light: number): Costume => ({
@@ -63,7 +48,6 @@ export const STRIKES_ISLES: LookTable = [
   [[25967, 26049, 26034, 25677, 25700, 25686, 25979], { build: cerus, scale: 1.7 }],
   /* Malicious Shadow */
   [[25747], { kind: "ghost", ...colors(0x2a1a24, 0x120a10, 0xff3a4c), scale: 1.5 }],
-  [[25705], { costume: DAGDA, scale: 2.1 }],
   [[25829], { build: fleshGolem(0x3a2c44, 0x8a7a94, 0xff5ab0), scale: 0.95 }],
   [[26000], { build: fleshGolem(0x3a2c44, 0x8a7a94, 0xff5ab0), scale: 1.4 }],
   [[26069], { kind: "ghost", ...colors(0x3a2a5a, 0x1c142e, 0xc88aff), scale: 1.2 }],
