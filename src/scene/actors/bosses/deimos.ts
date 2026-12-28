@@ -1,5 +1,5 @@
 /* Deimos: a hunched giant under a hood of quills. Pale arms of people grow around his chest, and a lantern hangs from each of his hands. */
-import { Group, Matrix4, Vector3, type BufferGeometry } from "three";
+import { Group, Matrix4, Quaternion, Vector3, type BufferGeometry } from "three";
 import { boulder, cone, join, plate, ring, shard, tube } from "../../figure/geometry.ts";
 import type { ActorPose, Body } from "../body.ts";
 import { glowing, metal, rough } from "../creature.ts";
@@ -174,8 +174,9 @@ export class DeimosBody implements Body {
     const ground = this.root.getWorldPosition(new Vector3()).y + this.sunk;
     /* while he crushes minds, he swings his maces around */
     const crush = pose.action?.skill === MIND_CRUSH ? pose.action.progress : undefined;
+    const ahead = new Vector3(0, 0, 1).applyQuaternion(this.root.getWorldQuaternion(new Quaternion()));
     this.flails.forEach((flail, index) => {
-      const whirl = crush === undefined ? undefined : { angle: crush * MIND_CRUSH_TURNS * Math.PI * 2 + index * Math.PI, strength: Math.max(0, Math.min(1, crush * 8, (1 - crush) * 8)) };
+      const whirl = crush === undefined ? undefined : { angle: crush * MIND_CRUSH_TURNS * Math.PI * 2 + index * Math.PI, strength: Math.max(0, Math.min(1, crush * 8, (1 - crush) * 8)), ahead };
       flail.update(elapsed, ground, whirl);
     });
   }

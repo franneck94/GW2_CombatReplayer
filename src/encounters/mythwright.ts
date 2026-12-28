@@ -76,6 +76,23 @@ function addBubbleWarnings({ events, replay }: EncounterContext): void {
   }
 }
 
+/** Every 10 % of their health they go to the middle, and water spreads from there over the whole platform in pulses. */
+const AQUATIC_DOMAIN = 52374;
+/** The hits of these pulses, of Kenut and of Nikare */
+const DOMAIN_HITS = [52005, 52779];
+const DOMAIN = { radius: 1100, after: 1500, wave: 700, color: "#5fd8ff" };
+
+function addDomains({ events, replay, actorOf }: EncounterContext): void {
+  const place = { x: 0, y: 0, z: 0 };
+  for (const { actor, cast } of castsOf(npcsOf(replay, ...LARGOS), AQUATIC_DOMAIN)) {
+    if (!positionAt(actor.path, cast.start, place)) continue;
+    const point: [number, number, number] = [place.x, place.y, place.z];
+    replay.shapes.push(area({ size: [DOMAIN.radius], startRadius: 100, start: cast.start, end: cast.end, color: DOMAIN.color, opacity: 0.25, isGrowing: true, point }));
+    const pulses = new Set(events.hits.filter((hit) => DOMAIN_HITS.includes(hit.skill) && hit.time >= cast.start && hit.time <= cast.end + DOMAIN.after && actorOf(hit.source) === actor).map((hit) => hit.time));
+    for (const pulse of pulses) replay.shapes.push(area({ size: [DOMAIN.radius], startRadius: 80, start: pulse - DOMAIN.wave + 150, end: pulse + 150, color: DOMAIN.color, opacity: 0.95, style: "shockwave", point }));
+  }
+}
+
 /** How high the bubble has carried its player, in inches, this long after it appeared and with this duration */
 function liftAt(since: number, duration: number): number {
   const rise = (time: number) => LIFT.first * smooth(time / LIFT.firstFor) + LIFT.more * Math.min(1, Math.max(0, time - LIFT.firstFor) / LIFT.moreFor);
@@ -148,6 +165,7 @@ export const twinLargos: EncounterModule = {
     replay.fixtures.push(...findGadgets(events, ({ agent }) => agent.hitboxWidth === LARGOS_PLATFORM_SIZE).map((platform) => toFixture("sinking", platform)));
     addSpouts(replay);
     addBubbleWarnings(context);
+    addDomains(context);
     const place = { x: 0, y: 0, z: 0 };
     for (const player of playersOf(replay)) {
       for (const span of timesWith(player, TIDAL_POOL)) {

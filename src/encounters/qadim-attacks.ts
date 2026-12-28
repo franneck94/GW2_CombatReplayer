@@ -19,6 +19,10 @@ const SEISMIC_STOMP = 52330;
 const FIRE_BREATH = 52726;
 const WING_BUFFET = 52734;
 
+/** The Incineration Orbs: of the pyres, and those that fly around the platforms in challenge mode */
+const FIREBALLS = [52673, 51802, 52030, 52906, 53093];
+const FIREBALL_RADIUS = 80;
+
 const ORANGE = "#fa7800";
 const FLAME = "#ff6a1e";
 
@@ -41,7 +45,8 @@ const EFFECTS: Record<string, EffectArea> = {
   F0EC05F2019BD3429E7F8349BEB5A1DF: { size: (scale) => [scale * 100], look: { color: "#ff2a00", isGrowing: true }, duration: 2600 },
   /* fireballs that hit the ground one after the other in a line */
   "4214206BF9205643BF61FB881F6DF16F": warning(110, 1000),
-  "52D6A89C6222724EB38B92EEB46C039A": { size: (scale) => [scale * 100], look: { color: FLAME, opacity: 0.75, style: "fire" }, duration: 1100 },
+  /* the blows of his sword, which leave nothing behind */
+  "52D6A89C6222724EB38B92EEB46C039A": { size: (scale) => [scale * 100], look: { color: FLAME, opacity: 0.7, style: "burst", startRadius: 30 }, duration: 500 },
   /* Flame Wave: a beam in front of him */
   "8B072A72C8540D42BD2F0B7558A32FEC": warning(150, 2100),
   A108503329C8D744AB7FE9243EA716B3: patch(150, 900),
@@ -105,8 +110,8 @@ function attacksOf(actor: Actor, cast: Cast): GroundShape[] {
   if (actor.speciesId === QADIM) {
     if (skill === BIG_HIT) return blow(actor, cast, { hit: 2280, radius: 220, ahead: 300, wave: 2680 });
     if (skill === RIPOSTE) return [area({ start, end, size: [2200], color: "#ff1e00", opacity: 0.5, anchor: actor.id })];
-    if (WIDE_SLASHES.includes(skill)) return sweepOf(actor, cast, { hit: 1400, length: 400, angle: 80 });
-    if (FLAME_SLASHES.includes(skill)) return sweepOf(actor, cast, { hit: 1080, length: 440, angle: 60 });
+    if (WIDE_SLASHES.includes(skill)) return sweepOf(actor, cast, { hit: 1400, length: 400, angle: 80, style: "energy" });
+    if (FLAME_SLASHES.includes(skill)) return sweepOf(actor, cast, { hit: 1080, length: 440, angle: 60, style: "energy" });
   }
   /* a blast that is over at once: it leaves no fire behind, unlike the breath of the wyverns */
   if (actor.speciesId === HYDRA && skill === ELEMENTAL_BREATH) return sweepOf(actor, cast, { hit: 2600, length: 1300, angle: 70, lasts: 400, style: "energy" });
@@ -130,5 +135,6 @@ function attacksOf(actor: Actor, cast: Cast): GroundShape[] {
 export function addAttacks(events: Events, replay: Replay): void {
   const { shapes } = replay;
   shapes.push(...areasOf(events.effects));
+  for (const missile of replay.missiles) if (FIREBALLS.includes(missile.skill)) missile.look = { style: "ball", color: "#ff5a10", radius: FIREBALL_RADIUS };
   for (const actor of replay.actors) if (actor.kind === "npc") for (const cast of actor.casts) shapes.push(...attacksOf(actor, cast));
 }
