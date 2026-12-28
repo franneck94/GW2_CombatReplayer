@@ -24,6 +24,8 @@ const RINGS = { delay: 3200, step: 433, count: 5, time: 200 };
 const MAGMA = { delay: 3000, radius: 850, duration: 600_000 };
 /** Whoever is thrown into the air leaves magma where they land. */
 const MAGMA_DROP = { buff: 56475, radius: 420, delay: 4000 };
+/** The wave that he sends over the whole platform while he changes to the next pylon */
+const SHOCKWAVE = { delay: 1400, lasts: 2300, from: 100, to: 2600 };
 /** A wide sweep of lightning over the platform */
 const ETHER_STRIKES = { length: 2600, angle: 60, delay: 300, duration: 700 };
 /** Up to three after each other, each one larger than the one before */
@@ -66,6 +68,9 @@ const ATTACKS: Record<number, (cast: Cast, point: [number, number, number], rota
       const from = start + RINGS.delay + ring * RINGS.time;
       return area({ kind: "doughnut", size: [DOME_RADIUS + ring * RINGS.step, DOME_RADIUS + (ring + 1) * RINGS.step], start: from, end: from + RINGS.time * 2.5, color: LIGHTNING, style: "rift", point });
     }),
+  ],
+  56616: ({ start }, point) => [
+    area({ size: [SHOCKWAVE.to], startRadius: SHOCKWAVE.from, start: start + SHOCKWAVE.delay, end: start + SHOCKWAVE.delay + SHOCKWAVE.lasts, color: LIGHTNING, opacity: 0.95, style: "shockwave", point }),
   ],
   /* Big Magma Drop, after he ate a pylon */
   56329: ({ start }, point) => [

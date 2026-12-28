@@ -319,6 +319,46 @@ const egged: Rule = ({ events, replay }) => {
   return eggs.flatMap((egg) => replay.actors.filter(isPlayer).filter((player) => player.path === egg.path).map((player) => ({ time: egg.start, player: player.id, amount: 1 })));
 };
 
+/* ---------------------------------------------------------------- Qadim the Peerless, the last three only in challenge mode */
+
+const PEERLESS = 22000;
+/** He aims at a player with an arrow, three times in a row. */
+const CAUSTIC_CHAOS = 56332;
+/** The floating player gets it from whoever brings them a yellow orb. */
+const REBELLIOUS_POWER = 56434;
+/** Far above the platform, whose height in the game is -662. Those who are thrown by magma do not get that high. */
+const FLOATING = { below: -1660, lasts: 5000 };
+
+/** Each time that a player is carried high up and stays there */
+const floated: Rule = (context) =>
+  playersOf(context).flatMap(({ id, path: { times, points } }) => {
+    const found: Found = [];
+    let since: number | undefined;
+    times.forEach((time, index) => {
+      if (points[index * 3 + 2] >= FLOATING.below) since = undefined;
+      else if (since === undefined) since = time;
+      else if (since >= 0 && time - since > FLOATING.lasts) {
+        found.push({ time: since, player: id, amount: 1 });
+        since = -1;
+      }
+    });
+    return found;
+  });
+
+const broughtOrbs: Rule = ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  return events.buffApplies.flatMap(({ buff, time, source }) => {
+    const player = buff === REBELLIOUS_POWER ? actorOf(source) : undefined;
+    return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+};
+
+const aimedAt: Rule = ({ replay }) => {
+  const found = replay.actors.filter((actor) => actor.speciesId === PEERLESS).flatMap(({ casts }) =>
+    casts.filter(({ skill, target }) => skill === CAUSTIC_CHAOS && isPlayer(replay.actors[target])).map(({ start, target }) => ({ time: start, player: target, amount: 1 })));
+  return once(found, 10_000);
+};
+
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
   Slothasor: [
@@ -372,6 +412,11 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Stripped", title: "Boons taken away by Kenut", find: strippedBy(KENUT) },
   ],
   SoullessHorror: [{ name: "Stripped", title: "Boons taken away by a flying scythe (Spinning Scythe)", find: strippedBy(SPINNING_SCYTHE) }],
+  QadimThePeerless: [
+    { name: "Floated", title: "Floated above the platform while others brought orbs", find: floated },
+    { name: "Orbs", title: "Brought a yellow orb to the floating player", find: broughtOrbs },
+    { name: "Arrow", title: "Aimed the arrow (Caustic Chaos)", find: aimedAt },
+  ],
   Sabir: [{ name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges }],
   Adina: [
     { name: "Blind", title: "Blinded (Radiant Blindness)", find: gained([56593]) },
