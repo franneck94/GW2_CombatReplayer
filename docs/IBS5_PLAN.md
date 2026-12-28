@@ -13,7 +13,7 @@ Elite Insights. **There is no log of Whisper of Jormag**, so nothing for that fi
 | Shiverpeaks Pass | yes | yes | yes | one circle only | nothing |
 | Voice and Claw | yes | yes | yes | almost nothing | nothing |
 | Fraenir of Jormag | yes | yes | yes | one circle only | nothing |
-| Boneskinner | yes | yes | **none** | Grasp only | nothing |
+| Boneskinner | yes | yes | yes | yes | yes |
 | Whisper of Jormag | yes | yes | yes | nothing checked | nothing |
 
 "One circle only" and the like mean what is drawn from the shared effect table (`src/data/effects.json`). None of the five
@@ -22,17 +22,15 @@ Arrows, orbs and other missiles fly in all of them.
 
 ## Boneskinner
 
-There: model, arena with six torches, the Grasp circles and their claw fields, wisps.
+There: model, arena with six torches, the Grasp circles and their claw fields, wisps. Since 28 December also the cone of
+Death Wind, the circles of Douse in Darkness, the stripes of Cascade, a puff where a torch goes out, the phases, the
+Mechanics tab and the timeline marks.
 
-- [ ] Death Wind: the narrow cone towards where it faces (3.3 s cast, hits after 1.2 s)
-- [ ] Douse in Darkness: the circle of the leap, the pulling rings and the landing
-- [ ] Cascade: the five growing rectangles in front of its paws
-- [ ] Crushing Cruelty: the circle where it lands in the middle (not cast in our log)
-- [ ] Torches go out on Death Wind and Douse in Darkness and burn again. To find out: what the log says about it
+- [ ] Crushing Cruelty: the circle is written from Elite Insights, our log has no cast to check it with
 - [ ] Charge towards a torch (not cast in our log)
-- [ ] Phases, one per Douse in Darkness
-- [ ] Mechanics tab: Grasp, Cascade, Death Wind, Douse in Darkness, Barrage of the wisps
-- [ ] Timeline marks: breakbar, Douse in Darkness
+- [ ] Burning torches. The log says when a torch goes out (gadget state "off") but never when it is lit again, so a
+      flame would often be wrong
+- [ ] Barrage of the wisps in the Mechanics tab, if wanted
 
 ## Shiverpeaks Pass (Icebrood Construct)
 

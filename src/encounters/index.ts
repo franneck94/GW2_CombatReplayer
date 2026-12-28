@@ -3,7 +3,7 @@ import { ankka } from "./ankka.ts";
 import { cerus } from "./cerus.ts";
 import { decima } from "./balrior.ts";
 import { mursaatOverseer, samarog } from "./bastion.ts";
-import { fraenirOfJormag } from "./bjora.ts";
+import { boneskinner, fraenirOfJormag } from "./bjora.ts";
 import { aetherbladeHideout, harvestTemple, kainengOverlook } from "./cantha.ts";
 import { cairn } from "./cairn.ts";
 import { conjuredAmalgamate } from "./conjured-amalgamate.ts";
@@ -29,6 +29,7 @@ import { xera } from "./xera.ts";
 export const encounterModules: Record<string, EncounterModule | undefined> = {
   ValeGuardian: valeGuardian,
   Gorseval: gorseval,
+  Boneskinner: boneskinner,
   Sabetha: sabetha,
   Slothasor: slothasor,
   Matthias: matthias,

@@ -1,4 +1,4 @@
-/* Phases of the bosses of The Icebrood Saga and festival fights. Boneskinner and Cold War have none in Elite Insights. */
+/* Phases of the bosses of The Icebrood Saga and festival fights. Those of Boneskinner are not from Elite Insights, which has none. */
 import { phasesFrom, splitPhases } from "../../replay/build/phases.ts";
 import { npcsOf } from "../casts.ts";
 import { timesWith } from "../tools.ts";
@@ -66,7 +66,17 @@ const whisperOfJormag: PhaseRule = ({ events, replay }, boss) => {
   return splitPhases(Math.max(0, boss.start), replay.end, away, (index) => WHISPER_PARTS[index]);
 };
 
+const DOUSE_IN_DARKNESS = 58809;
+
+/** Each time it puts out the torches, the fight starts over in the dark. */
+const boneskinner: PhaseRule = ({ replay }, boss) => {
+  const douses = castsBy(boss, DOUSE_IN_DARKNESS).map(({ start, end }) => ({ start, end }));
+  if (douses.length === 0) return undefined;
+  return splitPhases(Math.max(0, boss.start), replay.end, douses, (index) => `Phase ${index + 1}`);
+};
+
 export const icebrood: PhaseRules = {
+  Boneskinner: boneskinner,
   FraenirOfJormag: fraenir,
   SuperKodanBrothers: voiceAndClaw,
   WhisperOfJormag: whisperOfJormag,

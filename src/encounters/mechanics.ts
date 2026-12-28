@@ -361,6 +361,12 @@ const aimedAt: Rule = ({ replay }) => {
 
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
+  Boneskinner: [
+    { name: "Grasp", title: "Hit by the claws from the ground (Grasp)", find: hitBy([58233], 1000, landed) },
+    { name: "Cascade", title: "Hit by the stripes in front of its paws (Cascade)", find: hitBy([58653], 1000, landed) },
+    { name: "Wind", title: "Hit by the cone (Death Wind)", find: hitBy([58546], 1000, landed) },
+    { name: "Darkness", title: "Hit when it leaps and puts out the torches (Douse in Darkness)", find: hitBy([58809], 3000, landed) },
+  ],
   Slothasor: [
     { name: "Shrooms", title: "Ate a poisonous mushroom as a slubling", find: eatenMushrooms },
     { name: "Knocked", title: "Knocked down or launched", find: controlled(["knockdown", "launch", "float"]) },
@@ -477,6 +483,7 @@ function sabirMarks(context: EncounterContext): Highlight[] {
 }
 
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
+  Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   Deimos: oilMarks,
   Sabir: sabirMarks,
   Xera: portMarks,

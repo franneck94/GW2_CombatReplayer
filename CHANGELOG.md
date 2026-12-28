@@ -2,6 +2,12 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
+## Unreleased
+
+### Added
+
+- **Boneskinner:** the cone of Death Wind, the circles of Douse in Darkness, the stripes of Cascade, a puff where a torch goes out, phases, timeline marks and four columns in the Mechanics tab.
+
 ## 0.4.0 - 2026-12-28
 
 ### Added
