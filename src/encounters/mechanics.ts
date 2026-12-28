@@ -424,6 +424,18 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Wind", title: "Hit by the Crackling Wind", find: hitBy([68510, 68372], 2000, landed) },
     { name: "Blades", title: "Hit by a Noxious Vapor Blade", find: hitBy([68346, 68382, 68414, 68425], 1000, landed) },
   ],
+  CosmicObservatory: [
+    { name: "Nebula", title: "Hit by the Spinning Nebula", find: hitBy([69989, 70103], 2000, landed) },
+    { name: "Blast", title: "Hit by the Demonic Blast", find: hitBy([71082], 1500, landed) },
+    { name: "Feast", title: "Hit by a soul (Soul Feast)", find: hitBy([70567], 2000, landed) },
+    { name: "Crash", title: "Hit by the Planet Crash", find: hitBy([69683], 1500, landed) },
+  ],
+  TempleOfFebe: [
+    { name: "Gaze", title: "Hit by the turning wall (Envious Gaze)", find: hitBy([69814, 70790, 69601, 69829, 70538, 72200], 2000, landed) },
+    { name: "Rage", title: "Hit by the Cry of Rage", find: hitBy([70235, 70261, 70668, 71005], 1500, landed) },
+    { name: "Smash", title: "Hit by the Enraged Smash", find: hitBy([71124, 70681], 800, landed) },
+    { name: "Intent", title: "Hit where a Malicious Intent appears", find: hitBy([70427, 70939], 1500, landed) },
+  ],
   Boneskinner: [
     { name: "Grasp", title: "Hit by the claws from the ground (Grasp)", find: hitBy([58233], 1000, landed) },
     { name: "Cascade", title: "Hit by the stripes in front of its paws (Cascade)", find: hitBy([58653], 1000, landed) },

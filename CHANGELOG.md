@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- Secrets of the Obscure strikes: a Mechanics tab for Dagda and Cerus, and the circles of Demonic Fever.
 - End of Dragons strikes: a Mechanics tab for all five, and the attacks that were missing. Spread circles and cones in
   Aetherblade Hideout, the green circle, axe cones and beam in Kaineng Overlook, red pools, spread circles and shock
   waves in Harvest Temple, and Thundering Ultimatum, Gravitational Wave and the pools of Boiling Aether in Old Lion's

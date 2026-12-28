@@ -14,6 +14,25 @@ const NEBULA = { skill: 70103, radius: 300, hit: 1900, end: 5000, color: "#ff241
 /** The player who is the target of the Shooting Stars */
 const STARS = { effect: "CosmicObservatoryShootingStarsGreenArrow", buff: 70026, width: 100, color: "#38f05c" };
 
+/*
+ * The orange circle of Demonic Fever and the green one that is shared. The table of effects knows them by the names of
+ * other bosses, and not that they are around a player. Sizes are from Elite Insights.
+ */
+const ON_PLAYERS = new Map([
+  ["BDF708225224C64183BA3CE2A609D37F", { radius: 285, duration: 5000, color: "#ff6400" }],
+  ["3EEDE16455C8C8449237BCC77F107548", { radius: 160, duration: 6250, color: "#2fc45a" }],
+]);
+
+function showCircles({ events, replay, actorOf }: EncounterContext): void {
+  for (const { guid, anchor, time, end } of events.effects) {
+    const circle = ON_PLAYERS.get(guid);
+    const player = circle && actorOf(anchor);
+    if (!circle || !player) continue;
+    const look = { anchor: player.id, size: [circle.radius], start: time, end: end > time ? Math.min(end, time + circle.duration) : time + circle.duration, color: circle.color };
+    replay.shapes.push(area({ ...look, opacity: 0.3, startRadius: circle.radius * 0.1, growsFor: circle.duration }), area({ ...look, opacity: 0.9, isOutline: true }));
+  }
+}
+
 function showBlast(replay: Replay, dagda: Actor): void {
   const phases = timesWith(dagda, BLAST.phase);
   for (const { cast } of castsOf([dagda], BLAST.skill)) {
@@ -49,13 +68,14 @@ function showStars({ events, replay, actorOf, guidOf }: EncounterContext): void 
 }
 
 export const cosmicObservatory: EncounterModule = {
-  effects: [STARS.effect],
+  effects: [STARS.effect, ...ON_PLAYERS.keys()],
 
   adjust(context) {
     for (const dagda of npcsOf(context.replay, DAGDA)) {
       showBlast(context.replay, dagda);
       showNebula(context.replay, dagda);
     }
+    showCircles(context);
     showStars(context);
   },
 };
