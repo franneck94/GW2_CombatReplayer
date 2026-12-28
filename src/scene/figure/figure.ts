@@ -426,6 +426,11 @@ export class Figure {
       if (!(object instanceof Mesh)) return;
       object.visible = opacity > 0.02;
     });
-    for (const material of [...this.bodyMaterials, ...this.tints.values(), ...Object.values(this.style.materials)]) setSeeThrough(material, opacity);
+    for (const material of this.surfaces) setSeeThrough(material, opacity);
+  }
+
+  /** Of the body and everything it wears, without what it holds */
+  get surfaces(): Material[] {
+    return [...this.bodyMaterials, ...this.tints.values(), ...Object.values(this.style.materials)];
   }
 }

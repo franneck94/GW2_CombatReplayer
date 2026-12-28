@@ -20,12 +20,17 @@ interface WeaponModel {
   soul?: () => BufferGeometry;
   /** The same light, but one can see through it */
   mist?: () => BufferGeometry;
+  /** Parts with a color of their own, and how much of a metal they are */
+  dyed?: [color: number, metalness: number, build: () => BufferGeometry][];
 }
 
 const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).translate(0, offset, 0);
 
 /** Turns it around its shaft, so that its blade points away from the body and shows from the front */
-const turnedAside = (...parts: BufferGeometry[]) => join(...parts).rotateY(Math.PI / 2).rotateX(-0.42);
+const turnedAside = (...parts: BufferGeometry[]) => join(...parts).rotateY(-Math.PI / 2).rotateX(-0.42);
+
+/** Carried upright beside the body with the blade to the front, so that it does not hide the face */
+const upright = (...parts: BufferGeometry[]) => join(...parts).rotateY(Math.PI).rotateZ(-0.95).rotateX(-0.25);
 
 /** For the scythe of Dhuum, which would be too large next to him */
 const small = (geometry: BufferGeometry) => geometry.scale(0.65, 0.65, 0.65);
@@ -132,6 +137,27 @@ const MODELS: Record<string, WeaponModel> = {
       ...[0.3, 0.46, 0.62, 0.78].map((y, index) => ring(0.034 - index * 0.004, 0.009, Math.PI * 1.4).rotateZ(index).translate(0.03 + index * 0.014, y, 0)),
     ),
   },
+  /* thin and a little curved, with a round guard and a long dark grip */
+  Katana: {
+    hold: "grip",
+    metal: () => plate([[-0.014, 0.1], [0.012, 0.1], [0.011, 0.35], [0.004, 0.6], [-0.012, 0.84], [-0.034, 1.02], [-0.032, 0.84], [-0.02, 0.6], [-0.014, 0.35]], 0.004),
+    dyed: [
+      [0x9a7a3c, 0.8, () => join(rod(0.044, 0.044, 0.012, 16).translate(0, 0.095, 0), rod(0.016, 0.018, 0.03, 8).translate(0, 0.115, 0), rod(0.019, 0.017, 0.026, 8).translate(0, -0.17, 0))],
+      [0x1a1a26, 0.1, () => join(rod(0.015, 0.016, 0.26, 8).translate(0, -0.035, 0), ...Array.from({ length: 7 }, (_, index) => ring(0.0155, 0.0035).rotateX(Math.PI / 2 + (index % 2 ? 0.45 : -0.45)).translate(0, -0.14 + index * 0.035, 0)))],
+    ],
+  },
+  /* that of Artsariiv: a broad blade of dark red with teeth on its inner edge, on a bent pole */
+  Bloodscythe: {
+    hold: "grip",
+    dyed: [
+      [0x54142a, 0.45, () => upright(
+        plate([[-0.1, 1.24], [0.0, 1.42], [0.2, 1.38], [0.44, 1.24], [0.64, 1.0], [0.78, 0.68], [0.82, 0.34], [0.7, 0.6], [0.63, 0.66], [0.62, 0.78], [0.52, 0.84], [0.49, 0.97], [0.36, 1.0], [0.3, 1.12], [0.17, 1.08], [0.08, 1.16]], 0.02),
+        plate([[-0.1, 1.24], [-0.2, 1.3], [-0.02, 1.44], [0.03, 1.4]], 0.03),
+      )],
+      [0x8a3a50, 0.5, () => upright(tube([[0.02, 1.41, 0.012], [0.22, 1.37, 0.012], [0.46, 1.22, 0.012], [0.65, 0.98, 0.012], [0.79, 0.66, 0.012], [0.825, 0.36, 0.012]], [0.008, 0.012, 0.012, 0.011, 0.008, 0.002], 5))],
+      [0x4a2226, 0.1, () => upright(tube([[0.02, 1.36, 0], [0, 0.9, 0], [0.025, 0.4, 0], [0, 0, 0], [-0.02, -0.4, 0], [0.01, -0.86, 0]], [0.026, 0.024, 0.026, 0.022, 0.026, 0.032], 8), ...[0.55, 0.68, -0.5].map((y) => ring(0.03, 0.009).rotateX(Math.PI / 2).translate(0.01, y, 0)), rod(0.034, 0.05, 0.09, 8).translate(0.01, -0.88, 0))],
+    ],
+  },
   Spear: {
     hold: "grip",
     metal: () => join(plate([[-0.03, 0.95], [0.03, 0.95], [0.055, 1.08], [0, 1.4], [-0.055, 1.08]], 0.01), cone(0.022, 0.12).rotateX(Math.PI).translate(0, -0.86, 0)),
@@ -187,7 +213,7 @@ MODELS.Trident = MODELS.Spear;
 MODELS.Speargun = MODELS.Rifle;
 
 /** The weapons where both hands are used */
-export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe"]);
+export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe", "Bloodscythe"]);
 
 export function holdOf(weapon: string): Hold {
   return MODELS[weapon]?.hold ?? "grip";
@@ -202,6 +228,7 @@ export class Armory {
   private readonly soul = new MeshStandardMaterial({ color: 0x0c5c3e, emissive: 0x12c87c, emissiveIntensity: 0.45, roughness: 0.4 });
   private readonly mist = new MeshStandardMaterial({ color: 0x0a4438, emissive: 0x18d8a0, emissiveIntensity: 0.5, roughness: 0.6, transparent: true, opacity: 0.42, depthWrite: false, side: DoubleSide });
   private readonly geometries = new Map<string, BufferGeometry>();
+  private readonly dyes = new Map<number, MeshStandardMaterial>();
 
   build(weapon: string, glow: Material): Group {
     const group = new Group();
@@ -214,7 +241,18 @@ export class Armory {
       mesh.castShadow = part !== "glow" && part !== "soul" && part !== "mist";
       group.add(mesh);
     }
+    for (const [index, [color, metalness, build]] of (model.dyed ?? []).entries()) {
+      const mesh = new Mesh(this.geometryOf(`${weapon} dyed ${index}`, build), this.dyeOf(color, metalness));
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
     return group;
+  }
+
+  private dyeOf(color: number, metalness: number): MeshStandardMaterial {
+    let material = this.dyes.get(color);
+    if (!material) this.dyes.set(color, (material = new MeshStandardMaterial({ color, metalness, roughness: 0.75 - metalness * 0.45 })));
+    return material;
   }
 
   private geometryOf(key: string, build: () => BufferGeometry): BufferGeometry {

@@ -25,6 +25,8 @@ export interface Costume {
   dyes?: [bones: RegExp, color: number][];
   /** It hangs this high in the air and has no legs, in meters at the scale 1. */
   floats?: number;
+  /** Light along the outline of everything, for spirits */
+  aura?: { color: number; shine: number };
 }
 
 export type Kind = "golem" | "beast" | "ghost" | "stone" | "orb" | "hands" | "tornado" | "none";

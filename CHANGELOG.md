@@ -18,7 +18,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
-- New models for Ai, Arkk, Artsariiv, Ankka and Dagda
+- New models for Ai (both forms), Arkk, Artsariiv, Ankka and Dagda, with their own faces, clothes and weapons: two curved
+  swords for Ai, a scythe for Artsariiv, and a golden glaive on the back of Dagda.
 - New model for the Boneskinner: the skull of a deer with green fire in its jaws, wide antlers, ribs and spine outside of its body.
 - New model for the Conjured Amalgamate: a floating chest split open by lava, painted like old copper, with jointed
   fingers and arms that are stretched out while it waits.

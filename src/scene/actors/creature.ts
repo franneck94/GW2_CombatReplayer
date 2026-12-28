@@ -77,6 +77,18 @@ export function starry(color: number, edge: number, { stars = 0.16, shine = 1, .
   return material;
 }
 
+/** Adds light along the outline to a material, whatever else was changed about it */
+export function addAura(material: MeshStandardMaterial, color: number, shine: number): void {
+  const { onBeforeCompile } = material;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    shader.uniforms.auraColor = { value: new Color(color).multiplyScalar(shine) };
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 auraColor;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += auraColor * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.4);");
+  };
+  material.customProgramCacheKey = () => `aura ${key}`;
+}
+
 /** Skin with its own colors, and with thin jagged cracks in it that shine. Here and there they are wide open. The share says how much of it has cracks, from 0 to 1. */
 export function veined(color: number, share: number, extra: Extra = {}, relief: Relief = {}): MeshStandardMaterial {
   const material = painted(extra, relief);

@@ -1,6 +1,8 @@
+import type { MeshStandardMaterial } from "three";
 import { materialsOf } from "../figure/armor.ts";
 import { Figure, type FigureModel } from "../figure/figure.ts";
 import type { Glider } from "../figure/glider.ts";
+import { addAura } from "./creature.ts";
 import { addRelief } from "../relief.ts";
 import { Humanoid } from "./humanoid.ts";
 import type { Costume, Move } from "./look.ts";
@@ -11,7 +13,7 @@ const NO_LEGS = { thighL: 0.01, thighR: 0.01 };
 const DETAILED = 1.25;
 
 /** Somebody who moves like a human, but has own clothes and an own shape */
-export function dress(model: FigureModel, { colors, parts, proportions, floats, slim, painted, dyes, upright, narrow, without, openHands }: Costume, scale: number, weapons: [mainHand: string, offHand: string] = ["", ""], moves?: Record<number, Move>, glider?: Glider): Humanoid {
+export function dress(model: FigureModel, { colors, parts, proportions, floats, slim, painted, dyes, upright, narrow, without, openHands, aura }: Costume, scale: number, weapons: [mainHand: string, offHand: string] = ["", ""], moves?: Record<number, Move>, glider?: Glider): Humanoid {
   const materials = materialsOf(colors);
   if (painted) {
     for (const material of [materials.armor, materials.cloth]) {
@@ -24,6 +26,7 @@ export function dress(model: FigureModel, { colors, parts, proportions, floats, 
     addRelief(materials.cloth, { contrast: 0.5, depth: 0.35, isBody: true });
   }
   const figure = new Figure(model, { body: colors.body, joints: colors.joints, outfit: parts, materials, slim, dyes, upright, narrow, without, openHands, proportions: { ...proportions, ...(floats !== undefined && NO_LEGS) } });
+  if (aura) for (const material of figure.surfaces) addAura(material as MeshStandardMaterial, aura.color, aura.shine);
   const humanoid = new Humanoid(figure, scale, floats, moves, glider);
   humanoid.hold(...weapons);
   return humanoid;
