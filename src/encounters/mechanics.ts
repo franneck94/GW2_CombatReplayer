@@ -291,6 +291,24 @@ const GREER_KNOCKS = [75036, 75195, 75286, 74804, 75070, 75210];
 /** Also the ones in a row and those of the challenge mode */
 const FLUXLANCE_TARGETS = [74774, 75441, 75023, 75151, 74789, 74712, 75034];
 
+/* ---------------------------------------------------------------- Twin Largos */
+
+const TIDAL_POOL = 53097;
+const AQUATIC_DETAINMENT = 51755;
+/** The dash of Nikare */
+const VAPOR_RUSH = 52876;
+const KENUT = 21089;
+
+/** Each attack of Kenut that takes boons away, however many they are */
+const strippedByKenut: Rule = ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = events.buffLosses.flatMap(({ time, buff, target, by }) => {
+    const player = by?.speciesId === KENUT && buffs[buff]?.class === "Boon" ? actorOf(target) : undefined;
+    return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+  return once(found, 1000);
+};
+
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
   Slothasor: [
@@ -333,6 +351,12 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   Dhuum: [
     { name: "Bombs", title: "Got the bomb (Arcing Affliction)", find: gained([47646]) },
     { name: "Echo", title: "Picked up by Ender's Echo", find: pickedUp },
+  ],
+  TwinLargos: [
+    { name: "Puddles", title: "Placed a water field (Tidal Pool)", find: gained([TIDAL_POOL]) },
+    { name: "Bubbled", title: "Floated in a bubble (Aquatic Detainment)", find: gained([AQUATIC_DETAINMENT]) },
+    { name: "Dashed", title: "Hit by the dash of Nikare (Vapor Rush)", find: hitBy([VAPOR_RUSH], 500, landed) },
+    { name: "Stripped", title: "Boons taken away by Kenut", find: strippedByKenut },
   ],
   Sabir: [{ name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges }],
   Adina: [

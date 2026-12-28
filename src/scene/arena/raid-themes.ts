@@ -330,15 +330,15 @@ const QADIM: Theme = {
   },
   sky: [0x0a1e1f, 0x1d5450, 0x0c2628],
   clouds: 0x7a3a24,
-  fog: { color: 0x15403f, near: 40, far: 210 },
+  fog: { color: 0x15403f, near: 80, far: 420 },
   sun: { color: 0xffdfae, intensity: 2.6, direction: [0.4, 1, 0.3] },
   ambient: { sky: 0x6cb6b0, ground: 0x5a3c20, intensity: 1.15 },
   below: { kind: "water", color: 0x1d6f7a, depth: 420 },
   props: [
-    { kind: "vases", count: 8, color: 0xa07430, distance: [14, 18] },
-    { kind: "pillars", count: 20, color: 0x1f6a5c, distance: [6, 16] },
+    { kind: "vases", count: 8, color: 0xa07430, distance: [68, 72] },
+    { kind: "pillars", count: 20, color: 0x1f6a5c, distance: [60, 72] },
   ],
-  scenery: [{ kind: "hall", look: { stone: 0x245e55, dark: 0x061817, windows: ["#0b3b36", "#c98a22", "#12564c", "#0b3b36"], storeys: [2, 2], stretch: 1.6 }, gap: 22 }],
+  scenery: [{ kind: "hall", look: { stone: 0x245e55, dark: 0x061817, windows: ["#0b3b36", "#c98a22", "#12564c", "#0b3b36"], storeys: [2, 2], stretch: 1.6 }, gap: 80 }],
   particles: { color: 0xff8a3a, size: 0.07, rise: 0.6 },
 };
 

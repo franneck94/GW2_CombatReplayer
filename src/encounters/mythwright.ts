@@ -1,5 +1,5 @@
 /* Mythwright Gambit: Twin Largos. The other bosses have their own files. */
-import type { Actor, Cast, Missile, PathTrack, Replay } from "../replay/model.ts";
+import type { Actor, Cast, Fixture, Missile, PathTrack, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, standing, timesWith, toFixture } from "./tools.ts";
@@ -33,7 +33,9 @@ const smooth = (progress: number) => { const t = Math.min(1, Math.max(0, progres
 
 /** Kenut's Aquatic Vortex. Each of its missiles is one stretch of the way of a water tornado. The size is a guess. */
 const AQUATIC_VORTEX = 52130;
-const SPOUT_RADIUS = 90;
+const SPOUT_RADIUS = 50;
+/** The platforms sink while the tornadoes move over them, so their way is followed in these steps. In milliseconds */
+const SPOUT_STEP = 250;
 /**
  * Where Nikare's bubbles come up: the warning of each, and its burst. Neither effect has a name in the files of the game
  * that are known here, and the size is a guess.
@@ -41,10 +43,26 @@ const SPOUT_RADIUS = 90;
 const BUBBLE_WARNING = { guid: "CF2C0CD6", radius: 110 };
 const BUBBLE_BURST = { guid: "50AE5083", lasts: 500 };
 
+/** The way of a tornado, at the height of the nearest platform. Without one, the heights of the log stay. */
+function overPlatform(replay: Replay, start: number, end: number, from: readonly number[], to: readonly number[]): PathTrack {
+  const place = { x: 0, y: 0, z: 0 };
+  const away = ({ path }: Fixture) => Math.hypot(path.points[0] - from[0], path.points[1] - from[1]);
+  const [platform] = replay.fixtures.filter(({ kind }) => kind === "sinking").sort((a, b) => away(a) - away(b));
+  const times: number[] = [];
+  for (let time = start; time < end; time += SPOUT_STEP) times.push(time);
+  times.push(end);
+  const points = times.flatMap((time) => {
+    const progress = (time - start) / Math.max(1, end - start);
+    const [x, y, z] = [0, 1, 2].map((axis) => from[axis] + (to[axis] - from[axis]) * progress);
+    return [x, y, platform && positionAt(platform.path, time, place) ? place.z : z];
+  });
+  return { times: Int32Array.from(times), points: Float32Array.from(points), jumps: new Uint8Array(times.length) };
+}
+
 function addSpouts(replay: Replay): void {
   for (const { skill, start, end, from, to } of replay.missiles) {
     if (skill !== AQUATIC_VORTEX) continue;
-    const path: PathTrack = { times: Int32Array.of(start, end), points: Float32Array.of(...from, ...to), jumps: Uint8Array.of(0, 0) };
+    const path = overPlatform(replay, start, end, from, to);
     replay.fixtures.push({ kind: "waterspout", path, facing: { times: Int32Array.of(0), values: Float32Array.of(0) }, states: { times: [start, end], names: ["on", "off"] }, radius: SPOUT_RADIUS });
   }
   replay.missiles = replay.missiles.filter((missile) => missile.skill !== AQUATIC_VORTEX);

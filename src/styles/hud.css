@@ -416,6 +416,11 @@
   width: 52px;
 }
 
+/* four columns leave too little room for the names */
+.damage-meter:has(.mechanics:not([hidden]) .columns .number:nth-child(4)) {
+  width: 382px;
+}
+
 .damage-meter .mechanics .number.none {
   color: var(--muted);
 }

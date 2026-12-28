@@ -18,6 +18,9 @@ const LAMP_FLOOR = -81;
 /** Where the lamp floats. Everybody who is not further away when they leave goes into it from there. */
 const LAMP: Place["point"] = [-7417, 12078, -4731];
 const REACH = 800;
+/** The middle of the last room, from which everybody leaves the lamp */
+const EXIT: Place["point"] = [-5320, 10008, -81];
+const LAST_ROOM = 15;
 /** Something flickers where the lamp appears a moment later */
 const LAMP_WARNING = "1AD3AB702AE2A84D926166F71D867136";
 /**
@@ -179,6 +182,14 @@ function lampCircles(events: Events): GroundShape[] {
   });
 }
 
+/** A green circle leads out of the last room, as into the lamp. The log does not have it, so it is there from the first one in that room. */
+function exitCircles(players: Actor[], trips: TimeSpan[]): GroundShape[] {
+  return trips.flatMap((trip) => {
+    const reached = entriesOf(players, trip).get(LAST_ROOM);
+    return reached === undefined ? [] : [area({ start: reached, end: trip.end, size: [PULL.radius], color: PULL.color, opacity: 0.55, point: EXIT })];
+  });
+}
+
 export const qadim: EncounterModule = {
   effects: ATTACK_EFFECTS,
 
@@ -190,6 +201,7 @@ export const qadim: EncounterModule = {
     const visits = players.flatMap((player) => visitsOf(player.path));
     if (visits.length === 0) return;
     const trips = tripsOf(visits);
+    replay.shapes.push(...exitCircles(players, trips));
     const walls = findWalls(events, trips);
     replay.fixtures.push(...(walls.length > 0 ? walls : guessWalls(players, trips)), ...findPassages(visits));
   },
