@@ -26,6 +26,10 @@ What changed for each version of the GW2 Combat Replayer.
 - New model for Decima: legs of jagged rock plates over lava, a second horn, a combed back and the blocks in a cup of rock.
 - New model for Deimos: the horns of a ram, a mane, a muscular back that glows through cracks under crossed chains, bent
   legs and round lanterns with spikes.
+- New models for the Icebrood Construct, Cairn, Dhuum with his scythe, Fraenir, Adina and the dragons of Harvest Temple,
+  which now have scales, antlers and whiskers.
+- Own models for Ensolyss and Eparch, which had a general one before.
+- Greer is darker and has a mane of broken bark.
 - The picture of the boss at the start is smaller and shows for two seconds instead of three.
 
 ## 0.4.0 - 2026-12-28
