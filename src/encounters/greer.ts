@@ -1,6 +1,6 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
 import type { RawEffect } from "../replay/build/events.ts";
-import type { GroundShape } from "../replay/model.ts";
+import type { GroundShape, Missile, OrbLook, Replay } from "../replay/model.ts";
 import { facingAt } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
 import { area, timesWith } from "./tools.ts";
@@ -36,6 +36,22 @@ const ARROW = { color: "#ffb000", start: 170, width: 200, head: 300, spacing: 17
 const WALL = { color: "#dcff00", size: [200, 100], vines: "#5c7a1e" };
 /** Those who got no green circle hurt everybody near to them. */
 const INFECTION = { buffs: [74900, 74883], radius: 200 };
+/**
+ * What flies slowly through the arena. Gree and Reeg make Greer stronger with their orbs, until a player blocks them on their way.
+ * The blobs that follow a player are large, and those that fly off to all sides are small. The colors are a guess.
+ */
+const EMPOWERING = { skill: 75154, speed: 300 };
+const BLOBS = [75089, 74881, 75294];
+/** They grow into Empowering Beasts where they land. */
+const SEEDS = [75343, 74792, 75082];
+const LOOKS: Record<"empowering" | "chasing" | "blob" | "seed", OrbLook> = {
+  empowering: { style: "ball", color: "#d2ff1e", radius: 80 },
+  chasing: { style: "ball", color: "#a6d82a", radius: 62 },
+  blob: { style: "ball", color: "#a6d82a", radius: 30 },
+  seed: { style: "ball", color: "#ff9a3c", radius: 34 },
+};
+/** The blob that hangs in the air while it sends out the small ones */
+const SOURCE_BLOB = { effect: "1DCAF79F42B75D41AC13A9C8968AFAEA", above: 70 };
 const [WARNING, ROT, DANGER] = ["#fa7800", "#a83cff", "#ff2418"];
 
 /* One arrow to each cage: a faint way, chevrons that run along it until the roots arrive, and a large head */
@@ -54,11 +70,33 @@ function arrowTo({ time, end, point: [x, y, z], rotation }: RawEffect, distance:
   ];
 }
 
+/** An orb that a player blocks is gone there, and not only when it has reached its target. */
+function flownBy({ from, to, start, end }: Missile, speed: number): Missile["to"] {
+  const distance = Math.hypot(...from.map((value, axis) => to[axis] - value));
+  const part = Math.min(1, (speed * (end - start)) / 1000 / Math.max(1, distance));
+  return from.map((value, axis) => value + (to[axis] - value) * part) as Missile["to"];
+}
+
+function showOrbs(replay: Replay, effects: RawEffect[]): void {
+  for (const missile of replay.missiles) {
+    if (missile.skill === EMPOWERING.skill) Object.assign(missile, { look: LOOKS.empowering, to: flownBy(missile, EMPOWERING.speed), target: -1 });
+    else if (BLOBS.includes(missile.skill)) missile.look = missile.target >= 0 ? LOOKS.chasing : LOOKS.blob;
+    else if (SEEDS.includes(missile.skill)) missile.look = LOOKS.seed;
+  }
+  for (const { guid, time, end, point: [x, y, z] } of effects) {
+    if (guid !== SOURCE_BLOB.effect || end <= time) continue;
+    const place: Missile["from"] = [x, y, z - SOURCE_BLOB.above];
+    replay.missiles.push({ source: -1, skill: 0, start: time, end, from: place, to: place, target: -1, look: LOOKS.chasing });
+  }
+  replay.missiles.sort((a, b) => a.start - b.start);
+}
+
 export const greer: EncounterModule = {
   effects: [SWEEP.effect, STOMP.effect, WAVE.effect, BARRIER.effect, CAGE.arrow],
 
   adjust({ events, replay, actorOf }) {
     const { shapes } = replay;
+    showOrbs(replay, events.effects);
     const circles = events.effects.filter(({ guid }) => guid === CAGE.circle);
     for (const effect of events.effects) {
       const { guid, time, end, point, rotation, source, anchor } = effect;
