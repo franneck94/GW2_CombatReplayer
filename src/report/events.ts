@@ -8,7 +8,7 @@ import { AgentHistory, LONG_AGO, type Events, type RawBoonChange, type RawBuffAp
 import { ALIASES } from "../replay/build/skill-bar.ts";
 import { DefianceState, HitKind, LifeState } from "../replay/model.ts";
 import type { StepTrackBuilder } from "../replay/tracks.ts";
-import type { Interval, Report, ReportBuff, ReportPath, ReportPlayer, ReportRotation, ReportTarget, States } from "./format.ts";
+import type { Interval, Report, ReportBuff, ReportConsumable, ReportPath, ReportPlayer, ReportRotation, ReportTarget, States } from "./format.ts";
 import { placeOnMap } from "./map.ts";
 
 const NO_ELITE = 0;
@@ -117,6 +117,7 @@ class ReportEvents implements Events {
     /* these refer to the others, so all of them have to be there */
     report.players.forEach((player, index) => {
       this.addBuffs(players[index], player.buffUptimes);
+      this.addConsumables(players[index], player.consumables);
       this.addCasts(players[index], player.rotation);
       this.addWeaponSets(players[index], player);
       this.addMinions(players[index], player);
@@ -235,6 +236,12 @@ class ReportEvents implements Events {
         });
       }
     }
+  }
+
+  /** Reports only say when they were used, or what was left of them at the start. */
+  private addConsumables(agent: Agent, consumables: ReportConsumable[] = []): void {
+    const history = this.histories.get(agent)!;
+    for (const { id, time, duration, stack = 1 } of consumables.toSorted((a, b) => a.time - b.time)) history.stacksOf(id).record(time, stack, time + duration);
   }
 
   /** Everything from when somebody got a buff until it was gone */

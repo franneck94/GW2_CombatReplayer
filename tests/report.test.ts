@@ -84,6 +84,11 @@ describe("reports of Elite Insights", () => {
     expect([1000, 2500, 4000, 5500, 9000].map((time) => valueAt(life, time, LifeState.Alive))).toEqual([LifeState.Alive, LifeState.Down, LifeState.Alive, LifeState.Down, LifeState.Dead]);
   });
 
+  it("reads food and utility items, which are listed on their own", () => {
+    const [writ] = playerOf({ consumables: [{ id: 33297, time: 0, duration: 3_000_000, stack: 1 }] }).buffs;
+    expect(buffAt(writ, 5000)).toEqual({ stacks: 1, remaining: 2_995_000, duration: 3_000_000 });
+  });
+
   it("show how long buffs lasted", () => {
     const [might] = playerOf({ buffUptimes: [{ id: 740, states: [[0, 0], [1000, 3], [2000, 5], [4000, 0], [8000, 1]] }] }).buffs;
     expect(buffAt(might, 500)).toBeUndefined();

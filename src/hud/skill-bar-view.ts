@@ -78,7 +78,7 @@ export class SkillBarView {
   private readonly castName = element("span.name");
   private readonly castBar = element(".cast-bar", this.castFill, this.castName);
   private readonly boons = new BuffRow(["boons"], 12);
-  private readonly others = new BuffRow(["conditions", "effects"], 14);
+  private readonly others = new BuffRow(["consumables", "conditions", "effects"], 18);
   private readonly strip = new CastStrip();
   private readonly professionRow: HTMLElement;
   private actor: Actor | undefined;

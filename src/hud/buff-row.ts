@@ -5,15 +5,16 @@ import { element, icon, setIcon, setStyle, setText } from "./dom.ts";
 
 /** As in the game: might, fury, quickness, alacrity, and then the others */
 const BOON_ORDER = [740, 725, 1187, 30328, 717, 718, 726, 743, 1122, 719, 26980, 873];
-const SHOWN_EFFECTS: BuffInfo["class"][] = ["Offensive", "Defensive", "Support", "Debuff", "Other"];
-/** Everything that is there for longer is food or something similar. */
+const SHOWN_EFFECTS: BuffInfo["class"][] = ["Offensive", "Defensive", "Support", "Debuff", "Gear", "Other"];
+/** Food and utility items last longer than that, everything else that does is not worth showing. */
 const MAX_DURATION = 3_600_000;
 
-export type BuffGroup = "boons" | "conditions" | "effects";
+export type BuffGroup = "boons" | "conditions" | "effects" | "consumables";
 
 function groupOf(info: BuffInfo | undefined): BuffGroup | undefined {
   if (info?.class === "Boon") return "boons";
   if (info?.class === "Condition") return "conditions";
+  if (info?.class === "Nourishment" || info?.class === "Enhancement") return "consumables";
   return info && SHOWN_EFFECTS.includes(info.class) ? "effects" : undefined;
 }
 
@@ -21,6 +22,7 @@ interface Entry {
   track: BuffTrack;
   info: BuffInfo;
   rank: number;
+  isLasting: boolean;
 }
 
 interface Cell {
@@ -46,16 +48,16 @@ export class BuffRow {
     this.entries = (actor?.buffs ?? [])
       .map((track) => ({ track, info: buffs[track.buff], group: groupOf(buffs[track.buff]) }))
       .filter((entry): entry is { track: BuffTrack; info: BuffInfo; group: BuffGroup } => entry.group !== undefined && this.groups.includes(entry.group))
-      .map(({ track, info, group }) => ({ track, info, rank: this.groups.indexOf(group) * 1000 + (BOON_ORDER.indexOf(track.buff) + 1 || 500) }))
+      .map(({ track, info, group }) => ({ track, info, isLasting: group === "consumables", rank: this.groups.indexOf(group) * 1000 + (BOON_ORDER.indexOf(track.buff) + 1 || 500) }))
       .sort((a, b) => a.rank - b.rank || a.track.buff - b.track.buff);
   }
 
   update(time: number): void {
     let count = 0;
-    for (const { track, info } of this.entries) {
+    for (const { track, info, isLasting } of this.entries) {
       if (count >= this.maximum) break;
       const state = buffAt(track, time);
-      if (!state || state.duration > MAX_DURATION) continue;
+      if (!state || (!isLasting && state.duration > MAX_DURATION)) continue;
       const cell = (this.cells[count] ??= this.addCell());
       count++;
       cell.root.hidden = false;

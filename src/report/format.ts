@@ -42,6 +42,15 @@ export interface ReportBuff {
   statesPerSource?: Record<string, States>;
 }
 
+/** Food and utility items, which are not among the other buffs */
+export interface ReportConsumable {
+  id: number;
+  time: number;
+  /** What is left of it from then on */
+  duration: number;
+  stack?: number;
+}
+
 interface ReportActor {
   name: string;
   instanceID?: number;
@@ -75,6 +84,7 @@ export interface ReportPlayer extends ReportActor {
   /** The main and the off hand of both sets on land, then of those under water */
   weapons?: string[];
   buffUptimes?: ReportBuff[];
+  consumables?: ReportConsumable[];
   /** By phase, all damage up to each second */
   damage1S?: number[][];
   /** By target and phase */
