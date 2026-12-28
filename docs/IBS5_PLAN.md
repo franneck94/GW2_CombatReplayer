@@ -3,7 +3,7 @@
 State of 28 December 2026. Covers the five strike missions of the Bjora Marches and Grothmar Valley: Shiverpeaks Pass,
 Voice and Claw of the Fallen, Fraenir of Jormag, Boneskinner and Whisper of Jormag.
 
-Based on one kill log each of Voice and Claw, Fraenir and Boneskinner, three of Shiverpeaks Pass, and the fight logic of
+The tables and lists were updated on 28 December after the first round of work. Based on one kill log each of Voice and Claw, Fraenir and Boneskinner, three of Shiverpeaks Pass, and the fight logic of
 Elite Insights. **There is no log of Whisper of Jormag**, so nothing for that fight can be checked.
 
 ## Overview
@@ -78,11 +78,19 @@ Coalescence, Chains of Frost, Ice Shatter, Ice Tempest, Falling Ice, Icy Slash, 
 
 ## Order
 
-1. Boneskinner: the most is missing, and the torches matter for understanding the fight
-2. Shiverpeaks Pass
-3. Fraenir of Jormag, which reuses the construct
-4. Voice and Claw of the Fallen
-5. Whisper of Jormag, once there is a log
+Done on 28 December: the attacks, Mechanics tabs and (where missing) phases and marks of Boneskinner, Shiverpeaks Pass,
+Fraenir of Jormag and Voice and Claw. Left, in this order:
 
-Each boss: attacks on the ground first, then the Mechanics tab, phases and timeline marks. Each is committed on its own,
-checked with `npm run check`, `npm test` and a look at a real log.
+1. The open points of each boss above
+2. Looks and pictures
+3. Whisper of Jormag, once there is a log
+
+## How these logs record attacks
+
+- **Arm sweeps of the icebrood construct:** effect `ADFC4CDD`, one for each 30° of the way, at the construct. The arm is
+  a quarter turn from the rotation of the effect (add 90°).
+- **Stomps:** effect `6294A148` where the leg comes down, 3 s before the ring starts.
+- **Torches of the Boneskinner:** gadgets with 14940 health. Their state turns "off" when they go out. Nothing says when
+  they burn again.
+- **Cascade:** two rows of five effects, one row in front of each paw, both along where the Boneskinner faces.
+- **Snow:** soft areas wash out on the white floor of the constructs, so theirs have a solid edge.
