@@ -417,7 +417,7 @@
 }
 
 /* four columns leave too little room for the names */
-.damage-meter:has(.mechanics:not([hidden]) .columns .number:nth-child(4)) {
+.damage-meter:has(.mechanics:not([hidden], .gear) .columns .number:nth-child(4)) {
   width: 382px;
 }
 
@@ -439,6 +439,34 @@
   padding: 3px 5px 0;
   color: var(--muted);
   font-size: 12px;
+}
+
+/* one icon for each column, and as many columns as there are */
+.damage-meter:has(.gear:not([hidden])) {
+  width: max-content;
+  min-width: 318px;
+  max-width: 60vw;
+}
+
+.damage-meter .gear .name {
+  min-width: 96px;
+}
+
+.damage-meter .gear .number,
+.damage-meter .gear .number:last-child {
+  width: 42px;
+}
+
+.damage-meter .gear .columns {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 2px;
+  background: #1c1713;
+}
+
+.damage-meter .gear .columns .spec {
+  vertical-align: middle;
 }
 
 /* Those whom the squad has to keep alive. Below the button of the settings */

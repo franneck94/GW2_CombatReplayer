@@ -62,6 +62,8 @@ The damage meter below the squad list on the left shows the damage, the damage p
 
 Its Boons view shows who gave their subgroup Quickness and Alacrity: how much of the fight up to the moment of the replay each of the others had it from this player, like the group generation of Elite Insights. A report does not tell that over time, so the view is only there for logs.
 
+Its Gear view shows how long each player had the buffs of their relics, sigils and runes, up to the moment of the replay and without the time that they were dead. For buffs that stack it is the average number of stacks. Only buffs that somebody had in the fight are there.
+
 In fights with such mechanics, a third view counts for each player how often they were hit or chosen: for example the black oils at Deimos, the bombs at Sabetha and Dhuum, or the bubbles, rings and geysers at Ura. Hovering over a number shows when. The window can be dragged by its head to another place, which is kept for the next time; a double click puts it back.
 
 ## What is real and what is estimated

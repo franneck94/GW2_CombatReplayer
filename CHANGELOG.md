@@ -6,6 +6,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- A Gear tab in the damage window: how long each player had the buffs of their relics, sigils and runes. Only buffs that
+  somebody had in the fight get a column.
 - Secrets of the Obscure strikes: a Mechanics tab for Dagda and Cerus, and the circles of Demonic Fever.
 - End of Dragons strikes: a Mechanics tab for all five, and the attacks that were missing. Spread circles and cones in
   Aetherblade Hideout, the green circle, axe cones and beam in Kaineng Overlook, red pools, spread circles and shock
