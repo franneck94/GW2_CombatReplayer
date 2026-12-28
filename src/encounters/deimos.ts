@@ -28,6 +28,11 @@ const MIN_PRE_EVENT = 5000;
 
 const UNNATURAL_SIGNET = 38224;
 const SHOCK_WAVE = 37982;
+/** Saul, freed, holds a shield in the middle against it. In the challenge mode he stays in his chains. */
+const MIND_CRUSH = 37613;
+const MIND_CRUSH_DURATION = 5000;
+const SAFE_DOME: [number, number, number] = [-8421.8, 3091.7, -4013];
+const DOME_RADIUS = 180;
 
 const CHOSEN_BY_GREEN = 37730;
 const GREEN_RADIUS = 180;
@@ -77,6 +82,14 @@ function findPhases(boss: Actor | undefined, lastPhase: number | undefined, adds
   }
   if (lastPhase !== undefined) phases.push({ name: "10% - 0%", start: lastPhase, end });
   return phases;
+}
+
+function addMindCrush({ replay }: EncounterContext, boss: Actor): void {
+  const sauls = replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === SAUL);
+  for (const { skill, start } of boss.casts) {
+    if (skill !== MIND_CRUSH || !sauls.some((saul) => start >= saul.start && start <= saul.end)) continue;
+    replay.shapes.push(area({ size: [DOME_RADIUS], start, end: start + MIND_CRUSH_DURATION, color: "#4aa8ff", opacity: 0.35, style: "dome", point: SAFE_DOME }));
+  }
 }
 
 /** The log can miss that it was removed, so it also ends when its time has run out. */
@@ -250,6 +263,7 @@ export const deimos: EncounterModule = {
     replay.phases = findPhases(boss, lastPhase, adds, end);
     replay.highlights = findSignets([boss, giant].filter((actor) => actor !== undefined));
     addCage(context, boss);
+    if (boss) addMindCrush(context, boss);
     addGreenTeleports(context);
     /* in the last phase everybody is there */
     addPorts(context, lastPhase ?? end);

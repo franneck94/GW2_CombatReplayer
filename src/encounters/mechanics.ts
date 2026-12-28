@@ -205,6 +205,12 @@ const ECHOS_PICKUP = 49125;
 const pickedUp: Rule = (context) =>
   context.events.agents.agents.some((agent) => agent.kind === "npc" && agent.speciesId === ENDERS_ECHO) ? gained([ECHOS_PICKUP], 3000)(context) : undefined;
 
+/* ---------------------------------------------------------------- Samarog */
+
+const SHOCKWAVE = 37996;
+/** Prisoner Sweep and Bludgeon, the two swings of his spear */
+const SPEAR_SWINGS = [38168, 38305];
+
 /* ---------------------------------------------------------------- what throws players around */
 
 const controlled = (kinds: Control["kind"][]): Rule => (context) => {
@@ -272,7 +278,11 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "CC", title: "CC on those who were sacrificed", isAmount: true, find: sacrificeCc },
   ],
   Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken(greensOf) }, { name: "Ported", title: "Teleported (Displacement)", find: hitBy([DISPLACEMENT], 500) }],
-  Samarog: [{ name: "Tank CC", title: "Jumped on while his defiance bar is up (Brutalize)", find: gained([38199]) }],
+  Samarog: [
+    { name: "Tank CC", title: "Jumped on while his defiance bar is up (Brutalize)", find: gained([38199]) },
+    { name: "Waves", title: "Hit by a shock wave", find: hitBy([SHOCKWAVE], 500, landed) },
+    { name: "Swings", title: "Hit by a swing of his spear (Prisoner Sweep, Bludgeon)", find: hitBy(SPEAR_SWINGS, 1000, landed) },
+  ],
   Deimos: [
     {
       name: "Black",

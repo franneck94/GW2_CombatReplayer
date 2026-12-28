@@ -43,7 +43,8 @@ export class Flail {
   }
 
   /** The group has to be in the scene without any transformation. */
-  update(elapsed: number, ground: number): void {
+  /** With a whirl it is swung in a circle around the hand: the angle in radians, and how much of it, from 0 to 1. */
+  update(elapsed: number, ground: number, whirl?: { angle: number; strength: number }): void {
     const hand = this.hand.getWorldPosition(new Vector3());
     if (!this.isPlaced || this.position.distanceTo(hand) > this.length * 3) {
       this.position.copy(hand).y -= this.length;
@@ -53,6 +54,11 @@ export class Flail {
     /* small steps, so that it stays calm at a high speed */
     const steps = Math.min(8, Math.ceil(elapsed / 0.012));
     for (let step = 0; step < steps; step++) this.swing(hand, elapsed / steps, ground);
+    if (whirl) {
+      const circle = new Vector3(Math.cos(whirl.angle), 0.3, Math.sin(whirl.angle)).setLength(this.length).add(hand);
+      this.position.lerp(circle, whirl.strength);
+      this.velocity.multiplyScalar(1 - whirl.strength);
+    }
     this.weight.position.copy(this.position);
     this.placeChain(hand);
     /* it hangs from its chain, and only leans a bit when it lies on the ground */

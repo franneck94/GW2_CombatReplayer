@@ -138,6 +138,10 @@ const skinsOf = ({ skin, quills }: DeimosColors) => ({
 });
 type Skins = ReturnType<typeof skinsOf>;
 
+const MIND_CRUSH = 37613;
+/** How often the maces go around during one cast */
+const MIND_CRUSH_TURNS = 7;
+
 export class DeimosBody implements Body {
   readonly root;
   readonly height: number;
@@ -168,7 +172,12 @@ export class DeimosBody implements Body {
       this.loose.add(...this.flails.map((flail) => flail.group));
     }
     const ground = this.root.getWorldPosition(new Vector3()).y + this.sunk;
-    for (const flail of this.flails) flail.update(elapsed, ground);
+    /* while he crushes minds, he swings his maces around */
+    const crush = pose.action?.skill === MIND_CRUSH ? pose.action.progress : undefined;
+    this.flails.forEach((flail, index) => {
+      const whirl = crush === undefined ? undefined : { angle: crush * MIND_CRUSH_TURNS * Math.PI * 2 + index * Math.PI, strength: Math.max(0, Math.min(1, crush * 8, (1 - crush) * 8)) };
+      flail.update(elapsed, ground, whirl);
+    });
   }
 
   setOpacity(opacity: number): void {
