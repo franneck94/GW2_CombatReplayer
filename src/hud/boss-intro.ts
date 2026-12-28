@@ -1,7 +1,7 @@
 import { element, setStyle } from "./dom.ts";
 
 /** All of it, in real milliseconds, and how much of that it takes to appear and to fade away */
-const [SHOWN, APPEAR, FADE] = [3000, 250, 1300];
+const [SHOWN, APPEAR, FADE] = [2000, 250, 800];
 
 /** The bosses with a picture in public/bosses, by the names in src/data/encounters.json */
 const PICTURES = new Set([

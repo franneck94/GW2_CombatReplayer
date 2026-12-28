@@ -4,9 +4,9 @@ import { encounters } from "../src/data/index.ts";
 import { introOpacity } from "../src/hud/boss-intro.ts";
 
 describe("picture of the boss at the start", () => {
-  it("is there for three seconds and fades away", () => {
-    expect([-1, 1000, 3000, 60_000].map(introOpacity)).toEqual([0, 1, 0, 0]);
-    expect(introOpacity(2800)).toBeLessThan(introOpacity(2200));
+  it("is there for two seconds and fades away", () => {
+    expect([-1, 1000, 2000, 60_000].map(introOpacity)).toEqual([0, 1, 0, 0]);
+    expect(introOpacity(1800)).toBeLessThan(introOpacity(1400));
   });
 
   it("belongs to a known encounter", () => {

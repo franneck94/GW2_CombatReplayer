@@ -16,6 +16,10 @@ What changed for each version of the GW2 Combat Replayer.
 - **Fraenir of Jormag:** Icequake, the dagger strikes, the ice circles, the line of the Frozen Missile and four columns in the Mechanics tab.
 - **Voice and Claw of the Fallen:** the circles of Ghostly Grasp, the hammer attacks with the ice that falls, the arrows and four columns in the Mechanics tab.
 
+### Changed
+
+- The picture of the boss at the start is smaller and shows for two seconds instead of three.
+
 ## 0.4.0 - 2026-12-28
 
 ### Added
