@@ -3,7 +3,7 @@
  * and what points away from the body, like a barrel or the front of a bow, along +z.
  */
 import { DoubleSide, Group, Mesh, MeshStandardMaterial, type BufferGeometry, type Material } from "three";
-import { ball, box, cone, join, plate, ring, rod, tube, turned } from "./geometry.ts";
+import { ball, box, cone, join, plate, ring, rod, shard, tube, turned } from "./geometry.ts";
 
 /** How it is held: like a sword, on the forearm, or pointing forward like a gun */
 export type Hold = "grip" | "forearm" | "aim" | "bow" | "float";
@@ -26,14 +26,13 @@ interface WeaponModel {
 
 const handle = (length: number, offset = 0) => rod(0.016, 0.016, length).translate(0, offset, 0);
 
-/** Turns it around its shaft, so that its blade points away from the body and shows from the front */
-const turnedAside = (...parts: BufferGeometry[]) => join(...parts).rotateY(-Math.PI / 2).rotateX(-0.42);
-
 /** Carried upright beside the body with the blade to the front, so that it does not hide the face */
 const upright = (...parts: BufferGeometry[]) => join(...parts).rotateY(Math.PI).rotateZ(-0.95).rotateX(-0.25);
 
-/** For the scythe of Dhuum, which would be too large next to him */
-const small = (geometry: BufferGeometry) => geometry.scale(0.65, 0.65, 0.65);
+/** The scythe of Dhuum: held across the body, with its head at the right side and the blade hanging down there */
+const reaping = (...parts: BufferGeometry[]) => join(...parts).scale(0.86, 0.86, 0.86).rotateY(2.32).rotateZ(-0.37).rotateX(-1.7);
+/** Its middle, and where the fangs around it stand */
+const VORTEX = { x: 0.06, y: 0.779, fangs: [[0.018, 0.93], [-0.074, 0.866], [-0.1, 0.768], [-0.075, 0.67], [-0.012, 0.625], [0.075, 0.625], [0.175, 0.66], [0.13, 0.9]] };
 
 const MODELS: Record<string, WeaponModel> = {
   Sword: {
@@ -91,36 +90,49 @@ const MODELS: Record<string, WeaponModel> = {
     wood: () => rod(0.024, 0.028, 2.2).translate(0, 0.14, 0),
     glow: () => join(ball(0.09, 1).translate(0.06, 1.2, 0), plate([[0.2, 1.13], [0.5, 1.07], [0.76, 0.87], [0.95, 0.56], [0.72, 0.8], [0.48, 0.98], [0.2, 1.05]], 0.008)),
   },
-  /* that of Dhuum, at 0.65 of the size it was built at: a head like a maw around a green vortex, with fangs, and a long blade below it */
+  /*
+   * That of Dhuum: a bent pole of bone and wood with a skull at its end, from which a long broken blade hangs down. Fangs reach into a green
+   * vortex above it, and its light runs down through the blade. The places are read off docs/bosses/real_boss_models/dhuum.png.
+   */
   Soulscythe: {
     hold: "grip",
-    steel: () => small(turnedAside(
-      plate([[-0.1, 1.06], [-0.02, 1.02], [0.14, 1.14], [0.36, 1.17], [0.58, 1.12], [0.52, 1.2], [0.3, 1.26], [0.1, 1.25], [0.0, 1.34], [-0.04, 1.48], [-0.12, 1.3]], 0.07),
-      plate([[-0.02, 1.48], [0.16, 1.6], [0.4, 1.63], [0.62, 1.54], [0.76, 1.38], [0.62, 1.44], [0.42, 1.52], [0.2, 1.5], [0.04, 1.4]], 0.07),
-      plate([[0.5, 1.14], [0.72, 1.34], [0.88, 1.24], [1.02, 0.98], [1.08, 0.66], [1.05, 0.34], [0.96, 0.1], [0.94, 0.44], [0.86, 0.7], [0.72, 0.9], [0.56, 1.03], [0.44, 1.08]], 0.035),
-      ...[0.2, 0.42].map((x) => cone(0.045, 0.16, 4).rotateZ(-x).translate(x, 1.68, 0)),
-      cone(0.06, 0.3, 4).rotateZ(Math.PI * 0.2).translate(-0.12, 1.55, 0),
-    )),
-    wood: () => small(turnedAside(
-      rod(0.03, 0.036, 2.3).translate(0, 0.08, 0),
-      ...[1.0, -0.5].map((y) => ring(0.045, 0.02).rotateX(Math.PI / 2).translate(0, y, 0)),
-      tube([[0, -1.02, 0], [0.1, -1.1, 0], [0.18, -1.04, 0], [0.19, -0.94, 0]], [0.055, 0.045, 0.028, 0.004], 6),
-      cone(0.05, 0.26, 5).rotateX(Math.PI).translate(0, -1.2, 0),
-      /* the fangs that reach into the vortex */
-      ...[[0.14, 1.27, 0.15], [0.3, 1.28, 0], [0.46, 1.23, -0.2], [0.16, 1.47, 3.3], [0.34, 1.49, 3.14], [0.52, 1.45, 2.9]].flatMap(([x, y, turn]) =>
-        [0.045, -0.045].map((z) => cone(0.028, 0.13, 4).rotateZ(turn).translate(x, y, z))),
-    )),
-    /* the light that pours out of the blade, much wider than its steel, with a ragged edge */
-    mist: () => small(turnedAside(
-      plate([[0.3, 1.5], [0.66, 1.78], [0.82, 1.68], [1.04, 1.72], [1.1, 1.46], [1.36, 1.34], [1.28, 1.08], [1.46, 0.84], [1.3, 0.66], [1.4, 0.34], [1.18, 0.26], [1.14, -0.06], [0.98, -0.2], [0.94, 0.12], [1.04, 0.5], [0.98, 0.86], [0.8, 1.14], [0.54, 1.3]], 0.012),
-    )),
-    soul: () => small(turnedAside(
-      /* runes that shine along the blade */
-      ...[[0.78, 1.22], [0.92, 1.04], [0.99, 0.82], [1.01, 0.58]].map(([x, y], index) => ball(0.032, 0).scale(1, 1.6, 2.2).rotateZ(0.5 + index * 0.25).translate(x, y, 0)),
-      plate([[0.04, 1.3], [0.14, 1.23], [0.36, 1.22], [0.56, 1.18], [0.68, 1.32], [0.56, 1.45], [0.36, 1.52], [0.14, 1.49], [0.05, 1.4]], 0.02),
-      tube([[0.6, 1.13, 0.028], [0.82, 0.96, 0.028], [0.94, 0.72, 0.028], [1.0, 0.42, 0.028]], [0.028, 0.022, 0.014, 0.002], 4),
-      tube([[0.6, 1.13, -0.028], [0.82, 0.96, -0.028], [0.94, 0.72, -0.028], [1.0, 0.42, -0.028]], [0.028, 0.022, 0.014, 0.002], 4),
-    )),
+    dyed: [
+      [0x5c6878, 0.5, () => reaping(
+        plate([[0.24, 0.69], [0.31, 0.75], [0.422, 0.734], [0.638, 0.667], [0.851, 0.593], [0.98, 0.526], [1.032, 0.394], [1.059, 0.263], [0.945, 0.393], [0.783, 0.508], [0.7, 0.525], [0.603, 0.577], [0.53, 0.57], [0.441, 0.605], [0.36, 0.575], [0.298, 0.592]], 0.02, 0.012),
+        plate([[0.21, 0.677], [0.09, 0.62], [0.027, 0.545], [0.095, 0.585], [0.128, 0.485], [0.17, 0.55], [0.226, 0.565], [0.28, 0.633]], 0.03),
+        plate([[0.19, 0.936], [0.3, 0.92], [0.33, 0.89], [0.456, 0.867], [0.457, 0.79], [0.34, 0.8], [0.181, 0.87]], 0.03), plate([[0.6, 0.78], [0.74, 0.735], [0.877, 0.661], [0.97, 0.56], [0.736, 0.665], [0.622, 0.716]], 0.026),
+        plate([[0.04, 0.29], [0.02, 0.4], [-0.08, 0.53], [-0.17, 0.7], [-0.19, 0.76], [-0.25, 0.72], [-0.2, 0.56], [-0.1, 0.42], [-0.07, 0.3], [-0.02, 0.24]], 0.035),
+      )],
+      /* its sharp edge is lighter, and so are the bones */
+      [0xaeb6bc, 0.55, () => reaping(tube([[0.3, 0.588, 0], [0.45, 0.598, 0], [0.61, 0.57, 0], [0.785, 0.5, 0], [0.945, 0.385, 0], [1.062, 0.255, 0]], [0.012, 0.014, 0.014, 0.013, 0.01, 0.002], 5))],
+      [0xa08a68, 0.05, () => reaping(
+        tube([[-0.2, 0.86, 0], [-0.27, 0.9, 0], [-0.33, 0.93, 0], [-0.4, 0.955, 0]], [0.05, 0.036, 0.026, 0.004], 7), ball(0.045, 1).translate(0.51, 0.84, 0), ball(0.036, 1).translate(0.575, 0.775, 0),
+        plate([[-0.158, 1.018], [0.127, 0.951], [0.116, 0.9], [-0.163, 0.965]], 0.03), tube([[0, -0.72, 0], [0.006, -0.88, 0], [0.05, -0.99, 0], [0.09, -1.0, 0]], [0.026, 0.034, 0.04, 0.02], 7), tube([[0, -0.88, 0], [-0.03, -0.98, 0], [-0.07, -1.04, 0]], [0.03, 0.03, 0.012], 6),
+      )],
+      [0xb8763a, 0.05, () => reaping(...VORTEX.fangs.flatMap(([x, y]) => [0.028, -0.028].map((z) => {
+        const [dx, dy] = [VORTEX.x - x, VORTEX.y - y];
+        return cone(0.02, 0.11, 5).rotateZ(Math.atan2(-dx, dy)).translate(x + dx * 0.2, y + dy * 0.2, z);
+      })))],
+      [0x4c3a30, 0.05, () => reaping(
+        tube([[0, -0.8, 0], [0.004, -0.4, 0], [-0.004, 0, 0], [0, 0.24, 0]], [0.024, 0.023, 0.022, 0.026], 9), ball(0.044, 1).scale(1, 1.5, 1).translate(-0.01, 0.27, 0), tube([[-0.01, 0.28, 0], [-0.08, 0.44, 0], [-0.16, 0.62, 0], [-0.2, 0.78, 0]], [0.034, 0.04, 0.045, 0.05], 7),
+        /* the skull */
+        ball(0.09, 1).scale(1.1, 0.95, 0.75).translate(-0.17, 0.83, 0), ball(0.06, 1).scale(1.2, 0.8, 0.8).translate(-0.12, 0.93, 0), ...[-1, 1].map((z) => cone(0.02, 0.09, 4).rotateZ(1.4).translate(-0.24, 0.8, z * 0.04)),
+      )],
+      [0x3a4250, 0.5, () => reaping(shard(0.06, 0.2, 0.05, 5).rotateX(Math.PI).rotateZ(0.2).translate(0.05, -1.16, 0))],
+    ],
+    /* the vortex: arms of light that turn around its middle, and the light in the blade */
+    soul: () => reaping(
+      rod(0.112, 0.112, 0.02, 20).rotateX(Math.PI / 2).translate(VORTEX.x, VORTEX.y, 0),
+      tube([[0.14, 0.77, 0], [0.24, 0.775, 0], [0.36, 0.765, 0], [0.521, 0.72, 0], [0.736, 0.65, 0], [0.941, 0.556, 0]], [0.07, 0.04, 0.026, 0.02, 0.014, 0.002], 6), ball(0.035, 1).translate(0.52, 0.76, 0),
+    ),
+    glow: () => reaping(ball(0.034, 2).scale(1, 1, 0.8).translate(VORTEX.x, VORTEX.y, 0), ...[0, 1, 2, 3, 4].flatMap((arm) => [0.014, -0.014].map((z) => tube([0.3, 1.2, 2.1, 3.0].map((turn, index): [number, number, number] => {
+      const [angle, radius] = [arm * Math.PI * 0.4 + turn, 0.026 + index * 0.027];
+      return [VORTEX.x + Math.cos(angle) * radius, VORTEX.y + Math.sin(angle) * radius, z];
+    }), [0.012, 0.012, 0.008, 0.001], 4)))),
+    mist: () => reaping(
+      ...([[[0.45, 0.88], [0.52, 0.95], [0.6, 0.93], [0.7, 0.99]], [[0.75, 0.74], [0.86, 0.78], [0.9, 0.73], [1.0, 0.75]], [[0.95, 0.4], [0.9, 0.3], [0.97, 0.24], [0.93, 0.14]], [[1.05, 0.4], [1.12, 0.36], [1.12, 0.26], [1.2, 0.18]], [[-0.2, 0.62], [-0.3, 0.6], [-0.33, 0.68], [-0.44, 0.67]], [[0.6, 0.57], [0.58, 0.48], [0.66, 0.44], [0.64, 0.36]]] as [number, number][][])
+        .map((points, index) => tube(points.map(([x, y], place): [number, number, number] => [x, y, Math.sin(index * 2 + place) * 0.03]), [0.02, 0.03, 0.02, 0.002], 5)),
+    ),
   },
   Blade: {
     hold: "grip",

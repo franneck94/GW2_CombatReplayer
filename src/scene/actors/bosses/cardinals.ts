@@ -1,7 +1,7 @@
 /*
- * The cardinals of the djinn: tall figures wrapped in bandages, with four arms, layered plates on the shoulders and a torn robe, without legs.
- * The upper arms are crossed in front of the chest, the lower ones rest on the hips. The places are traced from docs/bosses/real_pics/sabir.png
- * and adina.png, which have the same build. Sabir is white with blue light, Adina dark green with gold and smoke above her head.
+ * Cardinal Sabir: a tall djinn wrapped in white bandages, with four arms, layered plates on the shoulders, a torn robe and blue light, without
+ * legs. The upper arms are crossed in front of the chest, the lower ones rest on the hips. The places are traced from
+ * docs/bosses/real_pics/sabir.png. Adina is in adina.ts.
  */
 import type { BufferGeometry, MeshStandardMaterial } from "three";
 import { ball, boulder, ring, tinted, tube, turned, type Gradient } from "../../figure/geometry.ts";
@@ -28,7 +28,7 @@ interface CardinalLook {
 }
 
 /** Cloth with folds. Its lower edge is torn into pieces of different lengths. */
-function robe(profile: [number, number][], folds: number, tears: number, cloth: Gradient, start = 0, angle = Math.PI * 2): BufferGeometry {
+export function robe(profile: [number, number][], folds: number, tears: number, cloth: Gradient, start = 0, angle = Math.PI * 2): BufferGeometry {
   const rows = 26;
   const [hem, top] = [profile[0][1], profile.at(-1)![1]];
   const radiusAt = (height: number) => {
@@ -84,7 +84,7 @@ function pauldron(side: number, from: [number, number], middle: [number, number]
 }
 
 /** A hand with fingers that are bent towards a direction */
-function hand(wrist: Point, toward: Point, curl: Point): BufferGeometry[] {
+export function hand(wrist: Point, toward: Point, curl: Point): BufferGeometry[] {
   const [x, y, z] = wrist;
   const spot = (reach: number, spread: number, bend: number): Point => [x + toward[0] * reach + curl[0] * bend, y + toward[1] * reach + curl[1] * bend + spread, z + toward[2] * reach + curl[2] * bend];
   return [
@@ -229,19 +229,5 @@ export const sabir = (scale: number) => cardinal({
   hem: [
     { at: [0.2, -0.05, 0.05], width: 1.9, height: 1.4, colors: [0x9fe4ff, 0x1470e8], opacity: 0.5, speed: 1.2 },
     { at: [-0.22, -0.05, -0.12], width: 1.8, height: 1.6, colors: [0x8fd8ff, 0x1058d0], opacity: 0.45, speed: 1 },
-  ],
-}, scale);
-
-export const adina = (scale: number) => cardinal({
-  colors: { wrap: 0xbdb592, shade: 0x55573a, skin: 0x6b6436, plate: 0x3f4d38, trim: 0xa98a3c, steel: 0x6e6c44 },
-  cloth: [[0, 0x6a4c2c], [0.3, 0x6e6436], [0.65, 0x6f7650], [1, 0x7d8560]],
-  eyes: 0x5ab4ff,
-  aura: [
-    { at: [0, 0.12, -0.12], width: 0.8, height: 1.1, colors: [0x4a3a30, 0x120c0a], opacity: 0.85, speed: 0.8 },
-    { at: [-0.14, 0.3, -0.05], width: 0.28, height: 0.6, colors: [0xfff0d0, 0xa89070], opacity: 0.5, speed: 1.2 },
-    { at: [0.62, -0.85, -0.2], width: 0.6, height: 1.2, colors: [0xffa0a8, 0xe02c48], opacity: 0.55, speed: 1.4, isFire: true },
-  ],
-  hem: [
-    { at: [0.2, -0.06, 0.15], width: 1.6, height: 0.7, colors: [0xd8b48c, 0x9a7048], opacity: 0.34, speed: 0.9 },
   ],
 }, scale);

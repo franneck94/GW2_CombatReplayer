@@ -1,29 +1,12 @@
 /* The strike missions of the Icebrood Saga, and Freezie */
-import { pair } from "../../figure/armor.ts";
-import { ball, boulder, bowl, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { burning, glowing, rough, smooth } from "../creature.ts";
-import { colors, type Costume, type LookTable } from "../look.ts";
+import { colors, type LookTable } from "../look.ts";
 import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, type Limb } from "../sculpture.ts";
 import { boneskinner } from "./boneskinner.ts";
-import { belt, boots, eyes, gloves, sleeves, spikesOnShoulders, top, trousers } from "./clothes.ts";
+import { FRAENIR } from "./fraenir.ts";
+import { icebroodConstruct } from "./icebrood-construct.ts";
 import { elemental } from "./mythwright.ts";
-
-/** A giant of ice that only comes out of the ground up to its hips. One of its hands is a huge block. */
-function icebroodConstruct(scale: number): Sculpture {
-  const [stone, ice, block, light] = [rough(0x4a5f80, { roughness: 0.6 }), rough(0xa8c6e2, { roughness: 0.35 }), smooth(0x2a6fd0, { emissive: 0x1a55c8, emissiveIntensity: 0.6, roughness: 0.25, opacity: 0.9 }), glowing(0x58b8ff, 1.7)];
-  return new Sculpture({
-    height: 2.7,
-    motion: (part, { time }) => void (part.rotation.z = Math.sin(time * 0.7) * 0.03),
-    limbs: [
-      { shapes: [[ice, ...around(11, (angle, index) => shard(0.34, 0.7 + (index % 3) * 0.3, 0.26, 5).rotateX(0.5 + (index % 2) * 0.3).translate(0, 0.14, 0.86).rotateY(angle))], [stone, boulder(1.5, 0.9, 1.3, 401).translate(0, 0.2, -0.1), boulder(0.9, 0.9, 0.8, 402).translate(0, 0.82, 0), boulder(1.45, 0.86, 0.9, 403, 0.3).translate(0, 1.45, 0.05)], [light, box(0.07, 0.6, 0.06).rotateZ(0.3).translate(0.16, 1.34, 0.5), box(0.05, 0.44, 0.06).rotateZ(-0.5).translate(-0.18, 1.2, 0.48), ball(0.14, 1).translate(0, 1.5, 0.48)], [ice, ...[-0.5, -0.2, 0.2, 0.5].map((x, index) => shard(0.24, 0.8 + (index % 2) * 0.3, 0.2, 5).rotateX(-0.6).rotateZ(-x * 0.9).translate(x, 1.95, -0.26))]] },
-      { at: [0, 1.82, 0.42], motion: nodding(0.3), shapes: [[stone, boulder(0.5, 0.46, 0.5, 411, 0.3).translate(0, 0.08, 0.05), plate([[-0.14, 0.02], [0.14, 0.02], [0, -0.32]], 0.14).translate(0, -0.1, 0.24)], [light, ...both((side) => box(0.13, 0.045, 0.05).rotateZ(side * 0.4).translate(side * 0.11, 0.1, 0.3)), box(0.04, 0.22, 0.05).translate(0, 0.26, 0.26)], [block, tube([[0.14, 0.22, 0], [0.24, 0.62, -0.06], [0.2, 1.02, -0.02], [0.28, 1.32, 0.12]], [0.19, 0.16, 0.1, 0.004], 5), tube([[-0.16, 0.2, -0.02], [-0.32, 0.5, -0.08], [-0.4, 0.8, -0.02]], [0.15, 0.11, 0.004], 5)]] },
-      /* the arm with the hand */
-      { at: [-0.72, 1.62, 0.1], motion: striking(-1, 0.8), shapes: [[stone, tube([[0, 0, 0], [-0.44, 0.02, 0.24], [-0.62, -0.66, 0.6], [-0.66, -1.32, 0.86]], [0.3, 0.22, 0.17, 0.2], 7), ...[-0.5, -0.17, 0.17, 0.5].map((angle) => tube([[0, 0, 0], [0, 0.12, 0.24], [0, -0.1, 0.48]], [0.09, 0.075, 0.01], 5).rotateY(angle).translate(-0.66, -1.46, 0.94))], [ice, shard(0.3, 0.62, 0.24, 5).rotateZ(0.6).translate(-0.16, 0.3, 0), shard(0.2, 0.5, 0.18, 5).rotateZ(1).translate(-0.6, -0.2, 0.3)], [light, box(0.04, 0.4, 0.05).rotateX(-0.5).translate(-0.62, -0.62, 0.78)]] },
-      /* and the one with the block of ice */
-      { at: [0.72, 1.62, 0.1], motion: striking(1, 0.8), shapes: [[stone, tube([[0, 0, 0], [0.46, 0, 0.26], [0.66, -0.56, 0.6]], [0.32, 0.26, 0.24], 7)], [ice, shard(0.3, 0.66, 0.24, 5).rotateZ(-0.6).translate(0.16, 0.3, 0)], [block, boulder(1.06, 0.86, 1.3, 415, 0.45).translate(0.78, -1.16, 1), ...around(7, (angle, index) => shard(0.32, 0.8 + (index % 3) * 0.2, 0.26, 4).rotateX(0.9).translate(0, 0, 0.42).rotateY(angle).translate(0.78, -1, 1))]] },
-    ],
-  }, scale);
-}
 
 /** A bear on two legs, whose fur is black and burning from the inside */
 const fallenKodan = (hasHammer: boolean) => (scale: number): Sculpture => {
@@ -75,21 +58,6 @@ function freezie(scale: number): Sculpture {
   }, scale);
 }
 
-/** The leader of the Sons of Svanir, with horns and skin of ice */
-const FRAENIR: Costume = {
-  colors: { body: 0x8fb0c8, joints: 0x2a3c4e, armor: 0x5f7f9c, cloth: 0x33465a, accent: 0xb8d8ee, glow: 0x86d8ff },
-  proportions: { spine003: 1.14, forearmL: 1.12, forearmR: 1.12 },
-  parts: [
-    { bone: "head", finish: "armor", build: () => join(bowl(0.146, Math.PI * 0.56).scale(0.95, 1.08, 1.05).translate(0, 1.695, -0.005), plate([[-0.02, 0.06], [0.02, 0.06], [0.012, -0.08], [-0.012, -0.08]], 0.012).translate(0, 1.69, 0.13)) },
-    { bone: "head", finish: "accent", build: () => join(...both((side) => tube([[side * 0.1, 1.78, 0], [side * 0.28, 1.86, 0.02], [side * 0.34, 2.02, 0.06], [side * 0.26, 2.16, 0.1]], [0.046, 0.042, 0.03, 0.004], 6)), plate([[-0.07, 0], [0.07, 0], [0.05, -0.2], [0, -0.28], [-0.05, -0.2]], 0.03).translate(0, 1.62, 0.09)) },
-    eyes("glow", 1.2), ...top("armor"), ...trousers("cloth"), ...boots("cloth"), ...sleeves("cloth"), ...gloves("armor"), belt("accent"),
-    { bone: "spine003", finish: "accent", build: () => spikesOnShoulders(4, 0.36) },
-    { bone: "spine003", finish: "cloth", build: () => join(turned([[0.1, 1.5], [0.25, 1.48], [0.31, 1.4], [0.26, 1.34]], 13), plate([[-0.24, 1.42], [0.24, 1.42], [0.34, 0.5], [0.1, 0.3], [-0.06, 0.42], [-0.3, 0.34]], 0.02).rotateX(0.1).translate(0, 0, -0.32)) },
-    { bone: "spine003", finish: "glow", build: () => shard(0.08, 0.16, 0.04).translate(0, 1.34, 0.16) },
-    ...pair("shin", "armor", () => join(rod(0.062, 0.08, 0.24, 7).translate(0.098, 0.3, 0), cone(0.03, 0.16, 4).translate(0.098, 0.52, 0.05))),
-  ],
-};
-
 const COLD = 0x9fe4ff;
 const wisp = colors(0x9fc3da, 0x4a6a82, 0xbfeaff);
 
@@ -112,7 +80,7 @@ function iceSpider(scale: number): Sculpture {
 
 export const STRIKES_NORTH: LookTable = [
   [[22154, 22436], { build: icebroodConstruct, scale: 3.4 }],
-  [[22492], { costume: FRAENIR, weapons: ["Hammer", ""], scale: 1.6 }],
+  [[22492], { costume: FRAENIR, scale: 1.6 }],
   [[22576], { build: elemental(0x8fb0c8, COLD), scale: 1.3 }],
   [[22521], { build: boneskinner, scale: 2.5 }],
   [[22538], { kind: "orb", ...wisp, scale: 0.8 }],

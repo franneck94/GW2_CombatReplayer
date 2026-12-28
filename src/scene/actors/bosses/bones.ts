@@ -1,5 +1,6 @@
 /* Helpers for bodies that follow a line, like arms, legs, fingers and roots */
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Quaternion, Vector3 } from "three";
+import { createRandom } from "../../arena/random.ts";
 import { boulder, tube } from "../../figure/geometry.ts";
 
 export type Point = [x: number, y: number, z: number];
@@ -59,3 +60,16 @@ export function band(points: Point[], widths: number[], facing: Point | "outward
 /** Stones in a row that touch each other */
 export const stones = (points: Point[], radii: number[], count: number, seed: number, stretch = 1.35, roughness = 0.2, flatness = 0.35): BufferGeometry[] =>
   chain(points, radii, count, (radius, length, index) => boulder(radius * 2.1, length * stretch, radius * 2, seed * 7 + index, roughness, 4, flatness).rotateY(index * 1.7));
+
+/** A muscle of many fibres: thin strands that lie around a thicker one and cross it a bit */
+export function strands(points: Point[], radii: number[], seed: number, count = 6): BufferGeometry[] {
+  const random = createRandom(seed);
+  return Array.from({ length: count }, (_, strand) => {
+    const turn = (strand / count) * Math.PI * 2 + random();
+    return tube(points.map(([x, y, z], index): Point => {
+      const out = radii[index] * 0.72;
+      const at = turn + index * 0.6;
+      return [x + Math.cos(at) * out, y, z + Math.sin(at) * out];
+    }), radii.map((radius) => radius * 0.46), 5);
+  });
+}

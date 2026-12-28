@@ -2,7 +2,7 @@
 import { Color, type MeshStandardMaterial } from "three";
 import { pair, skirt, type Part } from "../../figure/armor.ts";
 import { ball, boulder, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
-import { burning, cracked, glowing, metal, rough, smooth } from "../creature.ts";
+import { burning, glowing, metal, rough, smooth } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
 import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
@@ -116,51 +116,6 @@ const voidArmor = (light: number): Costume => ({
     ...pair("shin", "glow", () => box(0.014, 0.2, 0.02).rotateZ(0.15).translate(0.1, 0.32, 0.07)),
   ],
 });
-
-/** How the Dragonvoid shines in the shape of each of the dragons */
-const DRAGONS: Record<string, number> = { jormag: 0x5ab8ff, primordus: 0xff7a24, kralkatorrik: 0xb45cff, mordremoth: 0x6be03a, zhaitan: 0xa8d84a, "soo-won": 0x3ce0d8 };
-
-/** How far the dragons are behind the edge of the platform, for a scale of 1 */
-const BEHIND = 1;
-const WHITE = new Color(0xffffff);
-
-/** The head and the claws of a dragon that looks over the edge of the platform */
-export class DragonHead extends Sculpture {
-  private readonly surfaces: [surface: MeshStandardMaterial, part: number, white: number][];
-
-  constructor(scale: number) {
-    const [skin, light, horn] = [cracked(DRAGONS.jormag, 0x12131f, 3), glowing(DRAGONS.jormag, 2), rough(0x20202e)];
-    const spine = [[0, -1.6, -1.1], [0, -0.4, -1], [0, 0.6, -0.5], [0, 1.4, 0]] as [number, number, number][];
-    super({
-      height: 2.6,
-      motion: (part, { time, pose }) => {
-        const isUp = pose.state && pose.state.name !== "gone";
-        const progress = Math.min(1, (pose.state?.since ?? 0) / 1.6);
-        part.position.y = (isUp ? progress - 1 : -progress) * 4 + Math.sin(time * 0.8) * 0.05;
-        part.visible = part.position.y > -3.95;
-      },
-      limbs: [{ at: [0, 0, -BEHIND], shapes: [], limbs: [
-        { motion: waving("z", 0.05, 0.7), shapes: [[skin, tube(spine, [0.75, 0.66, 0.5, 0.36], 9)], [horn, ...[0, 1, 2, 3].map((index) => tube([[0, -0.1 + index * 0.42, -1.2 + index * 0.24], [0, 0.3 + index * 0.42, -1.6 + index * 0.24], [0, 0.6 + index * 0.4, -1.66 + index * 0.26]], [0.16, 0.1, 0.006], 5))]] },
-        {
-          at: [0, 1.5, 0.1], motion: nodding(0.4),
-          shapes: [
-            [skin, plate([[-0.34, -0.36], [0.34, -0.36], [0.4, 0.04], [0.2, 0.66], [0.1, 1.06], [-0.1, 1.06], [-0.2, 0.66], [-0.4, 0.04]], 0.26, 0.08).rotateX(Math.PI / 2 + 0.24), plate([[-0.24, -0.2], [0.24, -0.2], [0.12, 0.84], [-0.12, 0.84]], 0.1, 0.04).rotateX(Math.PI / 2 + 0.6).translate(0, -0.26, 0)],
-            [horn, ...both((side) => join(tube([[side * 0.24, 0.16, -0.2], [side * 0.62, 0.52, -0.46], [side * 0.86, 1, -0.3], [side * 0.7, 1.4, 0.02]], [0.15, 0.13, 0.08, 0.006], 6), tube([[side * 0.32, 0.02, -0.16], [side * 0.8, 0.1, -0.4], [side * 1.1, 0.44, -0.3]], [0.12, 0.09, 0.006], 6), tube([[side * 0.1, 0.22, -0.2], [side * 0.22, 0.7, -0.5], [side * 0.16, 1.1, -0.42]], [0.1, 0.08, 0.006], 5))), ...both((side) => join(...[0.3, 0.5, 0.7, 0.9].map((z) => cone(0.036, 0.24, 4).rotateX(Math.PI).translate(side * (0.3 - z * 0.2), -0.22 - z * 0.2, z))))],
-            [light, ...both((side) => ball(0.085, 1).scale(1.3, 0.8, 1).translate(side * 0.26, 0.14, 0.34)), ball(0.2, 2).scale(1, 0.5, 1.8).translate(0, -0.26, 0.2)],
-          ],
-        },
-        ...both((side): Limb => ({ at: [side * 1.25, -0.1, 0.1], motion: (part, { time, strike }) => void (part.rotation.x = Math.sin(time * 0.9 + side) * 0.05 - strike * 0.7), shapes: [[skin, tube([[side * -0.5, -0.9, -0.6], [side * 0.06, 0.16, -0.2], [0, 0.14, 0.44], [side * -0.04, -0.2, 0.72]], [0.36, 0.28, 0.2, 0.22], 8)], [horn, ...[-0.5, -0.17, 0.17, 0.5].map((angle) => tube([[0, 0, 0], [0, 0.1, 0.3], [0, -0.2, 0.56]], [0.1, 0.085, 0.008], 5).rotateY(angle).translate(side * -0.04, -0.22, 0.8))], [light, box(0.05, 0.4, 0.06).rotateX(1.4).translate(side * 0.02, 0.34, 0.1)]] })),
-      ] }],
-    }, scale);
-    this.surfaces = [[skin, 0.6, 0], [light, 0.85, 0.35]];
-  }
-
-  override update(...[pose, elapsed]: Parameters<Sculpture["update"]>): void {
-    const color = new Color(DRAGONS[pose.state?.name ?? ""] ?? DRAGONS.jormag);
-    if (pose.state?.name !== "gone") for (const [surface, part, white] of this.surfaces) surface.emissive.copy(color).lerp(WHITE, white).multiplyScalar(part);
-    super.update(pose, elapsed);
-  }
-}
 
 const VOID_GREEN = 0x5affa0;
 const VOID_PURPLE = 0xb46cff;

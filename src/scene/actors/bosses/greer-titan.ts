@@ -243,8 +243,17 @@ function head(): { fixed: Pieces; heart: Pieces } {
     twig([at(560, 160, 0.08), at(540, 112, 0.12), at(500, 95, 0.1), at(468, 72, 0.05)], 0.022, 872),
     twig([at(665, 180, 0.1), at(720, 165, 0.14), at(752, 150, 0.1), at(762, 122, 0.05)], 0.022, 873),
   ];
+  /* a mane of broken bark in layers around the heart, that hides where the wedges start */
+  const mane = Array.from({ length: 74 }, (_, index) => {
+    const layer = index % 3;
+    const angle = -0.35 + (index / 74) * (Math.PI + 0.7) + (random() - 0.5) * 0.2;
+    const [x, y] = [Math.cos(angle), Math.sin(angle)];
+    const far = 0.24 + layer * 0.17 + random() * 0.08;
+    const from = new Vector3(center.x + x * far * 1.15, center.y + y * far, center.z - 0.08 - layer * 0.15);
+    return splinter(from, new Vector3(x * 1.1, y + (random() - 0.5) * 0.4, 0.45 - layer * 0.25), 0.1 + random() * 0.08, 0.3 + random() * 0.26 + layer * 0.06, 0.4);
+  });
   return {
-    fixed: collect(...crest, ...twigs, { crystal: stones, old: roots(30, 0.15, 0.33, 0.06, 0.056), pale: roots(14, 0.19, 0.28, 0.1, 0.022) }),
+    fixed: collect({ wood: mane.filter((_, index) => index % 4 === 1), old: mane.filter((_, index) => index % 4 > 1), pale: mane.filter((_, index) => index % 4 === 0) }, ...crest, ...twigs, { crystal: stones, old: roots(30, 0.15, 0.33, 0.06, 0.056), pale: roots(14, 0.19, 0.28, 0.1, 0.022) }),
     heart: {
       wood: [...roots(24, 0.085, 0.17, 0.2, 0.036), ball(0.2, 2).scale(1, 1, 0.6).translate(center.x, center.y, center.z - 0.12)],
       old: roots(16, 0.11, 0.24, 0.12, 0.026),
@@ -348,13 +357,13 @@ const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
 };
 
 export function greerTitan(scale: number): Sculpture {
-  const grain = { grain: [1, 0.2, 1] as [number, number, number], depth: 2.3, contrast: 1.15 };
-  const moss = { color: 0x55602a, amount: 0.3, size: 1.1 };
+  const grain = { grain: [1, 0.2, 1] as [number, number, number], depth: 2.6, contrast: 1.35 };
+  const moss = { color: 0x46502a, amount: 0.34, size: 1.1 };
   const surfaces: Record<Surface, MeshStandardMaterial> = {
-    wood: rough(0x4c4234, { emissive: 0x080604 }, grain),
-    old: rough(0x716449, { roughness: 0.82, emissive: 0x0c0a06 }, { ...grain, cover: moss }),
-    pale: rough(0x8b7a59, { roughness: 0.78, emissive: 0x0e0b07 }, grain),
-    crystal: smooth(0x6c4c3b, { roughness: 0.26, metalness: 0.45, emissive: 0x0c0806 }),
+    wood: rough(0x3a3026, { emissive: 0x050403 }, grain),
+    old: rough(0x574c3a, { roughness: 0.86, emissive: 0x070604 }, { ...grain, cover: moss }),
+    pale: rough(0x746850, { roughness: 0.82, emissive: 0x090805 }, grain),
+    crystal: smooth(0x4c342a, { roughness: 0.34, metalness: 0.4, emissive: 0x080504 }),
     fire: glowing(0xff7204, 1.45),
     core: glowing(0xffc814, 2.1),
     fungus: rough(0x8a5a86, { roughness: 0.6, emissive: 0x2c1230 }, { contrast: 0.3 }),

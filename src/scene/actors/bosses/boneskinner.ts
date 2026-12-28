@@ -6,8 +6,8 @@ import { Vector3, type BufferGeometry } from "three";
 import { createRandom } from "../../arena/random.ts";
 import { boulder, cone, join, plate, ring, shard, tube } from "../../figure/geometry.ts";
 import { burning, glowing, metal, rough } from "../creature.ts";
-import { around, both, nodding, Sculpture, stepping, waving, type Limb } from "../sculpture.ts";
-import { curved, mirrored, type Point } from "./bones.ts";
+import { both, nodding, Sculpture, stepping, waving, type Limb } from "../sculpture.ts";
+import { curved, mirrored, strands, type Point } from "./bones.ts";
 
 const materials = () => ({
   hide: rough(0x2a2627, { roughness: 0.8 }, { contrast: 1.3, depth: 1.4, grain: [1, 0.25, 1] }),
@@ -21,19 +21,6 @@ const materials = () => ({
   light: glowing(0x8cf030, 1.2),
 });
 type Materials = ReturnType<typeof materials>;
-
-/** A muscle of many fibres: thin strands that lie around a thicker one and cross it a bit */
-function strands(points: Point[], radii: number[], seed: number, count = 6): BufferGeometry[] {
-  const random = createRandom(seed);
-  return around(count, (angle) => {
-    const turn = angle + random();
-    return tube(points.map(([x, y, z], index): Point => {
-      const out = radii[index] * 0.72;
-      const at = turn + index * 0.6;
-      return [x + Math.cos(at) * out, y, z + Math.sin(at) * out];
-    }), radii.map((radius) => radius * 0.46), 5);
-  });
-}
 
 /** A splint of bone that lies on a limb, pointed at both ends */
 const splint = (points: Point[], radius: number) => tube(points, [0.006, radius, radius * 0.8, 0.006].slice(0, points.length === 4 ? 4 : 3), 6);

@@ -1,80 +1,124 @@
-/* Cairn: pieces of black and crimson crystal that hang in the air, with a horned hood over a small face and long spikes like red glass */
+/*
+ * Cairn: a hunched body of black crystal with crimson light in its edges, a deep hood over burning eyes, and limbs that are only pieces
+ * which hang in the air. The places are read off the front view in docs/bosses/real_boss_models/cairn.png.
+ */
 import type { BufferGeometry } from "three";
-import { boulder, crag, plate, shard, tube } from "../../figure/geometry.ts";
-import { glowing, rough } from "../creature.ts";
-import { all, both, floating, nodding, Sculpture, striking, type Limb } from "../sculpture.ts";
-import { mirrored, type Point } from "./bones.ts";
+import { crag, tube, type Gradient } from "../../figure/geometry.ts";
+import { addAura, glowing, painted, rough } from "../creature.ts";
+import { floating, nodding, Sculpture, striking, type Limb } from "../sculpture.ts";
+import type { Point } from "./bones.ts";
+import { column, faceted, spike, stone } from "./crystals.ts";
+import { jointed, type Pieces } from "./traced.ts";
 
-interface Pieces {
-  rock: BufferGeometry[];
-  glass: BufferGeometry[];
-}
+type Surface = "stone" | "gloss" | "jaw" | "void" | "eyes" | "ember";
 
-/** It grows out of the rock and gets red to its end. */
-function spike(points: [Point, Point, Point], radius: number): Pieces {
-  const [from, middle, to] = points;
-  const between = middle.map((value, axis) => (value + to[axis]) / 2 + (value - from[axis]) * 0.12) as Point;
-  return { rock: [tube([from, middle], [radius, radius * 0.8], 6)], glass: [tube([middle, between, to], [radius * 0.82, radius * 0.5, 0.006], 6)] };
-}
+const RED = 0xd80f38;
+const SPIKE: Gradient = [[0, 0x14121c], [0.3, 0x32070f], [0.6, 0x8a061c], [1, 0xd00c30]];
+const PLATE: Gradient = [[-1, 0x4a0612], [0, 0x8c0a1e], [1, 0xc01a30]];
 
-/** A long piece that gets thinner to its lower end, with a red edge */
-function splinter(width: number, height: number, depth: number, seed: number, lean = 0, at: Point = [0, 0, 0]): Pieces {
-  const place = <T extends BufferGeometry>(geometry: T) => geometry.rotateZ(lean).translate(...at);
+const thorn = (from: Point, to: Point, radius: number, sides = 5) => spike(from, to, radius, SPIKE, sides);
+const plate = (size: Point, at: Point, seed: number, lean = 0) => stone(size, at, seed, (_x, y) => [y, PLATE], { sides: 7, lean });
+/** Black, and red towards one end: 1 is the upper one and -1 the lower one, 0 are both */
+const piece = (size: Point, at: Point, seed: number, end: 1 | -1 | 0 = -1, lean = 0, sides = 7) => stone(size, at, seed, (x, y) => {
+  const out = end === 0 ? Math.abs(y) : y * end;
+  return [out + Math.abs(x) * 0.22, [[-1, 0x17182a], [0.5, 0x1c1828], [0.78, 0x5a0718], [1.1, 0xc40a2c]]];
+}, { sides, lean });
+
+/** Lines of light in the cracks between the stones */
+const crack = (points: Point[], radius = 0.014) => tube(points, points.map((_, index) => (index === 0 || index === points.length - 1 ? 0.003 : radius)), 4);
+
+function trunk(): Pieces<Surface> {
+  const back = ([[[0.6, 0.56, 0.36], [0.06, 2.66, -0.46]], [[0.44, 0.5, 0.32], [0.05, 2.24, -0.46]], [[0.34, 0.44, 0.28], [0.06, 1.86, -0.34]], [[0.26, 0.38, 0.24], [0.08, 1.54, -0.24]]] as [Point, Point][]).map(([size, at], index) => plate(size, at, 1600 + index));
   return {
-    rock: [place(crag(width, height * 0.8, depth, seed, 11).translate(0, height * 0.08, 0)), place(shard(width * 0.62, height, depth * 0.62).rotateZ(Math.PI))],
-    glass: [place(shard(width * 0.34, height * 0.5, depth * 0.34).rotateZ(Math.PI).translate(0, -height * 0.33, 0)), place(shard(width * 0.3, height * 0.42, depth * 0.3).translate(width * 0.18, height * 0.34, 0))],
+    gloss: [
+      column([[0.08, 1.26, 0.02], [0.08, 1.52, 0.02], [0.05, 1.86, 0.02], [0.04, 2.22, -0.04], [0.08, 2.6, -0.1], [0.08, 2.9, -0.14]], [[0.16, 0.14], [0.3, 0.24], [0.42, 0.34], [0.54, 0.44], [0.5, 0.42], [0.24, 0.24]], 1610, { sides: 9, uneven: 0.2 }),
+      crag(0.52, 0.74, 0.56, 1611, 11, 4).rotateZ(-0.24).translate(0.44, 2.36, 0.02), crag(0.42, 0.66, 0.5, 1612, 11, 4).rotateZ(0.2).translate(-0.38, 2.3, 0), crag(0.44, 0.5, 0.36, 1613, 10, 4).translate(0.12, 1.84, 0.24), crag(0.34, 0.4, 0.3, 1614, 10, 4).translate(-0.18, 1.76, 0.2),
+    ],
+    stone: [
+      ...back,
+      /* the long spikes behind its shoulders, three on its left side and one on its right side */
+      thorn([-0.4, 2.56, -0.14], [-0.62, 3.2, -0.22], 0.14), thorn([-0.48, 2.42, 0.04], [-0.7, 2.62, 0.06], 0.08),
+      thorn([0.42, 2.62, -0.12], [0.64, 3.2, -0.2], 0.14), thorn([0.52, 2.48, 0], [1.1, 3.26, -0.06], 0.18, 6), thorn([0.6, 2.36, 0.1], [0.92, 2.64, 0.14], 0.09),
+      thorn([-0.16, 2.66, -0.46], [-0.3, 2.86, -0.74], 0.09), thorn([0.3, 2.62, -0.46], [0.42, 2.82, -0.74], 0.09), thorn([-0.3, 2.24, -0.4], [-0.42, 2.3, -0.68], 0.08), thorn([0.4, 2.2, -0.42], [0.5, 2.26, -0.7], 0.08),
+      /* what frames its chest below the hood */
+      thorn([0.26, 2.0, 0.34], [0.34, 2.5, 0.46], 0.12), thorn([-0.3, 2.02, 0.3], [-0.44, 2.42, 0.42], 0.09), plate([0.26, 0.34, 0.16], [0.16, 2.0, 0.44], 1604, -0.3), plate([0.2, 0.28, 0.14], [-0.22, 1.98, 0.42], 1605, 0.3), plate([0.18, 0.3, 0.12], [-0.02, 1.86, 0.44], 1606),
+    ],
+    ember: [
+      crack([[-0.3, 1.84, 0.34], [-0.2, 1.68, 0.36], [-0.06, 1.62, 0.34], [0.02, 1.44, 0.28]]), crack([[0.3, 1.86, 0.4], [0.2, 1.7, 0.42], [0.22, 1.54, 0.32], [0.12, 1.36, 0.24]]), crack([[0.02, 1.78, 0.44], [0.1, 1.64, 0.42], [0.06, 1.5, 0.34]]), crack([[0.5, 2.1, 0.28], [0.42, 1.92, 0.36], [0.44, 1.74, 0.26]]), crack([[-0.5, 2.1, 0.2], [-0.42, 1.92, 0.3], [-0.34, 1.66, 0.24]]),
+      crack([[0.6, 2.6, 0.12], [0.62, 2.36, 0.24], [0.52, 2.2, 0.3]]),
+    ],
+  };
+}
+
+function hood(): Pieces<Surface> {
+  return {
+    void: [crag(0.4, 0.62, 0.24, 1620, 12, 4).translate(-0.06, 2.46, 0.24)],
+    /* it hangs over the face, with teeth at its edge */
+    gloss: [column([[-0.1, 2.74, 0.52], [0, 2.9, 0.26], [0.12, 2.92, -0.06], [0.14, 2.76, -0.34]], [[0.15, 0.12], [0.3, 0.2], [0.36, 0.24], [0.24, 0.16]], 1621, { sides: 8 }), column([[0.24, 2.78, 0.34], [0.26, 2.5, 0.4], [0.2, 2.2, 0.4]], [[0.13, 0.18], [0.12, 0.16], [0.08, 0.1]], 1622, { sides: 6 }), column([[-0.34, 2.76, 0.28], [-0.36, 2.5, 0.34], [-0.3, 2.22, 0.36]], [[0.1, 0.16], [0.09, 0.14], [0.06, 0.08]], 1623, { sides: 6 })],
+    stone: [
+      stone([0.5, 0.36, 0.84], [-0.02, 3.0, 0.12], 1624, (_x, y) => [y, [[-1, 0x1c0c14], [-0.1, 0x5c0a18], [0.6, 0xa81028], [1, 0xc83a48]]], { sides: 8, lean: -0.16 }),
+      thorn([-0.1, 2.98, 0.46], [-0.12, 2.94, 0.8], 0.13), thorn([-0.24, 2.82, 0.46], [-0.24, 2.6, 0.62], 0.06), thorn([-0.06, 2.84, 0.52], [-0.06, 2.62, 0.66], 0.06), thorn([0.12, 2.8, 0.5], [0.12, 2.58, 0.6], 0.06),
+      thorn([-0.36, 2.6, 0.36], [-0.5, 2.5, 0.54], 0.06), thorn([0.3, 2.56, 0.44], [0.42, 2.42, 0.6], 0.07), thorn([0.22, 2.3, 0.46], [0.14, 2.06, 0.6], 0.07),
+      /* small horns around the face */
+      ...[-0.2, -0.06, 0.08].map((x, index) => thorn([x, 2.62, 0.38], [x * 1.2 - 0.01, 2.78 + (index % 2) * 0.05, 0.5], 0.04, 4)),
+    ],
+    jaw: [column([[-0.24, 2.36, 0.38], [-0.18, 2.2, 0.48], [-0.04, 2.13, 0.53], [0.1, 2.2, 0.48], [0.16, 2.36, 0.38]], [0.02, 0.05, 0.062, 0.05, 0.02], 1625, { sides: 5 })],
+    eyes: [
+      ...[-1, 1].flatMap((side) => [[0.042, 2.6, 0.03], [0.095, 2.55, 0.026], [0.05, 2.5, 0.024], [0.04, 2.42, 0.014]].map(([x, y, size], index) => crag(size * 1.3, size * 2.2, 0.05, 1630 + index, 6, 1).rotateZ(side * -0.5).translate(-0.06 + side * x, y, 0.385))),
+      crag(0.03, 0.06, 0.04, 1640, 6, 1).translate(-0.06, 2.63, 0.39),
+    ],
   };
 }
 
 export function cairn(scale: number): Sculpture {
-  const rock = rough(0x380a14, { metalness: 0.55, roughness: 0.25 }, { contrast: 1.3, depth: 1.1 });
-  /* the light that lies on its faces like on wet glass */
-  const sheen = rough(0x767a92, { metalness: 0.6, roughness: 0.22 }, { contrast: 1.2 });
-  const glass = rough(0xb0062e, { roughness: 0.18, metalness: 0.2, emissive: 0xc00430, emissiveIntensity: 0.45 }, { contrast: 1 });
-  const [mask, eyes] = [rough(0x14080c, { roughness: 0.5 }), glowing(0xff9a20, 2.6)];
-  const cluster = (...pieces: Pieces[]): Limb["shapes"] => [[rock, ...pieces.flatMap((piece) => piece.rock)], [glass, ...pieces.flatMap((piece) => piece.glass)]];
-  const spikes = (list: [Point, Point, Point, number][]) => list.map(([from, middle, to, radius]) => spike([from, middle, to], radius));
+  const gloss = faceted(rough(0x1b1b2a, { metalness: 0.55, roughness: 0.2, emissive: 0x24040c }, { contrast: 0.9, depth: 0.8 }));
+  addAura(gloss, 0xe0041c, 0.42);
+  const painting = faceted(painted({ metalness: 0.3, roughness: 0.24, emissive: 0x2a0108, emissiveIntensity: 0.8 }, { contrast: 0.5, depth: 0.5 }));
+  addAura(painting, 0xe8041e, 0.55);
+  const jaw = faceted(rough(0x6e7286, { metalness: 0.4, roughness: 0.2 }, { contrast: 0.5 }));
+  const part = jointed<Surface>({ gloss, stone: painting, jaw, void: rough(0x0b0508, { roughness: 0.6 }), eyes: glowing(0xff8a14, 2.8), ember: glowing(RED, 1.7) });
 
-  const arms = both((side): Limb => ({
-    at: [side * 0.76, 2.16, 0], motion: striking(side, 1.1), shapes: [],
-    limbs: [
-      { motion: floating(side), shapes: cluster(splinter(0.36, 0.95, 0.34, 21 + side, side * 0.14, [side * 0.06, -0.12, 0]), ...spikes([[[side * 0.08, 0.2, 0], [side * 0.18, 0.46, -0.04], [side * 0.1, 0.78, -0.08], 0.12], [[side * 0.1, 0.1, 0.06], [side * 0.32, 0.26, 0.04], [side * 0.42, 0.52, 0], 0.09]])) },
-      { at: [side * 0.24, -0.78, 0.1], motion: floating(side + 1), shapes: cluster(splinter(0.27, 0.62, 0.26, 25 + side, side * 0.35), ...spikes([[[side * 0.06, 0.02, 0], [side * 0.2, 0.12, -0.04], [side * 0.26, 0.32, -0.06], 0.07]])) },
-      /* a hand with long claws */
-      { at: [side * 0.42, -1.36, 0.24], motion: floating(side + 2), shapes: cluster({ rock: [crag(0.44, 0.4, 0.34, 31 + side, 10)], glass: [] }, ...spikes([-0.15, -0.03, 0.09, 0.19].map((x, index): [Point, Point, Point, number] => [[x, -0.1, 0.04], [x * 1.25, -0.34 + index * 0.02, 0.12], [x * 0.9, -0.56 + index * 0.03, 0.02], 0.065])), ...spikes([[[-side * 0.16, 0.02, 0.06], [-side * 0.3, -0.12, 0.12], [-side * 0.24, -0.3, 0.14], 0.06], [[side * 0.06, 0.1, -0.04], [side * 0.14, 0.32, -0.08], [side * 0.08, 0.52, -0.1], 0.08]])) },
-    ],
-  }));
-
-  const horns = both((side) => spikes([
-    [mirrored([[0.42, 2.35, -0.1]], side)[0], [side * 0.72, 2.66, -0.16], [side * 0.7, 3.2, -0.2], 0.17],
-    [mirrored([[0.5, 2.2, 0.08]], side)[0], [side * 0.82, 2.36, 0.12], [side * 1.02, 2.68, 0.08], 0.13],
-    [mirrored([[0.22, 2.5, -0.2]], side)[0], [side * 0.4, 2.86, -0.3], [side * 0.34, 3.24, -0.36], 0.13],
-  ])).flat();
-
+  /** A piece that hangs in the air by itself */
+  const drifting = (at: Point, phase: number, stones: BufferGeometry[], from: Point = [0, 0, 0], height = 0.035): Limb => part(at, floating(phase, height), { stone: stones }, from);
+  const [right, left]: Point[] = [[-0.62, 2.3, 0], [0.62, 2.2, 0]];
   return new Sculpture({
-    height: 3,
+    height: 3.2,
     limbs: [
-      { motion: floating(0, 0.05), shapes: cluster(
-        { rock: [crag(1.24, 1.05, 0.86, 7, 16, 8).translate(0, 2.08, 0), crag(0.86, 0.9, 0.62, 12, 12).translate(0, 1.6, 0.02), shard(0.46, 0.95, 0.42).rotateZ(Math.PI).translate(0, 1.2, 0), ...both((side) => crag(0.5, 0.72, 0.5, 14 + side, 10).rotateZ(-side * 0.5).translate(side * 0.42, 2.24, 0.06))], glass: [shard(0.2, 0.42, 0.2).rotateZ(Math.PI).translate(0, 0.92, 0)] },
-        ...horns,
-        ...spikes([[[-0.1, 1.62, 0.3], [-0.14, 1.4, 0.44], [-0.1, 1.16, 0.4], 0.08], [[0.2, 1.74, 0.3], [0.24, 1.52, 0.46], [0.18, 1.3, 0.44], 0.07]]),
-        /* one great spike over its left shoulder, much longer than the others */
-        ...spikes([[[0.55, 2.4, -0.05], [1.0, 2.85, -0.1], [1.45, 3.3, -0.05], 0.2], [[0.72, 2.2, 0.05], [1.12, 2.4, 0.1], [1.42, 2.72, 0.12], 0.13]]),
-        /* jagged crystal over its chest */
-        ...spikes([[[-0.4, 2.3, 0.3], [-0.52, 2.42, 0.5], [-0.66, 2.6, 0.54], 0.11], [[0.36, 2.0, 0.34], [0.56, 2.0, 0.52], [0.76, 2.14, 0.54], 0.1], [[-0.32, 1.86, 0.34], [-0.48, 1.76, 0.52], [-0.68, 1.8, 0.56], 0.09]]),
-      ), limbs: arms },
-      /* two uneven legs that do not reach the ground */
-      { at: [-0.24, 0.92, 0], motion: floating(2, 0.05), shapes: cluster(splinter(0.36, 0.72, 0.32, 41, -0.12), ...spikes([[[-0.08, 0.1, 0], [-0.24, 0.24, 0], [-0.26, 0.46, -0.02], 0.08]])) },
-      { at: [0.26, 0.94, 0], motion: floating(3.1, 0.05), shapes: cluster(splinter(0.36, 0.78, 0.32, 43, 0.1), ...spikes([[[0.08, 0.14, 0], [0.18, 0.34, 0], [0.12, 0.56, -0.02], 0.08]])) },
-      { at: [-0.02, 0.46, 0.02], motion: floating(4.4, 0.06), shapes: cluster(splinter(0.24, 0.34, 0.22, 45, 0.5), splinter(0.15, 0.34, 0.14, 46, 0.1, [0.26, 0.02, 0])) },
-      { at: [0.06, 0.14, 0], motion: floating(5.2, 0.05), shapes: cluster(splinter(0.2, 0.56, 0.18, 47, -0.12)) },
-      { at: [0, 2.42, 0.4], motion: all(floating(0.2, 0.03), nodding(0.2)), shapes: [
-        /* the hood ends in a horn that bends to the front */
-        ...cluster({ rock: [crag(0.62, 0.62, 0.56, 51, 12).translate(0, 0.08, -0.14)], glass: [] }, ...spikes([[[0, 0.3, -0.16], [0.02, 0.62, -0.14], [0.2, 0.84, 0.06], 0.18], [[-0.18, 0.2, 0.04], [-0.32, 0.38, 0.06], [-0.34, 0.6, 0.02], 0.08], [[0.2, 0.2, 0.04], [0.34, 0.36, 0.06], [0.38, 0.54, 0.02], 0.08]])),
-        [sheen, crag(0.4, 0.3, 0.34, 57, 9).translate(0.08, 0.34, -0.06), crag(0.2, 0.16, 0.18, 58, 8).translate(-0.18, 0.26, 0.04)],
-        [mask, plate([[-0.17, 0.16], [0, 0.07], [0.17, 0.16], [0.13, -0.08], [0, -0.32], [-0.13, -0.08]], 0.05).translate(0, 0, 0.16), boulder(0.22, 0.34, 0.12, 5, 0.14).translate(0, -0.04, 0.12)],
-        [eyes, ...both((side) => [plate([[side * 0.02, 0], [side * 0.1, 0.045], [side * 0.105, 0.012], [side * 0.05, -0.02]], 0.02).translate(0, 0.01, 0.2), plate([[side * 0.03, -0.03], [side * 0.075, -0.012], [side * 0.07, -0.032], [side * 0.04, -0.05]], 0.02).translate(0, -0.015, 0.2), plate([[side * 0.02, -0.07], [side * 0.055, -0.052], [side * 0.05, -0.075], [side * 0.026, -0.095]], 0.02).translate(0, -0.015, 0.2)]).flat()],
+      {
+        ...part([0.05, 1.9, 0], floating(0, 0.045), trunk()),
+        limbs: [part([0, 2.6, 0], nodding(0.12), hood(), [0.05, 1.9, 0])],
+      },
+      { at: right, motion: striking(-1, 1), shapes: [], limbs: [
+        /* a forearm with claws that point up */
+        drifting([-0.72, 2.24, 0.06], 1, [
+          piece([0.4, 0.86, 0.38], [-0.74, 2.2, 0.06], 1650, -1, 0.16), thorn([-0.7, 1.94, 0.08], [-0.6, 1.62, 0.12], 0.13),
+          thorn([-0.84, 2.44, 0.04], [-1.14, 2.64, 0.02], 0.07), thorn([-0.8, 2.52, 0.08], [-0.98, 2.8, 0.08], 0.07), thorn([-0.86, 2.34, 0.12], [-1.16, 2.42, 0.18], 0.06), thorn([-0.66, 2.52, 0.12], [-0.72, 2.72, 0.2], 0.05), ...[0, 1, 2].map((index) => thorn([-0.6, 2.38 - index * 0.13, 0.12], [-0.46, 2.4 - index * 0.13, 0.2], 0.035, 4)),
+        ], right),
+        drifting([-0.9, 1.62, 0.1], 2, [piece([0.27, 0.62, 0.24], [-0.9, 1.6, 0.1], 1651, 0, 0.08), thorn([-0.89, 1.8, 0.1], [-0.88, 2.06, 0.1], 0.09), thorn([-0.9, 1.4, 0.1], [-0.86, 1.12, 0.1], 0.08)], right),
+        drifting([-0.64, 1.6, 0.16], 3.2, [piece([0.17, 0.32, 0.14], [-0.64, 1.6, 0.16], 1652, 0, -0.5), thorn([-0.66, 1.52, 0.16], [-0.74, 1.36, 0.16], 0.05)], right),
+        /* the hooked claw */
+        drifting([-0.72, 0.98, 0.2], 4.1, [
+          piece([0.44, 0.42, 0.36], [-0.68, 1.1, 0.18], 1653, 1, -0.3), piece([0.28, 0.5, 0.3], [-0.84, 0.84, 0.2], 1654, -1, 0.3), thorn([-0.8, 1.16, 0.18], [-0.88, 1.42, 0.16], 0.09),
+          thorn([-0.84, 0.72, 0.22], [-0.46, 0.5, 0.36], 0.1), thorn([-0.94, 0.78, 0.2], [-0.72, 0.44, 0.3], 0.07), thorn([-0.52, 1.1, 0.22], [-0.38, 0.84, 0.3], 0.08),
+        ], right),
       ] },
+      { at: left, motion: striking(1, 1), shapes: [], limbs: [
+        drifting([0.76, 1.98, 0.06], 1.6, [piece([0.52, 0.6, 0.48], [0.72, 1.92, 0.06], 1660, 1, 0.2), thorn([0.8, 2.06, 0.06], [1.2, 2.28, 0.06], 0.14), thorn([0.68, 2.1, 0.18], [0.92, 2.4, 0.22], 0.08), thorn([0.76, 1.72, 0.08], [0.82, 1.48, 0.1], 0.1)], left),
+        drifting([0.86, 1.28, 0.12], 2.7, [piece([0.31, 0.7, 0.3], [0.86, 1.26, 0.12], 1661, 0, -0.18), thorn([0.92, 1.48, 0.12], [1.0, 1.8, 0.12], 0.11), thorn([0.82, 1.02, 0.12], [0.78, 0.86, 0.12], 0.09)], left),
+        /* a fist */
+        drifting([0.72, 0.62, 0.22], 3.6, [
+          piece([0.46, 0.46, 0.46], [0.72, 0.6, 0.22], 1662, 1), ...[0, 1, 2, 3].map((index) => piece([0.13, 0.32, 0.17], [0.56 + index * 0.11, 0.52, 0.42 - Math.abs(index - 1.5) * 0.03], 1663 + index, -1, 0, 8)), thorn([0.82, 0.74, 0.18], [0.9, 1.06, 0.16], 0.09), thorn([0.52, 0.62, 0.2], [0.4, 0.74, 0.2], 0.06),
+        ], left),
+      ] },
+      /* its right thigh ends in the air, the left one has a leg below it */
+      drifting([-0.32, 1.26, 0.04], 5, [
+        stone([0.56, 0.68, 0.42], [-0.32, 1.26, 0.04], 1670, (x, y) => [Math.max(Math.abs(y), Math.abs(x)), [[0, 0x5e5560], [0.45, 0x3c2230], [0.75, 0x7a0a20], [1.05, 0xd01034]]], { sides: 7, lean: 0.5 }), thorn([-0.46, 1.42, 0.04], [-0.58, 1.82, 0], 0.13), thorn([-0.22, 1.06, 0.08], [-0.3, 0.72, 0.14], 0.12), thorn([-0.42, 1.12, 0.14], [-0.5, 0.86, 0.2], 0.07),
+      ], [0, 0, 0], 0.04),
+      drifting([0.26, 1.1, 0.02], 5.8, [
+        piece([0.52, 0.74, 0.46], [0.26, 1.1, 0.02], 1671, 1, -0.24), thorn([0.36, 1.28, 0.02], [0.5, 1.66, 0], 0.12), thorn([0.14, 1.3, 0.1], [0.02, 1.5, 0.14], 0.1), thorn([0.2, 0.84, 0.04], [0.08, 0.6, 0.06], 0.14),
+      ], [0, 0, 0], 0.04),
+      drifting([0.06, 0.62, 0.02], 6.7, [plate([0.26, 0.36, 0.24], [0.08, 0.64, 0.02], 1672, 0.3), thorn([-0.02, 0.72, 0.02], [-0.12, 0.92, 0], 0.08), thorn([0.14, 0.62, 0.04], [0.26, 0.5, 0.08], 0.07)]),
+      drifting([0, 0.28, 0.04], 7.5, [piece([0.28, 0.44, 0.26], [0, 0.32, 0.04], 1673, 0), thorn([0, 0.24, 0.04], [0.02, 0, 0.06], 0.12), thorn([0.02, 0.42, 0.04], [0.08, 0.56, 0.03], 0.09)]),
     ],
   }, scale);
 }

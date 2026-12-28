@@ -5,7 +5,8 @@ import type { ActorPose } from "../body.ts";
 import { add, cracked, Creature, glowing, rough } from "../creature.ts";
 import { colors, type LookTable } from "../look.ts";
 import { around } from "../sculpture.ts";
-import { adina, sabir } from "./cardinals.ts";
+import { adina } from "./adina.ts";
+import { sabir } from "./cardinals.ts";
 import { peerless } from "./peerless.ts";
 import { splitGuardian } from "./vale-guardian.ts";
 

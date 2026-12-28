@@ -10,6 +10,9 @@ import { amalgamate, AmalgamateArm } from "./bosses/amalgamate.ts";
 import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
 import { BASTION, bond, deimosGiant } from "./bosses/bastion.ts";
+import { DragonHead } from "./bosses/dragonvoid.ts";
+import { ensolyss } from "./bosses/ensolyss.ts";
+import { eparch } from "./bosses/eparch.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
 import { MAGI } from "./bosses/magi.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
@@ -17,7 +20,7 @@ import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
 import { spear } from "./bosses/samarog.ts";
 import { cannon, spectralEgg, SPIRIT_VALE } from "./bosses/spirit-vale.ts";
 import { bloodstone, STRONGHOLD } from "./bosses/stronghold.ts";
-import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
+import { STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
 import { prison, STRIKES_NORTH } from "./bosses/strikes-north.ts";
 import { restlessSoul } from "./bosses/undead.ts";
@@ -52,7 +55,9 @@ const LOOKS: LookTable = [
   ...PETS,
   /* Fractals */
   [[17021], { kind: "golem", ...colors(0x7a7f86, 0x33373c, 0x54e36a), scale: 4 }],
-  [[17028, 16948], { kind: "ghost", ...colors(0x2a4a34, 0x101f16, 0x8aff5a), scale: 3 }],
+  [[16948], { build: ensolyss, scale: 3 }],
+  [[26231], { build: eparch, scale: 2.4 }],
+  [[17028], { kind: "ghost", ...colors(0x2a4a34, 0x101f16, 0x8aff5a), scale: 3 }],
   [[17632], { outfit: "Revenant", ...colors(0x5a5a8a, 0x1e1e34, 0xffd884), weapons: ["Staff", ""], scale: 2.6 }],
   /* Helpers of a boss that nobody can see */
   [[16271, 16223, 16280, 17106, 21291, 21978, 21341, 22224, 22468], { kind: "none" }],

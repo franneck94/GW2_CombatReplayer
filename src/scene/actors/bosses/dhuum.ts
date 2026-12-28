@@ -1,156 +1,193 @@
 /*
- * Dhuum after docs/bosses/real_pics/dhuum.png: black steel full of thorns, a helm with two tall curved horns, green light in his eyes
- * and as a vortex in his chest, chains across it, and green wisps that hang from him like torn cloth.
+ * Dhuum: black steel full of thorns around a body of cold light, which shines between the plates of his chest, his arms and his hips.
+ * Two tall horns bend towards each other above his helm. After docs/bosses/real_boss_models/dhuum.png.
  * Places are those of the rest pose of the figure. His scythe is the "Soulscythe" of the weapons.
  */
-import { pair } from "../../figure/armor.ts";
-import { ball, bowl, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
+import { createRandom } from "../../arena/random.ts";
+import { ball, bowl, box, cone, join, mirror, plate, ring, sheet, tube, turned } from "../../figure/geometry.ts";
+import type { Bone, Part } from "../../figure/armor.ts";
 import type { Costume } from "../look.ts";
 import { around, both } from "../sculpture.ts";
+import type { Point } from "./bones.ts";
+import { aroundArm, aroundLeg, edge, line, near, own, owns, ribbon, skin, standing, wrap, type Surface } from "./shapes.ts";
 
-type Place = [x: number, y: number, z: number];
+const STEEL = 0x2c3539;
+const EDGE = 0x6f8087;
+const LIGHT = 0x3fe6cc;
+const FLAME = 0x1ce0a4;
+const CLOTH = 0x2f8c88;
+const FADED = 0x3c5a60;
 
-const thorn = (points: Place[], radius: number, sides = 5) => tube(points, [radius, radius * 0.8, radius * 0.45, 0.002], sides);
+/** The body of light inside of the steel */
+const SOUL = wrap([[1.0, 0.135, 0.125, 0.12], [1.12, 0.14, 0.13, 0.12], [1.25, 0.165, 0.14, 0.15], [1.38, 0.18, 0.14, 0.165], [1.5, 0.11, 0.1, 0.12], [1.56, 0.07, 0.07, 0.08]]);
+const CHEST = wrap([[1.2, 0.168, 0.15, 0.15], [1.28, 0.196, 0.172, 0.17], [1.37, 0.212, 0.172, 0.182], [1.46, 0.19, 0.142, 0.17], [1.52, 0.13, 0.11, 0.14]], { swell: (angle, along) => 0.06 * Math.sin(along * Math.PI) * (near(angle, 0.55, 0.4) + near(angle, -0.55, 0.4)) });
+const WAIST = wrap([[1.09, 0.158, 0.146, 0.132], [1.03, 0.176, 0.162, 0.156], [0.95, 0.196, 0.172, 0.176], [0.88, 0.2, 0.166, 0.176]], { end: (angle) => -0.05 * near(angle, 0, 0.5) + 0.03 * near(angle, Math.PI / 2, 0.5) + 0.03 * near(angle, -Math.PI / 2, 0.5) });
+const UPPER = aroundArm([[0.074, 0.24], [0.076, 0.33], [0.066, 0.44]]);
+const FOREARM = aroundArm([[0.062, 0.5], [0.08, 0.56], [0.072, 0.66], [0.056, 0.75]]);
+const THIGH = aroundLeg([[0.112, 0.92], [0.116, 0.8], [0.1, 0.66], [0.082, 0.55]], (angle, along) => 0.05 * Math.sin(angle * 5 + along * 2));
+const SHIN = aroundLeg([[0.078, 0.55], [0.09, 0.44], [0.08, 0.28], [0.068, 0.12]], (angle) => 0.05 * near(angle, 0, 0.3));
 
-/** Links along a line, each turned against the one before it */
-function chain(points: Place[], links: number, size = 0.028) {
-  return join(...Array.from({ length: links }, (_, index) => {
-    const part = (index / (links - 1)) * (points.length - 1);
-    const at = Math.min(points.length - 2, Math.floor(part));
-    const [from, to, rest] = [points[at], points[at + 1], part - at];
-    const lean = Math.atan2(to[1] - from[1], to[0] - from[0]);
-    return ring(size, size * 0.3).scale(1.35, 0.85, 1).rotateX(index % 2 ? 1.25 : 0).rotateZ(lean)
-      .translate(from[0] + (to[0] - from[0]) * rest, from[1] + (to[1] - from[1]) * rest, from[2] + (to[2] - from[2]) * rest);
-  }));
+const plated = (bone: Bone, tint: number, build: Part["build"]): Part => ({ bone, finish: "armor", tint, build });
+const steel = (bone: Bone, build: Part["build"]): Part => ({ bone, finish: "armor", build });
+const steels = (bone: "upper_arm" | "forearm" | "thigh" | "shin" | "foot", build: Part["build"]): Part[] => [steel(`${bone}L`, build), steel(`${bone}R`, () => mirror(build()))];
+const edges = (bone: "upper_arm" | "forearm" | "thigh" | "shin" | "foot", build: Part["build"]): Part[] => [plated(`${bone}L`, EDGE, build), plated(`${bone}R`, EDGE, () => mirror(build()))];
+
+const thorn = (points: Point[], radius: number, sides = 6) => tube(points, [radius, radius * 0.82, radius * 0.5, 0.0015], sides);
+
+/** Broad at its foot and flat like a blade, bent along its points */
+function horn(points: [Point, Point, Point, Point], width: number, depth: number) {
+  const rows = 14;
+  return sheet(8, rows, (u, v) => {
+    const at = v * 3;
+    const index = Math.min(2, Math.floor(at));
+    const t = at - index;
+    const point = (offset: number) => points[Math.min(3, Math.max(0, index + offset))];
+    const [a, b, c, d] = [point(-1), point(0), point(1), point(2)];
+    const [x, y, z] = [0, 1, 2].map((axis) => b[axis] + 0.5 * t * (c[axis] - a[axis] + t * (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis] + t * (3 * (b[axis] - c[axis]) + d[axis] - a[axis]))));
+    const size = (1 - v) ** 0.75;
+    const angle = u * Math.PI * 2;
+    return [x + Math.cos(angle) * width * size + 0.001, y + Math.cos(angle) * width * size * 0.3, z + Math.sin(angle) * depth * size];
+  });
 }
 
-/** A torn strip that hangs down and waves to the side */
-const wisp = (x: number, y: number, z: number, length: number, width: number, drift: number) =>
-  plate([[-width / 2, 0], [width / 2, 0], [width * 0.7 + drift * 0.4, -length * 0.4], [width * 0.15 + drift * 0.5, -length * 0.62], [drift + width * 0.2, -length], [drift * 0.5 - width * 0.3, -length * 0.66], [drift * 0.2 - width * 0.65, -length * 0.8], [-width * 0.55, -length * 0.35]], 0.004).translate(x, y, z);
+/** A strip of cloth that is torn at its end and at its sides, and drifts to one side */
+function tatter(surface: Surface, angle: number, width: number, length: number, drift: number, seed: number) {
+  const random = createRandom(seed);
+  const teeth = Array.from({ length: 12 }, () => random());
+  const [x, y, z] = surface(angle, 1, 0.012);
+  return sheet(11, 18, (u, v) => {
+    const torn = 0.56 + teeth[Math.min(11, Math.round(u * 11))] * 0.44;
+    const down = v * torn;
+    const reach = (u - 0.5) * width * (1 + down * 0.35) * (1 - 0.16 * Math.sin(v * 17 + seed) * down);
+    const out = 0.05 * Math.sin(u * 8 + seed) * down + down * 0.1;
+    const across = reach * Math.cos(angle) + drift * down ** 1.5;
+    return [x + across + Math.sin(angle) * out, y - down * length, z - reach * Math.sin(angle) + Math.cos(angle) * out];
+  });
+}
 
 const helm = () => join(
-  turned([[0.12, 1.57], [0.142, 1.68], [0.12, 1.79], [0.06, 1.86], [0.01, 1.9]], 10),
-  /* the two tall horns */
+  turned([[0.088, 1.58], [0.112, 1.64], [0.124, 1.7], [0.118, 1.77], [0.09, 1.83], [0.04, 1.87], [0.002, 1.88]], 12),
+  /* the brow over the eyes, which runs out into points at both sides */
   ...both((side) => [
-    thorn([[side * 0.09, 1.76, 0.02], [side * 0.21, 1.86, 0.02], [side * 0.23, 2.02, 0.03], [side * 0.13, 2.22, 0.05]], 0.055, 6),
-    thorn([[side * 0.1, 1.7, -0.03], [side * 0.22, 1.73, -0.05], [side * 0.29, 1.81, -0.07], [side * 0.3, 1.93, -0.09]], 0.038),
-    thorn([[side * 0.1, 1.64, 0.04], [side * 0.17, 1.62, 0.07], [side * 0.21, 1.66, 0.08], [side * 0.23, 1.73, 0.08]], 0.022),
+    thorn([[side * 0.01, 1.735, 0.135], [side * 0.075, 1.752, 0.125], [side * 0.15, 1.762, 0.07], [side * 0.27, 1.768, 0.02]], 0.022),
+    thorn([[side * 0.03, 1.655, 0.128], [side * 0.09, 1.65, 0.1], [side * 0.15, 1.63, 0.06], [side * 0.22, 1.625, 0.03]], 0.02),
+    thorn([[side * 0.1, 1.69, 0.02], [side * 0.16, 1.7, 0], [side * 0.21, 1.72, -0.03], [side * 0.27, 1.71, -0.06]], 0.024),
+    horn([[side * 0.075, 1.78, 0.01], [side * 0.2, 1.92, 0.01], [side * 0.19, 2.08, 0.03], [side * 0.045, 2.25, 0.05]], 0.05, 0.028),
+    thorn([[side * 0.06, 1.8, 0.09], [side * 0.085, 1.85, 0.1], [side * 0.08, 1.89, 0.1], [side * 0.06, 1.93, 0.09]], 0.016),
   ]).flat(),
-  thorn([[0, 1.83, 0.08], [0, 1.92, 0.09], [0, 2.0, 0.08], [0, 2.09, 0.05]], 0.028),
-  ...both((side) => cone(0.018, 0.15, 4).rotateZ(-side * 0.35).translate(side * 0.055, 1.9, 0.06)),
-  /* the beak of the visor */
-  plate([[-0.045, 0.03], [0.045, 0.03], [0.012, -0.13], [0, -0.19], [-0.012, -0.13]], 0.025).rotateX(0.1).translate(0, 1.61, 0.135),
+  thorn([[0, 1.75, 0.13], [0, 1.86, 0.115], [0, 1.97, 0.09], [0, 2.1, 0.07]], 0.024),
+  /* the long beak of the visor */
+  plate([[-0.03, 0.09], [0.03, 0.09], [0.04, 0.0], [0.014, -0.1], [0, -0.17], [-0.014, -0.1], [-0.04, 0.0]], 0.02).rotateX(0.08).translate(0, 1.64, 0.142),
 );
 
 const eyes = () => join(
-  ...both((side) => plate([[side * 0.014, -0.018], [side * 0.1, 0.035], [side * 0.085, -0.008], [side * 0.04, -0.028]], 0.014).translate(0, 1.695, 0.142)),
-  plate([[-0.012, 0.05], [0.012, 0.05], [0, -0.04]], 0.01).translate(0, 1.72, 0.145),
-  ...both((side) => tube([[side * 0.035, 1.64, 0.14], [side * 0.075, 1.6, 0.125]], [0.008, 0.002], 4)),
+  ...both((side) => plate([[side * 0.016, -0.012], [side * 0.05, 0.004], [side * 0.125, 0.04], [side * 0.1, 0.0], [side * 0.05, -0.026]], 0.012).translate(0, 1.7, 0.134)),
+  /* the light flows out of them to the sides */
+  ...both((side) => [0, 1, 2].map((index) => tube([[side * 0.09, 1.71 + index * 0.008, 0.11], [side * (0.14 + index * 0.012), 1.73 + index * 0.02, 0.07], [side * (0.19 + index * 0.02), 1.722 + index * 0.045, 0.02], [side * (0.22 + index * 0.035), 1.76 + index * 0.05, -0.03]], [0.011, 0.009, 0.005, 0.001], 5))).flat(),
 );
 
-/** The vortex in his chest: arms of light around a bright middle */
-const vortex = () => join(
-  ball(0.042, 2).scale(1, 1, 0.45).translate(0, 1.33, 0.19),
-  ...around(5, (angle) => tube(
-    [0.2, 1.2, 2.2, 3.1].map((turn, index): Place => {
-      const radius = 0.03 + index * 0.028;
-      return [Math.cos(angle + turn) * radius, 1.33 + Math.sin(angle + turn) * radius, 0.198 - index * 0.006];
-    }),
-    [0.016, 0.012, 0.007, 0.001],
-    4,
-  )),
-);
-
-/** Ribs of steel that close over the vortex from above and below */
+/** Two broad plates that meet on the breastbone, open to the neck, over ribs that close around the belly */
 const cuirass = () => join(
-  turned([[0.16, 1.08], [0.18, 1.2], [0.215, 1.36], [0.215, 1.44], [0.13, 1.52]], 12).scale(1, 1, 0.82),
   ...both((side) => [
-    thorn([[side * 0.02, 1.47, 0.18], [side * 0.11, 1.46, 0.19], [side * 0.16, 1.37, 0.18], [side * 0.13, 1.28, 0.18]], 0.036),
-    thorn([[side * 0.2, 1.34, 0.11], [side * 0.14, 1.23, 0.17], [side * 0.07, 1.2, 0.2], [side * 0.02, 1.25, 0.21]], 0.03),
-    thorn([[side * 0.16, 1.22, 0.1], [side * 0.11, 1.12, 0.15], [side * 0.05, 1.08, 0.17], [side * 0.01, 1.1, 0.18]], 0.024),
-    thorn([[side * 0.1, 1.48, 0.12], [side * 0.16, 1.55, 0.13], [side * 0.17, 1.63, 0.1], [side * 0.14, 1.72, 0.06]], 0.028),
+    skin(CHEST, { from: side > 0 ? 0.06 : -2.2, to: side > 0 ? 2.2 : -0.06, columns: 26, rows: 8, first: 0.02, last: 0.52 }),
+    skin(CHEST, { from: side > 0 ? 0.62 : -2.2, to: side > 0 ? 2.2 : -0.62, columns: 20, rows: 8, first: 0.5, last: 1, lift: 0.003 }),
+    /* points along its opening */
+    ...[0, 1, 2, 3].map((index) => thorn([[side * (0.16 - index * 0.012), 1.5 - index * 0.045, 0.11 + index * 0.014], [side * (0.115 - index * 0.012), 1.485 - index * 0.045, 0.15 + index * 0.008], [side * (0.075 - index * 0.008), 1.475 - index * 0.045, 0.165 + index * 0.006], [side * (0.03 - index * 0.004), 1.47 - index * 0.05, 0.166 + index * 0.006]], 0.02)),
+    ...[0, 1, 2, 3].map((index) => thorn([[side * 0.15, 1.2 - index * 0.042, -0.02], [side * (0.165 - index * 0.006), 1.185 - index * 0.042, 0.07], [side * 0.1, 1.165 - index * 0.042, 0.148], [side * (0.035 + index * 0.004), 1.175 - index * 0.042, 0.156]], 0.021)),
   ]).flat(),
-  ...[0, 1, 2].map((row) => cone(0.045, 0.3, 4).rotateX(-0.9 - row * 0.3).translate(0, 1.54 - row * 0.13, -0.23)),
+);
+const cuirassEdges = () => join(
+  ...both((side) => [
+    line(CHEST, [[side * 0.05, 0.5], [side * 0.07, 0.28], [side * 0.16, 0.06], [side * 0.7, 0.0], [side * 1.4, 0.04]], [0.003, 0.007, 0.007, 0.005, 0.001], 0.004),
+    line(CHEST, [[side * 0.05, 0.52], [side * 0.4, 0.55], [side * 0.62, 0.66], [side * 0.66, 0.98]], [0.004, 0.008, 0.007, 0.002], 0.006),
+    line(CHEST, [[side * 0.5, 0.45], [side * 0.9, 0.36], [side * 1.4, 0.44]], [0.001, 0.005, 0.001], 0.003),
+  ]).flat(),
 );
 
-const chains = () => join(
-  chain([[-0.27, 1.56, 0.1], [-0.12, 1.45, 0.22], [0.04, 1.3, 0.25], [0.2, 1.17, 0.17]], 19),
-  chain([[0.25, 1.5, 0.14], [0.11, 1.39, 0.23], [-0.06, 1.22, 0.23], [-0.19, 1.14, 0.15]], 17, 0.024),
-  chain([[0.015, 1.02, 0.23], [0.01, 0.62, 0.25]], 11, 0.022),
-  ring(0.045, 0.012).translate(0.008, 0.57, 0.25),
+/** The steel along the spine, with a sharp ridge */
+const back = () => join(
+  ...[0, 1, 2, 3].map((row) => plate([[-0.1 + row * 0.012, 0.06], [0, 0.1], [0.1 - row * 0.012, 0.06], [0.085 - row * 0.012, -0.06], [0, -0.13], [-0.085 + row * 0.012, -0.06]], 0.02).rotateX(0.12 - row * 0.1).translate(0, 1.44 - row * 0.115, -0.19 + row * 0.014)),
+  ...[0, 1, 2, 3, 4, 5].map((row) => cone(0.022, 0.09, 4).rotateX(-2.1).translate(0, 1.5 - row * 0.08, -0.215 + row * 0.012)),
+  ...both((side) => [0, 1].map((row) => thorn([[side * 0.05, 1.42 - row * 0.1, -0.2], [side * 0.12, 1.45 - row * 0.1, -0.2], [side * 0.18, 1.42 - row * 0.1, -0.16], [side * 0.21, 1.36 - row * 0.1, -0.09]], 0.024))).flat(),
 );
 
-/** Layers of steel plates on the shoulder, with thorns that point up and out. For the left one. */
+/** Three layers of plates on the shoulder, and a crown of points on its outer end. For the left one. */
 const pauldron = () => join(
-  bowl(0.17).scale(1.25, 0.95, 1.2).rotateZ(-0.4).translate(0.28, 1.48, -0.01),
-  bowl(0.13).scale(1.2, 0.8, 1.15).rotateZ(-0.75).translate(0.4, 1.47, -0.01),
-  thorn([[0.24, 1.59, -0.02], [0.33, 1.7, -0.03], [0.36, 1.8, -0.03], [0.34, 1.92, -0.03]], 0.05, 6),
-  thorn([[0.34, 1.56, 0.02], [0.46, 1.64, 0.02], [0.53, 1.71, 0.02], [0.56, 1.8, 0.02]], 0.04),
-  thorn([[0.4, 1.49, 0.07], [0.51, 1.5, 0.1], [0.59, 1.54, 0.11], [0.65, 1.61, 0.11]], 0.032),
-  thorn([[0.2, 1.57, 0.08], [0.24, 1.66, 0.11], [0.24, 1.73, 0.11], [0.21, 1.8, 0.09]], 0.026),
-  thorn([[0.3, 1.52, -0.12], [0.38, 1.58, -0.21], [0.45, 1.63, -0.26], [0.52, 1.72, -0.27]], 0.035),
+  bowl(0.155).scale(1.05, 0.72, 1.1).rotateZ(-0.12).translate(0.225, 1.47, -0.05), bowl(0.14).scale(1.1, 0.72, 1.08).rotateZ(-0.45).translate(0.305, 1.45, -0.055), bowl(0.12).scale(1.05, 0.7, 1.05).rotateZ(-0.8).translate(0.38, 1.43, -0.06),
+  horn([[0.32, 1.53, -0.05], [0.385, 1.62, -0.05], [0.395, 1.7, -0.05], [0.36, 1.81, -0.05]], 0.05, 0.03),
+  thorn([[0.36, 1.52, 0.03], [0.42, 1.58, 0.05], [0.44, 1.64, 0.055], [0.425, 1.7, 0.05]], 0.028), thorn([[0.36, 1.51, -0.13], [0.42, 1.57, -0.16], [0.445, 1.63, -0.17], [0.44, 1.7, -0.165]], 0.028),
+  thorn([[0.22, 1.57, 0.03], [0.225, 1.62, 0.055], [0.21, 1.66, 0.06], [0.18, 1.7, 0.05]], 0.022), thorn([[0.43, 1.49, -0.05], [0.49, 1.51, -0.05], [0.53, 1.55, -0.05], [0.55, 1.6, -0.05]], 0.026),
+);
+const pauldronEdges = () => join(
+  ...([[0.155, 1.05, 1.1, -0.12, 0.225, 1.47], [0.14, 1.1, 1.08, -0.45, 0.305, 1.45], [0.12, 1.05, 1.05, -0.8, 0.38, 1.43]] as const).map(([size, wide, deep, lean, x, y]) => ring(size * 1.01, 0.0062).rotateX(Math.PI / 2).scale(wide, 1, deep).rotateZ(lean).translate(x, y, -0.053)),
 );
 
-/** A wide gauntlet and claws, for the left arm */
 const gauntlet = () => join(
-  rod(0.105, 0.07, 0.24, 8).rotateZ(-Math.PI / 2).translate(0.62, 1.46, -0.02),
-  ...[0, 1, 2].map((index) => thorn([[0.55 + index * 0.06, 1.54, -0.03], [0.52 + index * 0.06, 1.61, -0.05], [0.47 + index * 0.06, 1.65, -0.06], [0.4 + index * 0.06, 1.67, -0.07]], 0.024, 4)),
-  thorn([[0.5, 1.4, 0.02], [0.45, 1.33, 0.03], [0.39, 1.29, 0.03], [0.32, 1.28, 0.03]], 0.028, 4),
-  ball(0.06, 1).scale(1.2, 0.9, 1.1).translate(0.76, 1.46, -0.01),
-);
-
-const tasset = () => join(
-  rod(0.125, 0.115, 0.36, 8).translate(0.105, 0.76, 0),
-  plate([[-0.09, 0.14], [0.09, 0.14], [0.11, -0.06], [0, -0.22], [-0.07, -0.06]], 0.03).rotateY(0.45).translate(0.15, 0.84, 0.11),
-  thorn([[0.19, 0.9, 0.02], [0.29, 0.86, 0.03], [0.34, 0.9, 0.03], [0.37, 0.98, 0.03]], 0.04),
+  skin(FOREARM, { columns: 18, rows: 8 }),
+  ...[0, 1, 2].map((index) => thorn([[0.62 + index * 0.045, 1.5, -0.07], [0.6 + index * 0.045, 1.56, -0.075], [0.565 + index * 0.045, 1.6, -0.08], [0.51 + index * 0.045, 1.625, -0.085]], 0.024, 5)),
+  thorn([[0.6, 1.44, 0.0], [0.57, 1.47, 0.05], [0.53, 1.5, 0.07], [0.47, 1.52, 0.075]], 0.022, 5),
+  ball(0.056, 2).scale(1.3, 0.8, 1.05).translate(0.79, 1.45, -0.06),
 );
 
 const greave = () => join(
-  rod(0.09, 0.125, 0.42, 8).translate(0.098, 0.3, -0.005),
-  thorn([[0.1, 0.5, 0.08], [0.11, 0.58, 0.15], [0.12, 0.66, 0.16], [0.13, 0.74, 0.14]], 0.055, 6),
-  thorn([[0.17, 0.3, 0], [0.24, 0.34, -0.02], [0.28, 0.4, -0.04], [0.29, 0.48, -0.05]], 0.035),
+  skin(SHIN, { columns: 20, rows: 10 }),
+  /* a crescent of points around the knee */
+  ...both((side) => thorn([[0.1, 0.5, 0.1], [0.1 + side * 0.06, 0.505, 0.09], [0.1 + side * 0.105, 0.55, 0.06], [0.1 + side * 0.125, 0.64, 0.05]], 0.03)),
+  plate([[-0.045, 0.02], [0, 0.09], [0.045, 0.02], [0.034, -0.05], [0, -0.09], [-0.034, -0.05]], 0.025).translate(0.098, 0.53, 0.092),
+  thorn([[0.17, 0.4, -0.04], [0.205, 0.45, -0.06], [0.22, 0.5, -0.075], [0.215, 0.57, -0.09]], 0.026),
+);
+const claws = () => join(
+  box(0.15, 0.09, 0.2).translate(0.098, 0.062, 0.02), ball(0.075, 2).scale(1.1, 0.8, 1.3).translate(0.098, 0.075, 0.06),
+  ...[-0.055, 0, 0.055].map((x) => thorn([[0.098 + x, 0.085, 0.1], [0.098 + x * 1.35, 0.085, 0.18], [0.098 + x * 1.55, 0.055, 0.24], [0.098 + x * 1.6, 0.004, 0.27]], 0.036)),
+  thorn([[0.098, 0.12, -0.08], [0.098, 0.16, -0.12], [0.098, 0.2, -0.14], [0.098, 0.26, -0.15]], 0.026),
 );
 
-const talons = () => join(
-  box(0.17, 0.11, 0.2).translate(0.098, 0.065, 0.03),
-  ...[-0.06, 0, 0.06].map((x) => thorn([[0.098 + x, 0.09, 0.11], [0.098 + x * 1.4, 0.07, 0.19], [0.098 + x * 1.6, 0.04, 0.23], [0.098 + x * 1.7, 0.005, 0.25]], 0.034)),
-  thorn([[0.17, 0.07, -0.02], [0.23, 0.06, -0.03], [0.26, 0.03, -0.04], [0.28, 0.005, -0.04]], 0.03, 4),
+/** The plate in front of his hips, with ridges and a chain with a ring */
+const tasset = () => join(
+  plate([[-0.105, 0.03], [0.105, 0.03], [0.112, -0.2], [0.085, -0.31], [0, -0.35], [-0.085, -0.31], [-0.112, -0.2]], 0.024).translate(0, 0.95, 0.19),
+  ...[-0.055, 0, 0.055].map((x) => tube([[x, 0.97, 0.208], [x * 0.9, 0.8, 0.214], [x * 0.7, 0.62, 0.21]], [0.012, 0.012, 0.003], 5)),
 );
-
-/** Bright edges where the light falls on the steel */
-const edges = () => join(
-  ...both((side) => [
-    tube([[side * 0.03, 1.49, 0.21], [side * 0.13, 1.475, 0.215], [side * 0.19, 1.38, 0.2], [side * 0.15, 1.28, 0.205]], [0.008, 0.003], 4),
-    tube([[side * 0.2, 1.36, 0.14], [side * 0.14, 1.25, 0.2], [side * 0.06, 1.22, 0.235]], [0.007, 0.002], 4),
-  ]).flat(),
+const chain = () => join(
+  ...Array.from({ length: 13 }, (_, index) => {
+    const part = index / 12;
+    return ring(0.013, 0.0045).scale(1.3, 0.9, 1).rotateX(index % 2 ? 1.3 : 0).rotateZ((part - 0.5) * 1.6).translate(-0.095 + part * 0.19, 0.64 - Math.sin(part * Math.PI) * 0.07, 0.224);
+  }),
+  ring(0.034, 0.009).translate(0, 0.525, 0.222), ball(0.024, 1).translate(0, 0.585, 0.224),
 );
 
 export const DHUUM: Costume = {
-  colors: { body: 0x111a1d, joints: 0x06090a, armor: 0x3a4c50, cloth: 0x1c8a7c, accent: 0x8aa3a4, glow: 0x14e89a, shine: 0.8 },
-  proportions: { spine003: 1.2, head: 0.98, handL: 1.55, handR: 1.55, footL: 1.15, footR: 1.15 },
+  colors: { body: 0x0c1113, joints: 0x06090a, armor: STEEL, cloth: CLOTH, accent: EDGE, glow: FLAME, shine: 0.8 },
+  proportions: { spine003: 1.16, head: 0.96, handL: 1.45, handR: 1.45, footL: 1.1, footR: 1.1 },
+  dyes: [[/thigh|shin|foot|toe/, 0x121618]],
   parts: [
-    { bone: "head", finish: "armor", build: helm },
-    { bone: "head", finish: "glow", build: eyes },
-    { bone: "spine003", finish: "armor", build: cuirass },
-    { bone: "spine003", finish: "accent", build: () => join(chains(), edges()) },
-    { bone: "spine003", finish: "glow", build: vortex },
-    { bone: "spine003", finish: "cloth", build: () => join(...both((side) => [wisp(side * 0.34, 1.52, -0.16, 0.5, 0.14, side * 0.16), wisp(side * 0.14, 1.5, -0.24, 0.66, 0.18, side * 0.05)]).flat()) },
-    ...pair("upper_arm", "armor", () => join(pauldron(), rod(0.085, 0.078, 0.2, 8).rotateZ(-Math.PI / 2).translate(0.39, 1.46, -0.02))),
-    ...pair("forearm", "armor", gauntlet),
-    ...pair("forearm", "cloth", () => wisp(0.58, 1.4, -0.07, 0.34, 0.12, 0.05)),
-    ...pair("thigh", "armor", tasset),
-    ...pair("thigh", "cloth", () => join(wisp(0.14, 0.98, -0.2, 0.82, 0.22, 0.14), wisp(0.25, 0.92, -0.07, 0.56, 0.12, 0.13))),
-    ...pair("shin", "armor", greave),
-    ...pair("foot", "armor", talons),
-    { bone: "hips", finish: "armor", build: () => join(
-      ring(0.19, 0.045).scale(1, 0.85, 1.3).rotateX(Math.PI / 2).translate(0, 1.02, 0.01),
-      plate([[-0.085, 0], [0.085, 0], [0.065, -0.2], [0.085, -0.3], [0, -0.44], [-0.085, -0.3], [-0.065, -0.2]], 0.025).rotateX(-0.08).translate(0, 1, 0.19),
-      ...[-0.8, 0.8].map((angle) => plate([[-0.08, 0], [0.08, 0], [0.07, -0.22], [0, -0.34], [-0.07, -0.22]], 0.025).rotateX(-0.2).translate(0, 1, 0.2).rotateY(angle)),
-    ) },
-    { bone: "hips", finish: "cloth", build: () => join(
-      wisp(0, 0.84, 0.17, 0.62, 0.14, 0.03),
-      wisp(0, 1, -0.19, 0.88, 0.3, -0.04),
-    ) },
-    { bone: "hips", finish: "accent", build: () => join(ball(0.045, 0).translate(0, 0.94, 0.22), tube([[-0.06, 0.98, 0.215], [0, 0.72, 0.235], [0.06, 0.98, 0.215]], [0.008, 0.008], 4)) },
+    steel("head", helm), { bone: "head", finish: "glow", build: eyes },
+    plated("head", EDGE, () => join(...both((side) => [tube([[side * 0.028, 1.73, 0.152], [side * 0.036, 1.64, 0.16], [side * 0.012, 1.54, 0.158], [0, 1.475, 0.152]], [0.004, 0.005, 0.004, 0.001], 5), tube([[side * 0.12, 1.8, 0.02], [side * 0.245, 1.93, 0.02], [side * 0.232, 2.08, 0.04], [side * 0.055, 2.24, 0.055]], [0.006, 0.008, 0.006, 0.001], 5)]).flat())),
+
+    own("spine003", LIGHT, () => skin(SOUL, { columns: 28, rows: 14, first: 0.36, last: 1 }), 0.6), own("spine002", LIGHT, () => skin(SOUL, { columns: 28, rows: 8, first: 0, last: 0.5 }), 0.6),
+    /* the light is not even: brighter flames rise in it */
+    own("spine003", 0xb8fff0, () => join(...[-0.3, -0.1, 0.12, 0.3].map((angle, index) => ribbon(SOUL, [[angle, 0.5], [angle * 0.5 + 0.06 * (index % 2 ? 1 : -1), 0.66], [angle * 1.2, 0.78], [angle * 0.8, 0.9]], [0.01, 0.024, 0.016, 0.002], 0.003))), 0.5),
+    steel("spine003", cuirass), plated("spine003", EDGE, cuirassEdges), steel("spine003", back),
+
+    ...steels("upper_arm", () => join(pauldron(), skin(UPPER, { from: -0.9, to: 3.6, columns: 18, rows: 6 }))), ...edges("upper_arm", pauldronEdges),
+    ...owns("upper_arm", LIGHT, () => join(skin(UPPER, { from: 3.6, to: 5.4, columns: 8, rows: 6, lift: -0.004 })), 0.55),
+    ...owns("forearm", LIGHT, () => join(ball(0.066, 3).scale(1.15, 1, 1).translate(0.485, 1.435, -0.068), ...[0, 1, 2].map((index) => tube([[0.5, 1.49, -0.07 + index * 0.02], [0.47, 1.55, -0.09], [0.5 - index * 0.03, 1.6, -0.1], [0.46 - index * 0.04, 1.66 + index * 0.02, -0.12]], [0.016, 0.012, 0.007, 0.001], 5))), 0.6),
+    ...steels("forearm", gauntlet), ...edges("forearm", () => join(edge(FOREARM, 0.04, 0.007), edge(FOREARM, 0.94, 0.006), line(FOREARM, [[0.8, 0.1], [1.4, 0.45], [0.9, 0.85]], 0.005, 0.003))),
+
+    steel("hips", () => join(skin(WAIST, { columns: 40, rows: 8 }), tasset(),
+      /* points that stand up around his waist */
+      ...[-1.0, -0.55, 0.55, 1.0].map((angle) => standing(plate([[-0.035, -0.05], [0.035, -0.05], [0.03, 0.04], [0, 0.12], [-0.03, 0.04]], 0.014).rotateX(0.25), WAIST, [angle, 0.12], 0.012)),
+      ...both((side) => thorn([[side * 0.17, 1.03, 0.06], [side * 0.23, 1.06, 0.07], [side * 0.26, 1.1, 0.07], [side * 0.27, 1.16, 0.06]], 0.026)))),
+    plated("hips", EDGE, () => join(edge(WAIST, 0.06, 0.007), edge(WAIST, 1, 0.006), chain(), tube([[-0.112, 0.97, 0.205], [-0.12, 0.76, 0.205], [-0.09, 0.638, 0.205], [0, 0.598, 0.205], [0.09, 0.638, 0.205], [0.12, 0.76, 0.205], [0.112, 0.97, 0.205]], [0.006, 0.006, 0.006, 0.006, 0.006, 0.006, 0.006], 5),
+      ...both((side) => tube([[side * 0.02, 0.95, 0.212], [side * 0.07, 1.02, 0.19], [side * 0.05, 1.09, 0.165], [side * 0.1, 1.12, 0.14]], [0.006, 0.01, 0.008, 0.001], 5)))),
+    ...owns("thigh", LIGHT, () => join(skin(THIGH, { from: -0.55, to: 0.25, columns: 6, rows: 4, first: 0.02, last: 0.26, lift: 0.004 }), skin(THIGH, { from: 2.3, to: 3.0, columns: 6, rows: 4, first: 0.02, last: 0.3, lift: 0.004 })), 0.55),
+    ...steels("thigh", () => join(skin(THIGH, { columns: 24, rows: 10, last: 1 }), standing(plate([[-0.075, 0.1], [0.075, 0.1], [0.088, -0.06], [0, -0.22], [-0.07, -0.06]], 0.022), THIGH, [0.95, 0.3], 0.016), thorn([[0.2, 0.86, 0.02], [0.255, 0.86, 0.02], [0.28, 0.9, 0.01], [0.29, 0.97, 0]], 0.034))),
+    ...edges("thigh", () => join(line(THIGH, [[0.3, 0.3], [0.1, 0.55], [0.35, 0.85], [0.9, 0.98]], [0.002, 0.007, 0.006, 0.002], 0.004), standing(tube([[-0.08, 0.1, 0.02], [-0.076, -0.06, 0.02], [0, -0.23, 0.02], [0.092, -0.06, 0.02], [0.08, 0.1, 0.02]], [0.005, 0.005, 0.005, 0.005, 0.005], 5), THIGH, [0.95, 0.3], 0.012))),
+    ...steels("shin", greave), ...edges("shin", () => join(edge(SHIN, 0.18, 0.006), edge(SHIN, 0.94, 0.007), line(SHIN, [[0, 0.24], [0.02, 0.6], [0, 0.92]], [0.002, 0.007, 0.003], 0.003))),
+    ...steels("foot", claws),
+
+    /* torn cloth that hangs from his hips, grey above and full of light below */
+    own("hips", FADED, () => skin(WAIST, { from: Math.PI - 1.15, to: Math.PI + 1.15, columns: 16, rows: 4, first: 0.75, last: 1, lift: 0.014 })),
+    own("hips", CLOTH, () => join(tatter(WAIST, 0.0, 0.2, 0.62, 0.03, 11), tatter(WAIST, 0.5, 0.13, 0.52, 0.05, 12), tatter(WAIST, Math.PI, 0.3, 0.76, -0.06, 13), tatter(WAIST, Math.PI + 0.7, 0.24, 0.72, -0.2, 14), tatter(WAIST, Math.PI + 1.2, 0.2, 0.6, -0.34, 15), tatter(WAIST, Math.PI - 0.75, 0.22, 0.66, 0.06, 16)), 0.32),
+    { bone: "spine003", finish: "accent", build: () => join(...around(5, (_, index) => ball(0.012, 0).translate((index - 2) * 0.05, 1.52, -0.17))) },
   ],
 };
