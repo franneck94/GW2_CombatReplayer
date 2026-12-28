@@ -8,6 +8,7 @@ import { aetherbladeHideout, harvestTemple, kainengOverlook } from "./cantha.ts"
 import { cairn } from "./cairn.ts";
 import { conjuredAmalgamate } from "./conjured-amalgamate.ts";
 import { deimos } from "./deimos.ts";
+import { oldLionsCourt } from "./end-of-dragons.ts";
 import { greer } from "./greer.ts";
 import { dhuum } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
@@ -58,6 +59,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   XunlaiJadeJunkyard: ankka,
   KainengOverlook: kainengOverlook,
   HarvestTemple: harvestTemple,
+  OldLionsCourt: oldLionsCourt,
   TempleOfFebe: cerus,
   CosmicObservatory: cosmicObservatory,
   NexusOfEternity: vloxx,

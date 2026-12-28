@@ -60,7 +60,7 @@ describe("the Dragonvoid", () => {
     const [first, last] = [{}, {}];
     const histories = new Map<unknown, unknown>([[first, open(10_000, 20_000, 30_000, 40_000)], [last, open(50_000, 60_000)]]);
     const replay = { actors, bosses: [0, 1], end: 70_000, phases: [] };
-    const context = { replay, events: { attackTargets: new Map([[first, 0], [last, 1]]), histories }, actorOf: (owner: number) => actors[owner] };
+    const context = { replay, events: { attackTargets: new Map([[first, 0], [last, 1]]), histories, effects: [] }, actorOf: (owner: number) => actors[owner], guidOf: () => undefined };
     harvestTemple.adjust!(context as unknown as EncounterContext);
     return replay;
   }

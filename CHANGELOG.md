@@ -6,6 +6,10 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- End of Dragons strikes: a Mechanics tab for all five, and the attacks that were missing. Spread circles and cones in
+  Aetherblade Hideout, the green circle, axe cones and beam in Kaineng Overlook, red pools, spread circles and shock
+  waves in Harvest Temple, and Thundering Ultimatum, Gravitational Wave and the pools of Boiling Aether in Old Lion's
+  Court. Challenge mode sizes are untested.
 - **Boneskinner:** the cone of Death Wind, the circles of Douse in Darkness, the stripes of Cascade, a puff where a torch goes out, phases, timeline marks and four columns in the Mechanics tab.
 - **Icebrood Construct** (also in the Fraenir fight): the stomps with their rings of ice, the sweeps of the arms and the spin. In Shiverpeaks Pass also four columns in the Mechanics tab.
 - **Fraenir of Jormag:** Icequake, the dagger strikes, the ice circles, the line of the Frozen Missile and four columns in the Mechanics tab.

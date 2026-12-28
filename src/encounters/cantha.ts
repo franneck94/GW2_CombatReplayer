@@ -3,6 +3,7 @@ import type { Events } from "../replay/build/events.ts";
 import type { Actor, Fixture, Phase } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { castsOf, npcsOf } from "./casts.ts";
+import { endOfDragons } from "./end-of-dragons.ts";
 import { goneAt } from "./phases/tools.ts";
 import { area, findGadgets, isNear, standing, timesOpen, timesWith, toFixture, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -92,7 +93,7 @@ function showDragons(gadget: Actor, spans: TimeSpan[], names: string[]): void {
 
 export const aetherbladeHideout: EncounterModule = {
   bosses: [MAI_TRIN_LATER],
-  effects: [PUZZLE.effect],
+  effects: [PUZZLE.effect, ...endOfDragons.aetherblade.effects],
 
   adjust(context) {
     const { replay } = context;
@@ -103,6 +104,7 @@ export const aetherbladeHideout: EncounterModule = {
     }
     replay.shapes.push(area({ kind: "doughnut", size: RING, start: 0, end: replay.end, color: "#ffd9b0", opacity: 0.3, point: HIDEOUT }));
     showPuzzle(context);
+    endOfDragons.aetherblade.show(context);
   },
 };
 
@@ -138,14 +140,20 @@ function floatingDiscs(events: Events): Fixture[] {
 }
 
 export const kainengOverlook: EncounterModule = {
-  adjust({ events, replay }) {
+  effects: endOfDragons.kaineng.effects,
+
+  adjust(context) {
+    const { events, replay } = context;
     const [min, max] = FENCE_WIDTHS;
     const fences = findGadgets(events, ({ agent, point, history }) => agent.hitboxWidth >= min && agent.hitboxWidth <= max && history.states.names.includes("on") && FENCE_HEIGHTS.some((height) => Math.abs(point[2] - height) < 5));
     replay.fixtures.push(...fences.map((fence) => toFixture("fence", fence, { radius: fence.agent.hitboxWidth })), ...floatingDiscs(events));
+    endOfDragons.kaineng.show(context);
   },
 };
 
 export const harvestTemple: EncounterModule = {
+  effects: endOfDragons.harvestTemple.effects,
+
   adjust(context) {
     const { replay } = context;
     /* the name depends on the language, but all of them have the same one */
@@ -161,6 +169,8 @@ export const harvestTemple: EncounterModule = {
       else phases.push(...spans.map((span, part) => ({ name: spans.length > 1 ? `${nameOf(LAST_DRAGON)} ${part + 1}` : nameOf(LAST_DRAGON), ...span })));
     });
     replay.phases = [...phases, ...purifications(context), ...voidChampions(context)].sort((a, b) => a.start - b.start);
+    /* after the phases, as some areas go with their dragon */
+    endOfDragons.harvestTemple.show(context);
   },
 };
 

@@ -72,6 +72,21 @@ const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, player: Ac
 /** Stability keeps a player on their feet. */
 const withoutStability = ({ time }: RawHit, player: Actor) => !timesWith(player, STABILITY).some(({ start, end }) => time >= start && time <= end);
 
+/* ---------------------------------------------------------------- Harvest Temple */
+
+/** The orbs between the dragons and the one against Soo-Won */
+const ORBS = [24375, 23956];
+
+/** Players push an orb by hitting it. */
+function orbPushes({ events, actorOf }: EncounterContext): Found | undefined {
+  if (events.isSummary) return undefined;
+  const found = events.hits.flatMap(({ source, target, time }) => {
+    const player = actorOf(source);
+    return target && ORBS.includes(target.speciesId) && isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+  return once(found, 1000);
+}
+
 /* ---------------------------------------------------------------- Deimos */
 
 const RAPID_DECAY = 37716;
@@ -378,6 +393,36 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Spin", title: "Hit by the spinning hammers (Hammer Spin)", find: hitBy([58132], 1500, landed) },
     { name: "Lunge", title: "Hit by the Hammer Lunge", find: hitBy([58497], 500, landed) },
     { name: "Slam", title: "Hit by the Hammer Slam", find: hitBy([58150], 1000, landed) },
+  ],
+  AetherbladeHideout: [
+    { name: "Cone", title: "Hit by a cone of Mai Trin (Nightmare Fusillade)", find: hitBy([65749, 66089], 1500, landed) },
+    { name: "Blast", title: "Hit by the sweep of the echo (Electric Blast)", find: hitBy([65157], 1500, landed) },
+    { name: "Waves", title: "Hit by a wave (Tormenting Wave)", find: hitBy([65031, 67866], 1000, landed) },
+    { name: "Bullets", title: "Hit by a toxic bullet", find: hitBy([64914, 67163, 67822], 1000, landed) },
+  ],
+  XunlaiJadeJunkyard: [
+    { name: "Hands", title: "Hit by the hands from the ground (Grasping Horror)", find: hitBy([66246], 1000, landed) },
+    { name: "Pulls", title: "Hit by the pull (Death's Embrace)", find: hitBy([67160], 1500, landed) },
+    { name: "Death", title: "Hit by a dropped hand (Death's Hand)", find: hitBy([66564, 66728], 1000, landed) },
+    { name: "Hallus", title: "Hit by a hallucination (krait, quaggan or lich)", find: hitBy([66824, 64669, 67839, 66156], 1500, landed) },
+  ],
+  KainengOverlook: [
+    { name: "Dragon", title: "Hit by a Dragon Slash of Minister Li", find: hitBy([64952, 67825, 66465, 65378, 66090, 64619, 67824, 67943], 1000, landed) },
+    { name: "Swords", title: "Hit by the Storm of Swords", find: hitBy([63838, 63550, 65569, 66840, 64738, 68016, 67541, 68042, 68045, 68055], 1500, landed) },
+    { name: "Axe", title: "Hit by a cone of the Mech Rider (Fall of the Axe)", find: hitBy([66187, 63503, 68015, 68023], 1000, landed) },
+    { name: "Beam", title: "Hit by the Jade Buster Cannon", find: hitBy([64016], 1500, landed) },
+  ],
+  HarvestTemple: [
+    { name: "Orb", title: "Hit the orb to push it", find: orbPushes },
+    { name: "Void", title: "Hit by the void that weakens (Influence of the Void)", find: hitBy([66566], 2000, landed) },
+    { name: "Spread", title: "Hit by a spread circle (Targeted Expulsion)", find: hitBy([66025, 64277, 65680, 67982], 1000, landed) },
+    { name: "Reds", title: "Hit by a red pool (Void Pool)", find: hitBy([65578, 63910], 2000, landed) },
+  ],
+  OldLionsCourt: [
+    { name: "Pools", title: "Hit by a pool of Boiling Aether", find: hitBy([68493, 68580, 68543, 68483], 2000, landed) },
+    { name: "Vortex", title: "Hit by the Pernicious Vortex", find: hitBy([68505, 68539], 2000, landed) },
+    { name: "Wind", title: "Hit by the Crackling Wind", find: hitBy([68510, 68372], 2000, landed) },
+    { name: "Blades", title: "Hit by a Noxious Vapor Blade", find: hitBy([68346, 68382, 68414, 68425], 1000, landed) },
   ],
   Boneskinner: [
     { name: "Grasp", title: "Hit by the claws from the ground (Grasp)", find: hitBy([58233], 1000, landed) },
