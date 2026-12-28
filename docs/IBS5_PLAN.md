@@ -11,7 +11,7 @@ Elite Insights. **There is no log of Whisper of Jormag**, so nothing for that fi
 | Strike | Model | Arena | Phases | Attacks on the ground | Mechanics tab |
 | --- | --- | --- | --- | --- | --- |
 | Shiverpeaks Pass | yes | yes | yes | yes | yes |
-| Voice and Claw | yes | yes | yes | almost nothing | nothing |
+| Voice and Claw | yes | yes | yes | yes | yes |
 | Fraenir of Jormag | yes | yes | yes | yes | yes |
 | Boneskinner | yes | yes | yes | yes | yes |
 | Whisper of Jormag | yes | yes | yes | nothing checked | nothing |
@@ -54,16 +54,14 @@ the attacks of the construct as at Shiverpeaks Pass and the Mechanics tab.
 
 ## Voice and Claw of the Fallen
 
-There: model of both kodans, arena, phases, arrows and hammers as missiles.
+There: model of both kodans, arena, phases, arrows and hammers as missiles. Since 28 December also the circles of Ghostly
+Grasp, the rain of arrows, the impacts of Hammer Lunge and Slam, the Hammer Spin with the ice that falls, the ways of the
+wide arrows at the end and the Mechanics tab.
 
-- [ ] Ghostly Grasp: the circle under each player it is about to root
-- [ ] Arrows of the Fallen: where they come down
-- [ ] Hammer Lunge and Hammer Slam: the path and the point of impact
-- [ ] Hammer Spin: the spin around the Claw and the many circles around it
-- [ ] The two wide fields the Voice leaves at the end of the fight (skill 58592)
 - [ ] Teleport: who goes where
-- [ ] Mechanics tab: Ghostly Grasp (rooted), Hammer Spin, Lunge, Slam, arrows
 - [ ] The merged "Voice and Claw" with its breakbar is not in our log
+- [ ] Effect `B40BEE8C`, which stays for 10 s after Arrows of the Fallen: what it is is open
+- [ ] The sizes are read from where players were hit. Compare in game
 
 ## Whisper of Jormag
 

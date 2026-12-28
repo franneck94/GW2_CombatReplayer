@@ -176,3 +176,52 @@ export const boneskinner: EncounterModule = {
     boneskinnerTorches(context);
   },
 };
+
+const [VOICE, CLAW] = [22343, 22481];
+const [HAMMER_SPIN, HAMMER_SLAM, WIDE_ARROWS] = [58132, 58150, 58592];
+/** Of the two Kodan: how large the circle where each of these effects is */
+const KODAN_SPOTS: Record<string, { radius: number; color: string }> = {
+  /* Ghostly Grasp, under whom it is about to root */
+  "9A7BA05DB592EB48A8E1659B6FCD16F0": { radius: 120, color: WARNING },
+  /* arrows that rain down around the Voice */
+  D09609A33F318144B37F270679FC43B0: { radius: 60, color: WARNING },
+  /* where the hammer of the Claw comes down along its lunge, and in front of its slam */
+  "74D61BC4A1E72A4099FB9B97F96B8901": { radius: 150, color: WARNING },
+  "5E11B18396558B4D9C189BF4B7F69F6A": { radius: 150, color: WARNING },
+  "041EF73E04D54F468393D10BB3EFE31A": { radius: 180, color: WARNING },
+  /* ice that falls during the Hammer Spin and the circling arrows: first the warning, then what stays */
+  B335A14116D39348BD73B84414236547: { radius: 80, color: WARNING },
+  AB1B142FD0FFE54DB71DC40AADFC0EB3: { radius: 80, color: "#4fb8ff" },
+  "7386E03166840B4E8C2A4E3639E09123": { radius: 80, color: WARNING },
+};
+
+/** The sizes follow from where players were hit. */
+function kodanAttacks({ events, replay, actorOf }: EncounterContext): void {
+  const [voice, claw] = [npcsOf(replay, VOICE), npcsOf(replay, CLAW)];
+  for (const { guid, time, end, point, anchor } of events.effects) {
+    const spot = KODAN_SPOTS[guid];
+    if (!spot) continue;
+    const look = { start: time, end, size: [spot.radius], color: spot.color, opacity: 0.4, isGrowing: spot.color === WARNING };
+    const target = actorOf(anchor);
+    if (target) replay.shapes.push(area({ ...look, anchor: target.id }));
+    else if (point) replay.shapes.push(area({ ...look, point }));
+  }
+  for (const { actor, cast } of castsOf(claw, HAMMER_SPIN)) {
+    replay.shapes.push(areaAt(actor, { start: cast.start, end: cast.start + 3700 }, { size: [240], color: "#ff3a20", opacity: 0.3 }));
+  }
+  for (const { actor, cast } of castsOf(claw, HAMMER_SLAM)) {
+    replay.shapes.push(areaAt(actor, { start: cast.start, end: cast.start + 900 }, { size: [190], color: WARNING, opacity: 0.4, isGrowing: true }));
+  }
+  /* the wide arrows of the Voice fly three at a time, their way shows before */
+  for (const missile of events.missiles) {
+    if (missile.skill !== WIDE_ARROWS || missile.source?.speciesId !== VOICE || !missile.from || !missile.to || voice.length === 0) continue;
+    const [[fromX, fromY, z], [toX, toY]] = [missile.from, missile.to];
+    const rotation = Math.atan2(toY - fromY, toX - fromX);
+    const length = Math.min(1800, Math.hypot(toX - fromX, toY - fromY));
+    if (length < 100) continue;
+    const point: [number, number, number] = [fromX + (Math.cos(rotation) * length) / 2, fromY + (Math.sin(rotation) * length) / 2, z];
+    replay.shapes.push(area({ start: missile.start - 1600, end: missile.start + 600, kind: "rectangle", size: [length, 150], color: WARNING, opacity: 0.35, point, rotation }));
+  }
+}
+
+export const superKodanBrothers: EncounterModule = { adjust: kodanAttacks };

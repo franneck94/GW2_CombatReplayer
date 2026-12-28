@@ -373,6 +373,12 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Waves", title: "Hit by a ring of ice of the construct (Ice Shock Wave)", find: hitBy([58740, 57948, 57779, 57472], 1000, landed) },
     { name: "Arms", title: "Hit by an arm of the construct (Ice Arm Swing, Ice Flail, Shatter Arm)", find: hitBy([58356, 58647, 58515], 1500, landed) },
   ],
+  SuperKodanBrothers: [
+    { name: "Rooted", title: "Hit by the arrows that root (Ghostly Grasp)", find: hitBy([58262], 2000, landed) },
+    { name: "Spin", title: "Hit by the spinning hammers (Hammer Spin)", find: hitBy([58132], 1500, landed) },
+    { name: "Lunge", title: "Hit by the Hammer Lunge", find: hitBy([58497], 500, landed) },
+    { name: "Slam", title: "Hit by the Hammer Slam", find: hitBy([58150], 1000, landed) },
+  ],
   Boneskinner: [
     { name: "Grasp", title: "Hit by the claws from the ground (Grasp)", find: hitBy([58233], 1000, landed) },
     { name: "Cascade", title: "Hit by the stripes in front of its paws (Cascade)", find: hitBy([58653], 1000, landed) },
