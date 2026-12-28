@@ -616,8 +616,8 @@
 }
 
 .boss-intro img {
-  max-width: 62vw;
-  max-height: 66vh;
+  max-width: 42vw;
+  max-height: 44vh;
   filter: drop-shadow(0 6px 26px rgba(0, 0, 0, 0.75));
 }
 
