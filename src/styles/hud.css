@@ -1019,6 +1019,60 @@
   transform-origin: 50% 100%;
 }
 
+/* a speech bubble with letters that rise and fall */
+.label .sleep {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  margin-bottom: 9px;
+  padding: 2px 14px 6px;
+  border: 2px solid #2b2a33;
+  border-radius: 50%;
+  background: #f4f2ea;
+  color: #2f4a8f;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.label .sleep[hidden] {
+  display: none;
+}
+
+/* the tail of the bubble */
+.label .sleep::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 6px);
+  width: 9px;
+  height: 9px;
+  border: solid #2b2a33;
+  border-width: 0 2px 2px 0;
+  background: #f4f2ea;
+  transform: rotate(45deg);
+}
+
+.label .sleep span {
+  animation: snore 1.8s ease-in-out infinite;
+}
+
+.label .sleep span:nth-child(2) {
+  font-size: 28px;
+  animation-delay: 0.3s;
+}
+
+.label .sleep span:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes snore {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 .label .title {
   display: flex;
   align-items: center;

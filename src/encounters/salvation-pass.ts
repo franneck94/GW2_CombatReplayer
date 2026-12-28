@@ -1,4 +1,5 @@
 /* Salvation Pass: Slothasor and Matthias */
+import type { Events } from "../replay/build/events.ts";
 import type { Actor, Cast, GroundShape, Missile, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAhead, areaAt, castsOf, markTank, npcsOf, playersOf } from "./casts.ts";
@@ -11,6 +12,12 @@ export const MUSHROOM_SIZE = 73;
 /** Whoever eats one of these becomes a slubling for a while, and can eat the poisonous ones. */
 const IMBUED_MUSHROOMS: Place[] = [{ point: [8856, -528, 16] }, { point: [7596, -1416, 0] }, { point: [6883, -357, -40] }, { point: [8226, 1006, -188] }];
 const IMBUED_RADIUS = 70;
+/** When a new one of those that turn into a slubling grows, after the one at the start */
+export function shroomSpawns(events: Events): number[] {
+  const spawns = placeFixtures(events, "shroom", IMBUED_MUSHROOMS).flatMap(({ states }) => states.times.filter((_, index) => states.names[index] === "on"));
+  return [...new Set(spawns)].sort((a, b) => a - b);
+}
+
 /** A mushroom spits every second while somebody is that near. */
 const SPIT = { radius: 360, duration: 1000, pause: 500 };
 /** A breath of flames out of his mouth. It leaves nothing on the ground. */

@@ -2,6 +2,7 @@
 import { phasesFrom, splitPhases } from "../../replay/build/phases.ts";
 import type { Phase } from "../../replay/model.ts";
 import { npcsOf } from "../casts.ts";
+import { shroomSpawns } from "../salvation-pass.ts";
 import { timesWith } from "../tools.ts";
 import { goneAt } from "./tools.ts";
 import type { PhaseRule, PhaseRules } from "./types.ts";
@@ -12,6 +13,10 @@ const INVULNERABILITY = 757;
 
 const gorseval: PhaseRule = ({ replay }, boss) =>
   splitPhases(Math.max(0, boss.start), replay.end, timesWith(boss, PROTECTIVE_SHADOW), (index) => `Phase ${index + 1}`, (index) => `Split ${index + 1}`);
+
+/** One phase for each mushroom that turns somebody into a slubling */
+const slothasor: PhaseRule = ({ events, replay }, boss) =>
+  phasesFrom([Math.max(0, boss.start), ...shroomSpawns(events)].map((start, index) => ({ name: `Shroom ${index + 1}`, start })), replay.end);
 
 const LIEUTENANTS: Record<number, string> = { 15372: "Kernan", 15404: "Knuckles", 15430: "Karde" };
 /** A lieutenant appears as Sabetha leaves. */
@@ -62,6 +67,7 @@ const matthias: PhaseRule = ({ events, replay }, boss) => {
 
 export const raids12: PhaseRules = {
   Gorseval: gorseval,
+  Slothasor: slothasor,
   Sabetha: sabetha,
   BanditTrio: banditTrio,
   Matthias: matthias,

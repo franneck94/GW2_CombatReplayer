@@ -15,6 +15,8 @@ const SKILL_HOLD = 550;
 const GAP = 0.32;
 /** In pixels. Closer to the upper edge, a label would be cut off. */
 const MIN_TOP = 40;
+/** While one of these is cast, a speech bubble tells that they sleep: Sleeping of Slothasor */
+const SLEEP_SKILLS = [34515];
 
 interface Label {
   actor: Actor;
@@ -25,6 +27,8 @@ interface Label {
   skillFrame: HTMLElement;
   /** Only for those who have a countdown at some time */
   countdown?: HTMLElement;
+  /** Only for those who sleep at some time */
+  sleep?: HTMLElement;
   castTimes: Int32Array;
 }
 
@@ -63,8 +67,10 @@ export class Labels {
     root.dataset.profession = actor.profession;
     const countdown = actor.countdowns && element(".countdown");
     if (countdown) root.prepend(countdown);
+    const sleep = actor.casts.some((cast) => SLEEP_SKILLS.includes(cast.skill)) ? element(".sleep", element("span", "z"), element("span", "Z"), element("span", "z")) : undefined;
+    if (sleep) root.prepend(sleep);
     this.root.append(root);
-    return { actor, root, name, fill, skill, skillFrame, countdown, castTimes: Int32Array.from(actor.casts, (cast) => cast.start) };
+    return { actor, root, name, fill, skill, skillFrame, countdown, sleep, castTimes: Int32Array.from(actor.casts, (cast) => cast.start) };
   }
 
   setNames(nameOf: (actor: Actor) => string): void {
@@ -91,11 +97,12 @@ export class Labels {
     }
   }
 
-  private updateState({ actor, root, fill, skill, skillFrame, castTimes }: Label, time: number): void {
+  private updateState({ actor, root, fill, skill, skillFrame, sleep, castTimes }: Label, time: number): void {
     const life = valueAt(actor.life, time, LifeState.Alive);
     root.classList.toggle("is-down", life === LifeState.Down);
     root.classList.toggle("is-dead", life === LifeState.Dead);
     setStyle(fill, "width", `${smoothValueAt(actor.health, time, 100).toFixed(1)}%`);
+    if (sleep) sleep.hidden = !actor.casts.some((cast) => SLEEP_SKILLS.includes(cast.skill) && time >= cast.start && time < cast.end);
     if (actor.kind !== "player") return;
     const active = actor.casts[castIndexAt(actor.casts, castTimes, time)] ?? actor.casts[indexAt(castTimes, time)];
     /* the first skill of a weapon is used all the time */
