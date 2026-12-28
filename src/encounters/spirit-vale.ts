@@ -58,10 +58,10 @@ const CANNON_HEALTH = 74_700;
 const TURRET_HEALTH = 67_230;
 /** A wall of flames that starts where she looks and turns once around her. The numbers follow from the hits in many logs. */
 const FLAME_WALL = { skill: 31332, warning: 2780, duration: 9520, length: 1300, width: 60, spin: (Math.PI * 2) / 9.52 };
-/** Each goes off when its buff ends. */
+/** The timed bomb goes off when its buff ends. The sapper bomb does not: its player carries it until they throw it with the special action key. */
 const BOMBS = [
-  { buff: 31485, radius: 280, color: "#ff4a2a" },
-  { buff: 31473, radius: 180, color: "#b4ff4a" },
+  { buff: 31485, radius: 280, color: "#ff4a2a", isExploding: true },
+  { buff: 31473, radius: 90, color: "#b4ff4a", isExploding: false },
 ];
 const BULLET_HAIL = 31721;
 const BULLET_CONES = [28, 54, 81];
@@ -177,11 +177,11 @@ export const sabetha: EncounterModule = {
       replay.fixtures.push({ kind: "flames", path: { times: Int32Array.of(0), points: Float32Array.of(...point), jumps: Uint8Array.of(0) }, facing: { times: Int32Array.of(start), values: Float32Array.of(rotation) }, states: { times: [start, end], names: ["on", "off"] }, radius: length, spin });
     }
     for (const player of playersOf(replay)) {
-      for (const { buff, radius, color } of BOMBS) {
+      for (const { buff, radius, color, isExploding } of BOMBS) {
         for (const { start, end } of timesWith(player, buff)) {
-          replay.shapes.push(areaAt(player, { start, end }, { size: [radius], color, opacity: 0.4, isGrowing: true }));
+          replay.shapes.push(areaAt(player, { start, end }, { size: [radius], color, opacity: 0.4, isGrowing: isExploding }));
           (player.marks ??= []).push({ start, end, color });
-          addExplosion(replay, player, end, radius);
+          if (isExploding) addExplosion(replay, player, end, radius);
         }
       }
     }

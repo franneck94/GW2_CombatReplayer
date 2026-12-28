@@ -44,3 +44,14 @@ describe("Dhuum", () => {
     expect(shapes.filter((shape) => shape.start === 9000).map((shape) => shape.style)).toEqual(["burst", "dome", "shockwave"]);
   });
 });
+
+describe("Sabetha", () => {
+  it.each([
+    ["the timed bomb", 31485, true, ["burst", "dome", "shockwave"]],
+    ["the sapper bomb, which is thrown and does not go off", 31473, false, []],
+  ])("shows %s", (_, buff, isGrowing, atTheEnd) => {
+    const { shapes } = buildReplay(fight(15375).event(gain(PLAYER, buff, 2000, 3000), { ...gain(PLAYER, buff, 5000, 0), buffRemove: 1 }).read());
+    expect(shapes.find((shape) => shape.start === 2000)!.isGrowing ?? false).toBe(isGrowing);
+    expect(shapes.filter((shape) => shape.start === 5000).map((shape) => shape.style)).toEqual(atTheEnd);
+  });
+});
