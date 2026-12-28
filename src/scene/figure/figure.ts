@@ -1,11 +1,12 @@
 import {
   BufferAttribute, Color, DoubleSide,
-  AnimationMixer, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SkinnedMesh, Vector3,
-  type AnimationAction, type AnimationClip, type BufferGeometry, type Material,
+  AnimationMixer, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3,
+  type AnimationAction, type AnimationClip, type Bone, type BufferGeometry, type Material,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { setSeeThrough } from "../fade.ts";
+import { BONES, type Skin } from "./anatomy.ts";
 import type { Finish, Part } from "./armor.ts";
 import { downedClips } from "./downed.ts";
 import { Armory, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
@@ -48,6 +49,8 @@ export interface FigureStyle {
   without?: RegExp;
   openHands?: number;
   dyes?: [bones: RegExp, color: number][];
+  /** See Costume. With them the mannequin itself is not visible. */
+  skins?: Skin[];
 }
 
 /**
@@ -58,6 +61,7 @@ export class FigureModel {
   readonly armory = new Armory();
   private readonly outfits = new Map<Part, BufferGeometry>();
   private readonly slimmed = new Map<string, BufferGeometry>();
+  private readonly skins = new Map<Skin, BufferGeometry>();
 
   private constructor(
     readonly scene: Group,
@@ -92,6 +96,13 @@ export class FigureModel {
     const key = `${mesh.geometry.uuid} ${amount}`;
     let geometry = this.slimmed.get(key);
     if (!geometry) this.slimmed.set(key, (geometry = slimmed(mesh, amount)));
+    return geometry;
+  }
+
+  /** In the space of the figure in its rest pose */
+  geometryOfSkin(skin: Skin): BufferGeometry {
+    let geometry = this.skins.get(skin);
+    if (!geometry) this.skins.set(skin, (geometry = skin.build()));
     return geometry;
   }
 
@@ -223,6 +234,7 @@ export class Figure {
       if (object.name.startsWith("DEF-")) this.bones.set(object.name.slice(4), object);
       if (object instanceof SkinnedMesh) this.dress(object);
     });
+    if (style.skins) this.putOn(style.skins);
     if (style.upright) for (const [name, bone] of this.bones) if (/^(?:thigh|shin|foot)/.test(name)) this.straight.set(bone, bone.quaternion.clone());
     if (style.upright) this.ankles = this.lowestAnkle();
     if (style.openHands) for (const [name, bone] of this.bones) if (/^(?:f_|thumb)/.test(name)) this.fingers.set(bone, bone.quaternion.clone());
@@ -247,6 +259,24 @@ export class Figure {
     /* the bounds of the rest pose do not fit when it is lying */
     mesh.frustumCulled = false;
     this.bodyMaterials.push(material);
+  }
+
+  /** A body and clothes of its own that bend with all bones, instead of the mannequin */
+  private putOn(skins: Skin[]): void {
+    const mannequin: SkinnedMesh[] = [];
+    this.model.traverse((object) => void (object instanceof SkinnedMesh && mannequin.push(object)));
+    for (const mesh of mannequin) mesh.removeFromParent();
+    this.bodyMaterials.length = 0;
+    const skeleton = new Skeleton(BONES.map((name) => this.bones.get(name) as Bone), BONES.map((name) => this.source.boneSpaces.get(name)!));
+    for (const skin of skins) {
+      const material = skin.material();
+      const mesh = new SkinnedMesh(this.source.geometryOfSkin(skin), material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      this.model.add(mesh);
+      mesh.bind(skeleton, new Matrix4());
+      this.bodyMaterials.push(material);
+    }
   }
 
   private addPart(part: Part): void {

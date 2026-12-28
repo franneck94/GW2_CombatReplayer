@@ -1,4 +1,5 @@
 import type { Palette, Part, PALETTES } from "../figure/armor.ts";
+import type { Skin } from "../figure/anatomy.ts";
 import type { FigureModel, UpperAnimation } from "../figure/figure.ts";
 import type { Body } from "./body.ts";
 import type { CreatureColors } from "./creature.ts";
@@ -23,6 +24,8 @@ export interface Costume {
   painted?: boolean;
   /** Colors for the parts of the body that belong to some bones, like gloves or tight sleeves. The first one that fits counts. */
   dyes?: [bones: RegExp, color: number][];
+  /** A body and clothes of its own instead of the mannequin, which bend smoothly with all bones. See src/scene/figure/anatomy.ts */
+  skins?: Skin[];
   /** It hangs this high in the air and has no legs, in meters at the scale 1. */
   floats?: number;
   /** Light along the outline of everything, for spirits */
