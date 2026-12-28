@@ -1,6 +1,6 @@
 /* Names, health and the current skill above the heads */
 import { Vector2, Vector3 } from "three";
-import { iconUrl, skills, specIcon } from "../data/index.ts";
+import { skillIconUrl, specIcon } from "../data/index.ts";
 import { LifeState, Slot, type Actor } from "../replay/model.ts";
 import { indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
 import { castIndexAt } from "../scene/actors/pose.ts";
@@ -102,7 +102,7 @@ export class Labels {
     const isShown = active !== undefined && time - active.end < SKILL_HOLD && active.slot > Slot.Weapon;
     skillFrame.classList.toggle("visible", isShown);
     if (!isShown) return;
-    setIcon(skill, iconUrl(skills[active.skill]?.icon));
+    setIcon(skill, skillIconUrl(active.skill));
     setStyle(skillFrame, "--progress", Math.min(1, (time - active.start) / Math.max(1, active.end - active.start)).toFixed(2));
   }
 }

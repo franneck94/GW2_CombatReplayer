@@ -1,5 +1,5 @@
 /* Loads the icons of all skills in a log at the start, so that the skill bar of another player is complete right after a click. */
-import { iconUrl, skills } from "../data/index.ts";
+import { skillIconUrl } from "../data/index.ts";
 import type { Actor } from "../replay/model.ts";
 import { element } from "./dom.ts";
 
@@ -11,8 +11,7 @@ function skillsOf({ casts, skillBar }: Actor): number[] {
 
 /** An invisible element. The browser keeps the icons in its memory as long as it is on the page. */
 export function buildSkillIcons(actors: Actor[]): HTMLElement {
-  const urls = new Set(actors.flatMap(skillsOf).map((skill) => iconUrl(skills[skill]?.icon)));
-  urls.delete("");
+  const urls = new Set(actors.flatMap(skillsOf).map(skillIconUrl));
   const images = [...urls].map((url) => {
     const image = element("img");
     /* the icons that are visible come first */

@@ -1,4 +1,4 @@
-import { iconUrl, skills, specIcon } from "../data/index.ts";
+import { skillIconUrl, specIcon } from "../data/index.ts";
 import { damageAt, perSecond, type DamageTarget } from "../replay/damage.ts";
 import { LifeState, Slot, type Actor, type DamageSum, type Replay } from "../replay/model.ts";
 import { indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
@@ -58,7 +58,7 @@ class MemberView {
     const isShown = active !== undefined && time - active.end < CAST_HOLD && active.slot > Slot.Weapon;
     this.skill.classList.toggle("visible", isShown);
     if (isShown) {
-      setIcon(this.skill, iconUrl(skills[active.skill]?.icon));
+      setIcon(this.skill, skillIconUrl(active.skill));
       this.skill.dataset.skill = String(active.skill);
     }
   }

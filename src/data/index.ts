@@ -162,6 +162,13 @@ export function iconUrl(icon: string | undefined): string {
   return icon;
 }
 
+/** For skills that are not known, or that have no icon */
+export const UNKNOWN_SKILL_ICON = "unknown-skill.svg";
+
+export function skillIconUrl(skill: number): string {
+  return iconUrl(skills[skill]?.icon) || UNKNOWN_SKILL_ICON;
+}
+
 export function specIcon(spec: string, profession: string): string {
   const info = Object.values(specs).find((entry) => entry?.name === spec);
   return iconUrl(info?.icon ?? professions[profession]?.icon);

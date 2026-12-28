@@ -1,5 +1,5 @@
 /* The skills of the last seconds, moving to the left. The line is the present, what comes next is already visible on its right. */
-import { iconUrl, skills } from "../data/index.ts";
+import { skillIconUrl, skills } from "../data/index.ts";
 import type { Actor, Cast } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
 import { element, icon, setStyle } from "./dom.ts";
@@ -17,7 +17,8 @@ export class CastStrip {
   setActor(actor: Actor): void {
     for (const node of this.nodes.values()) node.remove();
     this.nodes.clear();
-    this.casts = actor.casts.filter((cast) => skills[cast.skill]?.icon);
+    /* unknown ones without a cast time are mostly effects of traits, not something somebody pressed */
+    this.casts = actor.casts.filter((cast) => !cast.isInstant || skills[cast.skill]?.icon);
     this.times = Int32Array.from(this.casts, (cast) => cast.start);
   }
 
@@ -40,7 +41,7 @@ export class CastStrip {
   }
 
   private addNode(cast: Cast): HTMLElement {
-    const node = element(`.cast${cast.isInstant ? ".instant" : ""}${cast.isCancelled ? ".cancelled" : ""}`, icon(iconUrl(skills[cast.skill]?.icon)));
+    const node = element(`.cast${cast.isInstant ? ".instant" : ""}${cast.isCancelled ? ".cancelled" : ""}`, icon(skillIconUrl(cast.skill)));
     node.dataset.skill = String(cast.skill);
     setStyle(node, "width", `${(((cast.end - cast.start) / (BEFORE + AFTER)) * 100).toFixed(2)}%`);
     this.nodes.set(cast, node);

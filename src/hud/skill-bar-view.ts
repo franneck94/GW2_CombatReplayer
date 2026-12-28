@@ -1,5 +1,5 @@
 /* The interface of the game at the bottom: weapon skills, health, other skills, and what is being cast */
-import { iconUrl, skills } from "../data/index.ts";
+import { skillIconUrl, skills } from "../data/index.ts";
 import { LifeState, Slot, type Actor, type Cast, type SkillBar } from "../replay/model.ts";
 import { indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
 import { castIndexAt } from "../scene/actors/pose.ts";
@@ -23,13 +23,15 @@ class SlotView {
     this.root = element(".slot", this.image, element(".cooldown"), element(".casting"), this.seconds, element("span.key", key));
   }
 
-  /** The cooldown is the part that is left, the progress is that of the cast. */
-  update(skill: number, remaining: number, cooldown: number, progress: number | undefined, isFlashing: boolean): void {
+  /** The cooldown is the part that is left, the progress is that of the cast. A blank slot has no skill at all, not only an unknown one. */
+  update(skill: number, remaining: number, cooldown: number, progress: number | undefined, isFlashing: boolean, isBlank: boolean): void {
     const { root } = this;
-    if (root.dataset.skill !== String(skill)) {
+    const content = isBlank ? "blank" : String(skill);
+    if (root.dataset.content !== content) {
+      root.dataset.content = content;
       root.dataset.skill = String(skill);
-      root.classList.toggle("empty", skill === 0);
-      setIcon(this.image, iconUrl(skills[skill]?.icon));
+      root.classList.toggle("empty", isBlank);
+      setIcon(this.image, isBlank ? "" : skillIconUrl(skill));
     }
     root.classList.toggle("on-cooldown", remaining > 0);
     if (remaining > 0) setStyle(root, "--cooldown", cooldown.toFixed(3));
@@ -131,7 +133,7 @@ export class SkillBarView {
     this.strip.update(time);
 
     const mode = actor.skillBar.modes[valueAt(actor.skillBar.mode, time, 0)];
-    setText(this.weaponSet, WEAPON_SETS[valueAt(actor.weaponSet, time, 4)] ?? "");
+    setText(this.weaponSet, mode?.isShroud && !isDown ? "" : (WEAPON_SETS[valueAt(actor.weaponSet, time, 4)] ?? ""));
     setText(this.weapons, isDown ? "Downed" : [mode?.mainHand, mode?.offHand].filter(Boolean).join(" / "));
   }
 
@@ -155,7 +157,9 @@ export class SkillBarView {
       else if (last && time - last.end < CHAIN_DURATION && slot < Slot.Heal && !isDown) skill = skills[last.skill]?.next ?? skill;
       const remaining = last && !isActive ? last.ready - time : 0;
       const total = last ? last.ready - last.end : 1;
-      view.update(skill, remaining, Math.min(1, remaining / Math.max(1, total)), progress, isInstant);
+      /* there is no fifth skill while somebody is down */
+      const isBlank = isDown && slot === Slot.Heal - 1;
+      view.update(skill, remaining, Math.min(1, remaining / Math.max(1, total)), progress, isInstant, isBlank);
     });
   }
 
