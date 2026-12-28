@@ -23,6 +23,8 @@ What changed for each version of the GW2 Combat Replayer.
 - New model for the Conjured Amalgamate: a floating chest split open by lava, painted like old copper, with jointed
   fingers and arms that are stretched out while it waits.
 - New model for Decima: legs of jagged rock plates over lava, a second horn, a combed back and the blocks in a cup of rock.
+- New model for Deimos: the horns of a ram, a mane, a muscular back that glows through cracks under crossed chains, bent
+  legs and round lanterns with spikes.
 - The picture of the boss at the start is smaller and shows for two seconds instead of three.
 
 ## 0.4.0 - 2026-12-28

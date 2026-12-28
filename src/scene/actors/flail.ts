@@ -1,6 +1,6 @@
 /* An iron lantern with burning eyes on a chain. It hangs from a hand and swings with it. */
 import { Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from "three";
-import { box, cone, join, plate, ring, rod } from "../figure/geometry.ts";
+import { cone, join, plate, ring, rod } from "../figure/geometry.ts";
 
 const LINKS = 10;
 const STIFFNESS = 26;
@@ -26,13 +26,16 @@ export class Flail {
   ) {
     const sides = [0, 1, 2, 3].map((side) => (side * Math.PI) / 2);
     const quarter = Math.PI / 4;
+    const eighths = Array.from({ length: 8 }, (_, index) => (index * quarter));
     const core = new Mesh(join(
-      box(1.35, 0.95, 1.35), rod(1.15, 1.02, 0.2, 4).rotateY(quarter).translate(0, 0.55, 0), rod(1.3, 0.35, 0.62, 4).rotateY(quarter).translate(0, 0.94, 0), rod(0.25, 0.16, 0.4, 6).translate(0, 1.4, 0), rod(0.5, 1.2, 0.5, 4).rotateY(quarter).translate(0, -0.7, 0),
-      /* pointed corners above and below */
-      ...sides.flatMap((side) => [cone(0.17, 0.85, 4).rotateZ(-1.15).translate(1.35, 0.72, 0).rotateY(side + quarter), cone(0.15, 0.7, 4).rotateZ(-2.1).translate(1.2, -0.62, 0).rotateY(side + quarter), ...[-0.42, 0, 0.42].map((x) => cone(0.12, 0.42, 4).rotateX(2.6).translate(x, -0.98, 0.42).rotateY(side)), box(0.16, 1.1, 0.16).translate(0.95, 0, 0).rotateY(side + quarter)]),
+      /* a round body with eight sides, wider below */
+      rod(1.08, 0.86, 1.0, 8), rod(0.92, 1.04, 0.26, 8).translate(0, 0.6, 0), rod(0.66, 0.66, 0.3, 8).translate(0, 0.84, 0), rod(0.24, 0.16, 0.4, 6).translate(0, 1.3, 0),
+      rod(1.34, 1.2, 0.28, 8).translate(0, -0.6, 0), rod(0.45, 1.1, 0.4, 8).translate(0, -0.9, 0),
+      /* a crown of points above, and spikes all around the rim */
+      ...eighths.flatMap((turn) => [cone(0.14, 0.52, 4).rotateZ(-0.35).translate(0.88, 0.98, 0).rotateY(turn), cone(0.18, 0.72, 4).rotateZ(-Math.PI / 2 - 0.22).translate(1.58, -0.66, 0).rotateY(turn + quarter / 2), cone(0.1, 0.34, 4).rotateZ(Math.PI).translate(1.0, -0.9, 0).rotateY(turn)]),
     ), metal);
     core.castShadow = true;
-    const eyes = sides.flatMap((side) => [1, -1].map((x) => plate([[x * 0.1, -0.12], [x * 0.46, 0.18], [x * 0.42, -0.06], [x * 0.24, -0.2]], 0.05).translate(0, 0.02, 0.69).rotateY(side)));
+    const eyes = sides.flatMap((side) => [1, -1].map((x) => plate([[x * 0.1, -0.12], [x * 0.46, 0.18], [x * 0.42, -0.06], [x * 0.24, -0.2]], 0.05).translate(0, 0.02, 1.0).rotateY(side)));
     this.weight.add(core, new Mesh(join(...eyes), glow));
     this.weight.scale.setScalar(radius);
     const link = radius * 0.26;
