@@ -10,7 +10,7 @@ Elite Insights. **There is no log of Whisper of Jormag**, so nothing for that fi
 
 | Strike | Model | Arena | Phases | Attacks on the ground | Mechanics tab |
 | --- | --- | --- | --- | --- | --- |
-| Shiverpeaks Pass | yes | yes | yes | one circle only | nothing |
+| Shiverpeaks Pass | yes | yes | yes | yes | yes |
 | Voice and Claw | yes | yes | yes | almost nothing | nothing |
 | Fraenir of Jormag | yes | yes | yes | one circle only | nothing |
 | Boneskinner | yes | yes | yes | yes | yes |
@@ -34,14 +34,12 @@ Mechanics tab and the timeline marks.
 
 ## Shiverpeaks Pass (Icebrood Construct)
 
-There: model, arena, phases, orbs of Ice Shatter and Spinning Ice, the circle of one of the three shock waves.
+There: model, arena, phases, orbs of Ice Shatter and Spinning Ice. Since 28 December also the stomps with their ring of
+ice, the sweeps of the arms, the spin of the arm and Shatter Arm, the warnings of Spinning Ice, the falling ice, the
+Mechanics tab and a timeline mark for Deadly Ice Shock Wave.
 
-- [ ] Ice Shock Wave: the warning at the stomp of all three casts, then the ring that runs outwards
-- [ ] Ice Arm Swing, Ice Flail and Shatter Arm: the areas the arms sweep
-- [ ] Spinning Ice: the warnings along the line of the orbs
-- [ ] Deadly Ice Shock Wave
-- [ ] Mechanics tab: shock waves, arm swing, flail, orbs
-- [ ] Timeline marks: Deadly Ice Shock Wave
+- [ ] The two wide circles that last 10 s during Ice Shatter (effect `2625469F`): what they are is open
+- [ ] The sizes are read from where players were hit, the speed of the ring is from Elite Insights. Compare in game
 
 ## Fraenir of Jormag
 
@@ -51,7 +49,7 @@ There: model of Fraenir and of the construct, arena, phases, missiles.
 - [ ] Frozen Missile: the line it flies along
 - [ ] Torrent of Ice, Flare of Ice and Dagger Strike: their circles and cones
 - [ ] Frigid Fusillade: the lines of the arrows and who they aim at
-- [ ] The construct: shock wave, Ice Flail, Shatter Arm, the same as at Shiverpeaks Pass
+- [x] The construct: shock wave, arm sweeps, spin and Shatter Arm, as at Shiverpeaks Pass
 - [ ] Frozen players in their block of ice, the bound ice elementals
 - [ ] Mechanics tab: knocked by Icequake, shock wave or missile, frozen, snowblind
 

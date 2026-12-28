@@ -361,6 +361,12 @@ const aimedAt: Rule = ({ replay }) => {
 
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
+  IcebroodConstruct: [
+    { name: "Waves", title: "Hit by a ring of ice (Ice Shock Wave)", find: hitBy([57948, 57779, 57472, 57832], 1000, landed) },
+    { name: "Arms", title: "Hit by an arm (Ice Arm Swing, Ice Flail, Shatter Arm)", find: hitBy([57516, 57678, 57463, 57729], 1500, landed) },
+    { name: "Spin", title: "Hit by Spinning Ice", find: hitBy([57757, 57839, 57507, 57713], 1000, landed) },
+    { name: "Orbs", title: "Hit by an orb (Ice Shatter)", find: hitBy([57690], 1000, landed) },
+  ],
   Boneskinner: [
     { name: "Grasp", title: "Hit by the claws from the ground (Grasp)", find: hitBy([58233], 1000, landed) },
     { name: "Cascade", title: "Hit by the stripes in front of its paws (Cascade)", find: hitBy([58653], 1000, landed) },
@@ -484,6 +490,7 @@ function sabirMarks(context: EncounterContext): Highlight[] {
 
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
+  IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
   Deimos: oilMarks,
   Sabir: sabirMarks,
   Xera: portMarks,
