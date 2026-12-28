@@ -1,0 +1,85 @@
+# Changelog
+
+What changed for each version of the GW2 Combat Replayer.
+
+## 0.4.0 - 2026-12-28
+
+### Added
+
+- **Buff bar:** food, utility items and relic buffs. A writ has a green border while its bonus counts (health above 90 %).
+- **Players' skills:** the portals of scourges and thieves, and the dome of Feedback.
+- **Start of a fight:** a picture of the boss.
+- **Skill bar:** the shroud skills of harbingers and ritualists, and a question mark for skills that are not known.
+- **Mechanics tab**, new or more columns:
+  - Gorseval: who was put into an egg.
+  - Samarog: hits by shock waves and spear swings.
+  - Twin Largos: water fields placed, times in a bubble, hits by Nikare's dash and boons taken by Kenut.
+  - Soulless Horror: boons taken by a scythe.
+  - Greer: boons taken by a wave and orbs stopped.
+  - Qadim the Peerless (CM): times floated, orbs brought and times with the arrow.
+- **Phases:** Slothasor is split at each new mushroom.
+
+### Bosses and arenas
+
+- **Vale Guardian:** the red wall around the arena.
+- **Gorseval:** a new model, and blue eggs around the trapped players.
+- **Sabetha:** a new model, and her bombs are clearer.
+- **Slothasor:** a speech bubble while he sleeps.
+- **Deimos:** Mind Crush with its shield and swinging maces.
+- **Twin Largos:** the water of Aquatic Domain spreads over the platform, and the tornadoes stay on it.
+- **Qadim:** his sword blows leave no fire behind, the large orb of the challenge mode flies, a green circle leads out of the lamp, and the walls are farther from the platforms.
+- **Qadim the Peerless:** the wave while he changes pylons.
+- **Cerus:** he is gone from the arena during his splits.
+- **Greer:** the orbs, and a leg that is lifted for each stomp.
+- **Ura and Decima:** the circles around Ura, the spreads of Decima, and no more water from the Slam.
+- **Vloxx:** the orb that he ports with, and spreads that fill up.
+- **Dagda:** the Spinning Nebula.
+- **Minister Li:** floating discs in place of the bridge.
+
+### Fixed
+
+- The soul splits of Dhuum show only while a soul is away.
+- The sapper bomb of Sabetha no longer explodes.
+
+## 0.3.0 - 2026-12-27
+
+### Added
+
+- **Links:** replays from gw2wingman and dps.report links, and from the `.json` reports of Elite Insights.
+- **List of logs:** NM, CM or LCM and the length of each fight, a filter for the mode, days that open and close, and a button to read the list again.
+- **Mechanics tab** and marks on the timeline, such as defiance bars.
+- **Boons tab:** the Quickness and Alacrity that players gave their subgroup.
+- **Phases** for the bosses that had none.
+- **Target:** a red outline, and the hitbox of a clicked enemy.
+- **Signs** above the heads for the tank, bombs and arrows, and for knocked players.
+
+### Changed
+
+- Most raid and strike bosses have new models after pictures of the game.
+- New floors and surroundings for the strikes, Greer, Decima and Ura.
+- Fights with many clones run faster.
+
+### Fixed
+
+- The spirit walls of Spirit Vale show from the inside and from the start.
+- The bubbles of Nikare carry their players up.
+
+## 0.2.0 - 2026-12-26
+
+### Added
+
+- **Damage meter** like that of arcdps, and hiding players from the squad list.
+- **Names:** other players can be hidden behind their number and group.
+- **Attacks and mechanics** of many raid and strike bosses.
+- **Gliders**, the portals of mesmers, and own models for the jade mech and the flesh golem.
+- **Arenas:** new or rebuilt ones for Gorseval, Soulless Horror, River of Souls, Slothasor, Matthias, Dhuum and others.
+
+### Fixed
+
+- Effects of logs since May 2025 show on their target and not on their source.
+- The legs of the figures no longer turn further while paused.
+- Pillars near the camera no longer cover the player.
+
+## 0.1.0 - 2026-12-26
+
+First version: arcdps logs as a 3D replay with the interface of the game.
