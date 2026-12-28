@@ -20,6 +20,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- New models for Xera, Sabetha and Matthias (both forms): real bodies whose arms, legs and clothes bend smoothly, sculpted
+  faces with hair, and painted cloth, leather and metal after the pictures of the game.
 - New models for Ai (both forms), Arkk, Artsariiv, Ankka and Dagda, with their own faces, clothes and weapons: two curved
   swords for Ai, a scythe for Artsariiv, and a golden glaive on the back of Dagda.
 - New model for the Boneskinner: the skull of a deer with green fire in its jaws, wide antlers, ribs and spine outside of its body.
