@@ -3,7 +3,7 @@ import { phasesFrom, splitPhases } from "../../replay/build/phases.ts";
 import type { Actor, Phase } from "../../replay/model.ts";
 import { npcsOf } from "../casts.ts";
 import { isNear, timesWith, type TimeSpan } from "../tools.ts";
-import { castsBy, goneAt, isExtra } from "./tools.ts";
+import { castsBy, goneAt, isExtra, mergeSpans } from "./tools.ts";
 import type { EncounterContext } from "../types.ts";
 import type { PhaseRule, PhaseRules } from "./types.ts";
 
@@ -40,7 +40,7 @@ const MORTAL_COIL = 48281;
 /** Dhuum is invulnerable until the events before him are done, which takes at least this long. */
 const MIN_EVENTS = 115_000;
 
-/** The fight down to 10 %, with its soul splits inside, then his shield and the ritual */
+/** The events before him, the fight down to 10 %, then his shield and the ritual, and next to them each time that a soul is split off */
 const dhuum: PhaseRule = ({ replay }, boss) => {
   const events = timesWith(boss, DETERMINED).find(({ start, end }) => start < 1000 && end > MIN_EVENTS && end < replay.end);
   const start = events?.end ?? Math.max(0, boss.start);
@@ -56,16 +56,11 @@ const dhuum: PhaseRule = ({ replay }, boss) => {
     replay.end,
   );
 
-  const end = shield ?? replay.end;
-  /* one player after the other loses their soul, already during the events before him */
-  const splits = replay.actors
-    .filter((actor) => actor.kind === "player")
-    .flatMap((player) => timesWith(player, MORTAL_COIL).map((span) => span.start))
-    .filter((time) => time > start && time < end)
-    .sort((a, b) => a - b);
-  if (splits.length === 0) return mains;
-  const inside = phasesFrom([{ name: "Pre-Split", start }, ...splits.map((time, index) => ({ name: `Soul Split ${index + 1}`, start: time }))], end);
-  return [...mains, ...isExtra(inside)];
+  /* A soul is away for about 10 seconds, and the next one leaves 30 seconds after it. Two can leave at once, and with the shield all do. */
+  const splits = mergeSpans(replay.actors.filter((actor) => actor.kind === "player").flatMap((player) => timesWith(player, MORTAL_COIL)))
+    .filter((split) => split.start < (shield ?? replay.end))
+    .map((split, index) => ({ name: `Soul Split ${index + 1}`, start: split.start, end: Math.min(split.end, replay.end) }));
+  return [...mains, ...isExtra(splits)];
 };
 
 /** The body cannot be hurt while it has this, and then the arms are what counts. */
