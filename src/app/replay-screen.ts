@@ -1,3 +1,4 @@
+import { BossIntro, loadBossPicture } from "../hud/boss-intro.ts";
 import { CombatText } from "../hud/combat-text.ts";
 import { DamageMeter } from "../hud/damage-meter.ts";
 import { element, formatTime } from "../hud/dom.ts";
@@ -52,6 +53,7 @@ export class ReplayScreen {
   private readonly feed: EventFeed;
   private readonly timeline: Timeline;
   private readonly phaseBanner: PhaseBanner;
+  private readonly bossIntro: BossIntro;
   private readonly labels: Labels;
   private readonly combatText: CombatText;
   private readonly hud: HTMLElement;
@@ -73,7 +75,8 @@ export class ReplayScreen {
     /* the scene needs to know its size */
     container.append(stage);
     try {
-      return new ReplayScreen(replay, await World.create(stage, replay), stage, onClose);
+      const [world, picture] = await Promise.all([World.create(stage, replay), loadBossPicture(replay.encounter)]);
+      return new ReplayScreen(replay, world, picture, stage, onClose);
     } catch (error) {
       stage.remove();
       throw error;
@@ -83,6 +86,7 @@ export class ReplayScreen {
   private constructor(
     private readonly replay: Replay,
     private readonly world: World,
+    picture: HTMLImageElement | undefined,
     stage: HTMLElement,
     onClose: () => void,
   ) {
@@ -100,6 +104,7 @@ export class ReplayScreen {
     this.labels = new Labels(world, replay.bosses);
     this.combatText = new CombatText(replay, world);
     this.phaseBanner = new PhaseBanner(replay.phases);
+    this.bossIntro = new BossIntro(picture);
     this.timeline = new Timeline(replay, this.player, (actor) => this.nameOf(replay.actors[actor]), ...this.buildCameraButtons());
     const settings = buildSettings(this.settings, () => this.applySettings());
     this.meter = new DamageMeter(replay, (mode) => settings.setDamageMeter(mode), (value) => settings.setMeterValue(value), select);
@@ -110,6 +115,7 @@ export class ReplayScreen {
     const date = replay.startedAt > 0 ? new Date(replay.startedAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
     this.hud = element(
       ".hud",
+      this.bossIntro.root,
       element(".top-left", element(".log-title", close, element("strong", replay.name), result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root, this.meter.root),
       this.targetFrame.root,
       this.phaseBanner.root,
@@ -305,6 +311,7 @@ export class ReplayScreen {
     this.feed.update(time);
     this.timeline.update();
     this.phaseBanner.update(time, this.player.speed);
+    this.bossIntro.update(time, this.player.speed);
     const { isBehind } = this.world.camera;
     if (this.behindButton.disabled !== isBehind) this.behindButton.disabled = isBehind;
     this.labels.update(time, this.selected);

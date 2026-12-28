@@ -608,6 +608,19 @@
   opacity: 1;
 }
 
+/* The picture of the boss at the start, behind the rest of the interface */
+.boss-intro {
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.boss-intro img {
+  max-width: 62vw;
+  max-height: 66vh;
+  filter: drop-shadow(0 6px 26px rgba(0, 0, 0, 0.75));
+}
+
 /* Settings */
 .top-right {
   top: 12px;
