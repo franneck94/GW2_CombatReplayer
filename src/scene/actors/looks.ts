@@ -14,7 +14,7 @@ import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
 import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
 import { spear } from "./bosses/samarog.ts";
-import { cannon, SPIRIT_VALE } from "./bosses/spirit-vale.ts";
+import { cannon, spectralEgg, SPIRIT_VALE } from "./bosses/spirit-vale.ts";
 import { bloodstone, STRONGHOLD } from "./bosses/stronghold.ts";
 import { DragonHead, STRIKES_CANTHA } from "./bosses/strikes-cantha.ts";
 import { STRIKES_ISLES } from "./bosses/strikes-isles.ts";
@@ -84,7 +84,7 @@ const ICE = prison(0x8fc6ea, 0x3a86c8);
 const GADGETS: Record<string, Look | undefined> = {
   Tablet: { kind: "stone", ...colors(0x5a564d, 0x2c2a26, 0x8a8468), scale: 0.55 },
   "Spectral Darkness": { kind: "orb", ...colors(0x1c1026, 0x0b0612, 0x9a4cff), scale: 1.7 },
-  "Spectral Prison": { build: prison(0x7fd8d0, 0x1f9a90), scale: 1.2 },
+  "Spectral Prison": { build: spectralEgg, scale: 1 },
   "Bloodstone Shard": { build: bloodstone, scale: 2.2 },
   "Bloodstone Fragment": { build: bloodstone, scale: 1.2 },
   "Charged Bloodstone": { build: bloodstone, scale: 2.8 },

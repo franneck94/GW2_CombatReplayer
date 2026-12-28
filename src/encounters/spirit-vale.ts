@@ -1,5 +1,5 @@
 /* Spirit Vale: Vale Guardian, Gorseval and Sabetha */
-import type { Fixture, GroundShape } from "../replay/model.ts";
+import type { Actor, Fixture, GroundShape, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { addExplosion, areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, isNear, placeFixtures, standing, timesIn, timesWith, type Place } from "./tools.ts";
@@ -7,6 +7,7 @@ import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const GUARDIAN_CENTER: [number, number, number] = [-4757, -20606, -2400];
 const GUARDIAN_RADIUS = 1600;
+const GUARDIAN = 15438;
 /** In the order in which the thirds of the floor around them become dangerous */
 const GUARDIAN_PYLONS: Place[] = [
   { point: [-6189, -19830, -2421], degrees: -31, color: "#1fd84a" },
@@ -43,6 +44,9 @@ const UPDRAFT_HEIGHT = 1100;
 const GORSEVAL = 15429;
 const CHARGED_SOUL = 15434;
 const SOUL_RADIUS = 220;
+/** The gadget of the egg has no number that stays the same, so this only works with the English game. */
+const PRISON = "Spectral Prison";
+const PRISON_REACH = 60;
 const SPECTRAL_IMPACT = 31875;
 const WORLD_EATER = 31616;
 const PROTECTIVE_SHADOW = 31877;
@@ -86,6 +90,9 @@ export const valeGuardian: EncounterModule = {
 
   adjust({ events, replay, guidOf }) {
     replay.fixtures.push(...placeFixtures(events, "beacon", GUARDIAN_PYLONS));
+    /* a low red wall closes the arena from the start of the fight until he is dead */
+    const [guardian] = npcsOf(replay, GUARDIAN);
+    if (guardian) replay.fixtures.push({ kind: "ring-wall", ...standing(GUARDIAN_CENTER), states: { times: [Math.max(0, guardian.start), guardian.end], names: ["on", "off"] }, radius: GUARDIAN_RADIUS, color: "#ff2a1a" });
     const sectors = findGadgets(events, ({ agent, history, point }) => agent.hitboxWidth > MIN_SECTOR_SIZE && history.states.times.length > 0 && isNear(point, GUARDIAN_CENTER, 100));
     sectors.sort((a, b) => a.history.states.times[0] - b.history.states.times[0]);
     sectors.slice(0, GUARDIAN_PYLONS.length).forEach(({ history }, index) => {
@@ -112,6 +119,21 @@ export const valeGuardian: EncounterModule = {
   },
 };
 
+/** The log has each egg twice at the same place. The one that is left goes with whom it holds, as they can be a step away from where it appeared. */
+function holdInEggs(replay: Replay): void {
+  const [egg, player] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
+  const held = new Set<Actor>();
+  for (const actor of replay.actors) {
+    if (actor.name !== PRISON || !positionAt(actor.path, actor.start, egg)) continue;
+    const distanceTo = (other: Actor) => (positionAt(other.path, actor.start, player) ? Math.hypot(player.x - egg.x, player.y - egg.y) : Infinity);
+    const [nearest] = playersOf(replay).map((other) => ({ other, distance: distanceTo(other) })).sort((a, b) => a.distance - b.distance);
+    if (!nearest || nearest.distance > PRISON_REACH) continue;
+    if (held.has(nearest.other)) actor.look = "hidden";
+    else actor.path = nearest.other.path;
+    held.add(nearest.other);
+  }
+}
+
 /** Without a state that ends it, it stays until the boss is dead. */
 function darknessSpan(states: Fixture["states"], end: number) {
   const destroyed = states.names.indexOf("destroy");
@@ -128,6 +150,7 @@ export const gorseval: EncounterModule = {
       const states = off === undefined ? { times: [0], names: ["on"] } : { times: [0, off], names: ["on", "off"] };
       replay.fixtures.push({ ...fixture, states, radius: UPDRAFT_HEIGHT });
     }
+    holdInEggs(replay);
     const boss = npcsOf(replay, GORSEVAL);
     const end = boss[0]?.end ?? replay.end;
     for (const actor of replay.actors) if (actor.kind === "gadget" && (actor.maxHealth === SPIRIT_BARRIER_HEALTH || actor.maxHealth === DARKNESS_HEALTH)) actor.look = "hidden";

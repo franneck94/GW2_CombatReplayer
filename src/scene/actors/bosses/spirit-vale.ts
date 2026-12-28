@@ -1,7 +1,7 @@
 /* Vale Guardian, Gorseval, Sabetha, and those who are with them */
 import { ball, box, cone, join, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { pair } from "../../figure/armor.ts";
-import { glowing, rough } from "../creature.ts";
+import { glowing, rough, smooth } from "../creature.ts";
 import { boots, eyes, top, trousers } from "./clothes.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
 import { around, both, Sculpture } from "../sculpture.ts";
@@ -23,6 +23,18 @@ const CHARGED_SOUL: Costume = {
   ],
 };
 export const BANDIT: Look = { outfit: "Thief", ...colors(0x6e4a34, 0x2c1e16, 0xff9a4a), weapons: ["Rifle", ""] };
+
+/** How wide the egg is at a height, both in meters */
+const EGG: [number, number][] = [[0.02, 0], [0.5, 0.08], [0.76, 0.36], [0.86, 0.8], [0.8, 1.35], [0.64, 1.82], [0.4, 2.18], [0.18, 2.36], [0.02, 2.42]];
+
+/** The egg of spirits that Gorseval puts somebody into. They can be seen through its shell. */
+export function spectralEgg(scale: number): Sculpture {
+  const shell = smooth(0x3f9cff, { emissive: 0x1557c8, emissiveIntensity: 0.55, roughness: 0.15, opacity: 0.3, depthWrite: false });
+  const light = glowing(0x7fd0ff, 1.6);
+  /* veins of light that wind up over the shell */
+  const veins = around(5, (angle) => tube(EGG.slice(1, -1).map(([x, y], index) => [Math.cos(angle + index * 0.22) * x * 1.01, y, Math.sin(angle + index * 0.22) * x * 1.01]), [0.012, 0.022, 0.012], 4));
+  return new Sculpture({ height: 2.4, limbs: [{ shapes: [[shell, turned(EGG, 28)], [light, ...veins, ring(0.62, 0.035).rotateX(Math.PI / 2).translate(0, 0.14, 0)]] }] }, scale);
+}
 
 /** A wooden cannon on wheels, pointing up at the arena */
 export function cannon(scale: number): Sculpture {
