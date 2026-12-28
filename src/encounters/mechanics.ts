@@ -367,6 +367,12 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Spin", title: "Hit by Spinning Ice", find: hitBy([57757, 57839, 57507, 57713], 1000, landed) },
     { name: "Orbs", title: "Hit by an orb (Ice Shatter)", find: hitBy([57690], 1000, landed) },
   ],
+  FraenirOfJormag: [
+    { name: "Quake", title: "Hit by the quake around Fraenir (Icequake)", find: hitBy([58811], 1000, landed) },
+    { name: "Missile", title: "Hit by the Frozen Missile", find: hitBy([58520], 1000, landed) },
+    { name: "Waves", title: "Hit by a ring of ice of the construct (Ice Shock Wave)", find: hitBy([58740, 57948, 57779, 57472], 1000, landed) },
+    { name: "Arms", title: "Hit by an arm of the construct (Ice Arm Swing, Ice Flail, Shatter Arm)", find: hitBy([58356, 58647, 58515], 1500, landed) },
+  ],
   Boneskinner: [
     { name: "Grasp", title: "Hit by the claws from the ground (Grasp)", find: hitBy([58233], 1000, landed) },
     { name: "Cascade", title: "Hit by the stripes in front of its paws (Cascade)", find: hitBy([58653], 1000, landed) },

@@ -63,9 +63,59 @@ export const icebroodConstruct: EncounterModule = {
   adjust: (context) => constructAttacks(context, SHIVERPEAKS_CONSTRUCT),
 };
 
+const FRAENIR = 22492;
+const [ICEQUAKE, FROZEN_MISSILE] = [58811, 58520];
+/** Fraenir's daggers: how far and how wide a cone they cut, as players were hit */
+const DAGGERS: Record<number, [radius: number, degrees: number]> = { 58854: [280, 180], 58489: [320, 150] };
+/** Of Fraenir and of the arrows of its construct: how large the circle where each of these effects is */
+const ICE_SPOTS: Record<string, number> = {
+  /* Torrent of Ice */
+  "3CD10BF52FC4B84EA88D200828E5187B": 100,
+  /* Flare of Ice */
+  "85CF0C59E5CE694ABE405B2639238F1E": 90,
+  /* Frigid Fusillade: under whom an arrow is aimed at, and where it lands */
+  "5DF70F7FCD2E094DB0283FC2D0E7C786": 110,
+  CF3A432A92F4A841BA4C583DA6BAFAD4: 90,
+};
+
+function fraenirAttacks({ events, replay, actorOf }: EncounterContext): void {
+  const fraenir = npcsOf(replay, FRAENIR);
+  for (const { actor, cast } of castsOf(fraenir, ICEQUAKE)) {
+    const at = (from: number, to: number) => ({ start: cast.start + from, end: cast.start + to });
+    replay.shapes.push(
+      ...edged(areaAt(actor, at(0, 3600), { size: [260], color: ON_SNOW, opacity: 0.4, isGrowing: true })),
+      ...edged(areaAt(actor, at(3600, 4200), { size: [260], color: "#e01808", opacity: 0.65 })),
+    );
+  }
+  for (const { actor, cast } of castsOf(fraenir, ...Object.keys(DAGGERS).map(Number))) {
+    replay.shapes.push(...edged(areaAhead(actor, cast, 0, 500, { kind: "pie", size: DAGGERS[cast.skill], color: ON_SNOW, opacity: 0.5 })));
+  }
+  /* the way of the missile shows while it is wound up */
+  for (const missile of events.missiles) {
+    if (missile.skill !== FROZEN_MISSILE || missile.source?.speciesId !== FRAENIR || !missile.from || !missile.to) continue;
+    const [[fromX, fromY, z], [toX, toY]] = [missile.from, missile.to];
+    const rotation = Math.atan2(toY - fromY, toX - fromX);
+    const length = Math.min(1800, Math.hypot(toX - fromX, toY - fromY));
+    if (length < 100) continue;
+    const point: [number, number, number] = [fromX + (Math.cos(rotation) * length) / 2, fromY + (Math.sin(rotation) * length) / 2, z];
+    replay.shapes.push(...edged(area({ start: missile.start - 2000, end: missile.start + 300, kind: "rectangle", size: [length, 120], color: ON_SNOW, opacity: 0.35, point, rotation })));
+  }
+  for (const { guid, time, end, point, anchor, source } of events.effects) {
+    const radius = ICE_SPOTS[guid];
+    if (!radius || (source?.speciesId !== FRAENIR && source?.speciesId !== ICEBROOD_CONSTRUCT)) continue;
+    const look = { start: time, end, size: [radius], color: ON_SNOW, opacity: 0.45, isGrowing: true };
+    const target = actorOf(anchor);
+    if (target) replay.shapes.push(area({ ...look, anchor: target.id }));
+    else if (point) replay.shapes.push(area({ ...look, point }));
+  }
+}
+
 export const fraenirOfJormag: EncounterModule = {
   bosses: [ICEBROOD_CONSTRUCT],
-  adjust: (context) => constructAttacks(context, ICEBROOD_CONSTRUCT),
+  adjust(context) {
+    constructAttacks(context, ICEBROOD_CONSTRUCT);
+    fraenirAttacks(context);
+  },
 };
 
 const BONESKINNER = 22521;

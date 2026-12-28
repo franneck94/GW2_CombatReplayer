@@ -8,6 +8,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Boneskinner:** the cone of Death Wind, the circles of Douse in Darkness, the stripes of Cascade, a puff where a torch goes out, phases, timeline marks and four columns in the Mechanics tab.
 - **Icebrood Construct** (also in the Fraenir fight): the stomps with their rings of ice, the sweeps of the arms and the spin. In Shiverpeaks Pass also four columns in the Mechanics tab.
+- **Fraenir of Jormag:** Icequake, the dagger strikes, the ice circles, the line of the Frozen Missile and four columns in the Mechanics tab.
 
 ## 0.4.0 - 2026-12-28
 

@@ -12,7 +12,7 @@ Elite Insights. **There is no log of Whisper of Jormag**, so nothing for that fi
 | --- | --- | --- | --- | --- | --- |
 | Shiverpeaks Pass | yes | yes | yes | yes | yes |
 | Voice and Claw | yes | yes | yes | almost nothing | nothing |
-| Fraenir of Jormag | yes | yes | yes | one circle only | nothing |
+| Fraenir of Jormag | yes | yes | yes | yes | yes |
 | Boneskinner | yes | yes | yes | yes | yes |
 | Whisper of Jormag | yes | yes | yes | nothing checked | nothing |
 
@@ -43,15 +43,14 @@ Mechanics tab and a timeline mark for Deadly Ice Shock Wave.
 
 ## Fraenir of Jormag
 
-There: model of Fraenir and of the construct, arena, phases, missiles.
+There: model of Fraenir and of the construct, arena, phases, missiles. Since 28 December also Icequake, the cones of the
+two dagger strikes, the circles of Torrent of Ice, Flare of Ice and Frigid Fusillade, the line of the Frozen Missile,
+the attacks of the construct as at Shiverpeaks Pass and the Mechanics tab.
 
-- [ ] Icequake: the warnings and the large circle that knocks away
-- [ ] Frozen Missile: the line it flies along
-- [ ] Torrent of Ice, Flare of Ice and Dagger Strike: their circles and cones
-- [ ] Frigid Fusillade: the lines of the arrows and who they aim at
-- [x] The construct: shock wave, arm sweeps, spin and Shatter Arm, as at Shiverpeaks Pass
+- [ ] Smaller effects whose meaning is open: `9451839B` (a row of warnings before Icequake), `81C9A66E` (stays for 4 s
+      after it), `06D99BBB` (in front of it after a dagger strike)
 - [ ] Frozen players in their block of ice, the bound ice elementals
-- [ ] Mechanics tab: knocked by Icequake, shock wave or missile, frozen, snowblind
+- [ ] The sizes are read from where players were hit. Compare in game
 
 ## Voice and Claw of the Fallen
 
