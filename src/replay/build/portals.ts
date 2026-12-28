@@ -15,8 +15,15 @@ const PORTALS = [
   { waiting: guidOf("WhiteMantlePortalInactive")!, open: guidOf("WhiteMantlePortalActive")!, weaving: 34978, color: "#3c9cff" },
 ];
 
+/** Of these, each effect is one end of a portal that is open at once: Sand Swell of the scourge, and Shadow Portal of the thief */
+const OPEN_PORTALS = [
+  { guid: guidOf("ScourgeSandSwellPortal")!, color: "#e8b84c" },
+  { guid: guidOf("ThiefShadowPortalActiveEntrance")!, color: "#ff4d6a" },
+  { guid: guidOf("ThiefShadowPortalArmedInactive")!, color: "#ff4d6a" },
+];
+
 /** Their own shapes replace what these effects would be otherwise. */
-export const PORTAL_EFFECTS = PORTALS.flatMap(({ waiting, open }) => [waiting, open]);
+export const PORTAL_EFFECTS = [...PORTALS.flatMap(({ waiting, open }) => [waiting, open]), ...OPEN_PORTALS.map(({ guid }) => guid)];
 
 const RADIUS = 90;
 const WAIT_TIME = 60_000;
@@ -63,6 +70,10 @@ export function buildPortals(events: Events, idOf: IdOf): GroundShape[] {
       }
       add(owner, effect.point, effect.time, end, RADIUS, color, false);
     }
+  }
+
+  for (const { guid, color } of OPEN_PORTALS) {
+    for (const effect of made(guid)) add(ownerOf(effect.source!), effect.point, effect.time, endOf(effect, OPEN_TIME), RADIUS, color, true);
   }
 
   for (const effect of made(APERTURE)) {

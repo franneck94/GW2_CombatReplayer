@@ -299,15 +299,18 @@ const AQUATIC_DETAINMENT = 51755;
 const VAPOR_RUSH = 52876;
 const KENUT = 21089;
 
-/** Each attack of Kenut that takes boons away, however many they are */
-const strippedByKenut: Rule = ({ events, actorOf }) => {
+/** Each attack of this enemy that takes boons away, however many they are */
+const strippedBy = (species: number): Rule => ({ events, actorOf }) => {
   if (events.isSummary) return undefined;
   const found = events.buffLosses.flatMap(({ time, buff, target, by }) => {
-    const player = by?.speciesId === KENUT && buffs[buff]?.class === "Boon" ? actorOf(target) : undefined;
+    const player = by?.speciesId === species && buffs[buff]?.class === "Boon" ? actorOf(target) : undefined;
     return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
   });
   return once(found, 1000);
 };
+
+/** It flies around the platform of the Soulless Horror. */
+const SPINNING_SCYTHE = 19396;
 
 /** By the names in src/data/encounters.json */
 const COLUMNS: Record<string, Column[] | undefined> = {
@@ -323,9 +326,9 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   Gorseval: [{ name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) }],
   Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
   ConjuredAmalgamate: [
-    { name: "Sword", title: "Used the great sword (Conjured Slash)", find: slashes },
-    { name: "Swords", title: "Collected swords", isAmount: true, find: stacked([COLLECTED_SWORDS]) },
-    { name: "Shields", title: "Collected shields", isAmount: true, find: stacked([COLLECTED_SHIELDS]) },
+    { name: "Sword\nthrown", title: "Used the great sword (Conjured Slash)", find: slashes },
+    { name: "Swords\npicked up", title: "Collected swords", isAmount: true, find: stacked([COLLECTED_SWORDS]) },
+    { name: "Shields\npicked up", title: "Collected shields", isAmount: true, find: stacked([COLLECTED_SHIELDS]) },
   ],
   Sabetha: [
     { name: "Timed", title: "Got a timed bomb", find: gained([31485]) },
@@ -356,8 +359,9 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Puddles", title: "Placed a water field (Tidal Pool)", find: gained([TIDAL_POOL]) },
     { name: "Bubbled", title: "Floated in a bubble (Aquatic Detainment)", find: gained([AQUATIC_DETAINMENT]) },
     { name: "Dashed", title: "Hit by the dash of Nikare (Vapor Rush)", find: hitBy([VAPOR_RUSH], 500, landed) },
-    { name: "Stripped", title: "Boons taken away by Kenut", find: strippedByKenut },
+    { name: "Stripped", title: "Boons taken away by Kenut", find: strippedBy(KENUT) },
   ],
+  SoullessHorror: [{ name: "Stripped", title: "Boons taken away by a flying scythe (Spinning Scythe)", find: strippedBy(SPINNING_SCYTHE) }],
   Sabir: [{ name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges }],
   Adina: [
     { name: "Blind", title: "Blinded (Radiant Blindness)", find: gained([56593]) },

@@ -421,6 +421,16 @@
   width: 382px;
 }
 
+/* some names of columns have two lines */
+.damage-meter .mechanics .columns {
+  align-items: flex-end;
+}
+
+.damage-meter .mechanics .columns .number {
+  white-space: pre-line;
+  line-height: 1.15;
+}
+
 .damage-meter .mechanics .number.none {
   color: var(--muted);
 }

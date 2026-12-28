@@ -27,6 +27,9 @@ export interface EffectLook extends Partial<GroundShape> {
   isScaled?: boolean;
 }
 
+/** Skills of players that would be hard to see as a plain circle */
+const PLAYER_LOOKS = new Map<string, EffectLook>([[guidOf("MesmerFeedback")!, { style: "dome", color: "#c46bff", opacity: 0.4, isOutline: false }]]);
+
 function lookOf(info: EffectInfo | undefined, encounter: string, isPlayer: boolean) {
   if (!info) return undefined;
   const own = info.encounters?.[encounter] ?? info.skill;
@@ -77,7 +80,7 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
       glowing.push(effect);
       continue;
     }
-    const { isScaled, ...own } = looks.get(effect.guid) ?? {};
+    const { isScaled, ...own } = looks.get(effect.guid) ?? PLAYER_LOOKS.get(effect.guid) ?? {};
     for (const [index, known] of look.shapes.entries()) {
       const shape = toShape(effect, known, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf);
       if (isScaled && effect.scale) shape.size = shape.size.map((size) => size * effect.scale!);

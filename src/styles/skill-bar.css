@@ -138,6 +138,12 @@
   border-radius: 3px;
 }
 
+/* a writ whose bonus counts at the moment */
+.buff.active {
+  outline: 2px solid #4be05a;
+  box-shadow: 0 0 6px #4be05a;
+}
+
 /* A dark veil that grows while the buff runs out */
 .buff::after {
   content: "";

@@ -1,6 +1,6 @@
 import { buffs, iconUrl, type BuffInfo } from "../data/index.ts";
 import type { Actor, BuffTrack } from "../replay/model.ts";
-import { buffAt } from "../replay/tracks.ts";
+import { buffAt, smoothValueAt } from "../replay/tracks.ts";
 import { element, icon, setIcon, setStyle, setText } from "./dom.ts";
 
 /** As in the game: might, fury, quickness, alacrity, and then the others */
@@ -8,6 +8,8 @@ const BOON_ORDER = [740, 725, 1187, 30328, 717, 718, 726, 743, 1122, 719, 26980,
 const SHOWN_EFFECTS: BuffInfo["class"][] = ["Offensive", "Defensive", "Support", "Debuff", "Gear", "Other"];
 /** Food and utility items last longer than that, everything else that does is not worth showing. */
 const MAX_DURATION = 3_600_000;
+/** The bonus of a writ only counts above this health, in percent. */
+const WRIT_HEALTH = 90;
 
 export type BuffGroup = "boons" | "conditions" | "effects" | "consumables";
 
@@ -23,6 +25,7 @@ interface Entry {
   info: BuffInfo;
   rank: number;
   isLasting: boolean;
+  isWrit: boolean;
 }
 
 interface Cell {
@@ -36,6 +39,7 @@ export class BuffRow {
   readonly root: HTMLElement;
   private readonly cells: Cell[] = [];
   private entries: Entry[] = [];
+  private actor: Actor | undefined;
 
   constructor(
     private readonly groups: BuffGroup[],
@@ -45,16 +49,17 @@ export class BuffRow {
   }
 
   setActor(actor: Actor | undefined): void {
+    this.actor = actor;
     this.entries = (actor?.buffs ?? [])
       .map((track) => ({ track, info: buffs[track.buff], group: groupOf(buffs[track.buff]) }))
       .filter((entry): entry is { track: BuffTrack; info: BuffInfo; group: BuffGroup } => entry.group !== undefined && this.groups.includes(entry.group))
-      .map(({ track, info, group }) => ({ track, info, isLasting: group === "consumables", rank: this.groups.indexOf(group) * 1000 + (BOON_ORDER.indexOf(track.buff) + 1 || 500) }))
+      .map(({ track, info, group }) => ({ track, info, isLasting: group === "consumables", isWrit: info.name.startsWith("Writ of "), rank: this.groups.indexOf(group) * 1000 + (BOON_ORDER.indexOf(track.buff) + 1 || 500) }))
       .sort((a, b) => a.rank - b.rank || a.track.buff - b.track.buff);
   }
 
   update(time: number): void {
     let count = 0;
-    for (const { track, info, isLasting } of this.entries) {
+    for (const { track, info, isLasting, isWrit } of this.entries) {
       if (count >= this.maximum) break;
       const state = buffAt(track, time);
       if (!state || (!isLasting && state.duration > MAX_DURATION)) continue;
@@ -66,6 +71,7 @@ export class BuffRow {
         setIcon(cell.image, iconUrl(info.icon));
       }
       setText(cell.count, state.stacks > 1 ? String(state.stacks) : "");
+      cell.root.classList.toggle("active", isWrit && smoothValueAt(this.actor!.health, time, 100) > WRIT_HEALTH);
       cell.root.dataset.remaining = (state.remaining / 1000).toFixed(1);
       setStyle(cell.root, "--left", Math.min(1, state.remaining / state.duration).toFixed(2));
     }
