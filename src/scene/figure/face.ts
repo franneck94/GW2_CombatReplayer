@@ -25,8 +25,13 @@ export interface FaceStyle {
   /** How bright the eyes shine by themselves */
   shine?: number;
   ears?: boolean;
+  fit?: HeadFit;
+}
+export interface HeadFit {
   /** How far the head is lifted up, in radians. The mannequin looks down a bit while it stands. */
   raised?: number;
+  /** How much wider it is. A figure that is narrow as a whole still has a round face with it. */
+  wide?: number;
 }
 
 const [CHIN, CROWN] = [1.597, 1.822];
@@ -104,13 +109,14 @@ class Face {
     return out;
   }
 
-  at(u: number, v: number): Point {
+  /** A place on the head. For its colors the simple shape is enough, which is much faster. */
+  at(u: number, v: number, isSimple = false): Point {
     const [y, angle] = [HEIGHTS(v), angleOf(u)];
     const [side, forward] = [Math.sin(angle), Math.cos(angle)];
     const x = side * mix(WIDE(y), WIDE_MAN(y), this.male);
     /* a man has a squarer jaw */
     const z = forward > 0 ? mix(MIDDLE(y), FRONT(y), forward ** mix(0.86, 0.78, this.male)) : mix(MIDDLE(y), BACK(y), -forward);
-    return [x, y, z + (forward > 0.25 ? this.relief(x, y) * smooth(0.25, 0.5, forward) : 0)];
+    return [x, y, z + (forward > 0.25 && !isSimple ? this.relief(x, y) * smooth(0.25, 0.5, forward) : 0)];
   }
 
   private color(x: number, y: number, z: number): { color: Rgb; wet: number } {
@@ -174,8 +180,8 @@ class Face {
   }
 
   picture() {
-    return painting(640, 640, (u, v) => {
-      const { color, wet } = this.color(...this.at(u, v));
+    return painting(512, 480, (u, v) => {
+      const { color, wet } = this.color(...this.at(u, v, true));
       return { color, height: spots(u, v, 150) * 0.06, rough: mix(0.56, 0.2, wet) };
     }, 1.2);
   }
@@ -188,16 +194,18 @@ export const ofHair: Weigh = (x, y, z) => {
 };
 /** The neck of the mannequin is long, so that the head sits lower than its. */
 const LOWER = 0.026;
+/** Its height compared to the places here */
+const HIGH = 0.94;
 /** Puts what is on the head to where the head really is */
-export const raise = (angle = 0.13) => {
+export const raise = ({ raised: angle = 0.13, wide = 1.12 }: HeadFit = {}) => {
   const [sine, cosine] = [Math.sin(angle), Math.cos(angle)];
-  return ([x, y, z]: Point): Point => { const part = smooth(1.5, 1.6, y); const [up, front] = [y - 1.62, z]; return [x, mix(y, 1.62 - LOWER + up * cosine + front * sine, part), mix(z, front * cosine - up * sine, part)]; };
+  return ([x, y, z]: Point): Point => { const part = smooth(1.5, 1.6, y); const [up, front] = [(y - 1.62) * HIGH, z]; return [x * mix(1, wide, part), mix(y, 1.62 - LOWER + up * cosine + front * sine, part), mix(z, front * cosine - up * sine, part)]; };
 };
 
 /** The surface of the head, with ears if they can be seen */
 export function headOf(style: FaceStyle): Skin[] {
   const face = new Face(style);
-  const turn = raise(style.raised);
+  const turn = raise(style.fit);
   const skins: Skin[] = [{ build: () => cloth(132, 128, (u, v) => turn(face.at(u, v)), ofBone("head"), true), material: paintedWith(once(() => face.picture())) }];
   if (style.ears) {
     const [skin, shade] = [rgb(style.skin), blend(lit(rgb(style.skin), 0.55), rgb(0x7a3020), 0.35)];
@@ -233,7 +241,7 @@ export const strands = (dark: number, light: number, gloss = 0.5) => once(() => 
 });
 
 /** A flat lock along a line, bent around the head and pointed at its end */
-export function lock(line: Point[], { wide, phase = 0, window = 0, wave = 0, rows = 30, from = 0.55, pointed = 0.68 }: { wide: number; phase?: number; window?: number; wave?: number; rows?: number; from?: number; pointed?: number }): BufferGeometry {
+export function lock(line: Point[], { wide, phase = 0, window = 0, wave = 0, rows = 22, from = 0.55, pointed = 0.68 }: { wide: number; phase?: number; window?: number; wave?: number; rows?: number; from?: number; pointed?: number }): BufferGeometry {
   const path = new CatmullRomCurve3(line.map((point) => new Vector3(...point)), false, "centripetal");
   const steps = Array.from({ length: rows + 1 }, (_, row) => {
     const part = row / rows;
@@ -257,9 +265,9 @@ export function lock(line: Point[], { wide, phase = 0, window = 0, wave = 0, row
   return geometry;
 }
 /** All locks as one skin */
-export const hairOf = (build: () => BufferGeometry[], picture: ReturnType<typeof strands>, raised?: number): Skin => ({
+export const hairOf = (build: () => BufferGeometry[], picture: ReturnType<typeof strands>, fit?: HeadFit): Skin => ({
   build: () => {
-    const turn = raise(raised);
+    const turn = raise(fit);
     const geometry = mergeGeometries(build());
     const { position, skinIndex } = geometry.attributes;
     const wasBound = skinIndex !== undefined;

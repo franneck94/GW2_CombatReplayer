@@ -107,6 +107,13 @@ export class ActorView {
     body.setOpacity(this.opacity * this.clearness * this.built!.opacity);
   }
 
+  /** Builds the body while the fight loads. The clothes of some bosses take a second to paint, which would stop the replay when they appear. */
+  prepare(): void {
+    if (this.isHidden) return;
+    this.build();
+    this.hide();
+  }
+
   keepViewClear(camera: Vector3, elapsed: number): void {
     const { position, height, isVisible } = this.place;
     if (!isVisible || height < LARGE_BODY) return;

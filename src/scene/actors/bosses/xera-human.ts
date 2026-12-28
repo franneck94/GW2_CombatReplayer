@@ -9,7 +9,7 @@ import { createRandom } from "../../arena/random.ts";
 import type { BufferGeometry } from "three";
 import type { Costume } from "../look.ts";
 
-const [SKIN, WHITE, LILAC, RED, CREAM, BLACK, SILVER, GOLD, BRONZE] = [0xd9a68e, 0xe0d6d2, 0x9c8ea8, 0x5c0b14, 0xc8bb9a, 0x17141a, 0xb9b4a6, 0xc9a04a, 0x9c7a48].map(rgb);
+const [SKIN, WHITE, LILAC, RED, CREAM, BLACK, SILVER, GOLD, BRONZE] = [0xcf9a80, 0xe0d6d2, 0x9c8ea8, 0x5c0b14, 0xc8bb9a, 0x17141a, 0xb9b4a6, 0xc9a04a, 0x9c7a48].map(rgb);
 const [GOLDEN, STEEL] = [0xd0a548, 0xb4b0a6];
 const around = (u: number) => (u - 0.5) * Math.PI * 2;
 /** A border of another color along an edge, a bit higher than the cloth */
@@ -29,7 +29,7 @@ const opening = (x: number, y: number) => (y < 1.128 || y > 1.362 ? 0.05 : Math.
 const across = (angle: number, y: number) => (Math.abs(angle) < Math.PI / 2 ? Math.sin(angle) * WOMAN.wide(y) * 1.03 : 1);
 const top = (angle: number) => mix(1.4, 1.47, smooth(0.5, 1.3, Math.abs(angle)));
 
-const bodice = once(() => painting(768, 768, (u, v) => {
+const bodice = once(() => painting(704, 640, (u, v) => {
   const [angle, y] = [around(u), mix(LOW, HIGH, v)];
   const x = across(angle, y);
   const away = opening(x, y);
@@ -315,7 +315,7 @@ function hair(): BufferGeometry[] {
   return locks;
 }
 const head: Skin[] = [
-  ...headOf({ skin: 0xd9a68e, lips: 0xb8423e, iris: 0x465c70, irisLight: 0x7c98ac, brows: 0x4c1a16, makeUp: [0x4c2220, 0.65], paint: (_, y, __, color) => lit(color, 1 - 0.4 * smooth(1.7, 1.732, y)) }),
+  ...headOf({ skin: 0xcf9a80, lips: 0xb8423e, iris: 0x465c70, irisLight: 0x7c98ac, brows: 0x4c1a16, makeUp: [0x4c2220, 0.65], paint: (_, y, __, color) => lit(color, 1 - 0.4 * smooth(1.7, 1.732, y)) }),
   hairOf(hair, strands(0x24050a, 0x7c141e, 0.36)),
   { build: () => merged([...twice([shell(0)]), ...twice([shell(0.007)])]), material: paintedWith(miter) },
   { build: () => cloth(80, 8, (u, v) => { const angle = around(u); const out = 0.004 + 0.007 * Math.sin(v * Math.PI) ** 0.5; return turn([Math.sin(angle) * (0.0925 + out), mix(1.728, 1.768, v) + 0.006 * Math.cos(angle), Math.cos(angle) * (0.102 + out) - 0.004]); }, ofBone("head"), true), material: paintedWith(crown) },
@@ -328,7 +328,7 @@ const head: Skin[] = [
 export const XERA: Costume = {
   colors: { body: 0xd9a68e, joints: 0xd9a68e, armor: 0xb7a272, cloth: 0xddd7cf, accent: 0x6e101c, glow: 0xd8b060, shine: 0.25 },
   proportions: { head: 0.92 },
-  narrow: 0.9,
+  narrow: 0.88,
   upright: 0.8,
   openHands: 0.6,
   parts: [],

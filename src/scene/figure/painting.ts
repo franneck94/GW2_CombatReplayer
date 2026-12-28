@@ -15,7 +15,10 @@ export const smooth = (from: number, to: number, value: number) => {
 export const blend = (from: Rgb, to: Rgb, part: number): Rgb => [mix(from[0], to[0], part), mix(from[1], to[1], part), mix(from[2], to[2], part)];
 export const lit = (color: Rgb, light: number): Rgb => [color[0] * light, color[1] * light, color[2] * light];
 /** 1 in the middle, and less to all sides */
-export const bump = (x: number, y: number, wide: number, high: number) => Math.exp(-((x / wide) ** 2) - (y / high) ** 2);
+export const bump = (x: number, y: number, wide: number, high: number) => {
+  const away = (x * x) / (wide * wide) + (y * y) / (high * high);
+  return away > 12 ? 0 : Math.exp(-away);
+};
 /** 1 near a line, with soft edges */
 export const line = (away: number, thick: number, soft = thick * 0.35) => 1 - smooth(thick - soft, thick + soft, Math.abs(away));
 
@@ -33,24 +36,41 @@ export function curve(points: [place: number, value: number][]): (place: number)
   });
   return (place) => {
     if (place <= points[0][0]) return points[0][1];
-    const next = points.findIndex(([at]) => at >= place);
-    if (next < 0) return points[points.length - 1][1];
-    const [[from, start], [to, end]] = [points[next - 1], points[next]];
-    const [size, t] = [to - from, (place - from) / (to - from)];
+    if (place >= points[points.length - 1][0]) return points[points.length - 1][1];
+    let next = 1;
+    while (points[next][0] < place) next++;
+    const from = points[next - 1][0];
+    const start = points[next - 1][1];
+    const end = points[next][1];
+    const size = points[next][0] - from;
+    const t = (place - from) / size;
     return start * (1 + 2 * t) * (1 - t) ** 2 + slopes[next - 1] * size * t * (1 - t) ** 2 + end * t * t * (3 - 2 * t) + slopes[next] * size * t * t * (t - 1);
   };
 }
 
 /** Soft spots without a direction, from 0 to 1. They repeat after 1 in both directions. */
 export function spots(u: number, v: number, count: number, seed = 0): number {
-  const value = (x: number, y: number) => {
-    const sine = Math.sin((((x % count) + count) % count) * 127.1 + (((y % count) + count) % count) * 311.7 + seed * 74.7) * 43758.5453;
-    return sine - Math.floor(sine);
-  };
-  const [x, y] = [u * count, v * count];
-  const [left, low] = [Math.floor(x), Math.floor(y)];
-  const [across, up] = [smooth(0, 1, x - left), smooth(0, 1, y - low)];
-  return mix(mix(value(left, low), value(left + 1, low), across), mix(value(left, low + 1), value(left + 1, low + 1), across), up);
+  /* it is asked for millions of times, so it does without arrays */
+  const x = u * count;
+  const y = v * count;
+  const left = Math.floor(x);
+  const low = Math.floor(y);
+  let across = x - left;
+  let up = y - low;
+  across *= across * (3 - 2 * across);
+  up *= up * (3 - 2 * up);
+  const [x0, x1] = [left - Math.floor(left / count) * count, left + 1 - Math.floor((left + 1) / count) * count];
+  const [y0, y1] = [low - Math.floor(low / count) * count, low + 1 - Math.floor((low + 1) / count) * count];
+  const below = chance(x0, y0, seed) * (1 - across) + chance(x1, y0, seed) * across;
+  const above = chance(x0, y1, seed) * (1 - across) + chance(x1, y1, seed) * across;
+  return below * (1 - up) + above * up;
+}
+/** Always the same number from 0 to 1 for the same three whole numbers */
+function chance(x: number, y: number, seed: number): number {
+  let value = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(Math.round(seed * 8) + 1, 1274126177);
+  value = Math.imul(value ^ (value >>> 13), 1103515245);
+  value ^= value >>> 16;
+  return (value >>> 0) / 4294967296;
 }
 
 export interface Texel {
@@ -85,15 +105,19 @@ export function painting(width: number, height: number, at: (u: number, v: numbe
   const heights = new Float32Array(width * height);
   for (let index = 0; index < width * height; index++) {
     const texel = at(((index % width) + 0.5) / width, (Math.floor(index / width) + 0.5) / height);
-    for (let part = 0; part < 3; part++) color[index * 4 + part] = Math.min(255, Math.max(0, texel.color[part]));
+    color[index * 4] = Math.min(255, Math.max(0, texel.color[0]));
+    color[index * 4 + 1] = Math.min(255, Math.max(0, texel.color[1]));
+    color[index * 4 + 2] = Math.min(255, Math.max(0, texel.color[2]));
     heights[index] = texel.height ?? 0;
     surface[index * 4 + 1] = limit(texel.rough ?? 0.75) * 255;
     surface[index * 4 + 2] = limit(texel.metal ?? 0) * 255;
   }
   for (let index = 0; index < width * height; index++) {
-    const [x, y] = [index % width, Math.floor(index / width)];
-    const [across, up] = [heights[y * width + Math.min(width - 1, x + 1)] - heights[y * width + Math.max(0, x - 1)], heights[Math.min(height - 1, y + 1) * width + x] - heights[Math.max(0, y - 1) * width + x]].map((step) => -step * depth);
-    const size = Math.hypot(across, up, 1);
+    const x = index % width;
+    const y = Math.floor(index / width);
+    const across = -depth * (heights[y * width + Math.min(width - 1, x + 1)] - heights[y * width + Math.max(0, x - 1)]);
+    const up = -depth * (heights[Math.min(height - 1, y + 1) * width + x] - heights[Math.max(0, y - 1) * width + x]);
+    const size = Math.sqrt(across * across + up * up + 1);
     normal[index * 4] = (across / size) * 127.5 + 127.5;
     normal[index * 4 + 1] = (up / size) * 127.5 + 127.5;
     normal[index * 4 + 2] = (1 / size) * 127.5 + 127.5;

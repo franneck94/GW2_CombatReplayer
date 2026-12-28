@@ -1,309 +1,299 @@
-/* Sabetha, after docs/bosses/real_pics/Sabetha 2.png: long black waves, a red top under a laced corset, a black plate with golden edges on her right shoulder,
- * strapped sleeves and bracers, a red ball on a chain, boots up to over the knees, and a long leather coat that is open at the front and has a slit at the back. */
-import { Color, type BufferGeometry } from "three";
-import type { Bone, Part } from "../../figure/armor.ts";
-import { ball, box, join, mirror, plate, ring, rod, surface, tinted, tube } from "../../figure/geometry.ts";
+/* Sabetha, after docs/bosses/real_pics/Sabetha.png: long black waves, a red top above a corset with straps and buckles, a black plate with golden edges on her
+ * right shoulder, strapped sleeves and pointed bracers, a red ball on a chain, boots up to over the knees, and a long leather coat that is open at the front. */
+import type { BufferGeometry } from "three";
+import { arm, cloth, flipped, hand, leg, ofArm, ofBone, ofLeg, ofSkirt, ofTorso, onArm, onTorso, pinned, shoe, torso, WOMAN, type Point, type Skin, type Weigh } from "../../figure/anatomy.ts";
+import { fabric, folded, leather, merged, metal, metalwork, solid, strap, twice } from "../../figure/garments.ts";
+import { ball, box, join, plate, ring, rod, tube } from "../../figure/geometry.ts";
+import { blend, bump, curve, limit, line, lit, mix, once, painting, paintedWith, rgb, smooth, spots, type Rgb, type Texel } from "../../figure/painting.ts";
 import type { Costume } from "../look.ts";
 import { both } from "../sculpture.ts";
-import { chain, type Point } from "./bones.ts";
-import { SKIN, sabethaHead } from "./sabetha-head.ts";
+import { chain } from "./bones.ts";
+import { SABETHA_HEAD } from "./sabetha-head.ts";
 
-const [LEATHER, COAT, BORDER, BLACK, BELT, WINE, FLAME, OLIVE] = [0x37231a, 0x4c2418, 0x4e3d42, 0x120f0f, 0x4e2f1c, 0x4a1518, 0x7e2206, 0x3a2f1e];
-const [GOLD, SILVER, CRIMSON] = [0xb98a45, 0xb9bdc2, 0x7a0a20];
+const [SKIN, FLAME, BROWN, TAN, BLACK, MAUVE, COAT, OLIVE, WINE, GOLD, STEEL] = [0xcd9676, 0x761905, 0x3c281c, 0x6a4629, 0x15130f, 0x6a545a, 0x672f20, 0x3b3120, 0x4a0e14, 0xb98a48, 0x7c8086].map(rgb);
+const [GOLDEN, SILVER, CRIMSON] = [0xba8b45, 0xaab0b6, 0x7a0a20];
+const around = (u: number) => (u - 0.5) * Math.PI * 2;
+const dim = (texel: Texel, light: number, more = 0): Texel => ({ ...texel, color: lit(texel.color, light), height: (texel.height ?? 0) + more });
+/** A golden rim along the edge of a plate, and a dark line beside it */
+const rimmed = (texel: Texel, u: number, v: number, away: number, wide: number, color: Rgb = GOLD): Texel => (away < wide ? metal(color, u, v, 0.55 + 0.45 * Math.sin((away / wide) * Math.PI)) : dim(texel, 1 - 0.55 * smooth(wide * 1.6, wide, away)));
+/** Stitches along a line */
+const stitches = (away: number, along: number, size = 0.0014) => line(away, size) * smooth(-0.2, 0.2, Math.sin(along * 620));
 
-const mix = (from: number, to: number, part: number) => from + (to - from) * part;
-const limit = (value: number) => Math.min(1, Math.max(0, value));
-const color = (hex: number, light = 1) => new Color(hex).multiplyScalar(light);
-/** All of a shape in one color */
-const dye = (geometry: BufferGeometry, hex: number) => tinted(geometry, () => [0, [[0, hex]]]);
-/** A value along a line through pairs of a place and a value */
-function along(line: [place: number, value: number][], place: number): number {
-  const above = line.findIndex(([at]) => at >= place);
-  if (above <= 0) return above === 0 ? line[0][1] : line[line.length - 1][1];
-  const [[from, start], [to, end]] = [line[above - 1], line[above]];
-  return mix(start, end, (place - from) / (to - from));
-}
-/** The mannequin is much broader than she is. All places here are those before this. */
-const NARROW = 0.85;
-const FLAT = 0.84;
-/** How far the middle of her body is from the axis at each height */
-const SPINE: [number, number][] = [[0.9, -0.005], [1.0, -0.002], [1.1, 0.014], [1.2, 0.01], [1.3, -0.006], [1.4, -0.024], [1.5, -0.045], [1.57, -0.022]];
-/** A place around her body: the angle is 0 at the front and grows to her left */
-const about = (angle: number, radius: number, y: number, flat = FLAT): Point => [Math.sin(angle) * radius, y, Math.cos(angle) * radius * flat + along(SPINE, y)];
-/** Something flat that looks to the front is put on her body, and looks away from it */
-const put = (geometry: BufferGeometry, angle: number, radius: number, y: number, flat = FLAT) => geometry.rotateY(angle).translate(...about(angle, radius, y, flat));
-/** Around her body, from a lower to an upper edge */
-const wrap = (columns: number, rows: number, bottom: (angle: number) => number, top: (angle: number) => number, radius: (y: number, angle: number) => number, paint: (y: number, angle: number, up: number) => Color, flat = FLAT) =>
-  surface(columns, rows, (u, v) => {
-    const angle = (u - 0.5) * Math.PI * 2;
-    const y = mix(bottom(angle), top(angle), v);
-    return [about(angle, radius(y, angle), y, flat), paint(y, angle, v)];
-  });
-
-/** The frame of a buckle */
+/** Something that looks to the front is put on her body, and looks away from it */
+const put = (geometry: BufferGeometry, angle: number, y: number, lift: number, tilt = 0) => { const [x, up, z] = onTorso(WOMAN, angle, y, lift); return geometry.rotateX(tilt).rotateY(angle * 0.92).translate(x, up, z); };
 const frame = (width: number, height: number, thick: number) => join(
-  ...both((side) => box(thick, height, thick).translate((side * width) / 2, 0, 0)), ...both((side) => box(width + thick, thick, thick).translate(0, (side * height) / 2, 0)),
+  ...both((side) => tube([[side * width / 2, -height / 2, 0], [side * width / 2, height / 2, 0]], [thick, thick], 6)), ...both((side) => tube([[-width / 2, side * height / 2, 0], [width / 2, side * height / 2, 0]], [thick, thick], 6)),
 );
-const diamond = (size: number, thick = 0.008) => plate([[0, size], [size, 0], [0, -size], [-size, 0]], thick, 0.004);
-
-/** The arms of the mannequin are a bit behind and below the places here. */
-const onArm = (bone: Bone, geometry: BufferGeometry) => (bone.includes("arm") ? geometry.translate(0, -0.018, -0.055) : geometry);
-/** Everything on one bone: cloth and leather, and metal */
-function wear(bone: Bone, cloth: () => BufferGeometry[], metal?: () => BufferGeometry[]): Part[] {
-  return [{ bone, finish: "cloth", build: () => onArm(bone, join(...cloth())) }, ...(metal ? [{ bone, finish: "armor", build: () => onArm(bone, join(...metal())) } satisfies Part] : [])];
-}
-/** The same on both arms or legs. It is built for the left one. */
-function wearBoth(bone: "upper_arm" | "forearm" | "thigh" | "shin" | "foot", cloth: () => BufferGeometry[], metal?: () => BufferGeometry[]): Part[] {
-  return [...wear(`${bone}L`, cloth, metal), ...wear(`${bone}R`, () => [mirrored(join(...cloth()))], metal && (() => [mirrored(join(...metal()))]))];
-}
-/** With its colors, which stay with their corners as mirror() swaps two of each face */
-function mirrored(geometry: BufferGeometry): BufferGeometry {
-  const other = mirror(geometry);
-  const { array } = other.attributes.color;
-  for (let index = 0; index < array.length; index += 9) for (let axis = 0; axis < 3; axis++) [array[index + 3 + axis], array[index + 6 + axis]] = [array[index + 6 + axis], array[index + 3 + axis]];
-  return other;
-}
+const diamond = (size: number, thick = 0.006) => plate([[0, size], [size, 0], [0, -size], [-size, 0]], thick, 0.004);
 
 /* ---- the upper body ---- */
 
-const BUST: [number, number][] = [[1.2, 0.13], [1.26, 0.144], [1.32, 0.157], [1.38, 0.158], [1.44, 0.152]];
-/** The gathered red top. Its folds meet in the middle. */
-const top = () => wrap(96, 14, () => 1.23, (angle) => 1.42 + limit(Math.abs(angle) - 1.5) * 0.07, (y, angle) => {
-  const swell = Math.exp(-(((Math.abs(angle) - 0.46) / 0.34) ** 2) - ((y - 1.315) / 0.058) ** 2) * 0.04;
-  return along(BUST, y) + swell + limit(Math.abs(angle) - 1.2) * 0.024 + Math.cos(angle * 30 + (y - 1.3) * 30 * Math.sign(angle)) * 0.0022;
-}, (y, angle) => color(FLAME, (0.25 + limit((y - 1.24) / 0.11) * 0.6) * (0.8 + Math.cos(angle * 30 + (y - 1.3) * 30 * Math.sign(angle)) * 0.25) * (Math.abs(angle) < 0.05 ? 0.5 : 1)));
+const [LOW, HIGH] = [1.0, 1.66];
+/** The corset is pointed below, and follows her chest above. */
+const CORSET_TOP = (side: number) => 1.292 + 0.02 * bump(side - 0.55, 0, 0.4, 1) + 0.01 * smooth(1.2, 2.2, side);
+const STRAPS = [1.255, 1.192, 1.13];
+const clothing = once(() => painting(704, 640, (u, v) => {
+  const [angle, y] = [around(u), mix(LOW, HIGH, v)];
+  const side = Math.abs(angle);
+  const neck = 1.492;
+  if (y > neck) return { color: blend(SKIN, rgb(0x7a4030), 0.45 * smooth(neck + 0.022, neck, y) + 0.2 * smooth(1.55, 1.6, y)), rough: 0.55 };
+  if (y > 1.425) {
+    /* a collar of red leather with sewn plates */
+    const seams = Math.min(Math.abs(Math.sin(angle * 3.2 + (y - 1.43) * 14)) * 0.1, Math.abs(y - 1.46 - 0.008 * Math.cos(angle * 6)));
+    const base = leather(blend(rgb(0x4e1414), rgb(0x6e2a24), smooth(1.44, 1.47, y) * smooth(1.2, 0.5, side)), u, v, { worn: 0.5 });
+    return dim(base, 1 - 0.5 * line(seams, 0.0025) - 0.4 * smooth(neck - 0.012, neck, y), -0.3 * line(seams, 0.0025));
+  }
+  if (y > 1.398) {
+    const base = leather(BLACK, u, v);
+    const edge = Math.min(y - 1.398, 1.425 - y);
+    return edge < 0.004 ? dim(leather(TAN, u, v), 1.1, 0.5) : dim(base, 1, 0.3);
+  }
+  const top = CORSET_TOP(side);
+  if (y > top) {
+    /* the red top, gathered in the middle */
+    const gathered = Math.sin(angle * 34 + Math.sign(angle) * (y - 1.35) * 26 * smooth(0.6, 0, side)) * 0.5 + 0.5;
+    const light = 0.62 + 0.55 * bump(side - 0.5, y - 1.352, 0.42, 0.042) - 0.35 * bump(angle, y - 1.33, 0.07, 0.06) - 0.4 * smooth(top + 0.018, top, y);
+    const base = fabric(side > 1.7 ? rgb(0x4a0c0c) : FLAME, u, v, { worn: 0.2 });
+    return dim(folded(base, gathered, 0.55), light, 0);
+  }
+  /* the corset: plates of leather with seams, darker below her chest */
+  const low = 1.075 - 0.03 * smooth(0.5, 0, side);
+  if (y < low) return leather(rgb(0x2a1c14), u, v);
+  const seam = Math.min(...[0.3, 0.95, 1.55, 2.25].map((at) => Math.abs(side - at - 0.06 * Math.sin((y - 1.1) * 16)) * 0.12));
+  const scallop = Math.abs(((y - 1.16) % 0.0625) - 0.031) * 0.7 + 0.004 - Math.abs(side - 0.16) * 0.09;
+  const base = leather(blend(BROWN, TAN, 0.35 * smooth(1.6, 0.4, side)), u, v, { worn: 0.6 });
+  if (side > Math.PI - 0.26) {
+    /* the lacing at her back */
+    const [across, up] = [(side - Math.PI) * Math.sign(angle) * 0.4 + 0.5, ((y - 1.05) / 0.045) % 1];
+    const lace = Math.min(Math.abs(across - 0.5 - (up - 0.5) * 0.18), Math.abs(across - 0.5 + (up - 0.5) * 0.18));
+    return line(lace, 0.011) > 0.4 ? dim(leather(TAN, u, v), 0.9, 0.6) : dim(leather(BLACK, u, v), 0.9, 0);
+  }
+  const edge = Math.min(top - y, y - low);
+  if (edge < 0.006) return dim(leather(TAN, u, v), 0.95, 0.5);
+  return dim(base, (1 - 0.6 * line(seam, 0.0022)) * (0.72 + 0.28 * smooth(0, 0.03, edge)) * (1 - 0.4 * line(scallop, 0.0015)), 0.25 - 0.4 * line(seam, 0.0022) + 0.3 * stitches(seam - 0.0055, y));
+}, 8));
+const lifted = (angle: number, y: number) => {
+  const side = Math.abs(angle);
+  if (y > 1.38) return 0.0095 * smooth(1.5, 1.485, y) + 0.003 * smooth(1.39, 1.4, y) * smooth(1.432, 1.42, y);
+  const top = CORSET_TOP(side);
+  return mix(0.012, 0.005 + 0.0022 * Math.sin(angle * 34) * smooth(1.39, 1.37, y), smooth(top - 0.004, top + 0.006, y));
+};
+const strapPicture = once(() => painting(1024, 64, (u, v) => {
+  const base = leather(rgb(0x1a1613), u * 6, v);
+  const hole = Math.hypot(((u * 46) % 1) - 0.5, (v - 0.5) * 1.6);
+  const edge = Math.min(v, 1 - v);
+  return dim(base, hole < 0.16 ? 0.35 : 1 + 0.7 * line(edge - 0.1, 0.07), (hole < 0.16 ? -0.4 : 0) + 0.3 * line(edge - 0.1, 0.07));
+}, 5));
+const beltPicture = once(() => painting(1024, 64, (u, v) => { const edge = Math.min(v, 1 - v); return dim(leather(TAN, u * 6, v, { worn: 0.5 }), 1 - 0.5 * smooth(0.12, 0, edge) - 0.4 * line(edge - 0.2, 0.03), -0.3 * line(edge - 0.2, 0.03) + 0.4 * stitches((edge - 0.26) * 0.04, u)); }, 5));
 
-/** The collar of dark leather that lies on her chest and shoulders */
-const mantle = () => surface(64, 14, (u, v) => {
-  const angle = (u - 0.5) * Math.PI * 2;
-  const y = mix(1.42, 1.53, v);
-  const seam = Math.abs(Math.sin(angle * 3.5 + (y - 1.42) * 9));
-  const [x, , z] = about(angle, along([[1.42, 0.196], [1.45, 0.182], [1.485, 0.15], [1.51, 0.112], [1.53, 0.088]], y), y, 0.86);
-  /* higher at the sides, where it lies on the shoulders */
-  return [[x, y + (x / 0.19) ** 2 * 0.05, z], color(y > 1.515 ? 0x2c1312 : 0x471618, y < 1.432 ? 0.4 : 0.65 + limit(seam * 4) * 0.35)];
-});
+/** A plate of black leather with a golden rim, in pictures whose edges are those of the shape */
+const plated = (color: Rgb, rim: number, studs = false) => once(() => painting(256, 256, (u, v) => {
+  const away = Math.min(u, 1 - u, v, 1 - v);
+  const stud = studs && Math.hypot(((u * 7) % 1) - 0.5, (Math.min(v, 1 - v) - rim * 2.1) * 9) < 0.22;
+  const base = leather(color, u, v, { worn: 0.7 });
+  return stud ? metal(GOLD, u, v, 0.95) : rimmed(dim(base, 0.75 + 0.5 * smooth(0, 0.4, away)), u, v, away, rim);
+}, 7));
+/** A shell around the outer side of the left arm, which ends in a point */
+const shell = (from: number, long: number, point: number, spread: number, lift: (part: number) => number, weigh: Weigh = pinned(ofArm, [0.3, 1.44, 0])) => cloth(32, 26, (u, v) => {
+  const across = u * 2 - 1;
+  const angle = across * spread;
+  return onArm(WOMAN, angle, from + v * (long - point * Math.abs(across) ** 1.4), lift(v) + 0.006 * Math.cos(angle));
+}, weigh);
+/** The plates that hang from her right shoulder in front of her and behind. Its uv goes from one side to the other and upwards. */
+const hanging = (angle: number, turn: number) => cloth(20, 24, (u, v) => {
+  const wide = curve([[0, 0.012], [0.1, 0.032], [0.3, 0.046], [0.5, 0.04], [0.8, 0.054], [0.94, 0.05], [1, 0.032]])(v);
+  const side = u * 2 - 1;
+  const [x, , z] = onTorso(WOMAN, angle, 1.43, 0.026);
+  const [across, out] = [side * wide, 0.012 * (1 - side ** 2) + 0.012 * Math.sin(v * Math.PI)];
+  return [x + Math.cos(turn) * across + Math.sin(turn) * out, 1.352 + v * 0.155, z - Math.sin(turn) * across + Math.cos(turn) * out - 0.02 * v ** 3 * Math.sign(z)];
+}, pinned(ofTorso, onTorso(WOMAN, angle, 1.43)));
 
-const CORSET: [number, number][] = [[0.93, 0.166], [0.98, 0.156], [1.05, 0.134], [1.11, 0.125], [1.17, 0.13], [1.23, 0.146], [1.28, 0.157]];
-const STRAPS = [1.205, 1.14, 1.075];
-const waist = (y: number) => along(CORSET, y);
-function corset(): BufferGeometry[] {
-  const body = wrap(72, 40, (angle) => 1.0 - 0.055 * limit(1 - Math.abs(angle) / 0.55), (angle) => 1.245 + 0.018 * limit(1 - Math.abs(Math.abs(angle) - 0.62) / 0.5) - 0.02 * limit(1 - Math.abs(angle) / 0.2), (y) => waist(y) + 0.004, (y, angle, up) => {
-    const seam = [0.22, 0.95, 1.6, 2.3].some((at) => Math.abs(Math.abs(angle) - at) < 0.05);
-    return color(LEATHER, up > 0.95 || up < 0.04 ? 1.7 : seam ? 0.55 : 0.85 + Math.sin(angle * 9 + y * 40) * 0.12);
-  });
-  const straps = STRAPS.map((y) => wrap(64, 3, () => y - 0.0135, () => y + 0.0135, (at) => waist(at) + 0.01, (_, __, up) => color(BLACK, up < 0.1 || up > 0.9 ? 2.2 : 1)));
-  /* leaves of leather between the straps */
-  const leaves = [1.24, ...STRAPS.map((y) => y - 0.032)].flatMap((y) => both((side) => dye(put(plate([[0, 0], [0.017, 0.012], [0.04, 0], [0.017, -0.012]].map(([x, up]): [number, number] => [x * side, up]), 0.004), side * 0.02, waist(y) + 0.007, y), 0x5a3a24)));
-  /* the lacing at the back */
-  const laces = Array.from({ length: 5 }, (_, index) => both((side) => {
-    const y = 1.03 + index * 0.038;
-    return dye(tube([about(Math.PI - side * 0.24, waist(y) + 0.013, y), about(Math.PI, waist(y) + 0.022, y + 0.019), about(Math.PI + side * 0.24, waist(y + 0.038) + 0.013, y + 0.038)], [0.0035, 0.0035, 0.0035], 5), 0x5a3a24);
-  })).flat();
-  const panel = dye(surface(8, 8, (u, v) => { const y = mix(1.02, 1.225, v); return [about(Math.PI + (u - 0.5) * 0.5, waist(y) + 0.009, y), color(BLACK)]; }), BLACK);
-  return [body, ...straps, ...leaves, panel, ...laces];
-}
-
-/** A plate that lies around the upper arm like the shell of a crab, and ends in a point */
-interface Shell { start: number; long: number; point: number; radius: number; spread: number }
-/** A place on it: across is from -1 to 1, and along goes from the shoulder to its end */
-function onShell({ start, long, point, radius, spread }: Shell, across: number, part: number, lift = 0): Point {
-  const reach = part * (long - point * Math.abs(across) ** 1.3);
-  /* round where it covers the shoulder */
-  const round = radius * Math.sqrt(Math.max(0.05, 1 - (1 - limit(reach / 0.09)) ** 2 * 0.95)) * (1 - part * 0.12) + lift;
-  return [start + reach, 1.455 + Math.cos(across * spread) * round, -0.01 + Math.sin(across * spread) * round * 1.05];
-}
-const shell = (shape: Shell, paint: (edge: number) => Color) => surface(28, 22, (u, v) => [onShell(shape, u * 2 - 1, v), paint(Math.min((1 - Math.abs(u * 2 - 1)) * shape.spread * shape.radius, (1 - v) * shape.long))]);
-const shellEdge = (shape: Shell) => dye(tube([...[0.35, 0.7].map((part) => onShell(shape, -1, part)), ...Array.from({ length: 9 }, (_, index) => onShell(shape, index / 4 - 1, 1)), ...[0.7, 0.35].map((part) => onShell(shape, 1, part))], Array.from({ length: 13 }, () => 0.0065), 6), GOLD);
-const [CAP, PAULDRON, BELOW]: Shell[] = [
-  { start: 0.125, long: 0.155, point: 0.05, radius: 0.088, spread: 1.75 }, { start: 0.12, long: 0.17, point: 0.05, radius: 0.106, spread: 1.7 }, { start: 0.17, long: 0.245, point: 0.13, radius: 0.09, spread: 1.5 },
+const upperBody: Skin[] = [
+  { build: () => torso(WOMAN, { from: LOW, to: HIGH, columns: 144, rows: 110, lift: lifted }), material: paintedWith(clothing) },
+  { build: () => merged(STRAPS.map((y) => torso(WOMAN, { from: y - 0.0125, to: y + 0.0125, columns: 72, rows: 4, lift: 0.0165 }))), material: paintedWith(strapPicture) },
+  /* a belt from the shoulder plate across her back, and two that cross on her hips */
+  {
+    build: () => merged([
+      strap(WOMAN, { path: [[-2.3, 1.45], [-2.8, 1.41], [-3.4, 1.35], [-4.1, 1.3], [-4.6, 1.29]], width: 0.026, lift: 0.015 }),
+      ...[[0.028, 0.02, 0.7], [-0.03, 0.027, 0.2]].map(([tilt, lift, phase]) => cloth(80, 5, (u, v) => { const angle = around(u); return onTorso(WOMAN, angle, 1.028 + tilt * Math.sin(angle + phase) + (v - 0.5) * 0.038, lift + 0.003 * Math.sin(v * Math.PI)); }, ofTorso, true)),
+    ]),
+    material: paintedWith(beltPicture),
+  },
+  metalwork(() => [
+    solid([
+      ...STRAPS.flatMap((y): [BufferGeometry, number, number?][] => [
+        [put(diamond(0.019), 0, y, 0.024), GOLDEN], [put(diamond(0.011, 0.012), 0, y, 0.026), 0xe2c07a], ...both((side): [BufferGeometry, number] => [put(ball(0.0035, 2), side * 0.21, y - 0.031, 0.015), GOLDEN]),
+        [put(frame(0.026, 0.034, 0.0032), 0.62, y, 0.021), GOLDEN], [put(rod(0.0022, 0.0022, 0.03, 6).rotateZ(Math.PI / 2), 0.66, y, 0.024), GOLDEN], [put(frame(0.02, 0.032, 0.0028), -0.68, y, 0.021), 0x8a6a38],
+      ]),
+      ...[-0.36, -0.12, 0.12, 0.36].map((angle): [BufferGeometry, number] => [put(ball(0.0045, 2), angle, 1.44, 0.012), 0xe0c080]),
+      [put(frame(0.026, 0.03, 0.0035).rotateZ(0.3), 0.82, 1.405, 0.02), GOLDEN], [put(plate([[-0.02, 0.012], [0.02, 0.012], [0.02, -0.02], [0, -0.034], [-0.02, -0.02]], 0.004), 0.8, 1.38, 0.014), 0x5a3a22],
+    ], ofTorso),
+    /* the brooch at her neck: a dark stone in a frame, and curls above it */
+    solid([
+      [put(ball(0.02, 3).scale(1.15, 0.62, 0.45), 0, 1.485, 0.013), 0x191211], [put(ring(0.024, 0.0045).scale(1.3, 0.78, 1), 0, 1.485, 0.014), GOLDEN], ...both((side): [BufferGeometry, number] => [put(diamond(0.008), side * 0.45, 1.485, 0.016), GOLDEN]),
+      ...both((side): [BufferGeometry, number] => [put(tube([[side * 0.003, 0.018, 0], [side * 0.014, 0.034, -0.004], [side * 0.026, 0.024, -0.008], [side * 0.034, 0.036, -0.014], [side * 0.043, 0.028, -0.022]], [0.0035, 0.0045, 0.0045, 0.004, 0.001], 6), 0, 1.485, 0.012), GOLDEN]),
+    ], pinned(ofTorso, onTorso(WOMAN, 0, 1.485))),
+  ]),
+  /* her shoulders: a cap of red leather on the left one, black and gold in two layers on the right one */
+  { build: () => shell(0.165, 0.112, 0.012, 1.75, curve([[0, 0.004], [0.4, 0.016], [1, 0.02]])), material: paintedWith(once(() => painting(256, 256, (u, v) => { const stud = Math.hypot(((u * 9) % 1) - 0.5, (v - 0.9) * 6) < 0.22; return stud ? metal(GOLD, u, v, 0.9) : dim(leather(rgb(0x4e1a18), u, v, { worn: 0.6 }), 1 - 0.5 * line(v - 0.8, 0.02) - 0.3 * smooth(0.95, 1, v), -0.3 * line(v - 0.8, 0.02)); }, 6))) },
+  {
+    build: () => merged([flipped(shell(0.16, 0.13, 0.035, 1.8, curve([[0, 0.012], [0.3, 0.032], [1, 0.044]]))), flipped(shell(0.23, 0.17, 0.085, 1.45, curve([[0, 0.02], [0.4, 0.032], [1, 0.034]]))), hanging(-0.82, -0.35), hanging(-2.45, Math.PI + 0.45)]),
+    material: paintedWith(plated(rgb(0x1d1b1c), 0.055)),
+  },
+  metalwork(() => [flipped(solid([0, 0.045, 0.09].map((x, index): [BufferGeometry, number] => [plate([[-0.012, 0.02], [0.012, 0.02], [0.012, -0.012], [0, -0.026], [-0.012, -0.012]], 0.005).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(0.215, 1.531 - index * 0.004, -0.11 + x), 0x6a4a2c]), pinned(ofArm, [0.3, 1.44, 0])))], 0.6, 0.1),
 ];
 
-/** The flared bracer. Two plates of its outer side stand out in points towards the elbow. */
-const BRACER: [number, number][] = [[0.53, 0.058], [0.6, 0.05], [0.72, 0.042]];
-/** Where it begins at each angle, which is 0 at the outer side of the arm */
-const bracerStart = (angle: number) => 0.6 - 0.075 * limit(1 - Math.abs(Math.abs(angle) - 0.55) / 0.5) - 0.03 * limit(1 - Math.abs(Math.abs(angle) - 1.9) / 0.5);
-const onBracer = (angle: number, x: number, lift = 0): Point => {
-  const radius = along(BRACER, x) + lift + limit((0.6 - x) / 0.07) * 0.014;
-  return [x, 1.455 + Math.cos(angle) * radius, -0.013 + Math.sin(angle) * radius];
-};
-const bracer = () => surface(48, 14, (u, v) => {
-  const angle = (u - 0.5) * Math.PI * 2;
-  return [onBracer(angle, mix(bracerStart(angle), 0.72, v)), color(0x161417, 0.8 + Math.sin(angle * 5) * 0.2)];
-});
-const bracerEdges = () => {
-  const around = (count: number, at: (angle: number) => Point) => Array.from({ length: count + 1 }, (_, index) => at((index / count - 0.5) * Math.PI * 2));
-  const line = (points: Point[], thick: number) => dye(tube(points, points.map(() => thick), 5), GOLD);
-  return [
-    line(around(30, (angle) => onBracer(angle, bracerStart(angle), 0.002)), 0.0048), line(around(30, (angle) => onBracer(angle, bracerStart(angle) + 0.055, 0.001)), 0.0035),
-    line(around(16, (angle) => onBracer(angle, 0.722)), 0.0075), line(around(16, (angle) => onBracer(angle, 0.69)), 0.0035),
-    ...both((side) => line([onBracer(side * 0.55, 0.6, 0.002), onBracer(side * 0.35, 0.65, 0.002), onBracer(side * 0.5, 0.72, 0.002)], 0.0035)),
-    ...both((side) => { const [x, y, z] = onBracer(side * 0.55, 0.535); return dye(tube([[x + 0.03, y, z], [x, y + 0.012, z + side * 0.006], [x - 0.036, y + 0.026, z + side * 0.014]], [0.01, 0.008, 0.001], 5), GOLD); }),
-  ];
-};
-/** The black and golden plate that hangs over the shoulder, before the chest and behind it */
-const shield = () => {
-  const outline: [number, number][] = [[-0.045, 0.085], [0.045, 0.09], [0.062, 0.05], [0.05, 0.0], [0.056, -0.055], [0.02, -0.075], [-0.02, -0.075], [-0.054, -0.055], [-0.046, 0.0], [-0.06, 0.05]];
-  const edge = [...outline, outline[0]].map(([x, y]): Point => [x, y, 0.01]);
-  return {
-    cloth: [dye(plate(outline, 0.01), 0x1a1a1d), ...[-0.026, 0.004, 0.034].map((x, index) => dye(plate([[-0.012, 0.05], [0.012, 0.05], [0.012, -0.012], [0, -0.024], [-0.012, -0.012]], 0.006).scale(1, index === 1 ? 1.2 : 0.8, 1).translate(x, 0.022, 0.012), 0x5a3f28))],
-    metal: [...edge.slice(1).map((to, index) => dye(tube([edge[index], to], [0.0055, 0.0055], 5), GOLD)), dye(diamond(0.018).scale(1.3, 0.8, 1).translate(0, -0.062, 0.012), GOLD), dye(frame(0.036, 0.03, 0.006).translate(0, 0.075, 0.016), GOLD)],
-  };
-};
-const shieldAt = (geometry: BufferGeometry, atBack: boolean) => (atBack ? geometry.rotateX(0.12).rotateY(Math.PI + 0.25).translate(-0.135, 1.45, -0.175) : geometry.rotateX(-0.14).rotateY(-0.25).translate(-0.135, 1.45, 0.116));
+/* ---- the arms ---- */
+
+const [SLEEVE_FROM, SLEEVE_TO] = [0.2, 0.752];
+const SLEEVE = curve([[0.2, 0], [0.29, 0], [0.294, 0.009], [0.304, 0.009], [0.308, 0.006], [0.428, 0.006], [0.432, 0.01], [0.44, 0.01], [0.445, 0.003], [0.515, 0.004], [0.52, 0.013], [0.545, 0.014], [0.552, 0.006], [0.7, 0.007], [0.708, 0.014], [0.728, 0.015], [0.735, 0.008], [0.752, 0.004]]);
+const sleeves = once(() => painting(384, 768, (u, v) => {
+  const x = mix(SLEEVE_FROM, SLEEVE_TO, v);
+  if (x < 0.29) return { color: blend(SKIN, rgb(0x8a4a38), 0.3 * smooth(0.27, 0.29, x)), height: spots(u, v, 90) * 0.02, rough: 0.55 };
+  if (x < 0.306 || (x > 0.43 && x < 0.442) || (x > 0.706 && x < 0.73)) return metal(GOLD, u, v, 0.6 + 0.4 * Math.sin(x * 900) ** 2);
+  if (x < 0.43) {
+    /* tan leather with three black straps */
+    const [at, on] = [(x - 0.306) / 0.0413, ((x - 0.306) / 0.0413) % 1];
+    const isStrap = on > 0.3 && on < 0.78;
+    const stud = Math.hypot((((u * 6 + Math.floor(at) * 0.5) % 1) - 0.5) * 1.3, (on - 0.54) * 1.2) < 0.14;
+    if (isStrap && stud) return metal(GOLD, u, v, 1);
+    return isStrap ? dim(leather(BLACK, u, v), 1.1, 0.5) : dim(leather(TAN, u, v, { worn: 0.5 }), 1 - 0.45 * smooth(0.12, 0, Math.min(Math.abs(on - 0.3), Math.abs(on - 0.78))), 0);
+  }
+  if (x > 0.518 && x < 0.55) return folded(fabric(WINE, u, v, { worn: 0.4 }), Math.sin(u * 60 + Math.sin(x * 400)) * 0.5 + 0.5, 0.5);
+  if (x > 0.73) return leather(rgb(0x4a2f1f), u, v);
+  return folded(fabric(rgb(0x1b1817), u, v), Math.sin(x * 260 + Math.sin(u * 12) * 2) * 0.5 + 0.5, 0.5);
+}, 7));
+const glove = once(() => painting(256, 256, (u, v) => { const seam = line(Math.abs(u - 0.5) - 0.2, 0.012); return dim(leather(rgb(0x553421), u, v, { worn: 0.5 }), 1 - seam * 0.45, -seam * 0.3); }, 4));
+/** The plates of a bracer. They are pointed towards the elbow, where they stand away from the arm. */
+const bracer = (point: number, start: number, end: number, spread: number, lift: number) => cloth(36, 22, (u, v) => {
+  const across = u * 2 - 1;
+  return onArm(WOMAN, across * spread, mix(start - point * (1 - Math.min(1, Math.abs(across) * 1.15)) ** 0.8 + 0.012 * Math.sin(Math.abs(across) * 9), end, v), lift + 0.02 * (1 - v) ** 2);
+}, pinned(ofArm, [0.64, 1.44, 0]));
+const arms: Skin[] = [
+  { build: () => merged(twice([arm(WOMAN, { from: SLEEVE_FROM, to: SLEEVE_TO, columns: 40, rows: 100, lift: (_, x) => SLEEVE(x) })])), material: paintedWith(sleeves) },
+  { build: () => merged(twice(hand(WOMAN, 0.0016))), material: paintedWith(glove) },
+  { build: () => merged(twice([bracer(0.05, 0.585, 0.71, 2.4, 0.012), bracer(0.06, 0.6, 0.665, 1.25, 0.02), bracer(0.055, 0.635, 0.7, 0.95, 0.024)])), material: paintedWith(plated(rgb(0x1f1d1e), 0.06, true)) },
+];
 
 /* ---- the lower body ---- */
 
-/** One half of the coat, from the edge at the front to the slit at the back. The borders are as wide as in the picture, in meters. */
-function coat(): { cloth: BufferGeometry; metal: BufferGeometry[] } {
-  const radius = (y: number) => along([[0.13, 0.355], [0.35, 0.3], [0.6, 0.246], [0.85, 0.205], [0.95, 0.188], [1.02, 0.172]], y);
-  const front = (y: number) => along([[0.13, 0.56], [0.6, 0.66], [0.9, 0.78], [1.02, 0.92]], y);
-  const back = (y: number) => Math.PI - along([[0.13, 0.2], [0.4, 0.13], [0.66, 0.02], [0.68, 0], [1.02, 0]], y);
-  /* where the color changes, from the front edge, and from the back edge */
-  const strips: [width: number, hex: number, lift: number][] = [[0.026, BORDER, 0.005], [0.04, BLACK, 0], [0.016, BORDER, 0.005]];
-  const columns: { at: (length: number) => number; hex: number; lift: number }[] = [];
-  let start = 0;
-  for (const [width, hex, lift] of strips) {
-    const from = start;
-    columns.push({ at: () => from + 0.0005, hex, lift }, { at: () => from + width - 0.0005, hex, lift });
-    start += width;
+const onHips = (angle: number, y: number, lift: number, flare: number): Point => { const [x, , z] = onTorso(WOMAN, angle, Math.max(y, 0.93), lift + Math.max(0, 0.93 - y) * flare); return [x, y, z]; };
+const skirt = once(() => painting(1024, 192, (u, v) => {
+  if (v < 0.13) { const lace = Math.abs(Math.sin(u * 260)) * Math.abs(Math.sin((v / 0.13) * Math.PI)); return { color: lit(rgb(0x8a8480), 0.35 + 0.75 * lace), height: lace * 0.6, rough: 0.7 }; }
+  return dim(folded(fabric(rgb(0x550a0d), u * 5, v, { worn: 0.25 }), Math.sin(u * Math.PI * 2 * 26) * 0.5 + 0.5, 0.75), 0.75 + 0.35 * (1 - v));
+}, 6));
+
+/** One half of the coat, from its edge at the front to the slit at the back */
+const RADIUS = curve([[0.14, 0.352], [0.5, 0.272], [0.9, 0.206], [1.0, 0.183], [1.08, 0.158], [1.125, 0.142]]);
+const FRONT = curve([[0.14, 0.62], [0.5, 0.78], [0.9, 0.98], [1.125, 0.86]]);
+const BACK = curve([[0.14, 0.12], [0.5, 0.075], [0.8, 0.012], [0.83, 0.0], [1.125, 0]]);
+const [HEM, WAIST] = [0.14, 1.125];
+const coatLength = (y: number) => (Math.PI - BACK(y) - FRONT(y)) * RADIUS(y) * 0.88;
+const coatFold = (u: number, y: number) => Math.sin(u * 15 + 0.6) * 0.012 * smooth(0.95, 0.2, y);
+const coat = () => cloth(72, 60, (u, v) => {
+  const y = mix(HEM, WAIST, v) + 0.012 * Math.sin(u * 9) * (1 - v) ** 3;
+  const angle = mix(FRONT(y), Math.PI - BACK(y), u);
+  const radius = RADIUS(y) + coatFold(u, y) + 0.004 * Number(v > 0.97);
+  return [Math.sin(angle) * radius, y, Math.cos(angle) * radius * 0.78 - 0.006 - 0.02 * (1 - v)];
+}, ofSkirt(0.8));
+const coatPicture = once(() => painting(640, 896, (u, v) => {
+  const y = mix(HEM, WAIST, v);
+  const [length, up] = [coatLength(y), y - HEM];
+  const [front, back] = [u * length, (1 - u) * length];
+  const mauve = () => leather(MAUVE, u * 2, v * 2, { worn: 0.6 });
+  const waist = WAIST - y;
+  if (waist < 0.032) return dim(mauve(), 1 - 0.5 * smooth(0.006, 0, 0.032 - waist), 0.6);
+  /* the hem: mauve, olive with stitches, and mauve again */
+  const border = Math.min(front, back, up);
+  if (border < 0.021) return dim(mauve(), 1.05 - 0.45 * smooth(0.005, 0, 0.021 - border), 0.6);
+  if (up < 0.06) return dim(leather(OLIVE, u * 2, v * 2), 1 - 0.4 * smooth(0.028, 0.021, up) + 0.9 * (stitches(up - 0.028, front) + stitches(up - 0.054, front)), 0.2);
+  if (up < 0.073) return dim(mauve(), 1, 0.55);
+  if (front < 0.068) {
+    /* a black strip with silver rivets between two seams */
+    const at = ((y - 0.2) / 0.046) % 1;
+    const rivet = Math.hypot((front - 0.0445) / 0.0062, ((at - 0.5) * 0.046) / 0.0118);
+    if (rivet < 1 && y < 1.06 && y > 0.23) return metal(rgb(0xb4b4b8), u, v, 0.45 + 0.55 * Math.sqrt(1 - rivet ** 2));
+    return dim(leather(BLACK, u * 2, v * 2), (1 - 0.5 * smooth(1.6, 1, rivet)) * (1 + 2.4 * (stitches(front - 0.0285, y) + stitches(front - 0.0605, y))), 0);
   }
-  const seam = 0.56;
-  const field = (trim: (length: number) => [number, number]) => Array.from({ length: 12 }, (_, index) => ({ at: (length: number) => { const [first, last] = trim(length); return mix(first, last, index / 11); }, hex: COAT, lift: 0 }));
-  columns.push(...field((length) => [start + 0.0005, length * seam - 0.0125]), { at: (length) => length * seam - 0.012, hex: BORDER, lift: 0.004 }, { at: (length) => length * seam + 0.012, hex: BORDER, lift: 0.004 },
-    ...field((length) => [length * seam + 0.0125, length - 0.0255]), { at: (length) => length - 0.025, hex: BORDER, lift: 0.005 }, { at: (length) => length, hex: BORDER, lift: 0.005 });
-  /* the same for the hem and the waist, from the bottom */
-  const bands: [y: number, hex: number | undefined][] = [
-    [0.13, BORDER], [0.16, BORDER], [0.161, OLIVE], [0.203, OLIVE], [0.204, BORDER], [0.219, BORDER], [0.22, undefined],
-    ...Array.from({ length: 24 }, (_, index): [number, undefined] => [mix(0.24, 0.985, index / 23), undefined]), [0.986, BORDER], [1.02, BORDER],
-  ];
-  const cloth = surface(columns.length - 1, bands.length - 1, (u, v) => {
-    const [column, [y, hex]] = [columns[Math.round(u * (columns.length - 1))], bands[Math.round(v * (bands.length - 1))]];
-    const [from, to, size] = [front(y), back(y), radius(y)];
-    const angle = from + column.at((to - from) * size) / size;
-    const isBorder = column.hex === BORDER;
-    /* soft folds that become deeper towards the hem */
-    const fold = Math.sin(angle * 7 + 1) * 0.011 * limit((0.95 - y) / 0.7);
-    const paint = isBorder || hex === undefined ? column.hex : hex;
-    const light = paint === COAT ? 0.72 + limit((0.9 - y) / 0.7) * 0.3 + Math.sin(angle * 7 + 1) * 0.13 + (y > 0.9 ? -0.12 : 0) : 1;
-    return [about(angle, size + fold + (isBorder || hex !== undefined ? 0.004 : column.lift), y, 0.86), color(paint, light)];
-  });
-  const rivets = Array.from({ length: 15 }, (_, index) => {
-    const y = 0.26 + index * 0.05;
-    const angle = front(y) + 0.046 / radius(y);
-    return dye(put(ball(0.0085, 1).scale(0.75, 1.7, 0.6), angle, radius(y) + 0.004 + Math.sin(angle * 7 + 1) * 0.011 * limit((0.95 - y) / 0.7), y, 0.86), SILVER);
-  });
-  return { cloth, metal: rivets };
-}
+  if (front < 0.082) return dim(mauve(), 1, 0.55);
+  const seam = Math.abs(u - 0.6) * length;
+  if (seam < 0.0085) return dim(mauve(), 1, 0.5);
+  const fold = coatFold(u, y) / 0.024 + 0.5;
+  const shade = Math.min(front - 0.082, back - 0.021, seam - 0.0085, up - 0.073);
+  const base = leather(blend(COAT, rgb(0x33170f), limit(0.6 * smooth(0.75, 1.08, y) + 0.25 * spots(u, v, 6, 5))), u * 2, v * 2, { worn: 0.24 });
+  return dim(base, (0.72 + 0.5 * fold) * (0.6 + 0.4 * smooth(0, 0.016, shade)), fold * 0.2);
+}, 9));
 
-/** Folds of dark red cloth with a hem of gray lace */
-const skirt = () => wrap(120, 12, () => 0.79, () => 1.0, (y, angle) => along([[0.79, 0.186], [0.9, 0.176], [1.0, 0.158]], y) + Math.cos(angle * 26) * 0.005 * limit((1.0 - y) / 0.1), (_, angle, up) =>
-  (up < 0.1 ? color(0x56524f, 0.75 + Math.cos(angle * 90) * 0.3) : color(0x6a1012, 0.5 + Math.cos(angle * 26) * 0.18)), 0.88);
-/** A belt that hangs lower at one side */
-const belt = (tilt: number, away: number) => wrap(64, 5, (angle) => 0.918 + Math.sin(angle) * tilt, (angle) => 0.962 + Math.sin(angle) * tilt, (y) => along([[0.86, 0.212], [1.02, 0.19]], y) + away, (_, angle, up) =>
-  color(BELT, up < 0.1 || up > 0.9 ? 0.5 : 0.95 + Math.sin(angle * 11) * 0.12), 0.88);
-const pouch = (side: 1 | -1) => {
-  const at = (geometry: BufferGeometry) => geometry.rotateY((side * Math.PI) / 2).rotateZ(side * 0.1).translate(side * 0.246, 0.875, 0.0);
-  const flap: [number, number][] = [[-0.062, 0.088], [0.062, 0.088], [0.064, 0.0], [0.035, -0.022], [-0.035, -0.022], [-0.064, 0.0]];
-  return {
-    cloth: [dye(at(plate([[-0.055, 0.085], [0.055, 0.085], [0.064, 0.07], [0.064, -0.072], [0.05, -0.088], [-0.05, -0.088], [-0.064, -0.072], [-0.064, 0.07]], 0.038, 0.012)), 0x3a2015), dye(at(plate(flap, 0.006, 0.004).translate(0, 0, 0.036)), 0x4c2c1b)],
-    metal: [dye(at(frame(0.024, 0.03, 0.005).translate(0, -0.018, 0.046)), GOLD)],
-  };
+/** Red and brown leather in frames of dark steel. The panels have a height for their middle, half their height and a color. */
+const PANELS: [y: number, size: number, color: Rgb][] = [[0.71, 0.052, rgb(0x6a1206)], [0.6, 0.062, rgb(0x7c1a06)], [0.475, 0.056, rgb(0x55200f)], [0.365, 0.05, rgb(0x4a281a)], [0.265, 0.046, rgb(0x4a1e12)]];
+const [BOOT_LOW, BOOT_HIGH] = [0.16, 0.768];
+const inPanel = (angle: number, y: number) => {
+  const nearest = PANELS.reduce((best, panel) => (Math.abs(panel[0] - y) / panel[1] < Math.abs(best[0] - y) / best[1] ? panel : best));
+  const middle = Math.abs(angle) < Math.PI / 2 ? angle : Math.PI - Math.abs(angle);
+  return { inside: 1 - ((Math.abs(y - nearest[0]) / nearest[1]) ** 1.5 + (Math.abs(middle) / 1.36) ** 1.5), color: nearest[2] };
 };
-/** The ball in its golden sickle, and the chains that hold it */
-function pendulum(): BufferGeometry[] {
-  const links = (points: Point[], count: number) => chain(points, [1, 1], count, (_, length, index) => ring(length * 0.62, 0.0042).scale(0.72, 1, 1).rotateY(index % 2 ? 1.3 : 0.25)).map((link) => dye(link, SILVER));
+const boots = once(() => painting(384, 768, (u, v) => {
+  const [angle, y] = [around(u), mix(BOOT_LOW, BOOT_HIGH, v)];
+  if (y > BOOT_HIGH - 0.022) return metal(rgb(0x8e9094), u, v, 0.55 + 0.4 * Math.sin(((BOOT_HIGH - y) / 0.022) * Math.PI));
+  const { inside, color } = inPanel(angle, y);
+  if (inside > 0.26) return dim(folded(leather(color, u, v, { worn: 0.4 }), Math.sin(angle * 9 + y * 60) * 0.5 + 0.5, 0.2), 0.55 + 0.6 * smooth(0.26, 0.75, inside), 0.35 * inside);
+  if (inside > -0.42) {
+    const rivet = Math.hypot((((angle + 9) * 1.6) % 1) - 0.5, (inside + 0.08) * 2.4) < 0.17;
+    return rivet ? metal(rgb(0xa0825a), u, v, 1) : metal(STEEL, u, v, 0.35 + 0.35 * smooth(-0.42, -0.3, inside) + 0.3 * line(inside - 0.2, 0.05) + 0.2 * line(inside + 0.34, 0.05), { tarnish: 0.6 });
+  }
+  return metal(rgb(0x2c2c30), u, v, 0.55, { tarnish: 0.7, shine: 0.4 });
+}, 9));
+const shoes = once(() => painting(256, 256, (u, v) => { const crease = Math.sin(v * 70 + Math.sin(u * 20)) * bump(0, v - 0.52, 1, 0.12) * 0.5; return dim(leather(rgb(0x1b1a1c), u, v, { worn: 0.8 }), 1 - 0.35 * crease, crease * 0.3); }, 5));
+
+/** A bag of leather with a flap. Its uv goes around it and upwards. */
+function bag(side: 1 | -1): BufferGeometry[] {
+  const place = (x: number, y: number, z: number): Point => { const lean = side * 0.1; return [side * 0.224 + z * side + (y + 0.02) * -lean, 0.915 + y, -x * side - 0.012]; };
+  const hull = (wide: number, high: number, deep: number, middle: number, out: number) => cloth(40, 24, (u, v) => {
+    const [angle, up] = [around(u), (v - 0.5) * Math.PI];
+    const round = (value: number, power: number) => Math.sign(value) * Math.abs(value) ** power;
+    const flat = Math.abs(Math.cos(up)) ** 0.24;
+    return place(round(Math.sin(angle), 0.34) * wide * flat, middle + round(Math.sin(up), 0.34) * high, out + round(Math.cos(angle), 0.4) * deep * flat);
+  }, pinned(ofSkirt(0.45), [side * 0.17, 0.9, 0]), true);
+  return [hull(0.066, 0.092, 0.031, 0, 0.012), hull(0.069, 0.052, 0.034, 0.044, 0.014)];
+}
+const bags = once(() => painting(384, 256, (u, v) => { const front = Math.min(Math.abs(u - 0.5) * 4, 1); const rim = Math.min(Math.abs(front - 0.52) * 0.14, Math.abs(v - 0.1) * 0.2, Math.abs(v - 0.9) * 0.2); return dim(leather(rgb(0x47291b), u * 2, v, { worn: 0.65 }), 1 - 0.45 * line(rim, 0.004), 0.4 * stitches(rim - 0.008, u * 0.5 + v * 0.3) - 0.3 * line(rim, 0.004)); }, 6));
+
+/** The red ball in its golden sickle, and the chains that hold it */
+function pendulum(): [BufferGeometry, number][] {
+  const links = (points: Point[], count: number) => chain(points, [1, 1], count, (_, length, index) => ring(length * 0.6, 0.0046).scale(0.74, 1, 1).rotateY(index % 2 ? 1.25 : 0.2)).map((link): [BufferGeometry, number] => [link, SILVER]);
+  const [x, y, z] = [0.052, 0.905, 0.182];
   return [
-    dye(ball(0.043, 3).translate(0.045, 0.80, 0.225), CRIMSON), dye(ring(0.05, 0.0085, Math.PI * 1.25).scale(1, 1, 1.3).rotateZ(Math.PI * 0.95).translate(0.045, 0.80, 0.228), GOLD), dye(rod(0.008, 0.011, 0.03, 8).translate(0.052, 0.855, 0.226), GOLD),
-    ...links([[-0.078, 0.965, 0.185], [-0.075, 0.9, 0.215], [-0.035, 0.845, 0.225], [0.01, 0.815, 0.228]], 6), ...links([[0.055, 0.865, 0.225], [0.1, 0.885, 0.213], [0.145, 0.945, 0.17]], 5),
-    dye(ball(0.012, 1).translate(-0.078, 0.972, 0.185), GOLD), dye(diamond(0.02).scale(0.45, 1.5, 1).rotateZ(-0.45).translate(-0.02, 0.965, 0.185), GOLD), dye(ball(0.011, 1).translate(0.147, 0.952, 0.17), GOLD),
+    [ball(0.036, 4).translate(x, y, z), CRIMSON], [ring(0.043, 0.007, Math.PI * 1.3).scale(1, 1, 1.4).rotateZ(Math.PI * 0.9).translate(x, y, z + 0.004), GOLDEN], [rod(0.007, 0.011, 0.024, 10).translate(x + 0.004, y + 0.044, z), GOLDEN],
+    [ball(0.012, 2).scale(1, 1.3, 0.5).translate(x - 0.016, y + 0.018, z + 0.03), GOLDEN],
+    ...links([[-0.09, 1.045, 0.128], [-0.082, 0.985, 0.152], [-0.044, 0.93, 0.172], [0.004, 0.915, 0.18]], 6), ...links([[x + 0.012, y + 0.052, z], [0.098, 0.966, 0.165], [0.135, 1.025, 0.13]], 5),
+    [plate([[0, 0.05], [0.008, 0.012], [0, -0.03], [-0.008, 0.012]], 0.005).rotateZ(-0.5).translate(-0.062, 1.045, 0.142), 0xd4b468], [ball(0.011, 2).translate(-0.092, 1.05, 0.128), GOLDEN], [tube([[0.13, 1.03, 0.13], [0.145, 1.045, 0.118], [0.15, 1.062, 0.108]], [0.004, 0.008, 0.002], 6), GOLDEN],
   ];
 }
 
-/** A tight boot around a leg: red panels in frames of dark steel. Each panel has a height for its middle. */
-const boot = (bottom: number, upper: number, girth: [number, number][], panels: [y: number, size: number, hex: number][]) => surface(72, 76, (u, v) => {
-  const angle = (u - 0.5) * Math.PI * 2;
-  const y = mix(bottom, upper, v);
-  const nearest = panels.reduce((best, panel) => (Math.abs(panel[0] - y) / panel[1] < Math.abs(best[0] - y) / best[1] ? panel : best));
-  const middle = Math.abs(angle) < Math.PI / 2 ? angle : Math.abs(angle) - Math.PI;
-  /* a shield with corners at its sides */
-  const inside = 1 - ((Math.abs(y - nearest[0]) / nearest[1]) ** 1.5 + (Math.abs(middle) / 1.2) ** 1.25);
-  const red = limit((inside - 0.2) * 14);
-  const [middleX, middleZ] = [0.092, along([[0.15, -0.045], [0.25, -0.051], [0.35, -0.048], [0.45, -0.029], [0.55, 0.012], [0.75, 0.012]], y)];
-  const radius = along(girth, y) + (red > 0 ? inside * 0.004 : 0.005) + (upper - y < 0.022 && upper > 0.6 ? 0.008 : 0);
-  const paint = upper - y < 0.022 && upper > 0.6 ? color(0x6a6c70) : color(0x1c1b1e, inside > 0.06 && inside < 0.2 ? 3 : 1).lerp(color(nearest[2], (0.45 + inside * 0.5) * (0.85 + Math.sin(angle * 40) * 0.12)), red);
-  return [[middleX + Math.sin(angle) * radius, y, Math.cos(angle) * radius + middleZ], paint];
-});
-
-const parts = (build: (side: 1 | -1) => { cloth: BufferGeometry[]; metal: BufferGeometry[] }) => ({ cloth: () => both(build).flatMap(({ cloth }) => cloth), metal: () => both(build).flatMap(({ metal }) => metal) });
-const pouches = parts(pouch);
+const legSkin = once(() => painting(64, 128, (u, v) => ({ color: blend(SKIN, rgb(0x8a4a38), 0.35 * smooth(0.12, 0, v) + 0.45 * smooth(0.55, 0.9, v)), height: spots(u, v, 40) * 0.02, rough: 0.55 }), 2));
+const lowerBody: Skin[] = [
+  { build: () => merged(twice([leg(WOMAN, { from: 0.74, to: 0.99, rows: 20 })])), material: paintedWith(legSkin) },
+  { build: () => torso(WOMAN, { from: 0.85, to: 1.03, columns: 48, rows: 16, lift: 0.002 }), material: paintedWith(shoes) },
+  { build: () => cloth(208, 14, (u, v) => { const angle = around(u); return onHips(angle, mix(0.82, 1.04, v), 0.012 + 0.0065 * Math.sin(angle * 26) * (1 - v * 0.7), 0.32); }, ofSkirt(0.7), true), material: paintedWith(skirt) },
+  { build: () => merged(twice([coat()])), material: paintedWith(coatPicture) },
+  { build: () => merged(twice([leg(WOMAN, { from: BOOT_LOW, to: BOOT_HIGH, columns: 52, rows: 72, lift: (angle, y) => { const { inside } = inPanel(angle, y); return y > BOOT_HIGH - 0.022 ? 0.009 : 0.004 + 0.003 * smooth(0, 0.08, inside) - 0.003 * smooth(0.2, 0.3, inside) + 0.007 * Math.max(0, inside); } })])), material: paintedWith(boots) },
+  { build: () => merged(twice([...shoe({ heel: 0.05, wide: 1.02, toe: 0.176 }), leg(WOMAN, { from: 0.075, to: 0.205, columns: 32, rows: 10, lift: (_, y) => 0.007 + 0.007 * smooth(0.17, 0.2, y) })])), material: paintedWith(shoes) },
+  { build: () => merged([...bag(1), ...bag(-1)]), material: paintedWith(bags) },
+  metalwork(() => [
+    solid(pendulum(), pinned(ofSkirt(0.35), [0, 0.9, 0.15])),
+    ...both((side) => solid([[frame(0.024, 0.03, 0.0032).rotateY((side * Math.PI) / 2).translate(side * 0.274, 0.905, -0.012), GOLDEN], [box(0.008, 0.06, 0.018).translate(side * 0.27, 0.925, -0.012), 0x2c1810]], pinned(ofSkirt(0.45), [side * 0.17, 0.9, 0]))),
+    /* a strap with a buckle on each shoe */
+    ...twice([solid([[tube([[0.047, 0.045, 0.012], [0.055, 0.092, 0.028], [0.089, 0.108, 0.03], [0.123, 0.092, 0.028], [0.131, 0.045, 0.012]], [0.007, 0.008, 0.009, 0.008, 0.007], 7), 0x4a2c1c], [diamond(0.014).rotateX(-0.8).translate(0.089, 0.117, 0.036), GOLDEN]], ofBone("footL"))]),
+    ...twice([solid([[diamond(0.01).rotateY(0).translate(0.089, 0.655, 0.074), 0x9a7a50]], pinned(ofLeg, [0.089, 0.65, 0]))]),
+  ]),
+];
 
 export const SABETHA: Costume = {
-  colors: { body: SKIN, joints: SKIN, armor: 0xffffff, cloth: 0xffffff, accent: WINE, glow: GOLD, shine: 0.1 },
-  painted: true,
-  /* gloves, black sleeves and boots. What is below the corset can never be seen as skin. */
-  dyes: [[/hand|f_|thumb/, 0x3a2417], [/forearm/, 0x151112], [/foot|toe/, 0x141212], [/shin/, 0x2a120e], [/spine003|breast/, 0x40100a], [/shoulder/, 0x401416], [/spine00[12]|hips|spine$/, 0x2a1a13]],
-  proportions: { handL: 0.92, handR: 0.92 },
-  narrow: NARROW,
-  without: /neck|head|foot|toe/,
-  openHands: 0.7,
-  slim: 0.026,
+  colors: { body: 0xcd9676, joints: 0xcd9676, armor: 0xffffff, cloth: 0xffffff, accent: 0x4a1518, glow: GOLDEN, shine: 0.1 },
+  proportions: { head: 0.94 },
+  narrow: 0.88,
   upright: 0.8,
-  parts: [
-    ...sabethaHead(NARROW),
-    ...wear("spine003", () => [
-      top(), mantle(),
-      wrap(64, 3, () => 1.4, () => 1.43, () => 0.18, (_, __, up) => color(0x1c1110, up < 0.15 || up > 0.85 ? 2 : 1)),
-      /* a belt from the shoulder plate across her back */
-      dye(tube([[-0.13, 1.44, -0.16], [0.0, 1.35, -0.168], [0.14, 1.27, -0.105]], [0.016, 0.016, 0.016], 6), BELT),
-      ...[false, true].flatMap((atBack) => shield().cloth.map((geometry) => shieldAt(geometry, atBack))),
-      dye(put(ball(0.02, 2).scale(1.25, 0.8, 0.4), 0, 0.15, 1.49, 0.88), 0x1a1012),
-    ], () => [
-      /* the brooch at her collar, three studs, and the buckle on her left */
-      dye(put(ring(0.024, 0.0055).scale(1.35, 0.85, 1), 0, 0.158, 1.49, 0.88), GOLD),
-      ...both((side) => dye(tube([[side * 0.004, 1.515, 0.068], [side * 0.022, 1.53, 0.06], [side * 0.034, 1.518, 0.06], [side * 0.05, 1.54, 0.05]], [0.004, 0.006, 0.005, 0.002], 5), GOLD)),
-      ...[-0.32, 0, 0.32].map((angle) => dye(put(ball(0.0065, 1), angle, 0.186, 1.447, 0.88), 0xe0c88a)),
-      dye(put(frame(0.03, 0.036, 0.006), 0.72, 0.188, 1.405), GOLD),
-      ...[false, true].flatMap((atBack) => shield().metal.map((geometry) => shieldAt(geometry, atBack))),
-    ]),
-    ...wear("spine002", corset, () => [
-      ...STRAPS.map((y) => dye(put(diamond(0.019), 0, waist(y) + 0.013, y), GOLD)), ...STRAPS.map((y) => dye(put(ball(0.006, 1), 0, waist(y) + 0.022, y), 0xe0c88a)),
-      ...STRAPS.flatMap((y) => both((side) => dye(put(frame(0.026, 0.036, 0.0065), side * 0.85, waist(y) + 0.014, y), GOLD))),
-      ...[1.24, ...STRAPS.map((y) => y - 0.032)].flatMap((y) => both((side) => dye(put(ball(0.0035, 1), side * 0.13, waist(y) + 0.012, y), GOLD))),
-    ]),
-
-    /* the shoulders: two layers of black and gold on the right one, a small cap of red leather on the left one */
-    ...wear("upper_armL", () => [shell(CAP, (away) => color(0x4c1a1a, away < 0.008 ? 0.35 : away < 0.02 ? 0.7 : 1))]),
-    ...wear("upper_armR", () => [mirrored(join(shell(PAULDRON, () => color(0x1b1b1e)), shell(BELOW, () => color(0x17171a)))), dye(plate([[-0.02, 0.026], [0.02, 0.026], [0.024, -0.012], [0, -0.034], [-0.024, -0.012]], 0.008).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(-0.23, 1.562, -0.01), 0x5a3f28)],
-      () => [mirrored(join(shellEdge(PAULDRON), shellEdge(BELOW)))]),
-    ...wearBoth("upper_arm", () => [
-      surface(24, 20, (u, v) => {
-        const [angle, x] = [u * Math.PI * 2, mix(0.3, 0.435, v)];
-        const strap = Math.abs(((v * 3) % 1) - 0.5) < 0.24;
-        return [[x, 1.455 + Math.cos(angle) * (0.05 + (strap ? 0.004 : 0)), -0.01 + Math.sin(angle) * (0.05 + (strap ? 0.004 : 0))], strap ? color(0x131112) : color(0x5a3c26)];
-      }),
-    ], () => [dye(tube([[0.3, 1.496, 0.028], [0.37, 1.498, 0.029], [0.437, 1.494, 0.027]], [0.0065, 0.0055, 0.0065], 5), GOLD), dye(ring(0.052, 0.0045).rotateY(Math.PI / 2).translate(0.3, 1.455, -0.01), GOLD), dye(ball(0.012, 1).translate(0.45, 1.495, 0.016), GOLD)]),
-    ...wearBoth("forearm", () => [
-      dye(tube([[0.44, 1.488, 0.0], [0.5, 1.491, 0.0], [0.56, 1.491, 0]], [0.016, 0.016, 0.013], 6), 0x5a3c26),
-      /* the black sleeve below, also around the elbow */
-      dye(ball(0.045, 2).translate(0.452, 1.455, -0.012), 0x131112), dye(tube([[0.44, 1.455, -0.012], [0.5, 1.455, -0.014], [0.57, 1.455, -0.014]], [0.045, 0.044, 0.043], 14), 0x131112),
-      dye(ring(0.043, 0.011).rotateY(Math.PI / 2).translate(0.53, 1.455, -0.015), WINE),
-      bracer(),
-      dye(rod(0.038, 0.043, 0.03, 14).rotateZ(Math.PI / 2).translate(0.73, 1.455, -0.012), 0x3a2417),
-    ], bracerEdges),
-
-    ...wear("hips", () => [skirt(), belt(0.052, 0.004), belt(-0.046, 0.009), ...pouches.cloth(), ...both((side) => (side > 0 ? coat().cloth : mirrored(join(coat().cloth))))],
-      () => [...pouches.metal(), ...pendulum(), ...both((side) => (side > 0 ? join(...coat().metal) : mirrored(join(...coat().metal))))]),
-
-    ...wearBoth("thigh", () => [boot(0.5, 0.735, [[0.5, 0.056], [0.6, 0.064], [0.735, 0.074]], [[0.67, 0.056, 0x541207], [0.55, 0.066, 0x661806]]), dye(ball(0.056, 2).translate(0.092, 0.5, -0.006), 0x1c1b1e)]),
-    ...wearBoth("shin", () => [
-      boot(0.17, 0.52, [[0.17, 0.04], [0.3, 0.051], [0.4, 0.058], [0.52, 0.057]], [[0.55, 0.066, 0x661806], [0.43, 0.054, 0x44140a], [0.33, 0.048, 0x4a2415], [0.235, 0.046, 0x3e2013]]),
-      dye(rod(0.046, 0.054, 0.11, 16).translate(0.09, 0.15, -0.044), 0x17171a), dye(ring(0.052, 0.006).rotateX(Math.PI / 2).translate(0.09, 0.205, -0.046), 0x34363c),
-    ]),
-    ...wearBoth("foot", () => [
-      /* pointed shoes with a heel */
-      dye(tube([[0.1, 0.08, -0.075], [0.1, 0.071, -0.02], [0.1, 0.055, 0.05], [0.1, 0.042, 0.12], [0.1, 0.028, 0.175], [0.1, 0.02, 0.205]], [0.042, 0.05, 0.047, 0.042, 0.029, 0.006], 14), 0x141416),
-      dye(box(0.056, 0.02, 0.13).translate(0.1, 0.01, 0.105), 0x0a0a0b), dye(rod(0.016, 0.03, 0.06, 12).translate(0.1, 0.03, -0.075), 0x0a0a0b),
-      dye(tube([[0.052, 0.06, 0.0], [0.065, 0.1, 0.03], [0.1, 0.113, 0.045], [0.135, 0.1, 0.03], [0.148, 0.06, 0.0]], [0.01, 0.011, 0.011, 0.011, 0.01], 6), 0x3a2417),
-    ], () => [dye(diamond(0.017).rotateX(-0.8).translate(0.1, 0.12, 0.06), GOLD)]),
-  ],
+  openHands: 0.7,
+  parts: [],
+  skins: [...SABETHA_HEAD, ...upperBody, ...arms, ...lowerBody],
 };
