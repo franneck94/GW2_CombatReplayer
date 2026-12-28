@@ -1,9 +1,10 @@
 /* The strikes of End of Dragons: the hideout of the Aetherblades, Ankka, Minister Li and the Dragonvoid */
-import type { Actor, Phase } from "../replay/model.ts";
+import type { Events } from "../replay/build/events.ts";
+import type { Actor, Fixture, Phase } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { castsOf, npcsOf } from "./casts.ts";
 import { goneAt } from "./phases/tools.ts";
-import { area, findGadgets, isNear, timesOpen, timesWith, toFixture, type TimeSpan } from "./tools.ts";
+import { area, findGadgets, isNear, standing, timesOpen, timesWith, toFixture, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 /** The middle of the arena, where the lamps draw a ring on the ground */
@@ -114,11 +115,33 @@ export const xunlaiJadeJunkyard: EncounterModule = {
   },
 };
 
+/**
+ * Between the roofs is no bridge: a floating disc of jade carries each player along a line. The log has a gadget for each ride, which
+ * moves along the line above the feet of the player.
+ */
+const RIDE = { hitbox: 50, health: 14_940, length: 300, above: 101, linger: 300, pause: 1500 };
+const DISC = { radius: 42, waiting: 75 };
+/** Beside the edge of the lower roof, where the line to the upper one starts, a larger disc waits. That it does is a guess. */
+const STATIONS: [number, number, number][] = [[-22139, -15124, -10476]];
+
+function floatingDiscs(events: Events): Fixture[] {
+  const rides = findGadgets(events, ({ agent, history: { pathPoints: path, maxHealth } }) => agent.hitboxWidth === RIDE.hitbox && maxHealth === RIDE.health && !isNear(path.slice(-3), path, RIDE.length));
+  const moving = rides.map((ride) => {
+    const path = ride.history.buildPath();
+    for (let index = 2; index < path.points.length; index += 3) path.points[index] -= RIDE.above;
+    /* the same gadget can carry somebody again later */
+    const starts = [...path.times].filter((time, index) => index === 0 || time - path.times[index - 1] > RIDE.pause);
+    const times = starts.flatMap((start, index) => [start, path.times.findLast((time) => time < (starts[index + 1] ?? Infinity))! + RIDE.linger]);
+    return { ...toFixture("disc", ride, { radius: DISC.radius }), path, states: { times, names: times.map((_, index) => (index % 2 ? "off" : "on")) } };
+  });
+  return [...moving, ...STATIONS.map((point): Fixture => ({ kind: "disc", ...standing(point), radius: DISC.waiting, states: { times: [-1e9], names: ["on"] } }))];
+}
+
 export const kainengOverlook: EncounterModule = {
   adjust({ events, replay }) {
     const [min, max] = FENCE_WIDTHS;
     const fences = findGadgets(events, ({ agent, point, history }) => agent.hitboxWidth >= min && agent.hitboxWidth <= max && history.states.names.includes("on") && FENCE_HEIGHTS.some((height) => Math.abs(point[2] - height) < 5));
-    replay.fixtures.push(...fences.map((fence) => toFixture("fence", fence, { radius: fence.agent.hitboxWidth })));
+    replay.fixtures.push(...fences.map((fence) => toFixture("fence", fence, { radius: fence.agent.hitboxWidth })), ...floatingDiscs(events));
   },
 };
 

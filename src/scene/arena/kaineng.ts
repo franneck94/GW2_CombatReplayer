@@ -1,12 +1,10 @@
-/* The roofs above New Kaineng City: a large one, a smaller one above it with a bridge of jade between them, and the high roofs where the guards of Minister Li wait */
-import { Group, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from "three";
-import { box } from "../figure/geometry.ts";
+/* The roofs above New Kaineng City: a large one, a smaller one above it with only a line for floating discs between them, and the high roofs where the guards of Minister Li wait */
+import { Group, Vector3 } from "three";
 import { METERS } from "../space.ts";
 import { combineBlueprints, cutOut, polygonBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
 import type { Sample } from "./heights.ts";
 import type { StagePlan } from "./plans.ts";
 import { buildRailing, placePagodas, type PagodaPlace } from "./scenery/pagodas.ts";
-import { repeat } from "./scenery/tools.ts";
 import { Site } from "./site.ts";
 import type { Theme } from "./theme.ts";
 
@@ -31,8 +29,8 @@ const LOOKOUTS: Roof[] = [
   { x: -19646, y: -17130, z: -11563, width: 455, depth: 372, degrees: 39.5 },
   { x: -19019, y: -12718, z: -11508, width: 371, depth: 387, degrees: 36 },
 ];
-const BRIDGE_WIDTH = 5.4;
-const JADE_TILE = 0.86;
+/** Where the railings are open for the discs, see fixtures/discs.ts */
+const GAP = 5.4;
 const RAIL_STEP = 2.2;
 const RED_WOOD = 0x8a2018;
 const TEAL_STONE = 0x24565c;
@@ -52,34 +50,17 @@ function sideOf({ x, y, z, width, degrees }: Roof, direction: 1 | -1): Vector3 {
   return new Vector3(x + Math.cos(angle) * direction * (width / 2), -z, -(y + Math.sin(angle) * direction * (width / 2))).multiplyScalar(METERS);
 }
 
-function buildBridge(from: Vector3, to: Vector3) {
-  const direction = to.clone().sub(from);
-  const length = direction.length();
-  direction.normalize();
-  const sideways = new Vector3().crossVectors(direction, new Vector3(0, 1, 0)).normalize();
-  const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(direction, new Vector3().crossVectors(sideways, direction), sideways));
-  const [columns, rows] = [Math.floor(BRIDGE_WIDTH / JADE_TILE), Math.floor(length / JADE_TILE)];
-  const tiles = Array.from({ length: columns * rows }, (_, index) => {
-    const [column, row] = [index % columns, Math.floor(index / columns)];
-    const place = from.clone().addScaledVector(direction, (row + 0.5) * (length / rows)).addScaledVector(sideways, (column - (columns - 1) / 2) * JADE_TILE);
-    return new Matrix4().compose(place, turn, new Vector3(1, 1, 1));
-  });
-  const jade = new MeshStandardMaterial({ color: 0x1c8f7a, emissive: 0x2fe0b0, emissiveIntensity: 0.6, roughness: 0.25, transparent: true, opacity: 0.85 });
-  const frame = [-1, 1].map((side) => new Matrix4().compose(from.clone().lerp(to, 0.5).addScaledVector(sideways, side * (BRIDGE_WIDTH / 2 + 0.2)), turn, new Vector3(length, 1, 1)));
-  return new Group().add(repeat(box(JADE_TILE - 0.07, 0.14, JADE_TILE - 0.07), jade, tiles), repeat(box(1, 0.5, 0.3), new MeshStandardMaterial({ color: TEAL_STONE, roughness: 0.8 }), frame));
-}
-
 function decorate() {
   const [start, end] = [sideOf(UPPER, 1), sideOf(LOWER, -1)];
   const rails = [UPPER, LOWER].flatMap((roof) => {
     const site = new Site(polygonBlueprint(corners(roof)), 0, -roof.z * METERS);
     return site.edges(RAIL_STEP).flat().map((edge) => ({ ...edge, y: site.floor }));
   });
-  const isFree = ({ x, z }: { x: number; z: number }) => [start, end].every((place) => Math.hypot(x - place.x, z - place.z) > BRIDGE_WIDTH / 2 + 0.6);
+  const isFree = ({ x, z }: { x: number; z: number }) => [start, end].every((place) => Math.hypot(x - place.x, z - place.z) > GAP / 2 + 0.6);
   const towers = LOOKOUTS.map(({ x, y, z, width, depth, degrees }): PagodaPlace => ({
     x: x * METERS, z: -y * METERS, top: -z * METERS, turn: (degrees * Math.PI) / 180, width: (width / 2) * METERS, depth: (depth / 2) * METERS, storeys: 6, hasFlatRoof: true,
   }));
-  return { object: new Group().add(buildRailing(rails.filter(isFree), { wood: RED_WOOD, stone: TEAL_STONE }), placePagodas(towers, LOOK), buildBridge(start, end)), update: () => {} };
+  return { object: new Group().add(buildRailing(rails.filter(isFree), { wood: RED_WOOD, stone: TEAL_STONE }), placePagodas(towers, LOOK)), update: () => {} };
 }
 
 export function planKaineng(theme: Theme, samples: Sample[], picture: Blueprint | undefined): StagePlan {
