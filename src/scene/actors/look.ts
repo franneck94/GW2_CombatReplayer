@@ -13,6 +13,12 @@ export interface Costume {
   slim?: number;
   /** How far the legs stay together, from 0 to 1. Without it they stand wide apart, which does not fit under a long narrow coat. */
   upright?: number;
+  /** How wide and deep everything is compared to the mannequin, which has broad shoulders and strong limbs. The height stays. */
+  narrow?: number;
+  /** The bones whose part of the mannequin is left out, as the costume has a shape of its own there */
+  without?: RegExp;
+  /** How far the fingers are stretched, from 0 to 1. Without it the hands are fists. */
+  openHands?: number;
   /** What it wears has its own colors in each corner: `cloth` is cloth and leather then, and `armor` is metal. */
   painted?: boolean;
   /** Colors for the parts of the body that belong to some bones, like gloves or tight sleeves. The first one that fits counts. */

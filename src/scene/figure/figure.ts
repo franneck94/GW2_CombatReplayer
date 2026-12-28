@@ -44,6 +44,9 @@ export interface FigureStyle {
   slim?: number;
   /** See Costume */
   upright?: number;
+  narrow?: number;
+  without?: RegExp;
+  openHands?: number;
   dyes?: [bones: RegExp, color: number][];
 }
 
@@ -142,6 +145,25 @@ function dyed(mesh: SkinnedMesh, dyes: [bones: RegExp, color: number][], skin: C
   return geometry;
 }
 
+/** The body without the faces that belong to some bones */
+function stripped(mesh: SkinnedMesh, bones: RegExp): BufferGeometry {
+  const geometry = mesh.geometry.clone();
+  const { position, skinIndex, skinWeight } = geometry.attributes;
+  const isGone = Array.from({ length: position.count }, (_, index) => {
+    let weight = 0;
+    for (let slot = 0; slot < 4; slot++) if (bones.test(mesh.skeleton.bones[skinIndex.getComponent(index, slot)].name)) weight += skinWeight.getComponent(index, slot);
+    return weight > 0.5;
+  });
+  const corners = geometry.index ? Array.from(geometry.index.array) : Array.from({ length: position.count }, (_, index) => index);
+  const kept: number[] = [];
+  for (let index = 0; index < corners.length; index += 3) {
+    const face = corners.slice(index, index + 3);
+    if (!face.every((corner) => isGone[corner])) kept.push(...face);
+  }
+  geometry.setIndex(kept);
+  return geometry;
+}
+
 /** The axes of a weapon in the rest pose, where the arms point to the sides and the thumbs to the front */
 function weaponMatrix(hold: Hold, isRight: boolean): Matrix4 {
   const side = isRight ? -1 : 1;
@@ -183,6 +205,8 @@ export class Figure {
   private legTurn = 0;
   /** The bones of the legs in the rest pose, for those who keep their legs together */
   private readonly straight = new Map<Object3D, Quaternion>();
+  /** The same for the fingers of open hands */
+  private readonly fingers = new Map<Object3D, Quaternion>();
   /** How high the joints of the feet are in the rest pose */
   private ankles = 0;
   /** The bones that the legs were turned with, as the animation had left them */
@@ -201,6 +225,8 @@ export class Figure {
     });
     if (style.upright) for (const [name, bone] of this.bones) if (/^(?:thigh|shin|foot)/.test(name)) this.straight.set(bone, bone.quaternion.clone());
     if (style.upright) this.ankles = this.lowestAnkle();
+    if (style.openHands) for (const [name, bone] of this.bones) if (/^(?:f_|thumb)/.test(name)) this.fingers.set(bone, bone.quaternion.clone());
+    if (style.narrow) this.model.scale.set(style.narrow, 1, style.narrow);
     for (const part of style.outfit) this.addPart(part);
     for (const [bone, size] of Object.entries(style.proportions ?? {})) this.bones.get(bone)?.scale.setScalar(size);
   }
@@ -210,6 +236,7 @@ export class Figure {
     const material = new MeshStandardMaterial({ color: isJoints ? this.style.joints : this.style.body, roughness: 0.7, metalness: 0.1 });
     mesh.material = material;
     if (this.style.slim) mesh.geometry = this.source.slimmedBody(mesh, this.style.slim);
+    if (this.style.without) mesh.geometry = stripped(mesh, this.style.without);
     if (this.style.dyes) {
       mesh.geometry = dyed(mesh, this.style.dyes, material.color);
       material.color.set(0xffffff);
@@ -223,15 +250,16 @@ export class Figure {
   }
 
   private addPart(part: Part): void {
-    const mesh = new Mesh(this.source.geometryOf(part), part.tint === undefined ? this.style.materials[part.finish] : this.tinted(part.tint, part.shine));
+    const mesh = new Mesh(this.source.geometryOf(part), part.tint === undefined ? this.style.materials[part.finish] : this.tinted(part.tint, part.shine, part.picture));
     mesh.castShadow = part.finish !== "glow";
     this.bones.get(part.bone)?.add(mesh);
   }
 
-  private tinted(color: number, shine = 0): MeshStandardMaterial {
-    const key = `${color} ${shine}`;
+  private tinted(color: number, shine = 0, picture?: Part["picture"]): MeshStandardMaterial {
+    const map = picture?.map();
+    const key = `${color} ${shine} ${map?.uuid}`;
     let material = this.tints.get(key);
-    if (!material) this.tints.set(key, (material = new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: shine, roughness: 0.6, side: DoubleSide, forceSinglePass: true })));
+    if (!material) this.tints.set(key, (material = new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: shine, map: map ?? null, roughness: picture?.roughness ?? 0.6, side: DoubleSide, forceSinglePass: true })));
     return material;
   }
 
@@ -315,6 +343,10 @@ export class Figure {
     this.blend(this.source.upperClips, this.upperActions, pose.upper, pose.upperProgress, UPPER_WEIGHT, blend, 1);
     this.mixer.update(elapsed);
     this.straighten(pose);
+    for (const [bone, rest] of this.fingers) {
+      this.unturned.set(bone, bone.quaternion.clone());
+      bone.quaternion.slerp(rest, this.style.openHands!);
+    }
     this.turnLegs(pose, blend);
   }
 

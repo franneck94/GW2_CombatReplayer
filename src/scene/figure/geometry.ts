@@ -132,6 +132,15 @@ export function surface(columns: number, rows: number, at: (u: number, v: number
   return geometry;
 }
 
+/** The same with texture coordinates instead of colors, for a surface that gets a picture */
+export function sheet(columns: number, rows: number, at: (u: number, v: number) => [x: number, y: number, z: number], picture: (u: number, v: number) => [u: number, v: number] = (u, v) => [u, v]): BufferGeometry {
+  const white = new Color(0xffffff);
+  const geometry = surface(columns, rows, (u, v) => [at(u, v), white]);
+  geometry.deleteAttribute("color");
+  const places = Array.from({ length: (columns + 1) * (rows + 1) }, (_, index) => picture((index % (columns + 1)) / columns, Math.floor(index / (columns + 1)) / rows));
+  return geometry.setAttribute("uv", new BufferAttribute(new Float32Array(places.flat()), 2));
+}
+
 /** The same for the other side of a body */
 export function mirror(part: BufferGeometry): BufferGeometry {
   const geometry = part.index ? part.toNonIndexed() : part.clone();

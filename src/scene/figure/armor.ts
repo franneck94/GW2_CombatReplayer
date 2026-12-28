@@ -2,10 +2,10 @@
  * Clothes and armor for the professions. All parts are placed on the figure in its rest pose:
  * it looks along +z, its arms point to the sides, its left side is at +x.
  */
-import { DoubleSide, MeshStandardMaterial, type BufferGeometry } from "three";
+import { DoubleSide, MeshStandardMaterial, type BufferGeometry, type Texture } from "three";
 import { ball, bowl, box, cone, join, mirror, plate, ring, rod, turned } from "./geometry.ts";
 
-export type Bone = "head" | "spine003" | "spine002" | "hips" | "upper_armL" | "upper_armR" | "forearmL" | "forearmR" | "shinL" | "shinR" | "thighL" | "thighR" | "footL" | "footR";
+export type Bone = "head" | "neck" | "spine003" | "spine002" | "hips" | "upper_armL" | "upper_armR" | "forearmL" | "forearmR" | "shinL" | "shinR" | "thighL" | "thighR" | "footL" | "footR";
 export type Finish = "armor" | "cloth" | "accent" | "glow";
 export interface Part {
   bone: Bone;
@@ -14,6 +14,8 @@ export interface Part {
   tint?: number;
   /** How bright a color of its own shines */
   shine?: number;
+  /** A picture on its surface, together with a tint. The shape needs texture coordinates for it. */
+  picture?: { map: () => Texture; roughness: number };
   build: () => BufferGeometry;
 }
 
