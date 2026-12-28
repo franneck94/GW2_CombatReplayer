@@ -145,6 +145,8 @@ export interface Actor {
   end: number;
   /** 1 while it was near enough to the recording player */
   presence: StepTrack;
+  /** 1 while it is out of the fight and comes back later. Only for those whose encounter knows that */
+  absent?: StepTrack;
   maxHealth: number;
   path: PathTrack;
   /** The direction in radians, counterclockwise from the east */

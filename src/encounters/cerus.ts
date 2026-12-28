@@ -2,7 +2,7 @@
 import type { Events, RawEffect } from "../replay/build/events.ts";
 import type { Actor, Cast, GroundShape, Link, StateTrack } from "../replay/model.ts";
 import { facingAt } from "../replay/tracks.ts";
-import { area } from "./tools.ts";
+import { area, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const ENVIOUS_GAZE = [69814, 70790];
@@ -22,8 +22,11 @@ const STATES: [name: string, skills: number[]][] = [
   ["petrify", PETRIFY],
 ];
 
-const SMASHES_FROM = 25989;
-const EMBODIMENTS = new Set([25989, 25967, 26049, 26034, 25677, 25700, 25686]);
+const CERUS = 25989;
+/** He has this while the embodiments are there instead of him (Invulnerability). */
+const SPLIT = 69722;
+/** He and his embodiments */
+const EMBODIMENTS = new Set([CERUS, 25967, 26049, 26034, 25677, 25700, 25686]);
 
 /** The wall starts to turn shortly after it appears and needs this long for a full circle. The second one is faster. */
 const WALL = { length: 2030, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
@@ -121,7 +124,10 @@ export const cerus: EncounterModule = {
       actor.states = statesOf(actor.casts);
       addWalls(actor, indicators(actor.speciesId, actor.start, actor.end), walls(actor.speciesId, actor.start, actor.end), replay.shapes, replay.links);
       addRage(actor, replay.shapes);
-      if (actor.speciesId === SMASHES_FROM) addSmashes(actor, replay.shapes);
+      if (actor.speciesId !== CERUS) continue;
+      addSmashes(actor, replay.shapes);
+      const splits = timesWith(actor, SPLIT);
+      actor.absent = { times: Int32Array.from(splits.flatMap(({ start, end }) => [start, end])), values: Float32Array.from(splits.flatMap(() => [1, 0])) };
     }
     replay.links.sort((a, b) => a.start - b.start);
   },

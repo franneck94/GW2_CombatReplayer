@@ -146,6 +146,7 @@ export class ActorView {
     this.isPresent = valueAt(actor.presence, time, 0) === 1;
     if (actor.kind === "player") return 1;
     if (time < actor.start || time > actor.end + 300) return 0;
+    if (actor.absent && valueAt(actor.absent, time, 0) === 1) return 0;
     const isDead = valueAt(actor.life, time, 0) === 2;
     if (isDead && time - actor.life.times[actor.life.times.length - 1] > CORPSE_SECONDS * 1000) return 0;
     if (this.isPresent) return 1;
