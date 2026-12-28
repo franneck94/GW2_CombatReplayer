@@ -23,9 +23,10 @@ export class GearTable {
     this.players = replay.actors.filter((actor) => actor.kind === "player").sort((a, b) => a.subgroup - b.subgroup);
     this.gear = gearBuffs(this.players);
     setStyle(this.root, "--columns", String(this.gear.length));
-    const heads = this.gear.map(({ info }) => {
+    const heads = this.gear.map(({ buff, info }) => {
       const head = element("span.number", icon(iconUrl(info.icon), "spec"));
-      head.title = `${info.name}: ${info.stacking ? "the average number of stacks" : "how much of the fight the player had it"}, without the time that they were dead`;
+      head.dataset.buff = String(buff);
+      head.dataset.note = `${info.stacking ? "Average number of stacks" : "How much of the fight the player had it"}, without the time that they were dead`;
       return head;
     });
     /* the heads are in the list, so that they stay above their columns next to a scrollbar */

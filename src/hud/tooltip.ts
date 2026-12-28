@@ -99,7 +99,7 @@ export class Tooltip {
 
   private showBuff(id: number, target: HTMLElement): void {
     const remaining = Number(target.dataset.remaining ?? 0);
-    this.root.replaceChildren(element("strong", buffs[id]?.name ?? this.nameOf(id)), remaining > 0 && remaining < 600 ? element("span.fact", `${remaining} s left`) : "");
+    this.root.replaceChildren(element("strong", buffs[id]?.name ?? this.nameOf(id)), remaining > 0 && remaining < 600 ? element("span.fact", `${remaining} s left`) : "", target.dataset.note ? element("span.fact", target.dataset.note) : "");
     this.place(target);
   }
 
