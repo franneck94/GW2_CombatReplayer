@@ -6,7 +6,7 @@ import { makeDraggable } from "../hud/draggable.ts";
 import { EventFeed } from "../hud/event-feed.ts";
 import { Labels } from "../hud/labels.ts";
 import { Minimap } from "../hud/minimap.ts";
-import { aliasesOf } from "../hud/names.ts";
+import { aliasesOf, buyersOf } from "../hud/names.ts";
 import { PhaseBanner } from "../hud/phase-banner.ts";
 import { SkillBarView } from "../hud/skill-bar-view.ts";
 import { buildSkillIcons } from "../hud/skill-icons.ts";
@@ -46,6 +46,7 @@ export class ReplayScreen {
   readonly player: Player;
   private readonly settings = loadSettings();
   private readonly aliases: Map<number, string>;
+  private readonly buyers: Set<number>;
   private readonly skillBar: SkillBarView;
   private readonly targetFrame: TargetFrame;
   private readonly allyBars: AllyBars;
@@ -98,6 +99,7 @@ export class ReplayScreen {
   ) {
     this.player = new Player(replay.start, replay.end);
     this.aliases = aliasesOf(replay.actors);
+    this.buyers = buyersOf(replay.actors);
     this.broadcast = new Broadcast(replay);
     const skillName = (skill: number) => replay.skillNames[skill] ?? "";
     const seek = (time: number) => this.player.seek(time);
@@ -190,7 +192,7 @@ export class ReplayScreen {
   }
 
   private nameOf(actor: Actor): string {
-    return (this.settings.hidesNames ? this.aliases.get(actor.id) : undefined) ?? actor.name;
+    return (this.settings.hidesNames || this.buyers.has(actor.id) ? this.aliases.get(actor.id) : undefined) ?? actor.name;
   }
 
   private applySettings(): void {

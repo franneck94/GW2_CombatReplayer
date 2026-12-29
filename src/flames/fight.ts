@@ -5,7 +5,7 @@
 import { buffs } from "../data/index.ts";
 import type { EncounterContext } from "../encounters/types.ts";
 import { timesWith, type TimeSpan } from "../encounters/tools.ts";
-import { aliasesOf } from "../hud/names.ts";
+import { aliasesOf, buyersOf } from "../hud/names.ts";
 import { generationAt } from "../replay/boons.ts";
 import { ownerOf } from "../replay/build/agents.ts";
 import { damageAt } from "../replay/damage.ts";
@@ -21,6 +21,8 @@ export interface FlamePlayer extends Omit<RulePlayer, "role" | "xeraEarlyReturn"
   account: string;
   /** Instead of the name, if those of others are hidden */
   alias?: string;
+  /** Then the alias is always shown */
+  isBuyer: boolean;
   profession: string;
   spec: string;
   /** Quickness and alacrity for the subgroup, in percent */
@@ -212,6 +214,7 @@ export function describeFight(context: EncounterContext, mode: Mode | undefined)
   const seconds = Math.max(1, end / 1000);
   const players = replay.actors.filter((actor) => actor.kind === "player" && actor.subgroup < MAX_SUBGROUP);
   const aliases = aliasesOf(replay.actors);
+  const buyers = buyersOf(replay.actors);
   const sumOf = (list: "damage" | "cc", player: Actor, target: "boss" | "all", time = end) => damageAt(replay[list].find((sum) => sum.player === player.id)!, time, target);
   /* at the Twisted Castle there is nobody to hit */
   const target = players.some((player) => sumOf("damage", player, "boss") > 0) ? "boss" : "all";
@@ -251,6 +254,7 @@ export function describeFight(context: EncounterContext, mode: Mode | undefined)
         id: player.id,
         account: player.account,
         alias: aliases.get(player.id),
+        isBuyer: buyers.has(player.id),
         profession: player.profession,
         spec: player.spec,
         performance: {

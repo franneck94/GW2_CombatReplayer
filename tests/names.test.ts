@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aliasesOf } from "../src/hud/names.ts";
+import { aliasesOf, buyersOf } from "../src/hud/names.ts";
 import type { Actor } from "../src/replay/model.ts";
 
 const actor = (id: number, subgroup: number, spec: string, extra: Partial<Actor> = {}) => ({ id, kind: "player", subgroup, spec, name: `Name ${id}`, isRecorder: false, ...extra }) as Actor;
@@ -13,5 +13,11 @@ describe("hidden names", () => {
   it("keeps the name of the one who recorded the log, and of everything that is not a player", () => {
     const aliases = aliasesOf([actor(0, 1, "Reaper", { isRecorder: true }), actor(1, 1, "Tempest"), actor(2, 0, "", { kind: "npc" })]);
     expect([...aliases]).toEqual([[1, "Player 1 (group 1)"]]);
+  });
+
+  it("finds those who are alone in their subgroup, only if there are others", () => {
+    expect([...buyersOf([actor(0, 1, "Reaper"), actor(1, 1, "Tempest"), actor(2, 2, "Firebrand")])]).toEqual([2]);
+    expect([...buyersOf([actor(0, 1, "Reaper")])]).toEqual([]);
+    expect([...buyersOf([actor(0, 1, "Reaper"), actor(1, 1, "Tempest"), actor(2, 2, "Firebrand", { isRecorder: true })])]).toEqual([]);
   });
 });

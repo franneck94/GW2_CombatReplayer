@@ -9,6 +9,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Players:** the ▸ left of a log shows who was in the fight, and which specialization each one played.
 - **Setting:** attacks and effects of the players who are not selected can be hidden. Portals and reflections like Feedback stay.
 - **Filters:** the list of logs can be filtered by date and by category, such as a raid wing or fractals.
+- **Buyers:** a player who is alone in their subgroup, very likely the buyer of a raid, is shown as "Player 1 (group 2)".
 - **Search:** several bosses at once, separated by commas, such as `deimos, samarog`.
 - **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
 - **Broadcast:** a new view in which the camera always follows the player with the highest DPS of the last 10 seconds.

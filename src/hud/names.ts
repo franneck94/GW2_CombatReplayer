@@ -2,6 +2,18 @@
 import type { Actor } from "../replay/model.ts";
 
 /**
+ * Those who are alone in their subgroup, while there are others. Very likely they bought the raid, so their names are
+ * always hidden. The one who recorded the log keeps theirs.
+ */
+export function buyersOf(actors: Actor[]): Set<number> {
+  const players = actors.filter((actor) => actor.kind === "player");
+  const sizes = new Map<number, number>();
+  for (const { subgroup } of players) sizes.set(subgroup, (sizes.get(subgroup) ?? 0) + 1);
+  if (sizes.size < 2) return new Set();
+  return new Set(players.filter((actor) => !actor.isRecorder && sizes.get(actor.subgroup) === 1).map((actor) => actor.id));
+}
+
+/**
  * "Player 1 (group 2)" for everybody but the one who recorded the log, by the id of the actor.
  * The numbers start in each group and go down the list of the squad panel.
  */

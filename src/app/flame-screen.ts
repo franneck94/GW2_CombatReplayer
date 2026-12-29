@@ -80,7 +80,7 @@ export class FlameScreen {
 
   private nameOf(id: number): string {
     const player = this.fight.players.find((entry) => entry.id === id)!;
-    return (this.hidesNames && player.alias) || player.performance.characterName;
+    return ((this.hidesNames || player.isBuyer) && player.alias) || player.performance.characterName;
   }
 
   /** Those that are only sometimes there are left out without a line. */
