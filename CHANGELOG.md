@@ -2,12 +2,17 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
+## 0.6.0
+
+### Added
+
+- **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
+
 ## 0.5.0
 
 ### Added
 
 - **Flames:** the 🔥 next to a log shows who did what wrong or well, like the flame bot of gw2analytics. Only in builds with its private rules.
-- **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
 - **Gear tab:** how long each player had the buffs of their relics, sigils and runes.
 - **Strikes** of Icebrood Saga, End of Dragons and Secrets of the Obscure: missing attacks and a Mechanics tab.
 
