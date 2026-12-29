@@ -31,6 +31,8 @@ export class Site {
     readonly top = floor,
     /** The height of the ground around the platform at a place in the scene */
     readonly groundAt: (x: number, z: number) => number = () => surface,
+    /** That of the platform */
+    readonly floorAt: (x: number, z: number) => number = () => floor,
   ) {
     const [minX, minY, maxX, maxY] = blueprint.rect;
     this.center = new Vector3(((minX + maxX) / 2) * METERS, floor, (-(minY + maxY) / 2) * METERS);

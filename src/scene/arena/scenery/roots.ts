@@ -25,10 +25,13 @@ const DEPTH = 1.1;
 function root(random: () => number): BufferGeometry {
   const [lean, side, tip] = [-0.12 - random() * 0.4, (random() - 0.5) * 0.9, random() * 0.45];
   const points: Point[] = [[side * 1.4, -DEPTH, -0.75], [side * 0.7, -0.4, -0.4], [side * 0.2, 0.3, -0.2], [-side * 0.3, 0.84, 0], [-side * 0.8, 0.98 - tip * 0.3, lean], [-side * 0.9, 0.75 - tip, lean * 1.7]];
-  const radii = [0.13, 0.12, 0.095, 0.07, 0.042, 0.004];
+  return thorny(points, [0.13, 0.12, 0.095, 0.07, 0.042, 0.004], 34, random);
+}
+
+export function thorny(points: Point[], radii: number[], count: number, random: () => number, sides = 9): BufferGeometry {
   const curve = new CatmullRomCurve3(points.map((point) => new Vector3(...point)));
-  const thorns = Array.from({ length: 34 }, (_, index) => {
-    const part = 0.12 + (index / 34) * 0.84;
+  const thorns = Array.from({ length: count }, (_, index) => {
+    const part = 0.12 + (index / count) * 0.84;
     const at = part * (radii.length - 1);
     const radius = radii[Math.floor(at)] * (1 - (at % 1)) + radii[Math.ceil(at)] * (at % 1);
     const [place, along] = [curve.getPoint(part), curve.getTangent(part)];
@@ -36,7 +39,7 @@ function root(random: () => number): BufferGeometry {
     const direction = out.clone().addScaledVector(along, 0.5);
     return pointTo(cone(radius * 0.32, radius * 1.5, 5).translate(0, radius * 0.55, 0), direction.toArray() as Point).translate(...place.addScaledVector(out, radius * 0.75).toArray());
   });
-  return join(tube(points, radii, 9), ...thorns);
+  return join(tube(points, radii, sides), ...thorns);
 }
 
 export function buildRoots({ color, count, gap, height }: Roots, site: Site): Parts {

@@ -63,7 +63,7 @@ export const buildMazes: FixtureBuilder = (fixtures, { detail }) => {
     const sector = Math.round((direction - SOUTH) / SECTOR);
     const uniforms = { noise: { value: detail }, color: { value: new Color(fixture.color) }, time, strength: { value: 0 } };
     const material = new ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending });
-    const mesh = new Mesh(bands(labyrinth((fixture.radius ?? 1600) * METERS, ((sector % 3) + 3) % 3)), material);
+    const mesh = new Mesh(bands(labyrinth((fixture.radius ?? 1600) * METERS)), material);
     follow(mesh, fixture, 0);
     mesh.position.y += LIFT;
     mesh.rotation.y = -(SOUTH + sector * SECTOR);

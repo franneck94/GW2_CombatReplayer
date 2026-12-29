@@ -204,6 +204,7 @@ export class Environment {
     this.ambient.color.set(theme.ambient.sky);
     this.ambient.groundColor.set(theme.ambient.ground);
     this.ambient.intensity = theme.ambient.intensity;
+    this.scene.environmentIntensity = theme.glimmer ?? 0.28;
     this.particlePoints.visible = theme.particles !== undefined;
     if (!theme.particles) return;
     this.particles.uniforms.color.value.set(theme.particles.color);

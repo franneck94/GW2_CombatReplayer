@@ -30,6 +30,10 @@ What changed for each version of the GW2 Combat Replayer.
 - **Conjured Amalgamate:** the Mechanics tab counts how many swords were thrown, not how often.
 - **Fractals:** every boss has an arena of its own, with the shape and size of the one in the game and what stands around it, from the barn of MAMA to the marble hall of Cerus and Deimos and the disc of the Eternal Tyrant. The small islands around Skorvald and Kanaxai are there, too.
 - **Kinfall:** the Whispering Shadow waits in the cave of the game, with the pillars, shrines and uneven ground where they really are. Snow, dark ice and rock lie like in the game, the old stones have their carved knots, and mist closes the passage in the north.
+- **Gorseval:** he stands on the round tower of rock in the game, overgrown with ivy, between old trees, flowering bushes and the ruined gate. Bones, moss and paving stones lie on the floor where they really are, and it is as dark there as in the fight.
+- **Vale Guardian:** the round floor lies on its spire in the gorge of the game, between dark and red cliffs, huge thorny roots and palms. The carved labyrinth has the lines of the real one, and the parts that shine follow them.
+- **Sabetha:** her platform hangs in the burning camp of the game, with iron walls in flames, giant trees, torches and rusty ladders on its edge, the ramp in the southwest and the long bridge from the cliff. It is as dark and smoky there as in the fight.
+- **New model of Gorseval** in the pose of the game: a tangle of roots with blue light between them that crouches on long arms, a skull like a fan with glowing furrows, teeth and several tongues, and tentacles that end in vertebrae.
 - **New boss models** for MAMA and her knights, Siax, Skorvald, the Whispering Shadow, the Eternal Tyrant, Cerus and Deimos of the Lonely Tower, and the incarnations of Eparch.
 
 ### Fixed

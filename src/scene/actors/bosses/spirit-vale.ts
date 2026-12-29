@@ -63,7 +63,7 @@ export const SPIRIT_VALE: LookTable = [
   [[15431], { build: splitGuardian(0x1f7cf0, 0x6adcff), scale: 1.95 }],
   [[15433], { build: splitGuardian(0xe0143c, 0xff7a9c), scale: 1.95 }],
   [[15426], { build: seeker, scale: 1 }],
-  [[15429], { build: gorseval, scale: 3.4 }],
+  [[15429], { build: gorseval, scale: 3.1 }],
   [[15434], { costume: CHARGED_SOUL, scale: 1.5, opacity: 0.85 }],
   [[16024, 16005, 15414, 15410, 15389, 15409, 15390, 15425], SPIRIT],
   [[15375], { costume: SABETHA, weapons: ["", ""], scale: 1.35 }],

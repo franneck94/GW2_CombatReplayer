@@ -123,9 +123,9 @@ export function vine(random: Random): BufferGeometry {
   return leaves.build();
 }
 
-/** Only leaves, for bushes and ivy. It is about 3 meters wide. */
-export function bush(random: Random): BufferGeometry {
-  return crown(random, Array.from({ length: 8 }, (): [Point, number] => [[(random() - 0.5) * 2.2, 0.4 + (random() - 0.5) * 1.1, (random() - 0.5) * 2.2], 0.6 + random() * 0.4]), 40, 0.42);
+/** Only leaves, for bushes and ivy. It is about 3 meters wide. Far away fewer and larger leaves look the same. */
+export function bush(random: Random, density = 40, size = 0.42): BufferGeometry {
+  return crown(random, Array.from({ length: 8 }, (): [Point, number] => [[(random() - 0.5) * 2.2, 0.4 + (random() - 0.5) * 1.1, (random() - 0.5) * 2.2], 0.6 + random() * 0.4]), density, size);
 }
 
 /** Thin green stems with rings, and tufts of long leaves in their upper half */

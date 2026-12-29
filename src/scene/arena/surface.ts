@@ -5,6 +5,8 @@ import { createCloudNoise } from "./random.ts";
 import type { Site } from "./site.ts";
 import type { Theme } from "./theme.ts";
 
+/** In inches */
+const DEEP = 1300;
 const SIZE = 420;
 /** Of a ground with hills */
 const [RINGS, DIRECTIONS] = [72, 180];
@@ -125,7 +127,8 @@ export function buildSurface(theme: Theme, site: Site, noise: Texture): Surface 
   if (theme.below.kind === "ground") {
     const material = addRelief(new MeshStandardMaterial({ color: theme.below.color, roughness: 1 }), { contrast: 0.9, cover: theme.below.patches });
     const object = new Mesh(buildHills(site), material);
-    object.receiveShadow = true;
+    /* far below, the edge of the area with shadows would be a dark square on it */
+    object.receiveShadow = theme.below.depth < DEEP;
     return { object, update: () => {} };
   }
   const geometry = new CircleGeometry(SIZE, 48).rotateX(-Math.PI / 2);

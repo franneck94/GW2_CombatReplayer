@@ -101,7 +101,6 @@ export class World {
 
     const generator = new PMREMGenerator(this.renderer);
     this.scene.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.28;
     generator.dispose();
 
     this.bordered = new Set(replay.shapes.filter((shape) => shape.style === "border").map((shape) => shape.anchor));

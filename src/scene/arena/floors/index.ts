@@ -38,7 +38,7 @@ export const FLOORS = {
   arcs: { paint: paintAmalgamate },
   emblem: { paint: paintCairn, radius: 34.2 },
   island: { paint: paintIsland, radius: 45.7 },
-  labyrinth: { paint: paintGuardian, radius: 39.5 },
+  labyrinth: { paint: paintGuardian, radius: 40.06, isShining: true },
   marble: { paint: paintXera, radius: 28.2, isOnEach: true },
   meanders: { paint: paintConstruct, radius: 32, isShining: true },
   plates: { paint: paintSabetha, radius: 32.2 },

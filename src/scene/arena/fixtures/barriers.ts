@@ -28,7 +28,7 @@ export const buildBarriers: FixtureBuilder = (fixtures, { detail }) => {
     const turn = new Quaternion().setFromAxisAngle(UP, toHeading(fixture.facing.values[0] ?? 0));
     return LAYERS.map((back) => ({ fixture, turn, place: toScene([x, y, z]).add(new Vector3(0, 0, back).applyQuaternion(turn)) }));
   });
-  const stream = buildStream("spirit", 0x4fc8e8, parts.map(() => new Matrix4()), detail);
+  const stream = buildStream("spirit", 0x4fb4ec, parts.map(() => new Matrix4()), detail);
   stream.mesh.frustumCulled = false;
   const [matrix, scale] = [new Matrix4(), new Vector3()];
   return {

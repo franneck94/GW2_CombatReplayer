@@ -11,7 +11,9 @@ import { planRiver } from "./river.ts";
 import { HALL_OUTLINE } from "./dhuum-hall.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
+import { SABETHA_MIDDLE } from "./sabetha-camp.ts";
 import { buildCannonDecks, DECK_LEDGES } from "./sabetha-decks.ts";
+import { buildRig } from "./sabetha-rig.ts";
 import { planFractal } from "./fractal-plans.ts";
 import { Floor, median, type Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
@@ -24,14 +26,17 @@ import { buildUraWall } from "./ura-wall.ts";
 import { buildDressing, CAVE, type Dressing } from "./scenery/bjora.ts";
 import { buildJunkyard } from "./scenery/junkyard.ts";
 import { still } from "./scenery/tools.ts";
+import { DEN_FLOOR, DEN_OUTLINE } from "./sloth-den.ts";
 import type { Theme } from "./theme.ts";
+import { VALE_FLOOR } from "./vale-spire.ts";
 import { SABIR_HEIGHTS } from "./raid-themes.ts";
 import { DEMONIC_REALM, LOCKDOWN } from "./themes.ts";
 import { buildLifts } from "./water-jets.ts";
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
-  Gorseval: { x: 1624, y: -4462, radius: RIM.outer },
+  ValeGuardian: VALE_FLOOR,
+  Gorseval: { x: 1624, y: -4462, radius: RIM },
   KeepConstruct: { x: -3876, y: 9341, radius: 1236 },
   SoullessHorror: { x: -10613, y: 854, radius: 1521 },
   Qadim: { x: -7418, y: 12078, radius: 3300 },
@@ -55,7 +60,6 @@ const LIFT_HEIGHT = 15;
 const SAMAROG_CORNERS: Outline = [[-5022, 1604], [-2857, 1525], [-2724, 4760], [-4888, 4841], [-4937, 3680]];
 const SAMAROG_ENTRANCE = { x: -5867, y: 3050, radius: 630 };
 
-const SABETHA_MIDDLE = { x: -5090, y: 3319 };
 /** Everything below this height is in the lamp. */
 const QADIM_LAMP = -2500;
 const SABETHA_FLOOR = -2457;
@@ -140,7 +144,11 @@ function planSabetha(theme: Theme, samples: Sample[], picture: Blueprint): Stage
     surroundings: picture,
     theme,
     samples,
-    decorate: () => ({ ...still(buildGangway(new Vector3(SABETHA_MIDDLE.x * METERS, -SABETHA_FLOOR * METERS, -SABETHA_MIDDLE.y * METERS)), buildCannonDecks()), ledges: DECK_LEDGES }),
+    decorate: ({ detail }) => {
+      const center = new Vector3(SABETHA_MIDDLE.x * METERS, -SABETHA_FLOOR * METERS, -SABETHA_MIDDLE.y * METERS);
+      const rig = buildRig(center, detail);
+      return { ...still(rig.object, buildGangway(center), buildCannonDecks()), update: rig.update, ledges: DECK_LEDGES };
+    },
   };
 }
 
@@ -172,12 +180,18 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       };
       return large.length > 0 ? large.map((platform, index) => (index === 0 ? { ...platform, theme, surroundings: picture, further: small, decorate } : { ...platform, theme: SABIR_HEIGHTS })) : undefined;
     }
+    case "Slothasor": {
+      const blueprint = polygonBlueprint(DEN_OUTLINE);
+      return only(blueprint, { floor: new Floor([...stages[0], ...DEN_FLOOR], blueprint) });
+    }
     case "Samarog":
       return only(samarogBlueprint());
     case "Dhuum":
       return only(polygonBlueprint(HALL_OUTLINE));
     case "Sabetha":
       return picture && [planSabetha(theme, stages[0], picture)];
+    case "ValeGuardian":
+      return only(disc(false));
     case "Gorseval":
       return only(disc(false), gorsevalBasin(disc(false)));
     case "KeepConstruct":

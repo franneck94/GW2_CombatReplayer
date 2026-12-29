@@ -116,7 +116,7 @@ export class Arena {
     const level = -(floor.level + theme.below.depth) * METERS;
     const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
     const hasHills = theme.below.kind === "ground" && (!floor.isFlat || theme.below.rise !== undefined);
-    const site: Site = new Site(surroundings, level, center.y, top, hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined);
+    const site: Site = new Site(surroundings, level, center.y, top, hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined, (x, z) => -floor.at(x / METERS, -z / METERS) * METERS);
     const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
     around.add(surface.object, buildProps(theme.props, site));

@@ -116,6 +116,24 @@ export function veined(color: number, share: number, extra: Extra = {}, relief: 
   return material;
 }
 
+/** What is painted brighter than white shines by itself, whatever else was changed about the material. */
+export function shineWhereBright(material: MeshStandardMaterial): MeshStandardMaterial {
+  const { onBeforeCompile } = material;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_physical_fragment>",
+      `float brightest = max(vColor.r, max(vColor.g, vColor.b));
+      totalEmissiveRadiance += vColor.rgb * smoothstep(0.9, 2.2, brightest);
+      diffuseColor.rgb /= max(1.0, brightest);
+      #include <lights_physical_fragment>`,
+    );
+  };
+  material.customProgramCacheKey = () => `bright ${key}`;
+  return material;
+}
+
 /** Thin lines of light in something dark */
 export const cracked = (color: number, crust: number, size = 1): MeshStandardMaterial => shiningThrough(color, crust, size, "1.0 - smoothstep(0.0, 0.03, abs(place - 0.5))");
 

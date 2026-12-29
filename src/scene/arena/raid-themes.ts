@@ -2,88 +2,119 @@
  * The arenas of the raids. The colors and shapes follow screenshots of the game, but everything is made of simple shapes.
  * The names are those of the encounters in encounters.json.
  */
+import { BUSHES, FERNS, GATE, SLABS, TREES } from "./gorseval-tower.ts";
+import { CAMP_DEPTH, CAMP_IRON, CAMP_PLANTS, CAMP_ROCKS, CAMP_ROOTS, CAMP_SLABS, CAMP_TREES } from "./sabetha-camp.ts";
+import { DEN_GIANT_PLACES, DEN_MIDDLE, DEN_PLANTS, DEN_ROOTS, DEN_TOADSTOOLS, DEN_WALLS } from "./sloth-den.ts";
 import { stone, type Theme } from "./theme.ts";
 import { URA_OPEN } from "./ura-wall.ts";
+import { VALE_BRIARS, VALE_DEPTH, VALE_HALL, VALE_PLANTS, VALE_ROCKS, VALE_SLABS, VALE_TREES } from "./vale-spire.ts";
 
-/* Spirit Vale: a jungle between high cliffs, dark and wet */
+/* Spirit Vale: a spire of rock with moss over a deep valley full of violet mist, between high cliffs. See vale-spire.ts */
 const VALE_GUARDIAN: Theme = {
-  platform: { floor: stone(215, 4, 34, { paving: "labyrinth", markings: 0, dirt: 0.2 }), isFlat: true, wall: 0x3d3f3c, depth: 90 },
-  sky: [0x222d3a, 0x5a6b7a, 0x1a2220],
-  clouds: 0x8a97a2,
-  fog: { color: 0x3e4c58, near: 34, far: 180 },
-  sun: { color: 0xf4ecd8, intensity: 2.4, direction: [0.5, 1, 0.25] },
-  ambient: { sky: 0x9ab0c4, ground: 0x3c4628, intensity: 1.05 },
-  below: { kind: "ground", color: 0x2c3a1c, depth: 34 },
-  props: [
-    { kind: "trees", count: 24, color: 0x2c4a24, distance: [8, 16] },
-    { kind: "palms", count: 6, color: 0x4a6426, distance: [3, 9] },
-    { kind: "ferns", count: 90, color: 0x4d6a28, distance: [1, 14] },
-    { kind: "grass", count: 120, color: 0x6f7c34, distance: [0.5, 12] },
-    { kind: "rocks", count: 26, color: 0x55564a, distance: [2, 14] },
-  ],
-  scenery: [{ kind: "cliffs", color: 0x4e5049, moss: 0x3e5422, gap: 17, height: 30 }],
-  particles: { color: 0xe4ecb8, size: 0.05, rise: 0.08 },
-};
-
-/* A bowl of earth with a broad rim in a lake that turns around it, with updrafts at its diagonals, high trees and cliffs far away */
-const GORSEVAL: Theme = {
-  platform: { floor: stone(88, 18, 17, { paving: "island", markings: 0, dirt: 0 }), wall: 0x4c4a38, depth: 800 },
-  sky: [0x0c1a24, 0x3d6070, 0x0c1614],
-  clouds: 0x5f8b9a,
-  fog: { color: 0x2a4550, near: 40, far: 230 },
-  sun: { color: 0xd6e2e8, intensity: 2.3, direction: [0.3, 1, 0.45] },
-  ambient: { sky: 0x8aabc0, ground: 0x333822, intensity: 1.15 },
-  /* the updrafts start on the water, so far below the floor */
-  below: { kind: "whirl", color: 0x3a6a86, depth: 760 },
+  platform: { floor: stone(60, 6, 22, { paving: "labyrinth", markings: 0, dirt: 0 }), isFlat: true, wall: 0x35352f, depth: 90 },
+  sky: [0x222a3a, 0x5c6175, 0x15161c],
+  clouds: 0x8a8c9a,
+  far: [{ color: 0x30333f, height: 0.2, isFlat: true }, { color: 0x454959, height: 0.34, isFlat: true }],
+  fog: { color: 0x3b3e4f, near: 44, far: 215 },
+  sun: { color: 0xfaf0d2, intensity: 1.95, direction: [0.45, 1, 0.3] },
+  ambient: { sky: 0x8088ac, ground: 0x3a2f2a, intensity: 0.7 },
+  glimmer: 0.09,
+  below: { kind: "ground", color: 0x2a3118, depth: VALE_DEPTH },
   props: [],
   scenery: [
-    { kind: "trunks", color: 0x54474e, count: 17, gap: [14, 42], height: 90, isClear: true },
-    { kind: "cliffs", color: 0x35434a, moss: 0x2b4422, growth: 0.85, gap: 48, height: 62, stretch: 2.2, vines: { color: 0x34502a, count: 190 } },
-    { kind: "streams", stream: "light", color: 0x9cc4ea, count: 9, gap: [20, 40], width: 6, height: 52, start: -20 },
+    { kind: "massif", color: 0x565551, moss: 0x686c22, shade: 0x434a1b, earth: 0x4e4833, vines: 0x5d6a22, rocks: VALE_ROCKS },
+    { kind: "slabs", rocks: VALE_SLABS },
+    { kind: "briars", color: 0x6b6338, stems: VALE_BRIARS },
+    { kind: "old-trees", bark: [0x1d140e, 0x4c382a, 0x75593a], leaves: 0x44521f, height: 62, trees: VALE_TREES },
+    { kind: "brick-hall", color: 0x8d5a40, iron: 0x17181b, ...VALE_HALL },
+    { kind: "plantings", plants: [
+      { kind: "fern", color: 0x66803a, places: VALE_PLANTS.ferns },
+      { kind: "palm", color: 0x5a7034, bark: 0x5a4a36, places: VALE_PLANTS.palms },
+      { kind: "tree", color: 0x3f5424, places: VALE_PLANTS.trees },
+      { kind: "grass", color: 0x7a7e2c, places: VALE_PLANTS.grass },
+    ] },
+    { kind: "cliffs", color: 0x4d555c, moss: 0x3e4a22, gap: 118, height: 72, stretch: 2, open: [[0.19, 0.31], [0.43, 0.56]] },
+  ],
+  particles: { color: 0xf2f0b8, size: 0.05, rise: 0.08 },
+};
+
+/* A tower of rock that is grown over with ivy, in a gorge between very old trees, with the river of souls far below. It is a cold night there. See gorseval-tower.ts */
+const GORSEVAL: Theme = {
+  platform: { floor: stone(88, 18, 17, { paving: "island", markings: 0, dirt: 0 }), wall: 0x3c4422, depth: 800 },
+  sky: [0x050b12, 0x1b3a48, 0x070d0e],
+  clouds: 0x2c5266,
+  fog: { color: 0x132a33, near: 46, far: 230 },
+  sun: { color: 0x9cc6f0, intensity: 1.15, direction: [0.3, 1, 0.45] },
+  ambient: { sky: 0x6296ba, ground: 0x1e2c22, intensity: 0.62 },
+  glimmer: 0.07,
+  /* the updrafts start on the water, so far below the floor */
+  below: { kind: "whirl", color: 0x28506e, depth: 760 },
+  props: [],
+  scenery: [
+    { kind: "old-trees", bark: [0x21140b, 0x5c3f27, 0x8d6a38], leaves: 0x4f6420, height: 72, trees: TREES },
+    { kind: "ruined-gate", color: 0x68766a, moss: 0x6c7a34, ...GATE },
+    { kind: "slabs", rocks: SLABS },
+    { kind: "thicket", color: 0x34461f, flowers: 0xa82a1a, ferns: 0x6aa23c, ground: 0x4a4430, bushes: BUSHES, high: FERNS },
+    { kind: "cliffs", color: 0x6f6c6c, moss: 0x38502a, growth: 0.8, gap: 46, height: 60, stretch: 2.4, open: [[0.47, 0.53]], vines: { color: 0x44602e, count: 90 } },
+    { kind: "streams", stream: "light", color: 0x9cc4ea, count: 7, gap: [22, 40], width: 6, height: 52, start: -20 },
   ],
   particles: { color: 0x9fd8ff, size: 0.05, rise: 0.12 },
 };
 
-/* An octagon of metal plates with rusty wood around it, high above a burning camp */
+/* An octagon of metal plates with rusty wood around it, in a camp that burns, between giant trees in a dark gorge full of smoke. See sabetha-camp.ts */
 const SABETHA: Theme = {
   platform: {
     floor: stone(214, 20, 42, { paving: "plates", markings: 0, dirt: 0.2 }),
-    isFlat: true, wall: 0x4a3a28, depth: 60, rim: { width: 22, height: 10, color: 0x6d7f92 },
+    isFlat: true, wall: 0x3b4450, depth: 60, rim: { width: 22, height: 10, color: 0x56657a },
   },
-  sky: [0x0d0f0e, 0x39372c, 0x12110d],
-  clouds: 0x4f4430,
-  fog: { color: 0x25251e, near: 32, far: 175 },
-  sun: { color: 0xffd9ae, intensity: 2.4, direction: [0.45, 1, 0.3] },
-  ambient: { sky: 0x8d8ea0, ground: 0x5c3820, intensity: 1.05 },
-  below: { kind: "clouds", color: 0x30271f, depth: 1300 },
+  sky: [0x0b0d0c, 0x3a382e, 0x12110d],
+  clouds: 0x544836,
+  cloudiness: 0.7,
+  fog: { color: 0x3d3d35, near: 34, far: 190 },
+  sun: { color: 0xc6cfdd, intensity: 1.75, direction: [0.45, 1, 0.3] },
+  ambient: { sky: 0x8d8fa6, ground: 0x6b4630, intensity: 1.05 },
+  glimmer: 0.09,
+  below: { kind: "ground", color: 0x2c2e1a, depth: CAMP_DEPTH, patches: { color: 0x3a2f20, amount: 0.4 } },
   props: [],
   scenery: [
-    { kind: "scaffolds", color: 0x4a2a1c, fire: 0xff6a1e, count: 26, gap: 9 },
-    { kind: "trunks", color: 0x3a3022, count: 11, gap: [19, 36], height: 90, isClear: true },
-    { kind: "cliffs", color: 0x2a2c22, moss: 0x2c3a1c, growth: 0.7, gap: 48, height: 34, vines: { color: 0x2c3f1c, count: 90 } },
+    { kind: "massif", color: 0x574d3e, moss: 0x4d5a24, shade: 0x36401b, earth: 0x4a3c2a, vines: 0x4a5a22, rocks: CAMP_ROCKS },
+    { kind: "slabs", rocks: CAMP_SLABS },
+    { kind: "old-trees", bark: [0x1c120a, 0x54371f, 0x85602f], leaves: 0x3b4a1c, height: 88, trees: CAMP_TREES },
+    { kind: "briars", color: 0x553a22, stems: CAMP_ROOTS, isSmooth: true },
+    { kind: "iron-camp", iron: 0x2f363d, wood: 0x6d5434, fire: 0xff7a22, ...CAMP_IRON },
+    { kind: "plantings", plants: [
+      { kind: "fern", color: 0x4c6630, places: CAMP_PLANTS.ferns },
+      { kind: "bush", color: 0x63351c, places: CAMP_PLANTS.bushes },
+      { kind: "bush", color: 0x46561f, places: CAMP_PLANTS.green },
+    ] },
+    { kind: "cliffs", color: 0x5a4d40, moss: 0x3a4320, growth: 0.4, gap: 104, height: 78, stretch: 2, vines: { color: 0x37451c, count: 70 } },
   ],
   particles: { color: 0xff8a3c, size: 0.06, rise: 0.9 },
 };
 
 /* Salvation Pass: the swamp of the sloth, and the ruined temple of Matthias */
-/* A cave of pale rock full of round holes, with moss, toadstools and a dusty path */
+/* A hollow in pale rock full of round holes, with moss, toadstools, a dusty path, and roots above. See sloth-den.ts */
 const SLOTHASOR: Theme = {
-  platform: { floor: stone(58, 20, 24, { paving: "swamp", markings: 0, dirt: 0 }), wall: 0x4a4434, depth: 60 },
-  sky: [0x0c1713, 0x4d6b58, 0x141a0e],
-  clouds: 0x6d8a70,
-  fog: { color: 0x40594a, near: 26, far: 150 },
-  sun: { color: 0xf0ecb0, intensity: 2.3, direction: [0.3, 1, 0.5] },
-  ambient: { sky: 0xa2b88a, ground: 0x3a3c20, intensity: 1.15 },
-  below: { kind: "ground", color: 0x454a22, depth: 24, patches: { color: 0x5a4c38, amount: 0.4 } },
-  props: [
-    { kind: "ferns", count: 110, color: 0x4a6424, distance: [0.5, 10] },
-    { kind: "grass", count: 160, color: 0x5d7c22, distance: [0.3, 9] },
-    { kind: "rocks", count: 26, color: 0x6e6650, distance: [2, 9] },
-    { kind: "deadTrees", count: 12, color: 0x2a231b, distance: [3, 10] },
-  ],
+  platform: { floor: stone(58, 20, 24, { paving: "swamp", middle: [DEN_MIDDLE.x, DEN_MIDDLE.y], markings: 0, dirt: 0 }), wall: 0x3a3428, depth: 40 },
+  sky: [0x0a1512, 0x3c6a58, 0x0d1510],
+  clouds: 0x5d8a74,
+  cloudiness: 0.6,
+  fog: { color: 0x1d3a31, near: 18, far: 120 },
+  sun: { color: 0xe6f0c4, intensity: 2, direction: [0.3, 1, 0.45] },
+  ambient: { sky: 0x6f9a8c, ground: 0x343a1e, intensity: 0.95 },
+  glimmer: 0.09,
+  below: { kind: "ground", color: 0x2b3118, depth: 12 },
+  props: [],
   scenery: [
-    { kind: "toadstools", color: 0xb3241c, count: 34, gap: [0.6, 7], giants: { count: 11, gap: [5, 10] } },
-    { kind: "cliffs", color: 0x8d8468, moss: 0x55682a, growth: 0.34, holes: 2.6, gap: 2.5, height: 34, stretch: 1, vines: { color: 0x43521f, count: 60 } },
+    { kind: "hollow", color: 0x8b8a7c, moss: 0x4d5f28, growth: 0.16, holes: 1.9, isSmooth: true, foot: DEN_WALLS, lean: -2.5, bulge: 3.2, size: 13, vines: { color: 0x44591f, count: 120 }, rim: [{ kind: "trees", color: 0x3c4f1f, count: 46 }, { kind: "ferns", color: 0x4c6a2c, count: 60 }] },
+    { kind: "briars", color: 0x4d3a28, stems: DEN_ROOTS, isSmooth: true },
+    { kind: "toadstools", color: 0xa32c22, places: DEN_TOADSTOOLS, giants: DEN_GIANT_PLACES },
+    { kind: "plantings", plants: [
+      { kind: "fern", color: 0x3f7a30, places: DEN_PLANTS.leaves },
+      { kind: "fern", color: 0x4c5f26, places: DEN_PLANTS.ferns },
+      { kind: "grass", color: 0x4a5f22, places: DEN_PLANTS.grass },
+      { kind: "bush", color: 0x6f2c55, places: DEN_PLANTS.flowers },
+    ] },
   ],
   particles: { color: 0xd0f060, size: 0.07, rise: 0.15 },
 };

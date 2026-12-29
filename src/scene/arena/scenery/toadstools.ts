@@ -1,8 +1,9 @@
-/* What grows in the cave of Slothasor: red toadstools in small groups, and a few giant mushrooms with a cap that hangs down */
-import { MeshStandardMaterial, Quaternion, type BufferGeometry, type Matrix4 } from "three";
+/* What grows in the den of Slothasor: red toadstools in small groups, and a few giant mushrooms with a cap that hangs down */
+import { MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Matrix4 } from "three";
 import { ball, bowl, join, tinted, tube, turned, type Gradient } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
+import { METERS } from "../../space.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
 import { clearView, placed, repeat, still, UP } from "./tools.ts";
@@ -10,10 +11,9 @@ import { clearView, placed, repeat, still, UP } from "./tools.ts";
 export interface Toadstools {
   kind: "toadstools";
   color: number;
-  /** Groups of small ones */
-  count: number;
-  gap: [from: number, to: number];
-  giants: { count: number; gap: [from: number, to: number] };
+  /** Groups of small ones, and mushrooms as high as houses. In inches of the game, with a factor for their size */
+  places: [x: number, y: number, size: number][];
+  giants: [x: number, y: number, size: number][];
 }
 
 const VARIANTS = 3;
@@ -61,18 +61,15 @@ function giant(seed: number): [stem: BufferGeometry, cap: BufferGeometry] {
   return [join(stem, ...strips), join(...[cap, below].map((part) => tinted(part, (_, y) => [(y + 1) / 2.5, GIANT]).translate(bend, height, 0)))];
 }
 
-export function buildToadstools({ color, count, gap, giants }: Toadstools, site: Site): Parts {
+export function buildToadstools({ color, places, giants }: Toadstools, site: Site): Parts {
   const random = createRandom(97);
   const surface = (tint: number, roughness: number, extra = {}) => clearView(addRelief(new MeshStandardMaterial({ color: tint, roughness, side: 2, ...extra }), { contrast: 0.6 }), site.center);
   const [stem, cap, dot, tall, crown] = [surface(0xcfc3a4, 0.8), surface(color, 0.42), surface(0xe8dcc0, 0.7), surface(0xa59a78, 0.9), surface(0xffffff, 0.75, { vertexColors: true })];
-  const around = (total: number, [from, to]: [number, number], sizes: () => number): Matrix4[] => Array.from({ length: total }, (_, index) => {
-    const place = site.at(((index + random() * 0.8) / total) * Math.PI * 2, from + random() * (to - from), 0);
-    const size = sizes();
-    place.y = site.groundAt(place.x, place.z) - 0.08 * size;
-    return { place, size };
-  }).filter(({ place }) => !site.isGround(place)).map(({ place, size }) => placed(place, new Quaternion().setFromAxisAngle(UP, random() * 6), size));
-  const small = around(count, gap, () => 0.7 + random() ** 2 * 1.3);
-  const large = around(giants.count, giants.gap, () => 0.7 + random() * 0.7);
+  const stand = (own: Toadstools["places"]): Matrix4[] => own.map(([x, y, size]) => {
+    const [east, south] = [x * METERS, -y * METERS];
+    return placed(new Vector3(east, site.floorAt(east, south) - 0.08 * size, south), new Quaternion().setFromAxisAngle(UP, random() * 6), size);
+  });
+  const [small, large] = [stand(places), stand(giants)];
   const meshes = Array.from({ length: VARIANTS }, (_, variant) => {
     const own = (places: Matrix4[]) => places.filter((_, index) => index % VARIANTS === variant);
     const [stems, caps, dots] = group(variant * 5 + 3);

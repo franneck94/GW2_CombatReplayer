@@ -2,8 +2,8 @@
 import { AdditiveBlending, Color, DoubleSide, InstancedMesh, NormalBlending, PlaneGeometry, ShaderMaterial, UniformsLib, UniformsUtils, type Matrix4, type Texture } from "three";
 
 /** Light shines down from the top. */
-export type StreamKind = "water" | "steam" | "fire" | "light" | "energy" | "spirit";
-const SHINING: StreamKind[] = ["fire", "light", "energy", "spirit"];
+export type StreamKind = "water" | "steam" | "fire" | "blaze" | "light" | "energy" | "spirit";
+const SHINING: StreamKind[] = ["fire", "blaze", "light", "energy", "spirit"];
 
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -70,6 +70,14 @@ const FRAGMENTS: Record<StreamKind, string> = {
       float heat = smoothstep(0.12, 0.55, shape * (0.35 + flow(vec2(0.5, 0.35), -0.3)));
       /* the middle of the flame is brighter, but keeps its color */
       finish((color + 0.14 * heat * heat) * (0.45 + 0.5 * heat), heat);
+    }`,
+  blaze: /* glsl */ `
+    void main() {
+      /* many tongues beside each other, dark red where they end */
+      float tongues = flow(vec2(0.9, 0.16), -0.16);
+      float body = sides(0.42) * (1.1 - vUv.y * 1.15) + (tongues - 0.5) * (0.5 + vUv.y * 1.6);
+      float heat = smoothstep(0.22, 0.95, body * (0.55 + flow(vec2(1.4, 0.7), -0.34) * 0.9)) * smoothstep(0.02, 0.24, vUv.y + (tongues - 0.5) * 0.5) * smoothstep(0.0, 0.05, vUv.y);
+      finish(mix(color * vec3(0.8, 0.32, 0.16), color + vec3(0.0, 0.16, 0.05), heat * heat) * 0.75, heat * 0.8 * smoothstep(1.0, 0.75, vUv.y));
     }`,
   light: /* glsl */ `
     void main() {
