@@ -38,6 +38,35 @@ describe("Captain Mai Trin", () => {
   });
 });
 
+describe("Minister Li", () => {
+  const ADD = 3000;
+  const health = (time: number, percent: number) => ({ time: START + time, state: StateChange.HealthPercent, source: ADD, target: percent * 100 });
+  const lose = (target: number, skill: number, time: number) => ({ ...gain(target, skill, time, 0), buffRemove: 1 });
+  /** He is away from 5 to 15 s and from 20 to 25 s. The add is in the log until the end. */
+  const endOf = (species: number, from: number, ...events: Parameters<LogBuilder["event"]>) => {
+    const log = fight(24485)
+      .agent({ address: ADD, name: "Add", species })
+      .move(START + from, ADD, 100, 100)
+      .move(START + 30_000, ADD, 100, 100)
+      .event(gain(BOSS, 762, 5000, 600_000), lose(BOSS, 762, 15_000), gain(BOSS, 762, 20_000, 600_000), lose(BOSS, 762, 25_000), health(from, 100), ...events);
+    return buildReplay(log.read()).actors.find((actor) => actor.speciesId === species)!.end;
+  };
+
+  it.each([
+    ["becomes invulnerable without health", [health(11_000, 0.5), gain(ADD, 762, 12_000, 600_000)], 12_000],
+    ["has no health left", [health(12_000, 0)], 12_000],
+    ["is still there when he comes back", [health(12_000, 40)], 15_000],
+    ["was invulnerable before with health", [gain(ADD, 762, 6000, 1000), lose(ADD, 762, 7000), health(12_000, 0)], 12_000],
+  ])("loses an add that %s", (_, events, end) => {
+    expect(endOf(24261, 5000, ...events)).toBe(end);
+  });
+
+  it("loses those of the second split when it ends, not the first", () => {
+    expect(endOf(23612, 20_000)).toBe(25_000);
+    expect(endOf(24660, 4000)).toBe(25_000);
+  });
+});
+
 describe("Dhuum", () => {
   it("shows an explosion where the bomb went off", () => {
     const { shapes } = buildReplay(fight(19450).event(gain(PLAYER, 47646, 2000, 13_000), { ...gain(PLAYER, 47646, 9000, 0), buffRemove: 1 }).read());

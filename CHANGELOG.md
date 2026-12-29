@@ -32,6 +32,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Fixed
 
 - **Greer:** Reeg, Gree and Ereg vanish as soon as their phase ends, not 3 seconds later.
+- **Minister Li:** the Enforcer, Mindblade, Ritualist, Mech Rider and Sniper vanish when they are defeated.
 - **Skill bar:** F2 of berserkers is grey while they are berserk, and the morphs of amalgams are in the right places of F2, F3 and F4. A shroud shows its cooldown after it was left.
 
 ## 0.5.0

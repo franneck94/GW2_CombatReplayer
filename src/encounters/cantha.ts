@@ -1,7 +1,8 @@
 /* The strikes of End of Dragons: the hideout of the Aetherblades, Ankka, Minister Li and the Dragonvoid */
+import { INVULNERABLE_BUFFS } from "../replay/build/borders.ts";
 import type { Events } from "../replay/build/events.ts";
-import type { Actor, Fixture, Phase } from "../replay/model.ts";
-import { facingAt, positionAt } from "../replay/tracks.ts";
+import type { Actor, Fixture, Phase, Replay } from "../replay/model.ts";
+import { facingAt, positionAt, valueAt } from "../replay/tracks.ts";
 import { castsOf, npcsOf } from "./casts.ts";
 import { endOfDragons } from "./end-of-dragons.ts";
 import { goneAt } from "./phases/tools.ts";
@@ -139,6 +140,27 @@ function floatingDiscs(events: Events): Fixture[] {
   return [...moving, ...STATIONS.map((point): Fixture => ({ kind: "disc", ...standing(point), radius: DISC.waiting, states: { times: [-1e9], names: ["on"] } }))];
 }
 
+const MINISTER_LI = [24485, 24266];
+/** Who fights while he is away: first Enforcer, Mindblade and Ritualist, then Mech Rider and Sniper, each in the normal and in the challenge mode */
+const SPLITS = [[24261, 25236, 24254, 25280, 23618, 25242], [24660, 25271, 23612, 25259]];
+/** In percent. The last health in the log can be a bit above zero. */
+const DEFEATED_HEALTH = 2;
+
+/** The log does not say that they die: without health they become invulnerable and stay where they are. They are gone at the latest when Minister Li is back. */
+function removeDefeated(replay: Replay): void {
+  const away = npcsOf(replay, ...MINISTER_LI).flatMap((minister) => timesWith(minister, INVULNERABLE)).sort((a, b) => a.start - b.start);
+  SPLITS.forEach((species, index) => {
+    const back = away[index]?.end ?? Infinity;
+    for (const actor of npcsOf(replay, ...species)) {
+      const { health } = actor;
+      const empty = [...health.times].filter((_, change) => health.values[change] === 0);
+      const invulnerable = [...INVULNERABLE_BUFFS].flatMap((buff) => timesWith(actor, buff)).map(({ start }) => start);
+      const defeated = [...empty, ...invulnerable.filter((time) => valueAt(health, time, 100) < DEFEATED_HEALTH)];
+      actor.end = Math.min(actor.end, ...defeated, back > actor.start ? back : Infinity);
+    }
+  });
+}
+
 export const kainengOverlook: EncounterModule = {
   effects: endOfDragons.kaineng.effects,
 
@@ -147,6 +169,7 @@ export const kainengOverlook: EncounterModule = {
     const [min, max] = FENCE_WIDTHS;
     const fences = findGadgets(events, ({ agent, point, history }) => agent.hitboxWidth >= min && agent.hitboxWidth <= max && history.states.names.includes("on") && FENCE_HEIGHTS.some((height) => Math.abs(point[2] - height) < 5));
     replay.fixtures.push(...fences.map((fence) => toFixture("fence", fence, { radius: fence.agent.hitboxWidth })), ...floatingDiscs(events));
+    removeDefeated(replay);
     endOfDragons.kaineng.show(context);
   },
 };
