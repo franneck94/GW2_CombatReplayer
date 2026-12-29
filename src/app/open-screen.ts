@@ -5,6 +5,7 @@ import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
 import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
+import { Uploads } from "./uploads.ts";
 
 /** The latest days are open until they have this many logs, older ones are closed */
 const OPEN_LOGS = 150;
@@ -80,6 +81,7 @@ export class OpenScreen {
     this.setStatus(message, true);
     setText(this.note, "");
   });
+  private readonly uploads = new Uploads();
   private filter = FILTERS[0];
   private hideFailed = false;
   private readonly filters = element(".log-filters");
@@ -141,7 +143,7 @@ export class OpenScreen {
       this.filters,
       this.note,
       this.list,
-      element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser and are not uploaded."),
+      element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser. They are not uploaded, unless you click on ⬆ next to one."),
     );
     this.showSettings();
   }
@@ -280,11 +282,13 @@ export class OpenScreen {
     });
     const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     row.onclick = () => this.actions.openLocal(log.path);
-    if (!hasFlameRules) return row;
+    const label = `${log.boss}, ${timeFormat.format(log.date)}`;
+    const { button: upload, result } = this.uploads.viewOf(log.path, label);
+    if (!hasFlameRules) return element(".log-row", row, upload, result);
     const flames = element("button.flames", "🔥");
     flames.title = "Flames of this log: who did what wrong or well";
-    flames.setAttribute("aria-label", `Flames of ${log.boss}, ${timeFormat.format(log.date)}`);
+    flames.setAttribute("aria-label", `Flames of ${label}`);
     flames.onclick = () => this.actions.openFlames(log.path);
-    return element(".log-row", row, flames);
+    return element(".log-row", row, flames, upload, result);
   }
 }

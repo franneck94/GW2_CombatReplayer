@@ -4,13 +4,15 @@
  */
 import { join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, Menu, net, protocol } from "electron";
+import { app, BrowserWindow, Menu, net, protocol, shell } from "electron";
 import { answerArenaRequest, ROUTE as ARENA_ROUTE } from "../server/arena-cache.ts";
 import { answerLogRequest, defaultLogFolder, FolderSetting, ROUTE, SETTINGS_FILE } from "../server/local-logs.ts";
 
 const SCHEME = "replayer";
 /* The settings of the page are stored for this address, so it must stay the same. */
 const PAGE = `${SCHEME}://app/`;
+/** The reports of uploaded logs, the only links that open in the browser */
+const REPORT_PAGE = /^https:\/\/(?:b\.)?(?:dps|wvw)\.report\/[\w-]+$/;
 const PAGE_FOLDER = join(import.meta.dirname, "..", "dist");
 
 async function answerLogs(request: Request, path: string, setting: FolderSetting): Promise<Response> {
@@ -40,7 +42,10 @@ function openWindow(): void {
   const window = new BrowserWindow({ width: 1600, height: 900, show: false, backgroundColor: "#000000" });
   window.maximize();
   /* The window only ever shows the replayer. */
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (REPORT_PAGE.test(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
   window.webContents.on("will-navigate", (event) => {
     if (!event.url.startsWith(PAGE)) event.preventDefault();
   });

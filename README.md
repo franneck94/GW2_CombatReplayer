@@ -34,6 +34,10 @@ Paste a link into the search, for example `https://gw2wingman.nevermindcreations
 
 You can also open or drop the `.json` file that Elite Insights writes.
 
+### Upload to dps.report
+
+The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then shows the link below it, to open or copy. This can take some minutes. The link is kept in your browser, so it is still there the next time.
+
 ## Controls
 
 | Input | Action |
@@ -101,7 +105,7 @@ A report contains less than a log. Positions, health, boons, conditions, casts, 
 
 ## Privacy
 
-Logs are read on your computer and are not uploaded. The list of local logs is only available on this computer.
+Logs are read on your computer. They are only uploaded if you click on the ⬆ next to one, which sends this log to dps.report. Everybody with the link then sees the names of all players in it, also if **Hide names of others** is on. The list of local logs is only available on this computer.
 
 Only if you open the report of a link, it is loaded from Wingman or dps.report, which then see which log you open.
 

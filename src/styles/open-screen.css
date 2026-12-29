@@ -250,13 +250,15 @@ button.primary:hover {
 }
 
 .log + .log,
+.log-row + .log,
 .log-row + .log-row {
   margin-top: 4px;
 }
 
-/* a log with the button for its flames */
+/* a log with the buttons for its flames and its upload */
 .log-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -265,7 +267,8 @@ button.primary:hover {
   min-width: 0;
 }
 
-.log-row .flames {
+.log-row .flames,
+.log-row .upload {
   width: 48px;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -276,6 +279,49 @@ button.primary:hover {
 .log-row .flames:hover {
   border-color: #a5542f;
   background: rgba(190, 70, 30, 0.35);
+}
+
+.log-row .upload:hover:enabled {
+  border-color: var(--edge);
+  background: rgba(255, 224, 170, 0.1);
+}
+
+.log-row .upload:disabled {
+  opacity: 0.4;
+}
+
+/* the line below a log that is or was uploaded */
+.upload-result {
+  display: flex;
+  flex-basis: 100%;
+  gap: 12px;
+  padding: 2px 8px 6px 57px;
+  color: var(--muted);
+}
+
+.upload-result:empty {
+  display: none;
+}
+
+.upload-result.error {
+  color: #ffb49c;
+}
+
+.upload-result a {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.upload-result button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.upload-result button:hover {
+  text-decoration: underline;
 }
 
 .log-list .day {

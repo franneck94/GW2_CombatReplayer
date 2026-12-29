@@ -2,51 +2,22 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
-## Unreleased
+## 0.5.0
 
 ### Added
 
-- Flames: the 🔥 next to a log opens a page with who did what wrong or well, with the rules, texts and scores of the flame
-  bot of gw2analytics. It counts from the log on this computer. The rules are an optional submodule, and without it the
-  button is not there.
-- A Gear tab in the damage window: how long each player had the buffs of their relics, sigils and runes. Only buffs that
-  somebody had in the fight get a column, and pointing at its icon shows the name.
-- Secrets of the Obscure strikes: a Mechanics tab for Dagda and Cerus, and the circles of Demonic Fever.
-- End of Dragons strikes: a Mechanics tab for all five, and the attacks that were missing. Spread circles and cones in
-  Aetherblade Hideout, the green circle, axe cones and beam in Kaineng Overlook, red pools, spread circles and shock
-  waves in Harvest Temple, and Thundering Ultimatum, Gravitational Wave and the pools of Boiling Aether in Old Lion's
-  Court. Challenge mode sizes are untested.
-- **Boneskinner:** the cone of Death Wind, the circles of Douse in Darkness, the stripes of Cascade, a puff where a torch goes out, phases, timeline marks and four columns in the Mechanics tab.
-- **Icebrood Construct** (also in the Fraenir fight): the stomps with their rings of ice, the sweeps of the arms and the spin. In Shiverpeaks Pass also four columns in the Mechanics tab.
-- **Fraenir of Jormag:** Icequake, the dagger strikes, the ice circles, the line of the Frozen Missile and four columns in the Mechanics tab.
-- **Voice and Claw of the Fallen:** the circles of Ghostly Grasp, the hammer attacks with the ice that falls, the arrows and four columns in the Mechanics tab.
+- **Flames:** the 🔥 next to a log shows who did what wrong or well, like the flame bot of gw2analytics. Only in builds with its private rules.
+- **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
+- **Gear tab:** how long each player had the buffs of their relics, sigils and runes.
+- **Strikes** of Icebrood Saga, End of Dragons and Secrets of the Obscure: missing attacks and a Mechanics tab.
 
 ### Changed
 
-- New models for Xera, Sabetha and Matthias (both forms): real bodies whose arms, legs and clothes bend smoothly, sculpted
-  faces with hair, and painted cloth, leather and metal after the pictures of the game.
-- New models for Ai (both forms), Arkk, Artsariiv, Ankka and Dagda, with their own faces, clothes and weapons: two curved
-  swords for Ai, a scythe for Artsariiv, and a golden glaive on the back of Dagda.
-- New model for the Boneskinner: the skull of a deer with green fire in its jaws, wide antlers, ribs and spine outside of its body.
-- New model for the Conjured Amalgamate: a floating chest split open by lava, painted like old copper, with jointed
-  fingers and arms that are stretched out while it waits.
-- New model for Decima: legs of jagged rock plates over lava, a second horn, a combed back and the blocks in a cup of rock.
-- New model for Deimos: the horns of a ram, a mane, a muscular back that glows through cracks under crossed chains, bent
-  legs and round lanterns with spikes.
-- New models for the Icebrood Construct, Cairn, Dhuum with his scythe, Fraenir, Adina and the dragons of Harvest Temple,
-  which now have scales, antlers and whiskers.
-- New model for Keep Construct: a crowned statue split by a red crystal, with arms and legs of columns, arches and carved
-  stones, and a bowl of fire on its shoulder.
-- New model for Mai Trin: her blue coat with gears and lamps, a sculpted face, a rapier and a pistol.
-- New model for Kela: a crest with two lobes, shells in blue and violet, claws with golden bracelets and an armored tail.
-- Own models for Ensolyss, Eparch and Kanaxai, which had a general one before.
-- Greer is darker and has a mane of broken bark.
-- The picture of the boss at the start is smaller and shows for two seconds instead of three.
+- **New boss models** for more than 20 bosses, such as Xera, Sabetha, Matthias, Deimos, Dhuum and Mai Trin.
 
 ### Fixed
 
-- The defiance bar of a boss in a log is only shown while it has one, and is locked while it cannot be broken. Before, it
-  always looked breakable.
+- The defiance bar of a boss is locked while it cannot be broken.
 
 ## 0.4.0 - 2026-12-28
 
