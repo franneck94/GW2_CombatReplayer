@@ -68,8 +68,11 @@ function buildSquad(players: LogPlayer[]): HTMLElement[] {
     const rows = members.map((player) => {
       const spec = element("small", player.spec);
       spec.style.color = PROFESSION_COLORS[player.profession] ?? "";
-      const row = element(".squad-player", icon(specIcon(player.spec, player.profession)), element("div", element("span", player.name || player.account), spec));
-      row.title = player.account.replace(/^:/, "");
+      const account = player.account.replace(/^:/, "");
+      const name = element("span", player.name || account, player.name && account ? element("small.account", ` (${account})`) : undefined);
+      const row = element(".squad-player", icon(specIcon(player.spec, player.profession)), element("div", name, spec));
+      /* for names that are cut off */
+      row.title = account;
       return row;
     });
     return element(".squad-group", ...(groups.size > 1 ? [element("h3", `Subgroup ${subgroup}`)] : []), ...rows);

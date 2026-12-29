@@ -359,7 +359,7 @@ button.primary:hover {
 /* the players of a log, below it */
 .squad {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   flex-basis: 100%;
   gap: 8px 16px;
   padding: 10px 14px 12px 40px;
@@ -408,6 +408,10 @@ button.primary:hover {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.squad-player .account {
+  color: var(--muted);
 }
 
 .squad .message {
