@@ -1,11 +1,14 @@
-import { DefianceState, LifeState, type Actor } from "../replay/model.ts";
-import { smoothValueAt, valueAt } from "../replay/tracks.ts";
+import { DefianceState, LifeState, type Actor, type BuffTrack } from "../replay/model.ts";
+import { INVULNERABLE_BUFFS } from "../replay/build/borders.ts";
+import { indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
 import { castIndexAt } from "../scene/actors/pose.ts";
 import { iconUrl, speciesIcons } from "../data/index.ts";
 import { BuffRow } from "./buff-row.ts";
 import { element, formatShort, icon, setIcon, setStyle, setText } from "./dom.ts";
 
 const MIN_CAST = 450;
+/** With those which only single bosses or fractals have: the other kinds of Determined and invulnerability */
+const INVULNERABLE = new Set([...INVULNERABLE_BUFFS, 785, 788, 801, 3892, 31450, 52271, 52329, 56227, 64843, 69236, 69722, 70037, 70133, 70986, 80356, 81188]);
 
 /** Name, health, defiance bar and the current attack of the target, at the top of the screen */
 export class TargetFrame {
@@ -22,6 +25,7 @@ export class TargetFrame {
   private readonly buffs = new BuffRow(["conditions", "boons", "effects"], 18);
   private actor: Actor | undefined;
   private castTimes = new Int32Array();
+  private invulnerability: BuffTrack[] = [];
 
   constructor(private readonly nameOf: (skill: number) => string) {
     this.root = element(".target-frame", element(".head", this.portrait, element(".bars", element(".health-bar", this.fill, this.name, this.health), this.defiance)), this.buffs.root, this.cast);
@@ -35,6 +39,7 @@ export class TargetFrame {
     if (!actor) return;
     this.castTimes = Int32Array.from(actor.casts, (cast) => cast.start);
     this.buffs.setActor(actor);
+    this.invulnerability = actor.buffs.filter(({ buff }) => INVULNERABLE.has(buff));
     setText(this.name, actor.name || "Unknown");
     setIcon(this.portrait, iconUrl(speciesIcons[actor.speciesId]));
     this.root.classList.toggle("friendly", actor.side !== "enemy");
@@ -49,6 +54,8 @@ export class TargetFrame {
     const amount = actor.maxHealth > 0 ? `${formatShort((actor.maxHealth * health) / 100)} · ` : "";
     setText(this.health, isInRange || isDead ? `${amount}${health.toFixed(1)}%` : "not in range of the recording");
     this.root.classList.toggle("lost", !isInRange && !isDead);
+    const isInvulnerable = isInRange && !isDead && this.invulnerability.some(({ times, stacks }) => (stacks[indexAt(times, time)] ?? 0) > 0);
+    this.root.classList.toggle("invulnerable", isInvulnerable);
 
     const state = valueAt(actor.defianceState, time, DefianceState.None);
     this.defiance.hidden = state === DefianceState.None;

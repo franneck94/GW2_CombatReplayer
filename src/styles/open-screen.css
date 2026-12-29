@@ -360,6 +360,16 @@ button.primary:hover {
   background: rgba(255, 224, 170, 0.1);
 }
 
+/* A fight that did not end in a kill */
+.log.failed {
+  background: linear-gradient(90deg, rgba(200, 50, 30, 0.24), rgba(200, 50, 30, 0.08));
+  box-shadow: inset 3px 0 0 #c8432d;
+}
+
+.log.failed:hover {
+  background: linear-gradient(90deg, rgba(220, 60, 35, 0.36), rgba(220, 60, 35, 0.16));
+}
+
 .log .icon {
   width: 34px;
   height: 34px;

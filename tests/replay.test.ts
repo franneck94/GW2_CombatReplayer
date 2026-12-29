@@ -4,7 +4,7 @@ import { StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
 import { PORTAL_EFFECTS } from "../src/replay/build/portals.ts";
 import { HitKind, Slot } from "../src/replay/model.ts";
-import { valueAt } from "../src/replay/tracks.ts";
+import { buffAt, valueAt } from "../src/replay/tracks.ts";
 import { LogBuilder } from "./log-builder.ts";
 
 const PLAYER = 1000;
@@ -212,6 +212,54 @@ describe("skill bar", () => {
     expect(modeAt(1000).isShroud).toBeUndefined();
     expect(modeAt(7000).isShroud).toBeUndefined();
     expect(casts.filter((cast) => [first, fifth].includes(cast.skill)).map((cast) => cast.slot)).toEqual([Slot.Weapon, Slot.Weapon + 4]);
+  });
+
+  const playerOf = (profession: number, elite: number) =>
+    new LogBuilder(20250101, 17194)
+      .agent({ address: PLAYER, name: "Tester", profession, elite })
+      .agent({ address: BOSS, name: "Cairn", species: 17194 })
+      .event({ time: START, state: StateChange.SquadCombatStart, value: 1_798_000_000 }, { time: START, state: StateChange.PointOfView, source: PLAYER })
+      .move(START, PLAYER, 0, 0);
+
+  it.each([
+    /* Demolish has a second part with an id of its own, and the id of Thorns does not tell its place. */
+    ["Thorns, Demolish, Obliterate", [76705, 77163, 76693, 77013], [77163, 76927, 76806], [12, 10, 11, 11]],
+    ["Obliterate, Thorns, Demolish", [77163, 76954, 77013, 76806], [76806, 77163, 76927], [11, 12, 12, 10]],
+    ["Shred, Protect, Pierce", [77358, 77005, 77103], [77103, 76815, 76959], [12, 11, 10]],
+  ])("has the morphs of an amalgam in their places: %s", (_, used, expected, places) => {
+    const log = playerOf(3, 75);
+    used.forEach((skill, index) => log.cast(START + 1000 + index * 1000, START + 1500 + index * 1000, PLAYER, skill));
+    const { skillBar, casts } = player(log);
+    expect(skillBar!.profession.slice(1, 4)).toEqual(expected);
+    expect(casts.map((cast) => cast.slot)).toEqual(places.map((place) => place + 1));
+    expect(casts.at(-1)!.ready).toBeGreaterThan(20_000);
+  });
+
+  it("keeps the cooldown of Demolish when its second part is cancelled", () => {
+    const smash = { source: PLAYER, skill: 77013, value: 200, buffDamage: 1000 };
+    const log = playerOf(3, 75)
+      .cast(START + 1000, START + 1500, PLAYER, 76693)
+      .event({ ...smash, time: START + 1500, activation: 1 }, { ...smash, time: START + 1700, activation: 4 });
+    const last = player(log).casts.at(-1)!;
+    expect(last).toMatchObject({ skill: 77013, isCancelled: true });
+    expect(last.ready).toBeGreaterThan(20_000);
+  });
+
+  it.each([["Harbinger", 8, 64, 59964, 10_000], ["Specter", 5, 71, 63239, 8000]])("starts the recharge of the shroud of the %s when it is left", (_, profession, elite, shroud, recharge) => {
+    const buff = { source: PLAYER, target: PLAYER, skill: shroud, buff: 1, id: 1 };
+    const log = playerOf(profession, elite).event({ ...buff, time: START + 2000, value: 60_000 }, { ...buff, time: START + 9000, buffRemove: 1, value: 1 });
+    const [entry, exit] = player(log).casts.filter((cast) => cast.slot >= Slot.Profession);
+    expect(entry.ready).toBe(entry.start);
+    expect(exit.start).toBe(9000);
+    expect(exit.ready).toBe(9000 + recharge);
+  });
+
+  it("blocks Berserk while it is active", () => {
+    const berserk = { source: PLAYER, target: PLAYER, skill: 29502, buff: 1, id: 1 };
+    const log = playerOf(2, 18).event({ ...berserk, time: START + 2000, value: 15_000 }, { ...berserk, time: START + 6000, buffRemove: 1, value: 1 });
+    const { slot, buff } = player(log).skillBar!.blocked!;
+    expect(slot).toBe(Slot.Profession + 1);
+    expect([1000, 3000, 7000].map((time) => buffAt(buff, time) !== undefined)).toEqual([false, true, false]);
   });
 
   it("puts later skills of a chain in the place of the first", () => {

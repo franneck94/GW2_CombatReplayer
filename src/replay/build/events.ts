@@ -42,6 +42,8 @@ export class AgentHistory {
   readonly life = new StepTrackBuilder();
   readonly targetable = new StepTrackBuilder();
   readonly weaponSet = new StepTrackBuilder();
+  /** 0 while it is there but nobody can see it */
+  readonly visible = new StepTrackBuilder();
   /** 1 when the glider is opened */
   readonly glider = new StepTrackBuilder(true);
   readonly casts: RawCast[] = [];
@@ -395,6 +397,9 @@ class EventCollector implements Events {
         break;
       case StateChange.Targetable:
         this.history(agent).targetable.push(this.timeOf(event), event.targetNumber === 1 ? 1 : 0);
+        break;
+      case StateChange.Stealth:
+        this.history(agent).visible.push(this.timeOf(event), event.targetNumber === 0 ? 0 : 1);
         break;
       case StateChange.WeaponSwap: {
         const { weaponSet } = this.history(agent);

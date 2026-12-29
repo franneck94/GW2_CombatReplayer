@@ -175,6 +175,21 @@ describe("Greer", () => {
     const boss = actors.find((actor) => actor.speciesId === 26725)!;
     expect(shapes.filter((shape) => shape.style === "dome")).toMatchObject([{ size: [600], start: 4000, end: 9000, anchor: boss.id }]);
   });
+
+  it("has helpers that vanish and come back at another place", () => {
+    const helper = 3000;
+    const seen = (time: number, isVisible: number) => ({ time: START + time, state: StateChange.Stealth, source: helper, target: isVisible });
+    const log = fight(26725, -3000)
+      .agent({ address: helper, name: "Reeg", species: 26742 })
+      .event(seen(20, 1))
+      .move(START + 20, helper, 100, 0, -3000)
+      .event(seen(5000, 0), seen(9000, 1))
+      .move(START + 9200, helper, 2000, 3000, -3000);
+    const { absent, path } = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 26742)!;
+    expect([[...absent!.times], [...absent!.values]]).toEqual([[5000, 9200], [1, 0]]);
+    /* it does not walk there */
+    expect(path.jumps[[...path.times].indexOf(9200)]).toBe(1);
+  });
 });
 
 describe("Dhuum", () => {

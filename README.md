@@ -51,10 +51,12 @@ The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then sh
 | Drag, mouse wheel | Turn the camera, zoom |
 | Mouse wheel or drag on the minimap | Zoom, look around |
 | `C` | Back behind the player, after you turned the camera |
-| `V` | Switch between the views Player, Arena and Map |
+| `V` | Switch between the views Player, Broadcast, Arena and Map |
 | `W` `A` `S` `D`, `Shift` and drag | Move the camera in the views Arena and Map |
 | `H` | Hide the interface |
 | `F` | Full screen |
+
+In the view **Broadcast**, the camera chooses the player by itself: it follows whoever has the highest damage per second over the last 10 seconds, on the bosses or on everything, as chosen in the damage meter. It stays with a player for at least 4 seconds, unless they die. Hidden and dead players are left out. Selecting a player goes back to the view Player.
 
 The timeline shows the phases, the health of the boss, and who was downed or died. For some bosses it also marks their mechanics, like the black oils of Deimos, the greens of Cairn or the dips of Dhuum; hovering over a mark says what it is. The settings are behind the gear at the top right.
 

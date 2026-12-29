@@ -1,7 +1,7 @@
 /* The interface of the game at the bottom: weapon skills, health, other skills, and what is being cast */
 import { skillIconUrl, skills } from "../data/index.ts";
 import { LifeState, Slot, type Actor, type Cast, type SkillBar } from "../replay/model.ts";
-import { indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
+import { buffAt, indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
 import { castIndexAt } from "../scene/actors/pose.ts";
 import { BuffRow } from "./buff-row.ts";
 import { CastStrip } from "./cast-strip.ts";
@@ -160,6 +160,7 @@ export class SkillBarView {
       /* there is no fifth skill while somebody is down */
       const isBlank = isDown && slot === Slot.Heal - 1;
       view.update(skill, remaining, Math.min(1, remaining / Math.max(1, total)), progress, isInstant, isBlank);
+      view.root.classList.toggle("blocked", bar.blocked?.slot === slot && buffAt(bar.blocked.buff, time) !== undefined);
     });
   }
 

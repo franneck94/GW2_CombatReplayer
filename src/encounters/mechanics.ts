@@ -6,7 +6,7 @@ import { buffs } from "../data/index.ts";
 import type { Agent } from "../replay/build/agents.ts";
 import type { RawHit } from "../replay/build/events.ts";
 import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mechanic } from "../replay/model.ts";
-import { positionAt, valueAt } from "../replay/tracks.ts";
+import { indexAt, positionAt, valueAt } from "../replay/tracks.ts";
 import { greensOf } from "./cairn.ts";
 import { MUSHROOM_HEALTH, MUSHROOM_SIZE } from "./salvation-pass.ts";
 import { greensOfGuardian, PRISON } from "./spirit-vale.ts";
@@ -183,11 +183,18 @@ const applied = (buffs: number[]): Rule => ({ events, actorOf }) => {
 const SLASH_EFFECT = "2276474B";
 const [COLLECTED_SWORDS, COLLECTED_SHIELDS] = [52667, 52754];
 
-const slashes: Rule = ({ events, actorOf }) => {
+/** All swords that a player has are thrown at once. They are taken away 1.6 s after the effect. */
+const SWORDS_GONE = 2500;
+
+const thrownSwords: Rule = ({ events, actorOf }) => {
   if (events.isSummary) return undefined;
   return events.effects.flatMap(({ guid, time, source }) => {
     const player = guid.startsWith(SLASH_EFFECT) ? actorOf(source) : undefined;
-    return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+    if (!isPlayer(player)) return [];
+    const track = player.buffs.find(({ buff }) => buff === COLLECTED_SWORDS);
+    const lost = track?.times.findIndex((change, index) => change > time && change < time + SWORDS_GONE && track.stacks[index] === 0) ?? -1;
+    const swords = track?.stacks[lost > 0 ? lost - 1 : indexAt(track.times, time)] ?? 0;
+    return [{ time, player: player.id, amount: Math.max(1, swords) }];
   });
 };
 
@@ -457,7 +464,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   ],
   Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
   ConjuredAmalgamate: [
-    { name: "Sword\nthrown", title: "Used the great sword (Conjured Slash)", find: slashes },
+    { name: "Swords\nthrown", title: "Swords thrown with the great sword (Conjured Slash)", isAmount: true, find: thrownSwords },
     { name: "Swords\npicked up", title: "Collected swords", isAmount: true, find: stacked([COLLECTED_SWORDS]) },
     { name: "Shields\npicked up", title: "Collected shields", isAmount: true, find: stacked([COLLECTED_SHIELDS]) },
   ],

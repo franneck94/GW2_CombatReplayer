@@ -7,6 +7,19 @@ What changed for each version of the GW2 Combat Replayer.
 ### Added
 
 - **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
+- **Broadcast:** a new view in which the camera always follows the player with the highest DPS of the last 10 seconds.
+- **Invulnerability:** the health bar of the target turns into striped steel with a golden glow while it takes no damage.
+- **Failed logs:** their rows in the list of logs are red.
+
+### Changed
+
+- **Damage numbers:** skills that hit again and again, like Whirling Defense or Hundred Blades, have one number that counts up.
+- **Conjured Amalgamate:** the Mechanics tab counts how many swords were thrown, not how often.
+
+### Fixed
+
+- **Greer:** Reeg, Gree and Ereg vanish when they leave the fight, such as at 50 % in a split, and come back at their place for the next phase.
+- **Skill bar:** F2 of berserkers is grey while they are berserk, and the morphs of amalgams are in the right places of F2, F3 and F4. A shroud shows its cooldown after it was left.
 
 ## 0.5.0
 

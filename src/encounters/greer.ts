@@ -1,10 +1,18 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
 import type { RawEffect } from "../replay/build/events.ts";
 import type { Actor, GroundShape, Missile, OrbLook, Replay } from "../replay/model.ts";
-import { facingAt } from "../replay/tracks.ts";
+import { facingAt, StepTrackBuilder } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
 import { area, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
+
+/** Reeg, Gree and Ereg */
+const HELPERS = new Set([26742, 26771, 26859]);
+/**
+ * At 75, 50 and 25 % a helper cannot be hurt any more and vanishes 3 seconds later. It comes back at its place for the next phase.
+ * The log has its new place up to this long before or after it can be seen again, in milliseconds. It is at least so far away, in inches.
+ */
+const RETURN = { tolerance: 500, distance: 300 };
 
 /** An area whose size depends on the skill, as the effect is the same for all of them */
 interface Attack {
@@ -116,6 +124,33 @@ function liftLegs(replay: Replay, effects: RawEffect[], actorOf: EncounterContex
   }
 }
 
+/** When it is at its new place. It does not walk there. */
+function arrivalOf({ times, points, jumps }: Actor["path"], visible: number): number {
+  let arrival = visible;
+  for (let index = 1; index < times.length; index++) {
+    if (Math.abs(times[index] - visible) > RETURN.tolerance) continue;
+    const at = index * 3;
+    if (Math.hypot(points[at] - points[at - 3], points[at + 1] - points[at - 2]) < RETURN.distance) continue;
+    jumps[index] = 1;
+    arrival = Math.max(arrival, times[index]);
+  }
+  return arrival;
+}
+
+function hideHelpers(events: EncounterContext["events"], actorOf: EncounterContext["actorOf"]): void {
+  for (const [agent, history] of events.histories) {
+    const actor = HELPERS.has(agent.speciesId) ? actorOf(agent) : undefined;
+    const visible = history.visible.build();
+    if (!actor || !visible.values.includes(0)) continue;
+    const absent = new StepTrackBuilder();
+    visible.times.forEach((time, index) => {
+      if (visible.values[index] === 0) absent.push(time, 1);
+      else if (!absent.isEmpty) absent.push(arrivalOf(actor.path, time), 0);
+    });
+    actor.absent = absent.build();
+  }
+}
+
 export const greer: EncounterModule = {
   effects: [SWEEP.effect, STOMP.effect, WAVE.effect, BARRIER.effect, CAGE.arrow],
 
@@ -123,6 +158,7 @@ export const greer: EncounterModule = {
     const { shapes } = replay;
     showOrbs(replay, events.effects);
     liftLegs(replay, events.effects, actorOf);
+    hideHelpers(events, actorOf);
     const circles = events.effects.filter(({ guid }) => guid === CAGE.circle);
     for (const effect of events.effects) {
       const { guid, time, end, point, rotation, source, anchor } = effect;

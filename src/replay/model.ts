@@ -72,6 +72,8 @@ export interface SkillBar {
   utilitySet: StepTrack;
   profession: number[];
   downed: number[];
+  /** A skill that cannot be used while this buff is there, although it may be ready */
+  blocked?: { slot: number; buff: BuffTrack };
 }
 
 export type Side = "squad" | "enemy" | "friendly";

@@ -210,6 +210,11 @@
   opacity: 0.55;
 }
 
+/* it cannot be used at the moment, whether it is ready or not */
+.slot.blocked .icon {
+  filter: grayscale(1) brightness(0.45);
+}
+
 .slot .cooldown,
 .slot .casting {
   position: absolute;

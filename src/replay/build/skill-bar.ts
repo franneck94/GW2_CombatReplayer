@@ -50,8 +50,34 @@ const BANDAGE = 1175;
 /** They have other skills in the place of the toolbelt. */
 const SPECS_WITHOUT_TOOLBELT = ["Mechanist", "Amalgam"];
 
+/**
+ * The recharge of a shroud starts when it is left. From the skill that leaves it to the one that enters it:
+ * Death Shroud, Reaper's, Harbinger and Ritualist's Shroud, and Shadow Shroud
+ */
+const SHROUD_EXITS: Record<number, number> = { 10585: 10574, 30961: 30792, 62540: 62567, 76933: 77238, 63251: 63155 };
+const SHROUD_ENTRIES = Object.values(SHROUD_EXITS);
+
+/** Berserkers cannot go berserk again before it is over. */
+const BERSERK = { spec: "Berserker", buff: 29502, slot: Slot.Profession + 1 };
+
+/** The morphs of amalgams have another id in each of F2, F3 and F4. Only the first one is in the API. */
+const MORPHS = [
+  /* Obliterate, Demolish, Shred, Pierce */
+  [76806, 76901, 76705], [76927, 76693, 76954], [77103, 76866, 76568], [76815, 77005, 77015],
+  /* Protect, Thorns, Cleanse */
+  [76959, 77203, 77358], [77163, 77104, 76640], [76798, 77285, 76713],
+];
+/** Thorns and Cleanse are instant and only known by what they do, so they always have their first id. */
+const MORPHS_ANYWHERE = [77163, 76798];
+/** The second part of Demolish, the same one for all places */
+const DEMOLISH_SMASH = 77013;
+/** From the id to the index of the profession skill */
+const morphPlaces = new Map(MORPHS.flatMap((ids) => ids.map((id, index) => [id, index + 1] as const)).filter(([id]) => !MORPHS_ANYWHERE.includes(id)));
+
 /** Charges of mantras have ids of their own in Elite Insights. */
 export const ALIASES: Record<number, number> = {
+  ...Object.fromEntries(MORPHS.flatMap(([first, ...others]) => others.map((id) => [id, first]))),
+  [DEMOLISH_SMASH]: 76927,
   [-20]: 41714, [-21]: 45460, [-22]: 40915, [-23]: 43357, [-61]: 46148, [-62]: 44080,
   71818: 71817, 71954: 71817, 72053: 71817, 71989: 71817, 73082: 73145,
 };
@@ -147,7 +173,9 @@ class SkillBarBuilder {
     const mode = this.modeTrack.build();
     const { utilitySets, utilitySet } = this.profession === "Revenant" ? this.findLegends(start) : this.findUtilities(start);
     const professionSkills = this.findProfessionSkills(utilitySets[0]);
-    const bar = { modes, mode, utilitySets, utilitySet, profession: professionSkills, downed: this.findDownedSkills() };
+    const bar: SkillBar = { modes, mode, utilitySets, utilitySet, profession: professionSkills, downed: this.findDownedSkills() };
+    const berserk = this.spec === BERSERK.spec ? this.buffTracks.find((track) => track.buff === BERSERK.buff) : undefined;
+    if (berserk) bar.blocked = { slot: BERSERK.slot, buff: berserk };
     this.placeCasts(bar);
     return bar;
   }
@@ -292,18 +320,27 @@ class SkillBarBuilder {
     };
     for (let index = 0; index < slots.length; index++) place(index, this.mostUsed(`Profession_${index + 1}` as SkillInfo["slot"])[0] ?? 0);
 
-    const protocols = new Votes<number>();
-    for (const cast of this.casts) {
-      if (cast.skill in PROFESSION_SLOTS) place(PROFESSION_SLOTS[cast.skill] - 1, cast.skill);
-      else if (/^(?:Offensive|Defensive) Protocol/.test(this.nameOf(cast.skill))) protocols.add(cast.skill);
-    }
-    protocols.sorted().forEach((skill, index) => place(1 + index, skill));
+    for (const cast of this.casts) if (cast.skill in PROFESSION_SLOTS) place(PROFESSION_SLOTS[cast.skill] - 1, cast.skill);
+    if (this.spec === "Amalgam") this.findMorphs().forEach((skill, index) => place(1 + index, skill));
     /* the toolbelt is in the order of the heal, the utilities and the elite */
     if (this.profession === "Engineer" && !SPECS_WITHOUT_TOOLBELT.includes(this.spec)) utilities.forEach((skill, index) => place(index, skills[skill]?.toolbelt ?? 0));
     for (const skill of [...this.mostUsed("Toolbelt"), ...this.mostUsed("Pet")]) {
       if (!slots.includes(skill)) place(slots.indexOf(0), skill);
     }
     return slots;
+  }
+
+  /** F2 to F4. Those whose id does not tell their place are in the places that are left. */
+  private findMorphs(): number[] {
+    const places = [1, 2, 3].map((place) => {
+      const votes = new Votes<number>();
+      for (const { raw, skill } of this.casts) if (morphPlaces.get(raw.skill) === place) votes.add(skill);
+      return votes.sorted()[0] ?? 0;
+    });
+    const others = new Votes<number>();
+    for (const { skill } of this.casts) if (MORPHS_ANYWHERE.includes(skill) && !places.includes(skill)) others.add(skill);
+    for (const skill of others.sorted()) if (places.includes(0)) places[places.indexOf(0)] = skill;
+    return places;
   }
 
   private findDownedSkills(): number[] {
@@ -343,8 +380,10 @@ class SkillBarBuilder {
 
   /** The recharge starts after the cast and is faster with alacrity. */
   private readyTime(cast: RawCast, skill: number): number {
-    const recharge = skills[skill]?.recharge;
-    if (!recharge || cast.isCancelled) return cast.start;
+    if (SHROUD_ENTRIES.includes(skill)) return cast.start;
+    const recharge = skills[SHROUD_EXITS[skill] ?? skill]?.recharge;
+    /* the first part of Demolish was already used if the second one is cancelled */
+    if (!recharge || (cast.isCancelled && cast.skill !== DEMOLISH_SMASH)) return cast.start;
     let time = cast.end;
     for (let remaining = recharge * 1000; remaining > 0; time += COOLDOWN_STEP) {
       const speed = this.alacrity && buffAt(this.alacrity, time) ? ALACRITY_SPEED : 1;

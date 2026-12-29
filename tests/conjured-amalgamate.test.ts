@@ -60,6 +60,20 @@ describe("Conjured Amalgamate", () => {
     expect(buildReplay(log.read()).thrown![0].to).toEqual([-3325, -12925, -2451]);
   });
 
+  it("counts all swords that are thrown at once", () => {
+    const swords = { source: PLAYER, target: PLAYER, skill: 52667, buff: 1 };
+    const log = fight().event(
+      known(1, SLASH),
+      /* the swords stack in intensity */
+      { time: START, state: StateChange.BuffInfo, skill: 52667, sourceMaster: 99, id: 0 },
+      ...[1, 2, 3].map((id) => ({ ...swords, time: START + 1000 * id, state: StateChange.BuffApply, value: 60_000, id })),
+      effect(1, 5000, -3630, -12920),
+      { ...swords, time: START + 6600, state: StateChange.BuffRemoveAll, value: 1 },
+    );
+    const { mechanics } = buildReplay(log.read());
+    expect(mechanics!.find(({ name }) => name === "Swords\nthrown")!.events).toMatchObject([{ time: 5000, amount: 3 }]);
+  });
+
   it("has a wall of gold that moves from one row of its effects to the next", () => {
     const row = (time: number, y: number) => [0, 1, 2, 3, 4].map((part) => effect(2, time + part, -3200 - part * 300, y));
     const { thrown, links } = buildReplay(fight().event(known(2, WALL), ...row(5000, -13000), ...row(5560, -13200)).read());

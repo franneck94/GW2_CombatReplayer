@@ -271,16 +271,18 @@ export class OpenScreen {
     const mode = element("span.mode");
     const length = element("span.length");
     length.title = "Length of the fight";
+    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     this.details.ask(log, (detail) => {
       if (!detail) return;
-      const { mode: name, length: milliseconds } = detail;
+      const { mode: name, length: milliseconds, isKill } = detail;
+      row.classList.toggle("failed", !isKill);
+      if (!isKill) row.title = "Failed";
       setText(length, formatTime(milliseconds));
       if (!name) return;
       setText(mode, name);
       mode.title = name === "NM" ? "Normal mode" : name === "CM" ? "Challenge mode" : "Legendary challenge mode";
       mode.dataset.mode = name;
     });
-    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     row.onclick = () => this.actions.openLocal(log.path);
     const label = `${log.boss}, ${timeFormat.format(log.date)}`;
     const { button: upload, result } = this.uploads.viewOf(log.path, label);

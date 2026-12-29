@@ -15,6 +15,7 @@ import { AllyBars } from "../hud/ally-bar.ts";
 import { TargetFrame } from "../hud/target-frame.ts";
 import { Timeline } from "../hud/timeline.ts";
 import { Tooltip } from "../hud/tooltip.ts";
+import { Broadcast } from "../replay/broadcast.ts";
 import type { Actor, ActorRole, Replay } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
 import type { CameraMode } from "../scene/camera-rig.ts";
@@ -27,8 +28,11 @@ const TARGET_INTERVAL = 250;
 const TARGET_MEMORY = 12_000;
 const CLICK_DISTANCE = 5;
 const MAX_FRAME = 250;
-const CAMERAS: [mode: CameraMode, label: string, title: string][] = [
+/** The broadcast is also behind a player, but chooses them by itself. */
+type ViewMode = CameraMode | "broadcast";
+const CAMERAS: [mode: ViewMode, label: string, title: string][] = [
   ["follow", "Player", "Behind the selected player"],
+  ["broadcast", "Broadcast", "Always behind the player with the highest DPS of the last 10 seconds. Selecting a player ends it"],
   ["free", "Arena", "The whole arena, drag to turn, W A S D or shift and drag to move"],
   ["top", "Map", "From above"],
 ];
@@ -57,11 +61,13 @@ export class ReplayScreen {
   private readonly labels: Labels;
   private readonly combatText: CombatText;
   private readonly hud: HTMLElement;
-  private readonly cameraButtons = new Map<CameraMode, HTMLButtonElement>();
+  private readonly cameraButtons = new Map<ViewMode, HTMLButtonElement>();
   private readonly behindButton = element("button.behind", "Behind");
   private readonly cleanup = new AbortController();
   /** Puts the window of the damage meter where the user dragged it */
   private readonly placeMeter: () => void;
+  private readonly broadcast: Broadcast;
+  private viewMode: ViewMode = "follow";
   private selected: number;
   /** A target that was clicked, otherwise it is chosen by what the player hits */
   private chosenTarget = -1;
@@ -92,6 +98,7 @@ export class ReplayScreen {
   ) {
     this.player = new Player(replay.start, replay.end);
     this.aliases = aliasesOf(replay.actors);
+    this.broadcast = new Broadcast(replay);
     const skillName = (skill: number) => replay.skillNames[skill] ?? "";
     const seek = (time: number) => this.player.seek(time);
     const select = (actor: number) => this.select(actor);
@@ -151,19 +158,28 @@ export class ReplayScreen {
       this.lastTargetSearch = Number.NaN;
       return;
     }
-    this.selected = id;
     this.chosenTarget = -1;
+    this.watch(actor);
+    /* otherwise it would soon go on to somebody else */
+    if (this.viewMode === "broadcast") this.setCamera("follow");
+  }
+
+  private watch(actor: Actor): void {
+    this.selected = actor.id;
     this.lastTargetSearch = Number.NaN;
-    this.squad.select(id);
-    this.meter.select(id);
+    this.squad.select(actor.id);
+    this.meter.select(actor.id);
     this.skillBar.setActor(actor);
     this.world.camera.isAutomatic = true;
   }
 
-  setCamera(mode: CameraMode): void {
-    this.world.camera.setMode(mode);
+  setCamera(mode: ViewMode): void {
+    this.viewMode = mode;
+    const isBehindPlayer = mode === "follow" || mode === "broadcast";
+    this.world.camera.setMode(mode === "broadcast" ? "follow" : mode);
+    this.broadcast.restart();
     for (const [key, button] of this.cameraButtons) button.classList.toggle("selected", key === mode);
-    this.behindButton.hidden = mode !== "follow";
+    this.behindButton.hidden = !isBehindPlayer;
   }
 
   close(): void {
@@ -269,7 +285,7 @@ export class ReplayScreen {
   }
 
   private setNextCamera(): void {
-    const index = CAMERAS.findIndex(([mode]) => mode === this.world.camera.currentMode);
+    const index = CAMERAS.findIndex(([mode]) => mode === this.viewMode);
     this.setCamera(CAMERAS[(index + 1) % CAMERAS.length][0]);
   }
 
@@ -295,6 +311,10 @@ export class ReplayScreen {
     this.lastFrame = now;
     this.player.advance(elapsed);
     const { time } = this.player;
+    if (this.viewMode === "broadcast") {
+      const next = this.broadcast.next(time, elapsed, this.selected, this.meter.target, this.hiddenPlayers);
+      if (next !== this.selected) this.watch(this.replay.actors[next]);
+    }
 
     this.world.render(time, elapsed / 1000, this.selected, this.target, this.chosenTarget);
     if (!(Math.abs(time - this.lastTargetSearch) < TARGET_INTERVAL)) {
