@@ -212,6 +212,28 @@ const MODELS: Record<string, WeaponModel> = {
       [0x4a2226, 0.1, () => upright(tube([[0.02, 1.36, 0], [0, 0.9, 0], [0.025, 0.4, 0], [0, 0, 0], [-0.02, -0.4, 0], [0.01, -0.86, 0]], [0.026, 0.024, 0.026, 0.022, 0.026, 0.032], 8), ...[0.55, 0.68, -0.5].map((y) => ring(0.03, 0.009).rotateX(Math.PI / 2).translate(0.01, y, 0)), rod(0.034, 0.05, 0.09, 8).translate(0.01, -0.88, 0))],
     ],
   },
+  /* that of Skorvald: a broken ring of stone in golden frames, with light inside and stones that hang in the air around it */
+  Dwarfstaff: {
+    hold: "grip",
+    dyed: [
+      [0x5e2e16, 0.1, () => join(rod(0.02, 0.022, 1.72, 10).translate(0, -0.12, 0), ...Array.from({ length: 24 }, (_, index) => ring(0.0205, 0.0028).rotateX(Math.PI / 2).translate(0, -0.94 + index * 0.069, 0)), ...([[-0.16, 1.33, 0.7], [0.1, 1.4, -0.5], [0.24, 1.2, 0.4], [-0.25, 1.12, 0.2]] as const).map(([x, y, turn], index) => shard(0.075 - index * 0.012, 0.19 - index * 0.03, 0.05, 5).rotateZ(turn).translate(x, y, index % 2 ? 0.05 : -0.04)))],
+      [0x8a5522, 0.55, () => join(
+        ...[-0.62, -0.3, 0.06, 0.4].map((y) => turned([[0.024, -0.045], [0.036, -0.03], [0.036, 0.03], [0.024, 0.045]], 6).translate(0, y, 0)), turned([[0.022, 0.68], [0.05, 0.72], [0.056, 0.8], [0.036, 0.84]], 6), turned([[0.012, -1.06], [0.034, -1.02], [0.03, -0.95], [0.024, -0.9]], 6), ...[0, 1, 2, 3].map((side) => cone(0.012, 0.07, 4).rotateZ(2.4).translate(0.04, -1.0, 0).rotateY((side * Math.PI) / 2)),
+        ...[-1, 1].map((side) => ring(0.142, 0.017, Math.PI * 1.55).rotateZ(-Math.PI * 0.42).translate(0, 0.99, side * 0.032)), ...[-1.15, -0.45, 0.25, 0.95, 1.65, 2.35, 3.05].map((angle) => box(0.062, 0.05, 0.096).translate(0.146, 0, 0).rotateZ(angle).translate(0, 0.99, 0)), tube([[0.05, 0.76, 0], [0.12, 0.76, 0], [0.165, 0.82, 0], [0.15, 0.9, 0]], [0.011, 0.012, 0.011, 0.008], 6),
+      )],
+      [0x6e6558, 0.1, () => ring(0.15, 0.028, Math.PI * 1.5).rotateZ(-Math.PI * 0.4).translate(0, 0.99, 0)],
+    ],
+    glow: () => join(shard(0.05, 0.085, 0.05, 4).translate(0, 1.0, 0), ...[0, 1, 2, 3, 4].map((ray) => shard(0.014, 0.13, 0.01, 4).rotateZ(ray * 0.63).translate(0, 1.0, 0)), tube([[-0.02, 0.96, 0], [-0.07, 0.88, 0.01], [-0.09, 0.8, 0]], [0.016, 0.011, 0.001], 5)),
+  },
+  /* that of the Eternal Tyrant, with a blade of lightning at both ends */
+  Stormspear: {
+    hold: "grip",
+    dyed: [
+      [0x9a968e, 0.3, () => join(...[-0.36, 0.42].map((y) => rod(0.021, 0.021, 0.42, 8).translate(0, y, 0)), ...[-0.5, -0.36, -0.22, 0.28, 0.42, 0.56].map((y) => shard(0.05, 0.12, 0.05, 6).translate(0, y, 0)))],
+      [0x15171d, 0.7, () => join(...[1, -1].map((end) => join(...[0.12, 0.66, 0.72].map((y) => turned([[0.022, -0.022], [0.036, -0.01], [0.036, 0.01], [0.022, 0.022]], 10).translate(0, y, 0)), plate([[-0.012, 0.72], [0.012, 0.72], [0.022, 0.84], [0.01, 0.92], [0.024, 1.02], [0, 1.2], [-0.024, 1.02], [-0.01, 0.92], [-0.022, 0.84]], 0.022)).scale(1, end > 0 ? 1 : 0.8, 1).rotateZ(end > 0 ? 0 : Math.PI)))],
+    ],
+    glow: () => join(rod(0.016, 0.016, 0.3, 8), ...[1, -1].map((end) => join(plate([[-0.02, 0.76], [0.02, 0.76], [0.06, 0.84], [0.034, 0.9], [0.066, 1.0], [0.044, 1.08], [0, 1.27], [-0.044, 1.08], [-0.066, 1.0], [-0.034, 0.9], [-0.06, 0.84]], 0.008), tube([[0.05, 0.86, 0.01], [0.09, 0.93, 0.03], [0.07, 1.0, 0.0], [0.12, 1.08, -0.02]], [0.006, 0.005, 0.004, 0.0005], 4), tube([[-0.05, 0.95, 0], [-0.1, 0.98, -0.03], [-0.08, 1.07, 0], [-0.13, 1.12, 0.02]], [0.006, 0.005, 0.004, 0.0005], 4)).scale(1, end > 0 ? 1 : 0.8, 1).rotateZ(end > 0 ? 0 : Math.PI))),
+  },
   Spear: {
     hold: "grip",
     metal: () => join(plate([[-0.03, 0.95], [0.03, 0.95], [0.055, 1.08], [0, 1.4], [-0.055, 1.08]], 0.01), cone(0.022, 0.12).rotateX(Math.PI).translate(0, -0.86, 0)),
@@ -267,7 +289,7 @@ MODELS.Trident = MODELS.Spear;
 MODELS.Speargun = MODELS.Rifle;
 
 /** The weapons where both hands are used */
-export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe", "Bloodscythe"]);
+export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe", "Bloodscythe", "Dwarfstaff", "Stormspear"]);
 
 export function holdOf(weapon: string): Hold {
   return MODELS[weapon]?.hold ?? "grip";

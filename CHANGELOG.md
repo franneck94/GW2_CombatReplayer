@@ -28,6 +28,9 @@ What changed for each version of the GW2 Combat Replayer.
 - **Damage numbers:** all stacks of a condition have one number for each tick, with the icon of the condition in front, like in the game.
 - **Damage numbers:** only what the selected player deals and takes is shown, no longer that of the whole squad. Critical hits are orange, slanted and end with "!".
 - **Conjured Amalgamate:** the Mechanics tab counts how many swords were thrown, not how often.
+- **Fractals:** every boss has an arena of its own, with the shape and size of the one in the game and what stands around it, from the barn of MAMA to the marble hall of Cerus and Deimos and the disc of the Eternal Tyrant. The small islands around Skorvald and Kanaxai are there, too.
+- **Kinfall:** the Whispering Shadow waits in the cave of the game, with the pillars, shrines and uneven ground where they really are. Snow, dark ice and rock lie like in the game, the old stones have their carved knots, and mist closes the passage in the north.
+- **New boss models** for MAMA and her knights, Siax, Skorvald, the Whispering Shadow, the Eternal Tyrant, Cerus and Deimos of the Lonely Tower, and the incarnations of Eparch.
 
 ### Fixed
 

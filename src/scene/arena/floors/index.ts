@@ -6,12 +6,19 @@ import { paintBoneCave, paintIceCave, paintSnowCave } from "./cavern.ts";
 import { paintConstruct } from "./construct.ts";
 import { paintCourt } from "./court.ts";
 import { paintDhuum } from "./dhuum.ts";
+import { paintFrozenCave } from "./frozen-cave.ts";
 import { paintGuardian } from "./guardian.ts";
 import { paintMatthias } from "./matthias.ts";
+import { paintJade } from "./jade.ts";
 import { paintAstral, paintHarvest } from "./medallion.ts";
+import { paintBarn, paintHeart, paintPit } from "./nightmare.ts";
+import { paintBronze, paintCosmos, paintCrosses, paintSkerry, paintVioletSkerry } from "./observatory.ts";
 import { paintPorcelain } from "./porcelain.ts";
 import { paintSabetha } from "./sabetha.ts";
+import { paintSummit } from "./summit.ts";
 import { paintTemple } from "./temple.ts";
+import { paintThrone } from "./throne.ts";
+import { paintCourtyard, paintSalon } from "./tower.ts";
 import { paintIsland, paintSwamp } from "./wilds.ts";
 import { paintWindows } from "./windows.ts";
 import { paintXera } from "./xera.ts";
@@ -43,10 +50,24 @@ export const FLOORS = {
   boneCave: { paint: paintBoneCave },
   snowCave: { paint: paintSnowCave },
   iceCave: { paint: paintIceCave },
+  frozenCave: { paint: paintFrozenCave },
   astral: { paint: paintAstral, radius: 37.5 },
   harvest: { paint: paintHarvest, radius: 36.8 },
   court: { paint: paintCourt, radius: 38.1 },
   porcelain: { paint: paintPorcelain, isOnEach: true },
+  barn: { paint: paintBarn },
+  pit: { paint: paintPit },
+  heart: { paint: paintHeart },
+  bronze: { paint: paintBronze, isShining: true },
+  skerry: { paint: paintSkerry },
+  violetSkerry: { paint: paintVioletSkerry, isShining: true },
+  cosmos: { paint: paintCosmos, isShining: true },
+  crosses: { paint: paintCrosses, isShining: true },
+  salon: { paint: paintSalon, isShining: true },
+  summit: { paint: paintSummit, isShining: true },
+  jade: { paint: paintJade, isOnEach: true, isShining: true },
+  courtyard: { paint: paintCourtyard, isShining: true },
+  throne: { paint: paintThrone, isShining: true },
 } satisfies Record<string, SpecialFloor>;
 
 export type FloorName = keyof typeof FLOORS;

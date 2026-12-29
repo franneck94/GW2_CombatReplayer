@@ -10,7 +10,7 @@ import { DeimosBody } from "./deimos.ts";
 import { jadeScout, overseer } from "./overseer.ts";
 import { samarog } from "./samarog.ts";
 
-const deimos = (scale: number): Body => new DeimosBody(scale, { skin: 0x6e3a30, quills: 0x3c3834 });
+export const deimos = (scale: number): Body => new DeimosBody(scale, { skin: 0x6e3a30, quills: 0x3c3834 });
 /** Next to the platform in the last phase. His feet are below the ground. */
 export const deimosGiant = (scale: number): Body => new DeimosBody(scale, { skin: 0xb0683a, quills: 0x402819 }, 19.7);
 

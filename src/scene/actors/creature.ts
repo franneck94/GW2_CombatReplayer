@@ -13,7 +13,7 @@ export interface CreatureColors {
   glow: number;
 }
 
-type Extra = Partial<{ emissive: number; emissiveIntensity: number; metalness: number; roughness: number; opacity: number; depthWrite: boolean }>;
+type Extra = Partial<{ color: number; emissive: number; emissiveIntensity: number; metalness: number; roughness: number; opacity: number; depthWrite: boolean }>;
 
 export function smooth(color: number, extra: Extra = {}): MeshStandardMaterial {
   return new MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.15, side: DoubleSide, forceSinglePass: true, transparent: (extra.opacity ?? 1) < 1, ...extra });

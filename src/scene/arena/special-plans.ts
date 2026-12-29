@@ -12,6 +12,7 @@ import { HALL_OUTLINE } from "./dhuum-hall.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { buildLockdown } from "./lockdown.ts";
 import { buildCannonDecks, DECK_LEDGES } from "./sabetha-decks.ts";
+import { planFractal } from "./fractal-plans.ts";
 import { Floor, median, type Sample } from "./heights.ts";
 import { planKaineng } from "./kaineng.ts";
 import { planLamp } from "./lamp.ts";
@@ -217,7 +218,9 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       const level = median(stages[0].map((sample) => sample[2]));
       return picture && only(picture, { decorate: () => buildUraWall(level) });
     }
-    default:
-      return undefined;
+    default: {
+      const start = replay.actors[replay.bosses[0]]?.path.points;
+      return planFractal(replay.encounter, theme, stages[0], start && [start[0], start[1]]);
+    }
   }
 }

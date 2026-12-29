@@ -1,5 +1,6 @@
 /* What an arena looks like. The game has its own art for each raid wing, these colors and shapes are in its style. */
 import type { EncounterInfo } from "../../data/index.ts";
+import { FRACTAL_THEMES } from "./fractal-themes.ts";
 import { RAID_THEMES } from "./raid-themes.ts";
 import { STRIKE_THEMES } from "./strike-themes.ts";
 import { stone, type Theme } from "./theme.ts";
@@ -141,7 +142,7 @@ const BY_FOLDER: [string, Theme][] = [
   ["Raids/RaidEncounters", CANYON],
   ["Fractals", MISTS],
 ];
-const BY_ENCOUNTER: Record<string, Theme> = { ...RAID_THEMES, ...STRIKE_THEMES, GuardiansGlade: COAST };
+const BY_ENCOUNTER: Record<string, Theme> = { ...RAID_THEMES, ...STRIKE_THEMES, ...FRACTAL_THEMES, GuardiansGlade: COAST };
 
 export function themeOf(info: EncounterInfo | undefined): Theme {
   if (!info) return TEMPLE;

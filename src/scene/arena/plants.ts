@@ -4,6 +4,7 @@ import { ball, bowl, join, rod, tube } from "../figure/geometry.ts";
 
 type Random = () => number;
 type Point = [x: number, y: number, z: number];
+const UP = new Vector3(0, 1, 0);
 
 /** Can be seen from both sides, always with the same light */
 class Leaves {
@@ -120,6 +121,35 @@ export function vine(random: Random): BufferGeometry {
     }
   }
   return leaves.build();
+}
+
+/** Only leaves, for bushes and ivy. It is about 3 meters wide. */
+export function bush(random: Random): BufferGeometry {
+  return crown(random, Array.from({ length: 8 }, (): [Point, number] => [[(random() - 0.5) * 2.2, 0.4 + (random() - 0.5) * 1.1, (random() - 0.5) * 2.2], 0.6 + random() * 0.4]), 40, 0.42);
+}
+
+/** Thin green stems with rings, and tufts of long leaves in their upper half */
+export function bamboo(random: Random): [stems: BufferGeometry, leaves: BufferGeometry] {
+  const leaves = new Leaves();
+  const stems = Array.from({ length: 9 }, () => {
+    const [x, z, height, turn, lean] = [(random() - 0.5) * 2.6, (random() - 0.5) * 2.6, 8 + random() * 5, random() * Math.PI * 2, 0.4 + random() * 1.8];
+    const place = (part: number): Point => [x + Math.cos(turn) * lean * part ** 2, height * part - 0.2, z + Math.sin(turn) * lean * part ** 2];
+    const joints = Array.from({ length: 9 }, (_, index) => rod(0.14, 0.14, 0.07, 7).translate(...place((index + 1) / 10)));
+    for (let tuft = 0; tuft < 16; tuft++) {
+      const root = new Vector3(...place(0.42 + (tuft / 16) * 0.58));
+      const out = direction(random).setY(random() * 0.5).normalize();
+      root.addScaledVector(out, 0.2 + random() * 0.8);
+      for (let leaf = 0; leaf < 5; leaf++) {
+        const along = direction(random).addScaledVector(out, 0.9).setY(-0.15 - random() * 0.5).normalize();
+        const across = along.clone().cross(UP).normalize();
+        const [own, shade] = [0.55 + random() * 0.45, 0.5 + random() * 0.55];
+        const wide = root.clone().addScaledVector(along, own * 0.35);
+        leaves.add([root, wide.clone().addScaledVector(across, own * 0.1), root.clone().addScaledVector(along, own).setY(root.y + along.y * own - own * 0.2), wide.clone().addScaledVector(across, -own * 0.1)], new Vector3(out.x * 0.5, 0.8, out.z * 0.5), [shade * 0.7, shade, shade * 1.1, shade]);
+      }
+    }
+    return join(tube([place(0), place(0.35), place(0.7), place(1)], [0.115, 0.11, 0.085, 0.02], 7), ...joints);
+  });
+  return [join(...stems), leaves.build()];
 }
 
 /** Branches in layers that hang down a bit */

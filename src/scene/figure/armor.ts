@@ -5,7 +5,7 @@
 import { DoubleSide, MeshStandardMaterial, type BufferGeometry, type Texture } from "three";
 import { ball, bowl, box, cone, join, mirror, plate, ring, rod, turned } from "./geometry.ts";
 
-export type Bone = "head" | "neck" | "spine003" | "spine002" | "hips" | "upper_armL" | "upper_armR" | "forearmL" | "forearmR" | "shinL" | "shinR" | "thighL" | "thighR" | "footL" | "footR";
+export type Bone = "head" | "neck" | "spine003" | "spine002" | "hips" | "upper_armL" | "upper_armR" | "forearmL" | "forearmR" | "handL" | "handR" | "shinL" | "shinR" | "thighL" | "thighR" | "footL" | "footR";
 export type Finish = "armor" | "cloth" | "accent" | "glow";
 export interface Part {
   bone: Bone;
