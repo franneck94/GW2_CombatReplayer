@@ -183,10 +183,11 @@ describe("Greer", () => {
       .agent({ address: helper, name: "Reeg", species: 26742 })
       .event(seen(20, 1))
       .move(START + 20, helper, 100, 0, -3000)
-      .event(seen(5000, 0), seen(9000, 1))
+      /* its phase ends shortly before the log says that it vanishes */
+      .event({ time: START + 2300, state: StateChange.Targetable, source: helper, target: 0 }, seen(5000, 0), seen(9000, 1))
       .move(START + 9200, helper, 2000, 3000, -3000);
     const { absent, path } = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 26742)!;
-    expect([[...absent!.times], [...absent!.values]]).toEqual([[5000, 9200], [1, 0]]);
+    expect([[...absent!.times], [...absent!.values]]).toEqual([[2300, 9200], [1, 0]]);
     /* it does not walk there */
     expect(path.jumps[[...path.times].indexOf(9200)]).toBe(1);
   });

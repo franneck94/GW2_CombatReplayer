@@ -1,5 +1,5 @@
 /* The mode, the length and the result of the logs in the list. Each log has to be read for them, so they come one after the other and are kept in the browser. */
-import type { DetailAnswer, LogDetail } from "./details-worker.ts";
+import type { DetailAnswer, LogDetail, LogPlayer } from "./details-worker.ts";
 import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
@@ -7,10 +7,12 @@ const STORE = "log-details-2";
 
 export class LogDetails {
   /** By path and size, null for a log that cannot be read */
-  private readonly known: Record<string, LogDetail | null> = read();
+  private readonly known: Record<string, LogDetail | null> = load();
   private queue: [log: LocalLog, show: (detail: LogDetail | null) => void][] = [];
   private worker: Worker | undefined;
   private isBusy = false;
+  /** Of the logs that were read since the page was opened */
+  private readonly players = new Map<string, Promise<LogPlayer[]>>();
 
   /** `onLost` hears why, if the logs cannot be loaded anymore. */
   constructor(private readonly onLost: (message: string) => void) {
@@ -38,6 +40,31 @@ export class LogDetails {
     void this.run();
   }
 
+  /** Who was in the log. It does not wait for the other logs of the list. */
+  playersOf(log: LocalLog): Promise<LogPlayer[]> {
+    const key = keyOf(log);
+    let players = this.players.get(key);
+    if (!players) {
+      players = this.readPlayers(log);
+      this.players.set(key, players);
+      /* it is tried again the next time */
+      players.catch(() => this.players.delete(key));
+    }
+    return players;
+  }
+
+  private async readPlayers(log: LocalLog): Promise<LogPlayer[]> {
+    const buffer = await downloadLocalLog(log.path);
+    const worker = createWorker();
+    try {
+      const answer = await read(worker, buffer);
+      if (!answer) throw new Error("The log could not be read.");
+      return answer.players;
+    } finally {
+      worker.terminate();
+    }
+  }
+
   private async run(): Promise<void> {
     if (this.isBusy) return;
     this.isBusy = true;
@@ -51,10 +78,17 @@ export class LogDetails {
         continue;
       }
       try {
-        const detail = await this.read(await downloadLocalLog(log.path));
-        this.known[keyOf(log)] = detail ?? null;
+        const buffer = await downloadLocalLog(log.path);
+        const answer = await read((this.worker ??= createWorker()), buffer);
+        let detail: LogDetail | null = null;
+        if (answer) {
+          const { players, ...rest } = answer;
+          this.players.set(keyOf(log), Promise.resolve(players));
+          detail = rest;
+        }
+        this.known[keyOf(log)] = detail;
         keep(this.known);
-        show(detail ?? null);
+        show(detail);
       } catch (error) {
         /* none of the others could be loaded either */
         if (error instanceof NoServer) {
@@ -68,20 +102,21 @@ export class LogDetails {
     }
     this.isBusy = false;
   }
+}
 
-  private read(buffer: ArrayBuffer): Promise<DetailAnswer> {
-    const worker = (this.worker ??= new Worker(new URL("./details-worker.ts", import.meta.url), { type: "module" }));
-    return new Promise((resolve, reject) => {
-      worker.onmessage = ({ data }: MessageEvent<DetailAnswer>) => resolve(data);
-      worker.onerror = () => reject(new Error("The log could not be read."));
-      worker.postMessage(buffer, [buffer]);
-    });
-  }
+const createWorker = () => new Worker(new URL("./details-worker.ts", import.meta.url), { type: "module" });
+
+function read(worker: Worker, buffer: ArrayBuffer): Promise<DetailAnswer> {
+  return new Promise((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<DetailAnswer>) => resolve(data);
+    worker.onerror = () => reject(new Error("The log could not be read."));
+    worker.postMessage(buffer, [buffer]);
+  });
 }
 
 const keyOf = ({ path, size }: LocalLog) => `${path}|${size}`;
 
-function read(): Record<string, LogDetail | null> {
+function load(): Record<string, LogDetail | null> {
   try {
     return JSON.parse(localStorage.getItem(STORE) ?? "{}") as Record<string, LogDetail | null>;
   } catch {

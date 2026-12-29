@@ -1,6 +1,7 @@
-import { encounters, iconUrl, speciesIcons } from "../data/index.ts";
+import { encounters, iconUrl, PROFESSION_COLORS, speciesIcons, specIcon } from "../data/index.ts";
 import { hasFlameRules } from "../flames/domain.ts";
 import { element, formatTime, icon, setText } from "../hud/dom.ts";
+import type { LogPlayer } from "./details-worker.ts";
 import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
 import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
@@ -53,6 +54,26 @@ function noteFor(log: ListedLog | undefined, report: ReportLink | undefined): st
   return log ? `This fight is also on this computer, and shows more from there. ${limits}` : limits;
 }
 
+/** The players of a log, with a column for each subgroup */
+function buildSquad(players: LogPlayer[]): HTMLElement[] {
+  if (players.length === 0) return [element("span.message", "There are no players in this log.")];
+  /* they are already sorted by subgroup */
+  const groups = new Map<number, LogPlayer[]>();
+  for (const player of players) {
+    if (!groups.get(player.subgroup)?.push(player)) groups.set(player.subgroup, [player]);
+  }
+  return [...groups].map(([subgroup, members]) => {
+    const rows = members.map((player) => {
+      const spec = element("small", player.spec);
+      spec.style.color = PROFESSION_COLORS[player.profession] ?? "";
+      const row = element(".squad-player", icon(specIcon(player.spec, player.profession)), element("div", element("span", player.name || player.account), spec));
+      row.title = player.account.replace(/^:/, "");
+      return row;
+    });
+    return element(".squad-group", ...(groups.size > 1 ? [element("h3", `Subgroup ${subgroup}`)] : []), ...rows);
+  });
+}
+
 export interface OpenActions {
   openFile(file: File): void;
   openLocal(path: string): void;
@@ -82,6 +103,8 @@ export class OpenScreen {
     setText(this.note, "");
   });
   private readonly uploads = new Uploads();
+  /** The paths of the logs whose players are shown, so that they stay open when the list is built again */
+  private readonly expanded = new Set<string>();
   private filter = FILTERS[0];
   private hideFailed = false;
   private readonly filters = element(".log-filters");
@@ -286,11 +309,44 @@ export class OpenScreen {
     row.onclick = () => this.actions.openLocal(log.path);
     const label = `${log.boss}, ${timeFormat.format(log.date)}`;
     const { button: upload, result } = this.uploads.viewOf(log.path, label);
-    if (!hasFlameRules) return element(".log-row", row, upload, result);
+    const { button: expand, squad } = this.buildExpand(log, label);
+    if (!hasFlameRules) return element(".log-row", expand, row, upload, result, squad);
     const flames = element("button.flames", "🔥");
     flames.title = "Flames of this log: who did what wrong or well";
     flames.setAttribute("aria-label", `Flames of ${label}`);
     flames.onclick = () => this.actions.openFlames(log.path);
-    return element(".log-row", row, flames, upload, result);
+    return element(".log-row", expand, row, flames, upload, result, squad);
+  }
+
+  /** The button left of a log, which opens and closes the list of its players below it */
+  private buildExpand(log: ListedLog, label: string): { button: HTMLElement; squad: HTMLElement } {
+    const button = element("button.expand");
+    button.title = "Who was in this fight";
+    button.setAttribute("aria-label", `Players of ${label}`);
+    const squad = element(".squad");
+    let isLoaded = false;
+    const load = async () => {
+      isLoaded = true;
+      squad.replaceChildren(element("span.message", "Reading the log…"));
+      try {
+        squad.replaceChildren(...buildSquad(await this.details.playersOf(log)));
+      } catch (error) {
+        isLoaded = false;
+        squad.replaceChildren(element("span.message.error", error instanceof Error ? error.message : String(error)));
+      }
+    };
+    const show = (open: boolean) => {
+      squad.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (open && !isLoaded) void load();
+    };
+    button.onclick = () => {
+      const open = button.getAttribute("aria-expanded") !== "true";
+      if (open) this.expanded.add(log.path);
+      else this.expanded.delete(log.path);
+      show(open);
+    };
+    show(this.expanded.has(log.path));
+    return { button, squad };
   }
 }

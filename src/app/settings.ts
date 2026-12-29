@@ -17,6 +17,8 @@ export interface Settings {
   /** All enemies except for the boss */
   showsAdds: boolean;
   showsPlayerSkills: boolean;
+  /** Attacks and effects of the players who are not selected */
+  showsOthersEffects: boolean;
   combatText: CombatTextMode;
   damageMeter: MeterMode;
   meterValue: MeterValue;
@@ -38,6 +40,7 @@ const DEFAULTS: Settings = {
   showsSpirits: true,
   showsAdds: true,
   showsPlayerSkills: true,
+  showsOthersEffects: true,
   combatText: "selected",
   damageMeter: "boss",
   meterValue: "damage",
@@ -115,8 +118,9 @@ export function buildSettings(settings: Settings, onChange: () => void): Setting
       checkbox("Spirits", settings.showsSpirits, change("showsSpirits"), "Of Rangers and Ritualists"),
       checkbox("Enemy adds", settings.showsAdds, change("showsAdds"), "All enemies except for the boss, which is always visible"),
       checkbox("Wells, symbols and fields of players", settings.showsPlayerSkills, change("showsPlayerSkills")),
+      checkbox("Attacks and effects of other players", settings.showsOthersEffects, change("showsOthersEffects"), "Portals and reflections are always shown"),
     ),
-    choice("Damage numbers", settings.combatText, [["selected", "Selected player"], ["squad", "Whole squad"], ["off", "Off"]], change("combatText")),
+    choice("Damage numbers", settings.combatText, [["selected", "Selected player"], ["off", "Off"]], change("combatText")),
     meter,
     choice("Size of the interface", settings.interfaceSize, [[0.8, "Small"], [1, "Normal"], [1.2, "Large"], [1.4, "Larger"]], change("interfaceSize")),
     checkbox("Red outline around the target", settings.outlinesTarget, change("outlinesTarget")),

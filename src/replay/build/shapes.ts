@@ -21,6 +21,8 @@ export function guidOf(name: string): string | undefined {
 
 type IdOf = (agent: Agent | undefined) => number;
 
+const REFLECTIONS = new Set(["MesmerFeedback", "GuardianWallOfReflection", "GuardianSanctuary", "GuardianShieldOfTheAvenger"].map(guidOf));
+
 /** What is different from the usual shape of an effect, or from the first one if it has several */
 export interface EffectLook extends Partial<GroundShape> {
   /** The known size is that of an effect with the scale 1. */
@@ -84,6 +86,7 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
     for (const [index, known] of look.shapes.entries()) {
       const shape = toShape(effect, known, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf);
       if (isScaled && effect.scale) shape.size = shape.size.map((size) => size * effect.scale!);
+      if (REFLECTIONS.has(effect.guid)) shape.isReflection = true;
       shapes.push(index === 0 ? { ...shape, ...own } : shape);
     }
   }

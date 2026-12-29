@@ -50,6 +50,9 @@ export class World {
   readonly views: ActorView[];
   readonly map: ArenaMap;
   showsPlayerSkills = true;
+  /** Also the attacks and effects of the players who are not selected */
+  showsOthersEffects = true;
+  private selected = -1;
   /** A red line around the body of the target */
   outlinesTarget = true;
   private readonly outline = new Outline();
@@ -120,7 +123,7 @@ export class World {
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
     });
     for (const boss of replay.bosses) this.views[boss]?.prepare();
-    this.skillLights = new SkillLights(replay, this.lights, this.orbs, (actor) => this.views[actor]?.place, (actor) => this.isWanted(actor), (...effect) => arena.sinkAt(...effect));
+    this.skillLights = new SkillLights(replay, this.lights, this.orbs, (actor) => this.views[actor]?.place, (actor) => this.showsEffectsOf(actor), (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
@@ -148,6 +151,17 @@ export class World {
   isWanted(actor: number): boolean {
     const view = this.views[actor];
     return !view || (view.isWanted && !view.isConcealed);
+  }
+
+  private showsEffectsOf(actor: number): boolean {
+    return this.isWanted(actor) && (this.showsOthersEffects || !this.isOfAnotherPlayer(actor));
+  }
+
+  /** Another player than the selected one, or one of their minions */
+  private isOfAnotherPlayer(actor: number): boolean {
+    const own = this.views[actor]?.actor;
+    const owner = own && own.master >= 0 ? this.views[own.master]?.actor : own;
+    return owner?.kind === "player" && owner.id !== this.selected;
   }
 
   isConcealed(actor: number): boolean {
@@ -184,6 +198,7 @@ export class World {
     const step = Math.abs(time - this.lastTime);
     const isJump = !(step < JUMP);
     this.lastTime = time;
+    this.selected = selected;
     for (const view of this.views) view.update(time, isJump ? 0 : step / 1000, isJump);
 
     const followed = this.views[selected];
@@ -203,7 +218,7 @@ export class World {
     this.domes.update(standing.filter((shape) => shape.style === "dome" || shape.style === "sphere"), time, (actor) => this.groundAnchorOf(actor));
     this.portals.update(standing.filter((shape) => shape.style === "portal"), time);
     this.links.update(time, (actor) => this.views[actor]?.place);
-    this.thrown.update(time, (actor) => this.isWanted(actor));
+    this.thrown.update(time, (actor) => this.showsEffectsOf(actor));
     this.skillLights.update(time);
     this.headMarks.update(time, (actor) => this.anchorOf(actor), this.camera.camera);
     this.markers.update(time);
@@ -241,7 +256,9 @@ export class World {
   }
 
   /** What the skills of a hidden player put on the ground */
-  private isHiddenShape({ source, anchor, isPlayerSkill }: GroundShape): boolean {
+  private isHiddenShape({ source, anchor, isPlayerSkill, isReflection }: GroundShape): boolean {
+    /* portals are not skills in this sense, so they stay */
+    if (!this.showsOthersEffects && isPlayerSkill && !isReflection && source !== undefined && this.isOfAnotherPlayer(source)) return true;
     return (source !== undefined && this.isConcealed(source)) || (isPlayerSkill && this.isConcealed(anchor));
   }
 

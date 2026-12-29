@@ -197,6 +197,7 @@ export class ReplayScreen {
     const { settings } = this;
     this.world.setQuality({ bloom: settings.bloom, shadows: settings.shadows, resolution: settings.resolution });
     this.world.showsPlayerSkills = settings.showsPlayerSkills;
+    this.world.showsOthersEffects = settings.showsOthersEffects;
     this.world.outlinesTarget = settings.outlinesTarget;
     this.applyVisibility();
     this.meter.show(settings.damageMeter, settings.meterValue);

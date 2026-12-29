@@ -1,16 +1,17 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
 import type { RawEffect } from "../replay/build/events.ts";
 import type { Actor, GroundShape, Missile, OrbLook, Replay } from "../replay/model.ts";
-import { facingAt, StepTrackBuilder } from "../replay/tracks.ts";
+import { facingAt, indexAt, StepTrackBuilder } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
 import { area, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 /** Reeg, Gree and Ereg */
 const HELPERS = new Set([26742, 26771, 26859]);
+/** At 75, 50 and 25 % a helper cannot be targeted any more, and the log says up to this long after that it vanishes. In milliseconds */
+const LEAVING = 3500;
 /**
- * At 75, 50 and 25 % a helper cannot be hurt any more and vanishes 3 seconds later. It comes back at its place for the next phase.
- * The log has its new place up to this long before or after it can be seen again, in milliseconds. It is at least so far away, in inches.
+ * It comes back at its place for the next phase. The log has its new place up to this long before or after it can be seen again, in milliseconds. It is at least so far away, in inches.
  */
 const RETURN = { tolerance: 500, distance: 300 };
 
@@ -142,9 +143,13 @@ function hideHelpers(events: EncounterContext["events"], actorOf: EncounterConte
     const actor = HELPERS.has(agent.speciesId) ? actorOf(agent) : undefined;
     const visible = history.visible.build();
     if (!actor || !visible.values.includes(0)) continue;
+    const targetable = history.targetable.build();
     const absent = new StepTrackBuilder();
     visible.times.forEach((time, index) => {
-      if (visible.values[index] === 0) absent.push(time, 1);
+      /* it is gone for the players as soon as its phase ends */
+      const last = indexAt(targetable.times, time);
+      const isLeaving = targetable.values[last] === 0 && time - targetable.times[last] <= LEAVING;
+      if (visible.values[index] === 0) absent.push(isLeaving ? targetable.times[last] : time, 1);
       else if (!absent.isEmpty) absent.push(arrivalOf(actor.path, time), 0);
     });
     actor.absent = absent.build();

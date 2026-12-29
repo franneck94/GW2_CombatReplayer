@@ -7,7 +7,7 @@ import { scatter } from "../scene/effects/skill-lights.ts";
 import type { World } from "../scene/world.ts";
 import { element } from "./dom.ts";
 
-export type CombatTextMode = "selected" | "squad" | "off";
+export type CombatTextMode = "selected" | "off";
 
 const DURATION = 1100;
 const MAX_NUMBERS = 90;
@@ -52,8 +52,8 @@ export class CombatText {
       if (this.world.isConcealed(source.id)) continue;
       const owner = source.master >= 0 ? source.master : source.id;
       const isIncoming = targets[index] === selected && source.side === "enemy";
-      const isOutgoing = this.mode === "squad" ? actors[owner]?.kind === "player" : owner === selected;
-      if ((!isOutgoing && !isIncoming) || kinds[index] === HitKind.Defiance) continue;
+      /* with their pets and other minions */
+      if ((owner !== selected && !isIncoming) || kinds[index] === HitKind.Defiance) continue;
       if (this.draw(index, (time - times[index]) / DURATION, amounts[index], kinds[index], isIncoming)) count++;
     }
   }
@@ -61,28 +61,30 @@ export class CombatText {
   private draw(index: number, age: number, amount: number, kind: number, isIncoming: boolean): boolean {
     const { totals, replacedAt, first } = this.accumulated;
     const isTotal = totals[index] > 0;
-    const text = amount > 0 ? (isTotal ? totals[index] : amount).toLocaleString("en-US") : WORDS[kind];
+    const isCritical = kind === HitKind.Critical;
+    const number = amount > 0 ? (isTotal ? totals[index] : amount).toLocaleString("en-US") : WORDS[kind];
+    /* a total that counts up looks critical while its last hit was one */
+    const text = number && isCritical ? `${number}!` : number;
     const place = this.world.views[this.replay.hits.targets[index]]?.place;
     if (!text || !place?.isVisible) return false;
     this.point.copy(place.position).y += Math.min(place.height * 0.62, 5);
     if (!this.world.project(this.point, this.pixel)) return false;
 
     const { context } = this;
-    const isCritical = kind === HitKind.Critical;
     const isCondition = kind === HitKind.Condition;
     /* large at the start, like in the game */
-    const size = (isTotal ? 28 : isCritical ? 25 : isCondition ? 16 : 20) * (1 + Math.max(0, 0.14 - age) * (isTotal ? 1.5 : 4));
+    const size = (isTotal ? 28 : isCritical ? 27 : isCondition ? 16 : 18) * (1 + Math.max(0, 0.14 - age) * (isTotal ? 1.5 : 4));
     /* a number that counts up stays where it is until its last hit */
     const flown = isTotal && replacedAt[index] < Infinity ? 0 : age;
     const side = (scatter(first[index]) - 0.5) * 190;
     const x = this.pixel.x + side * (0.6 + flown * 0.6);
     const y = this.pixel.y - flown * 95 - scatter(first[index] + 0.5) * 34;
     context.globalAlpha = Math.min(1, (1 - flown) * 2.4);
-    context.font = `${isCritical || isTotal ? 700 : 500} ${size.toFixed(1)}px "Alegreya Sans", sans-serif`;
+    context.font = `${isCritical ? "italic " : ""}${isCritical || isTotal ? 700 : 500} ${size.toFixed(1)}px "Alegreya Sans", sans-serif`;
     context.textAlign = "center";
-    context.lineWidth = 3;
-    context.strokeStyle = "rgba(0, 0, 0, 0.75)";
-    context.fillStyle = isIncoming ? "#ff5340" : isCondition ? "#e0825a" : isCritical || isTotal ? "#ffe27a" : amount > 0 ? "#fff8e6" : "#b8c4cc";
+    context.lineWidth = isCritical ? 4 : 3;
+    context.strokeStyle = isCritical && !isIncoming ? "rgba(90, 20, 0, 0.9)" : "rgba(0, 0, 0, 0.75)";
+    context.fillStyle = isIncoming ? "#ff5340" : isCritical ? "#ffb21f" : isCondition ? "#e0825a" : amount > 0 ? "#fff8e6" : "#b8c4cc";
     context.strokeText(text, x, y);
     context.fillText(text, x, y);
     context.globalAlpha = 1;

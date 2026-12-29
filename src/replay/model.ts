@@ -344,6 +344,8 @@ export interface GroundShape {
   /** It ends at the edge of a round floor: the middle and the radius of it, in the game */
   limit?: [x: number, y: number, radius: number];
   isPlayerSkill: boolean;
+  /** It reflects or stops missiles, so it matters to everybody and stays while the effects of others are hidden. */
+  isReflection?: boolean;
   /** The player who made it with a skill, or with a minion of theirs */
   source?: number;
   /** Something in the arena already shows it. */

@@ -267,6 +267,7 @@ button.primary:hover {
   min-width: 0;
 }
 
+.log-row .expand,
 .log-row .flames,
 .log-row .upload {
   width: 48px;
@@ -274,6 +275,88 @@ button.primary:hover {
   border-radius: 4px;
   background: rgba(255, 240, 210, 0.035);
   font-size: 18px;
+}
+
+.log-row .expand {
+  width: 28px;
+  color: var(--muted);
+}
+
+.log-row .expand::before {
+  content: "▸";
+}
+
+.log-row .expand[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+.log-row .expand:hover {
+  border-color: var(--edge);
+  background: rgba(255, 224, 170, 0.1);
+  color: var(--text);
+}
+
+/* the players of a log, below it */
+.squad {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  flex-basis: 100%;
+  gap: 8px 16px;
+  padding: 10px 14px 12px 40px;
+  border-radius: 4px;
+  background: rgba(255, 240, 210, 0.02);
+}
+
+.squad[hidden] {
+  display: none;
+}
+
+.squad h3 {
+  margin: 0 0 6px;
+  color: var(--gold);
+  font: 600 16px/1.2 "Cormorant SC", serif;
+}
+
+/* without subgroups the players fill the columns themselves */
+.squad-group:only-child {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.squad-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.squad-player .icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.squad-player div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.squad-player span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.squad .message {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.squad .message.error {
+  color: #ffb49c;
 }
 
 .log-row .flames:hover {
@@ -295,7 +378,7 @@ button.primary:hover {
   display: flex;
   flex-basis: 100%;
   gap: 12px;
-  padding: 2px 8px 6px 57px;
+  padding: 2px 8px 6px 89px;
   color: var(--muted);
 }
 
