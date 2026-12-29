@@ -72,6 +72,12 @@ export const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, pla
 /** Stability keeps a player on their feet. */
 export const withoutStability = ({ time }: RawHit, player: Actor) => !timesWith(player, STABILITY).some(({ start, end }) => time >= start && time <= end);
 
+/* ---------------------------------------------------------------- Keep Construct */
+
+/** An orb counts for a player of its color. Several can reach them at once, and each one counts. */
+const orbsCollected = (skill: number, attunement: number): Rule =>
+  hitBy([skill], -1, ({ time }, player) => timesWith(player, attunement).some(({ start, end }) => time >= start && time <= end));
+
 /* ---------------------------------------------------------------- Harvest Temple */
 
 /** The orbs between the dragons and the one against Soo-Won */
@@ -461,6 +467,10 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   Gorseval: [
     { name: "Egged", title: "Trapped in an egg (Spectral Prison)", find: egged },
     { name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) },
+  ],
+  KeepConstruct: [
+    { name: "White\norbs", title: "Collected white orbs", find: orbsCollected(34914, 35109) },
+    { name: "Red\norbs", title: "Collected red orbs", find: orbsCollected(34972, 35091) },
   ],
   Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
   ConjuredAmalgamate: [

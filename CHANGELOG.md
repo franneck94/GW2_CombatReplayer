@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Keep Construct:** the mechanics count the white and red orbs that each player collected, and the Magic Blast of the boss for orbs that nobody collected is shown.
 - **Icon:** the app has a new icon.
 - **Players:** the ▸ left of a log shows who was in the fight, and which specialization each one played.
 - **Setting:** attacks and effects of the players who are not selected can be hidden. Portals and reflections like Feedback stay.

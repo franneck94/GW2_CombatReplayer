@@ -10,6 +10,8 @@ const SHOWN_EFFECTS: BuffInfo["class"][] = ["Offensive", "Defensive", "Support",
 const MAX_DURATION = 3_600_000;
 /** The bonus of a writ only counts above this health, in percent. */
 const WRIT_HEALTH = 90;
+/** Keep Construct gets these for orbs. They come first and stay, although Magic Blast has no end. */
+const ALWAYS_SHOWN = [35119, 35096];
 
 export type BuffGroup = "boons" | "conditions" | "effects" | "consumables";
 
@@ -53,7 +55,7 @@ export class BuffRow {
     this.entries = (actor?.buffs ?? [])
       .map((track) => ({ track, info: buffs[track.buff], group: groupOf(buffs[track.buff]) }))
       .filter((entry): entry is { track: BuffTrack; info: BuffInfo; group: BuffGroup } => entry.group !== undefined && this.groups.includes(entry.group))
-      .map(({ track, info, group }) => ({ track, info, isLasting: group === "consumables", isWrit: info.name.startsWith("Writ of "), rank: this.groups.indexOf(group) * 1000 + (BOON_ORDER.indexOf(track.buff) + 1 || 500) }))
+      .map(({ track, info, group }) => ({ track, info, isLasting: group === "consumables" || ALWAYS_SHOWN.includes(track.buff), isWrit: info.name.startsWith("Writ of "), rank: ALWAYS_SHOWN.includes(track.buff) ? -1 : this.groups.indexOf(group) * 1000 + (BOON_ORDER.indexOf(track.buff) + 1 || 500) }))
       .sort((a, b) => a.rank - b.rank || a.track.buff - b.track.buff);
   }
 

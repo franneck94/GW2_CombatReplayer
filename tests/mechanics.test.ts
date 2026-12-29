@@ -74,7 +74,12 @@ describe("mechanics", () => {
   });
 
   it("has nothing to count in a fight without such mechanics", () => {
-    expect(buildReplay(fight(16235, 0).read()).mechanics).toBeUndefined();
+    expect(buildReplay(fight(17172, 0).read()).mechanics).toBeUndefined();
+  });
+
+  it("counts the orbs of Keep Construct for those of their color", () => {
+    const log = fight(16235, 0).event(gain(PLAYER, 35109, 2000, 60_000), hit(PLAYER, 34914, 3000), hit(PLAYER, 34914, 3000), hit(PLAYER, 34972, 4000), hit(OTHER, 34914, 5000));
+    expect(counted(buildReplay(log.read()))).toEqual({ "White\norbs": [[3000, 0], [3000, 0]], "Red\norbs": [] });
   });
 
   it("counts the one who got to a black oil of Deimos first", () => {
