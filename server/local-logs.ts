@@ -10,10 +10,15 @@ import { isAbsolute, join, resolve, sep } from "node:path";
 import { json } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
 import type { Plugin, PreviewServer, ViteDevServer } from "vite";
+import { readLogBoss, type LogBoss } from "./log-boss.ts";
 
 export const ROUTE = "/api/logs";
 export const SETTINGS_FILE = "settings.local.json";
 const LOG_FILE = /\.z?evtc$/;
+/** A folder that arcdps made for a boss, like "Deimos (17154)" */
+const BOSS_FOLDER = /(?:^|\/)[^/]+\(\d+\)\//;
+/** So many files are opened at once, as there can be thousands and the system has a limit */
+const OPEN_FILES = 64;
 
 /** The environment variable ARCDPS_LOGS replaces the folder where arcdps saves the logs. */
 export function defaultLogFolder(documents = join(homedir(), "Documents")): string {
@@ -26,6 +31,8 @@ interface LocalLog {
   size: number;
   /** In milliseconds since 1970 */
   modified: number;
+  /** Only for logs that are not in the folder of a boss */
+  boss?: LogBoss;
 }
 
 /** What the page gets. There are no logs if the folder cannot be read. */
@@ -75,14 +82,36 @@ function isFolder(path: string): Promise<boolean> {
   );
 }
 
+/** By path, size and time, so that each log is only read once */
+const knownBosses = new Map<string, LogBoss | undefined>();
+
+async function addBosses(folder: string, logs: LocalLog[]): Promise<void> {
+  const unnamed = logs.filter(({ path }) => !BOSS_FOLDER.test(path));
+  for (let index = 0; index < unnamed.length; index += OPEN_FILES) {
+    await Promise.all(
+      unnamed.slice(index, index + OPEN_FILES).map(async (log) => {
+        const file = join(folder, log.path);
+        const key = `${file}|${log.size}|${log.modified}`;
+        try {
+          if (!knownBosses.has(key)) knownBosses.set(key, await readLogBoss(file));
+          log.boss = knownBosses.get(key);
+        } catch {
+          /* a damaged log, or one that arcdps is still writing: it is listed without a boss and tried again the next time */
+        }
+      }),
+    );
+  }
+}
+
 async function listLogs(folder: string): Promise<LocalLog[]> {
   const paths = (await readdir(folder, { recursive: true })).filter((path) => LOG_FILE.test(path));
   const logs = await Promise.all(
-    paths.map(async (path) => {
+    paths.map(async (path): Promise<LocalLog> => {
       const { size, mtimeMs } = await stat(join(folder, path));
       return { path: path.split(sep).join("/"), size, modified: Math.round(mtimeMs) };
     }),
   );
+  await addBosses(folder, logs);
   return logs.sort((a, b) => b.modified - a.modified);
 }
 

@@ -8,6 +8,8 @@ export interface LocalLog {
   path: string;
   size: number;
   modified: number;
+  /** Only for logs that are not in a folder with the name of the boss */
+  boss?: { id: number; name?: string };
 }
 
 export interface LogFolder {

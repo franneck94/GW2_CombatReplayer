@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Broadcast:** a new view in which the camera always follows the player with the highest DPS of the last 10 seconds.
 - **Invulnerability:** the health bar of the target turns into striped steel with a golden glow while it takes no damage.
 - **Failed logs:** their rows in the list of logs are red.
+- **List of logs:** logs that are not in a folder with the name of the boss show the boss and its icon instead of their file name, and are found by search and filters.
 - **Minimap:** a click on it moves the camera there, at the same height. From the views Player and Broadcast it changes to Arena, unless the click is on a player.
 
 ### Changed

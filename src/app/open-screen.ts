@@ -4,6 +4,7 @@ import { element, formatTime, icon, setText } from "../hud/dom.ts";
 import type { LogPlayer } from "./details-worker.ts";
 import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
+import { bossOf } from "./log-boss.ts";
 import { categoryOf, LogFilters } from "./log-filters.ts";
 import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
@@ -20,11 +21,10 @@ const FILTERS = [
   { label: "CM", title: "Only fights in challenge mode, also the legendary one", fits: (mode?: string) => mode === "CM" || mode === "LCM" },
 ];
 const PASTE_LINK = "Paste a link from Wingman or dps.report";
-const FOLDER = /^(.*?)\s*\((\d+)\)$/;
 const LOG_NAME = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
 
 interface ListedLog extends LocalLog {
-  boss: string;
+  bossName: string;
   bossId: number;
   date: Date;
   category: string;
@@ -38,13 +38,10 @@ function dateIn(text: string): Date | undefined {
 }
 
 function describe(log: LocalLog): ListedLog {
-  /* the chosen folder can also be one above the folders of the bosses */
-  const parts = log.path.split("/");
-  const folder = parts.find((part) => FOLDER.test(part)) ?? parts[0];
-  const [, boss = folder, id = "0"] = FOLDER.exec(folder) ?? [];
+  const { name: bossName, id } = bossOf(log);
   const date = dateIn(log.path) ?? new Date(log.modified);
   const wing = /W(\d)$/.exec(encounters[id]?.folder ?? "")?.[1];
-  return { ...log, boss, bossId: Number(id), date, category: categoryOf(encounters[id]?.folder), text: `${boss} ${wing ? `w${wing} wing ${wing}` : ""} ${log.path}`.toLowerCase() };
+  return { ...log, bossName, bossId: id, date, category: categoryOf(encounters[id]?.folder), text: `${bossName} ${wing ? `w${wing} wing ${wing}` : ""} ${log.path}`.toLowerCase() };
 }
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -304,7 +301,7 @@ export class OpenScreen {
     const mode = element("span.mode");
     const length = element("span.length");
     length.title = "Length of the fight";
-    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
+    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.bossName), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     this.details.ask(log, (detail) => {
       if (!detail) return;
       const { mode: name, length: milliseconds, isKill } = detail;
@@ -317,7 +314,7 @@ export class OpenScreen {
       mode.dataset.mode = name;
     });
     row.onclick = () => this.actions.openLocal(log.path);
-    const label = `${log.boss}, ${timeFormat.format(log.date)}`;
+    const label = `${log.bossName}, ${timeFormat.format(log.date)}`;
     const { button: upload, result } = this.uploads.viewOf(log.path, label);
     const { button: expand, squad } = this.buildExpand(log, label);
     if (!hasFlameRules) return element(".log-row", expand, row, upload, result, squad);
