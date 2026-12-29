@@ -55,6 +55,15 @@ describe("the part of the arena on the minimap", () => {
     expect(view.toMap(775, 250)[0]).toBeCloseTo(110);
   });
 
+  it("tells which place of the game somebody clicked", () => {
+    view.zoomBy(4);
+    view.follow(400, 300);
+    expect(view.toGame(110, 110)).toEqual([400, 300]);
+    const [x, y] = view.toGame(...view.toMap(450, 260));
+    expect(x).toBeCloseTo(450);
+    expect(y).toBeCloseTo(260);
+  });
+
   it("tells which area of the game is visible", () => {
     expect(view.area.length).toBeCloseTo(1100);
     view.zoomBy(4);

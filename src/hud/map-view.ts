@@ -63,6 +63,11 @@ export class MapView {
     return [this.size / 2 + (x - this.center[0]) * this.scale, this.size / 2 - (y - this.center[1]) * this.scale];
   }
 
+  /** From the map to the game */
+  toGame(x: number, y: number): [number, number] {
+    return [this.center[0] + (x - this.size / 2) / this.scale, this.center[1] - (y - this.size / 2) / this.scale];
+  }
+
   private keepInside(center: [number, number]): [number, number] {
     const reach = (this.length / 2) * (1 - 1 / this.zoom);
     return [0, 1].map((axis) => Math.min(this.middle[axis] + reach, Math.max(this.middle[axis] - reach, center[axis]))) as [number, number];

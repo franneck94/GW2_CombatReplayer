@@ -78,12 +78,14 @@ function choice<T extends string | number>(label: string, value: T, options: [va
 }
 
 const KEYS: [key: string, action: string][] = [
-  ["Space", "Play or pause"],
+  ["Space, P", "Play or pause"],
   ["← →", "5 seconds, with shift 1 second"],
   ["↑ ↓", "Speed"],
   ["1 to 0, Tab", "Select a player"],
   ["C", "Back behind the player"],
   ["V", "Next camera"],
+  ["W A S D", "Move the camera in Arena and Map"],
+  ["Space, Shift", "Up and down in Arena"],
   ["H", "Hide the interface"],
   ["F", "Full screen"],
 ];

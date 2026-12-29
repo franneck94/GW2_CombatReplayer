@@ -33,7 +33,7 @@ type ViewMode = CameraMode | "broadcast";
 const CAMERAS: [mode: ViewMode, label: string, title: string][] = [
   ["follow", "Player", "Behind the selected player"],
   ["broadcast", "Broadcast", "Always behind the player with the highest DPS of the last 10 seconds. Selecting a player ends it"],
-  ["free", "Arena", "The whole arena, drag to turn, W A S D or shift and drag to move"],
+  ["free", "Arena", "A free camera, drag to look around. W A S D fly where it looks, space goes up and shift down"],
   ["top", "Map", "From above"],
 ];
 
@@ -108,7 +108,7 @@ export class ReplayScreen {
     this.targetFrame = new TargetFrame(skillName);
     this.allyBars = new AllyBars(replay);
     this.squad = new SquadPanel(replay, select, (actor) => this.togglePlayer(actor));
-    this.minimap = new Minimap(replay, world.arena, world.map, select);
+    this.minimap = new Minimap(replay, world.arena, world.map, (x, z, actor) => this.visit(x, z, actor));
     this.feed = new EventFeed(replay, (actor) => this.nameOf(actor), (actor) => world.isWanted(actor), seek);
     this.labels = new Labels(world, replay.bosses);
     this.combatText = new CombatText(replay, world);
@@ -177,11 +177,27 @@ export class ReplayScreen {
 
   setCamera(mode: ViewMode): void {
     this.viewMode = mode;
-    const isBehindPlayer = mode === "follow" || mode === "broadcast";
     this.world.camera.setMode(mode === "broadcast" ? "follow" : mode);
     this.broadcast.restart();
     for (const [key, button] of this.cameraButtons) button.classList.toggle("selected", key === mode);
-    this.behindButton.hidden = !isBehindPlayer;
+    this.behindButton.hidden = !this.isBehindPlayer;
+  }
+
+  private get isBehindPlayer(): boolean {
+    return this.viewMode === "follow" || this.viewMode === "broadcast";
+  }
+
+  /** After a click on the minimap. Behind a player the camera can only go to another one, so for any other place it changes to the arena. */
+  private visit(x: number, z: number, actor: number): void {
+    if (actor >= 0) this.select(actor);
+    const { camera } = this.world;
+    /* before the arena is shown from its usual height */
+    const { viewpoint } = camera;
+    if (this.isBehindPlayer) {
+      if (actor >= 0) return;
+      this.setCamera("free");
+    }
+    camera.goTo(x, z, viewpoint);
   }
 
   close(): void {
@@ -260,11 +276,14 @@ export class ReplayScreen {
   }
 
   private onKey(event: KeyboardEvent): void {
+    /* the camera flies with it */
+    if (event.defaultPrevented) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.ctrlKey || event.altKey || event.metaKey) return;
     const { player } = this;
     const step = event.shiftKey ? 1000 : 5000;
     const actions: Record<string, () => void> = {
       Space: () => player.toggle(),
+      KeyP: () => player.toggle(),
       ArrowLeft: () => player.seek(player.time - step),
       ArrowRight: () => player.seek(player.time + step),
       ArrowUp: () => player.changeSpeed(1),

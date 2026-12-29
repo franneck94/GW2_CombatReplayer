@@ -18,9 +18,11 @@ What changed for each version of the GW2 Combat Replayer.
 - **Broadcast:** a new view in which the camera always follows the player with the highest DPS of the last 10 seconds.
 - **Invulnerability:** the health bar of the target turns into striped steel with a golden glow while it takes no damage.
 - **Failed logs:** their rows in the list of logs are red.
+- **Minimap:** a click on it moves the camera there, at the same height. From the views Player and Broadcast it changes to Arena, unless the click is on a player.
 
 ### Changed
 
+- **Arena view:** the camera flies freely. `W` goes where it looks, `A` `S` `D` accordingly, `Space` up and `Shift` down. Dragging turns it on the spot, no longer around the arena. Play and pause is `P` there, which also works in all other views.
 - **Damage numbers:** skills that hit again and again, like Whirling Defense or Hundred Blades, have one number that counts up.
 - **Damage numbers:** only what the selected player deals and takes is shown, no longer that of the whole squad. Critical hits are orange, slanted and end with "!".
 - **Conjured Amalgamate:** the Mechanics tab counts how many swords were thrown, not how often.

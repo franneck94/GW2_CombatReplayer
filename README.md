@@ -45,14 +45,17 @@ The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then sh
 | Click on a player, `1` to `0`, `Tab` | Watch this player |
 | Click on the icon of a player in the squad list | Hide this player with their pets and skills, click again to show them |
 | Click on an enemy | Keep it as the target, click again to undo |
-| `Space` | Play or pause |
+| `Space`, `P` | Play or pause, in the view Arena only `P` |
 | `←` `→` | 5 seconds back or forward, with `Shift` 1 second |
 | `↑` `↓` | Speed |
-| Drag, mouse wheel | Turn the camera, zoom |
+| Drag, mouse wheel | Turn the camera, zoom. In the view Arena, the camera turns on the spot and the wheel flies forward and back |
 | Mouse wheel or drag on the minimap | Zoom, look around |
+| Click on the minimap | The camera goes there at the same height, or to the player there. From the views Player and Broadcast it changes to Arena for that |
 | `C` | Back behind the player, after you turned the camera |
 | `V` | Switch between the views Player, Broadcast, Arena and Map |
-| `W` `A` `S` `D`, `Shift` and drag | Move the camera in the views Arena and Map |
+| `W` `A` `S` `D` | Move the camera in the views Arena and Map. In Arena, `W` flies where the camera looks |
+| `Space`, `Shift` | Up and down in the view Arena |
+| Drag with the middle button, in Map also with `Shift` | Move the camera in the views Arena and Map |
 | `H` | Hide the interface |
 | `F` | Full screen |
 

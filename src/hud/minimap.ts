@@ -14,6 +14,8 @@ const MARGIN = 8;
 const ZOOM_STEP = 1.5;
 /** With less movement it is a click. */
 const DRAG_DISTANCE = 4;
+/** In pixels around a player. Next to them the click is for the place. */
+const PLAYER_REACH = 10;
 /** In meters. What is further above or below is on another platform. */
 const SAME_LEVEL = 30;
 /** Smaller areas would only be dots. */
@@ -43,7 +45,8 @@ export class Minimap {
     private readonly replay: Replay,
     arena: Arena,
     private readonly map: ArenaMap,
-    private readonly onSelect: (actor: number) => void,
+    /** The place is in the scene. The actor is the player there, or -1. */
+    private readonly onClick: (x: number, z: number, actor: number) => void,
   ) {
     const scale = Math.min(2, window.devicePixelRatio);
     this.canvas.width = this.canvas.height = SIZE * scale;
@@ -81,7 +84,7 @@ export class Minimap {
       this.view.drag(x * pixels, y * pixels);
     };
     canvas.onpointerup = (event) => {
-      if (last && distance < DRAG_DISTANCE) this.selectNear(event);
+      if (last && distance < DRAG_DISTANCE) this.click(event);
       last = undefined;
     };
     canvas.onpointercancel = () => (last = undefined);
@@ -101,15 +104,16 @@ export class Minimap {
     this.zoomOut.blur();
   }
 
-  private selectNear(event: PointerEvent): void {
+  private click(event: PointerEvent): void {
     const box = this.canvas.getBoundingClientRect();
-    const nearest = this.nearestPlayer(((event.clientX - box.left) / box.width) * SIZE, ((event.clientY - box.top) / box.height) * SIZE);
-    if (nearest >= 0) this.onSelect(nearest);
+    const [mapX, mapY] = [((event.clientX - box.left) / box.width) * SIZE, ((event.clientY - box.top) / box.height) * SIZE];
+    const [x, y] = this.view.toGame(mapX, mapY);
+    this.onClick(x * METERS, -y * METERS, this.nearestPlayer(mapX, mapY));
   }
 
   private nearestPlayer(x: number, y: number): number {
     const [nearest] = this.places.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-    return nearest && Math.hypot(nearest.x - x, nearest.y - y) < 24 ? nearest.actor : -1;
+    return nearest && Math.hypot(nearest.x - x, nearest.y - y) < PLAYER_REACH ? nearest.actor : -1;
   }
 
   update(time: number, views: ActorView[], selected: number, bosses: number[]): void {

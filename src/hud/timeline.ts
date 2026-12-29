@@ -31,7 +31,7 @@ export class Timeline {
       player.setSpeed(Number(this.speed.value));
       this.speed.blur();
     };
-    this.playButton.title = "Play or pause (space)";
+    this.playButton.title = "Play or pause (space or P, in the view Arena only P)";
     this.playButton.onclick = () => player.toggle();
     const skip = (seconds: number, label: string) => {
       const button = element("button.skip", label);
