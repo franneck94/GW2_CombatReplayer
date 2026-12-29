@@ -4,6 +4,7 @@ import { element, formatTime, icon, setText } from "../hud/dom.ts";
 import type { LogPlayer } from "./details-worker.ts";
 import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
+import { categoryOf, LogFilters } from "./log-filters.ts";
 import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 import { Uploads } from "./uploads.ts";
@@ -26,6 +27,7 @@ interface ListedLog extends LocalLog {
   boss: string;
   bossId: number;
   date: Date;
+  category: string;
   /** For the search */
   text: string;
 }
@@ -42,7 +44,7 @@ function describe(log: LocalLog): ListedLog {
   const [, boss = folder, id = "0"] = FOLDER.exec(folder) ?? [];
   const date = dateIn(log.path) ?? new Date(log.modified);
   const wing = /W(\d)$/.exec(encounters[id]?.folder ?? "")?.[1];
-  return { ...log, boss, bossId: Number(id), date, text: `${boss} ${wing ? `w${wing} wing ${wing}` : ""} ${log.path}`.toLowerCase() };
+  return { ...log, boss, bossId: Number(id), date, category: categoryOf(encounters[id]?.folder), text: `${boss} ${wing ? `w${wing} wing ${wing}` : ""} ${log.path}`.toLowerCase() };
 }
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -108,6 +110,7 @@ export class OpenScreen {
   private filter = FILTERS[0];
   private hideFailed = false;
   private readonly filters = element(".log-filters");
+  private readonly more = new LogFilters(() => this.showLogs());
   private refresh: number | undefined;
   /** Counts how often the list was built, so that what was asked for an earlier one is ignored */
   private builds = 0;
@@ -148,7 +151,7 @@ export class OpenScreen {
       kills.setAttribute("aria-pressed", String(this.hideFailed));
       this.showLogs();
     };
-    this.filters.append(element(".kill-filter", kills), modes);
+    this.filters.append(element(".kill-filter", this.more.button), element(".kill-filter", kills), modes);
 
     this.search.type = "search";
     this.search.placeholder = PASTE_LINK;
@@ -164,6 +167,7 @@ export class OpenScreen {
       this.status,
       this.folder.root,
       this.filters,
+      this.more.panel,
       this.note,
       this.list,
       element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser. They are not uploaded, unless you click on ⬆ next to one."),
@@ -196,6 +200,7 @@ export class OpenScreen {
     this.filters.hidden = false;
     this.folder.show(folder);
     this.logs = (folder.logs ?? []).map(describe);
+    this.more.show(this.logs.map((log) => log.category));
     this.search.placeholder = this.logs.length > 0 ? `Search for a boss or a date, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;
     /* somebody can already have pasted a link while the list was loading */
     this.showLogs();
@@ -221,8 +226,10 @@ export class OpenScreen {
       this.list.replaceChildren(...(log ? [this.buildRow(log)] : []), ...(report ? [this.buildReportRow(report)] : []));
       return;
     }
-    const words = query.split(/\s+/);
-    const searched = this.logs.filter((log) => words.every((word) => log.text.includes(word)));
+    /* commas separate several searches, and a log has to fit one of them with all its words */
+    const searches = query.split(",").flatMap((search) => (search.trim() ? [search.trim().split(/\s+/)] : []));
+    const matches = (log: ListedLog) => searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
+    const searched = this.logs.filter((log) => matches(log) && this.more.fits(log));
     const isFiltered = this.filter !== FILTERS[0] || this.hideFailed;
     const found = isFiltered ? this.filterByDetail(searched) : searched;
     const byDay = new Map<string, ListedLog[]>();

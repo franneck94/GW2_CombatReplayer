@@ -8,6 +8,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Players:** the ▸ left of a log shows who was in the fight, and which specialization each one played.
 - **Setting:** attacks and effects of the players who are not selected can be hidden. Portals and reflections like Feedback stay.
+- **Filters:** the list of logs can be filtered by date and by category, such as a raid wing or fractals.
+- **Search:** several bosses at once, separated by commas, such as `deimos, samarog`.
 - **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
 - **Broadcast:** a new view in which the camera always follows the player with the highest DPS of the last 10 seconds.
 - **Invulnerability:** the health bar of the target turns into striped steel with a golden glow while it takes no damage.
