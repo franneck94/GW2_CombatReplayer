@@ -1,4 +1,5 @@
 import { encounters, iconUrl, speciesIcons } from "../data/index.ts";
+import { hasFlameRules } from "../flames/domain.ts";
 import { element, formatTime, icon, setText } from "../hud/dom.ts";
 import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
@@ -55,6 +56,7 @@ export interface OpenActions {
   openFile(file: File): void;
   openLocal(path: string): void;
   openReport(link: ReportLink): void;
+  openFlames(path: string): void;
 }
 
 /** The first page: the logs of this computer, and a place to drop others */
@@ -278,6 +280,11 @@ export class OpenScreen {
     });
     const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.boss), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     row.onclick = () => this.actions.openLocal(log.path);
-    return row;
+    if (!hasFlameRules) return row;
+    const flames = element("button.flames", "🔥");
+    flames.title = "Flames of this log: who did what wrong or well";
+    flames.setAttribute("aria-label", `Flames of ${log.boss}, ${timeFormat.format(log.date)}`);
+    flames.onclick = () => this.actions.openFlames(log.path);
+    return element(".log-row", row, flames);
   }
 }

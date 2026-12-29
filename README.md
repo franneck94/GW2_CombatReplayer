@@ -54,7 +54,7 @@ You can also open or drop the `.json` file that Elite Insights writes.
 
 The timeline shows the phases, the health of the boss, and who was downed or died. For some bosses it also marks their mechanics, like the black oils of Deimos, the greens of Cairn or the dips of Dhuum; hovering over a mark says what it is. The settings are behind the gear at the top right.
 
-At the start of a fight, a picture of the boss is shown for three seconds.
+At the start of a fight, a picture of the boss is shown for two seconds.
 
 The current target has a red outline, which can be turned off in the settings. Clicking somebody other than a boss makes them the target and also draws their hitbox on the ground.
 
@@ -65,6 +65,18 @@ Its Boons view shows who gave their subgroup Quickness and Alacrity: how much of
 Its Gear view shows how long each player had the buffs of their relics, sigils and runes, up to the moment of the replay and without the time that they were dead. For buffs that stack it is the average number of stacks. Only buffs that somebody had in the fight are there.
 
 In fights with such mechanics, a third view counts for each player how often they were hit or chosen: for example the black oils at Deimos, the bombs at Sabetha and Dhuum, or the bubbles, rings and geysers at Ura. Hovering over a number shows when. The window can be dragged by its head to another place, which is kept for the next time; a double click puts it back.
+
+## Flames
+
+The 🔥 next to a log opens a page that says who did what wrong or well in it, with the texts and the scores of the flame bot of gw2analytics. Everything is counted from the log on your computer, so nothing is uploaded, and some numbers can differ a little from those of the bot. The page is only there for logs, not for reports and opened files.
+
+The rules and texts are in a private repository, which is a git submodule here. Without access to it, everything else works as usual, and only the 🔥 is missing. With access, this gets them:
+
+```sh
+git submodule update --init
+```
+
+A page or an app that was built with them also contains them.
 
 ## What is real and what is estimated
 
@@ -118,6 +130,8 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `src/encounters` | What is special about a boss |
 | `src/scene` | Arena, figures, effects and camera, with three.js |
 | `src/hud` | Interface |
+| `src/flames` | What the flames have to know about a fight, and how their rules are used |
+| `external/gw2analytics-domain` | The rules and texts of the flames, a private and optional submodule |
 | `src/app` | Start page, player and settings |
 | `server` | Lists the local logs for the page |
 | `desktop` | Window of the desktop app, with Electron |

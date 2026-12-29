@@ -1,15 +1,19 @@
+import { hasFlameRules, loadFlameRules } from "../flames/domain.ts";
 import { element } from "../hud/dom.ts";
-import { downloadLocalLog, downloadReport, linkOf, parseLog, parseReportLink, type ReportLink } from "./logs.ts";
+import { FlameScreen } from "./flame-screen.ts";
+import { downloadLocalLog, downloadReport, linkOf, parseFlames, parseLog, parseReportLink, type ReportLink } from "./logs.ts";
 import { OpenScreen } from "./open-screen.ts";
 import { ReplayScreen } from "./replay-screen.ts";
+import { loadSettings } from "./settings.ts";
 
 const waitingFor = ({ website }: ReportLink) => `Waiting for the report of ${website}, this can take half a minute`;
 
-/** Shows either the list of logs or one of them. The address contains the open log, so that it can be reloaded. */
+/** Shows either the list of logs or one of them, as a replay or with its flames. The address contains the open log, so that it can be reloaded. */
 export class App {
   private readonly openScreen: OpenScreen;
   private readonly loading = element(".loading", element(".spinner"), element("span"));
   private replayScreen: ReplayScreen | undefined;
+  private flameScreen: FlameScreen | undefined;
   /** Changes with everything that is opened or closed, so that a slow log does not appear after that. */
   private current = 0;
 
@@ -18,6 +22,7 @@ export class App {
       openFile: (file) => void this.openFile(file),
       openLocal: (path) => void this.openLocal(path),
       openReport: (link) => void this.openReport(link),
+      openFlames: (path) => void this.openFlames(path),
     });
     this.loading.hidden = true;
     container.append(this.openScreen.root, this.loading);
@@ -43,8 +48,10 @@ export class App {
     const parameters = new URLSearchParams(location.hash.slice(1));
     const time = Number(parameters.get("t")) * 1000;
     const path = parameters.get("log");
+    const flames = parameters.get("flames");
     const report = parseReportLink(parameters.get("report") ?? "");
     if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
+    else if (flames && hasFlameRules) await this.showFlames(flames);
     else if (report) await this.open(waitingFor(report), () => downloadReport(report), time, linkOf(report));
     else this.close();
   }
@@ -60,19 +67,18 @@ export class App {
     await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path));
   }
 
+  private async openFlames(path: string): Promise<void> {
+    history.pushState(undefined, "", `#flames=${encodeURIComponent(path)}`);
+    await this.showFlames(path);
+  }
+
   private async openReport(report: ReportLink): Promise<void> {
     history.pushState(undefined, "", `#report=${encodeURIComponent(linkOf(report))}`);
     await this.open(waitingFor(report), () => downloadReport(report), 0, linkOf(report));
   }
 
-  private async open(message: string, load: () => Promise<ArrayBuffer>, time = 0, keepAs?: string): Promise<void> {
-    this.close();
-    const { current } = this;
-    const isOutdated = () => current !== this.current;
-    this.openScreen.setStatus("");
-    this.loading.hidden = false;
-    this.loading.lastElementChild!.textContent = message;
-    try {
+  private open(message: string, load: () => Promise<ArrayBuffer>, time = 0, keepAs?: string): Promise<void> {
+    return this.present(message, async (isOutdated) => {
       const replay = await parseLog(await load(), keepAs);
       if (isOutdated()) return;
       if (!replay.actors.some((actor) => actor.kind === "player")) throw new Error("There are no players in this log.");
@@ -88,6 +94,31 @@ export class App {
       document.title = `${replay.name} · Combat Replayer`;
       if (time > 0) screen.player.seek(time);
       screen.player.play();
+    });
+  }
+
+  private showFlames(path: string): Promise<void> {
+    return this.present(`Reading ${path.split("/").at(-1)}`, async (isOutdated) => {
+      const [fight, rules] = await Promise.all([downloadLocalLog(path).then(parseFlames), loadFlameRules()]);
+      if (isOutdated()) return;
+      if (fight.players.length === 0) throw new Error("There are no players in this log.");
+      this.flameScreen = new FlameScreen(rules, fight, loadSettings().hidesNames, { close: () => this.showLogs(), watch: () => void this.openLocal(path) });
+      this.container.append(this.flameScreen.root);
+      this.openScreen.root.hidden = true;
+      document.title = `Flames of ${fight.name} · Combat Replayer`;
+    });
+  }
+
+  /** Closes what is open, and says why if the next one cannot be shown. Whatever takes long has to ask whether it is outdated. */
+  private async present(message: string, show: (isOutdated: () => boolean) => Promise<void>): Promise<void> {
+    this.close();
+    const { current } = this;
+    const isOutdated = () => current !== this.current;
+    this.openScreen.setStatus("");
+    this.loading.hidden = false;
+    this.loading.lastElementChild!.textContent = message;
+    try {
+      await show(isOutdated);
     } catch (error) {
       if (isOutdated()) return;
       this.openScreen.root.hidden = false;
@@ -107,6 +138,8 @@ export class App {
     this.loading.hidden = true;
     this.replayScreen?.close();
     this.replayScreen = undefined;
+    this.flameScreen?.root.remove();
+    this.flameScreen = undefined;
     this.openScreen.root.hidden = false;
     this.openScreen.showSettings();
     document.title = "Combat Replayer";

@@ -166,6 +166,8 @@ export interface RawControl {
   time: number;
   target: Agent;
   kind: Control["kind"];
+  /** Which sort of it, as several are shown alike */
+  skill: number;
   duration: number;
 }
 
@@ -192,6 +194,8 @@ export interface Events {
   mapId: number;
   gameBuild: number;
   startedAt: number;
+  /** What kind of buff each one is, as a number of the game. All food has the same one, and so have all utilities. */
+  buffCategories?: Map<number, number>;
   /** It comes from a report instead of a log. Its hits are the damage of a whole second, and it only contains those who matter. */
   isSummary?: boolean;
 }
@@ -236,6 +240,7 @@ class EventCollector implements Events {
   readonly missiles: RawMissile[] = [];
   readonly attackTargets = new Map<Agent, Agent>();
   readonly squadMarkers: SquadMarker[] = [];
+  readonly buffCategories = new Map<number, number>();
   recorder: Agent | undefined;
   origin = 0;
   start = Infinity;
@@ -282,6 +287,7 @@ class EventCollector implements Events {
           }
           break;
         case StateChange.BuffInfo:
+          this.buffCategories.set(event.skill, event.isOffcycle);
           this.buffInfos.set(event.skill, { isIntensity: INTENSITY_TYPES.has(event.trackableId & 0xff), maxStacks: event.sourceMaster });
           break;
       }
@@ -370,7 +376,7 @@ class EventCollector implements Events {
         this.history(agent).maxHealth = Math.max(this.history(agent).maxHealth, event.targetNumber);
         break;
       case StateChange.DefianceState:
-        this.history(agent).defianceState.push(this.timeOf(event), Math.min(event.targetNumber, DefianceState.None));
+        this.history(agent).defianceState.push(this.timeOf(event), Math.min(event.value, DefianceState.None));
         break;
       case StateChange.DefiancePercent:
         this.history(agent).defiance.push(this.timeOf(event), event.float(24) * 100);
@@ -473,7 +479,7 @@ class EventCollector implements Events {
     }
     if (event.result === Result.CrowdControl) {
       const control = CONTROL_SKILLS[event.skill];
-      if (control && target && event.value > 0) this.controls.push({ time, target, kind: control, duration: event.value });
+      if (control && target && event.value > 0) this.controls.push({ time, target, kind: control, skill: event.skill, duration: event.value });
       return;
     }
     const kind = hitKind(event);

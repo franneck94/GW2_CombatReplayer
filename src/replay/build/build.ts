@@ -2,6 +2,7 @@ import { encounters, minions, PROFESSION_COLORS, skills, type EncounterInfo } fr
 import { encounterModules } from "../../encounters/index.ts";
 import { addMechanics } from "../../encounters/mechanics.ts";
 import { phaseRules } from "../../encounters/phases/index.ts";
+import type { EncounterContext } from "../../encounters/types.ts";
 import type { RawLog } from "../../evtc/reader.ts";
 import { DefianceState, LifeState, type Actor, type ActorRole, type Control, type Hits, type Message, type Replay, type Side } from "../model.ts";
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
@@ -223,13 +224,18 @@ export interface LogInfo {
   skillNames: Map<number, string>;
 }
 
-export function buildReplay(log: RawLog): Replay {
+export const buildReplay = (log: RawLog): Replay => buildFight(log).replay;
+
+/** The replay together with the events it was made of, for what has to know more than the replay shows */
+export function buildFight(log: RawLog): EncounterContext {
   const events = collectEvents(log);
   addInstantCasts(events);
-  return assembleReplay(events, { ...log, name: log.agents.find((agent) => agent.kind !== "player" && agent.speciesId === log.bossId)?.name });
+  return assembleFight(events, { ...log, name: log.agents.find((agent) => agent.kind !== "player" && agent.speciesId === log.bossId)?.name });
 }
 
-export function assembleReplay(events: Events, log: LogInfo): Replay {
+export const assembleReplay = (events: Events, log: LogInfo): Replay => assembleFight(events, log).replay;
+
+function assembleFight(events: Events, log: LogInfo): EncounterContext {
   const info = encounters[log.bossId];
   const encounterModule = encounterModules[info?.key ?? ""];
 
@@ -289,7 +295,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
     fixtures: [],
     skillNames: Object.fromEntries([...usedSkills].map((id) => [id, nameOf(id, log)])),
   };
-  const context = { events, replay, guidOf, actorOf: (agent: Agent | undefined) => actors[idOf(agent)] };
+  const context: EncounterContext = { events, replay, guidOf, actorOf: (agent: Agent | undefined) => actors[idOf(agent)] };
   const boss = actors[bosses[0]];
   /* before the encounter, as it can rename the phases */
   replay.phases = (boss && phaseRules[replay.encounter]?.(context, boss)) || invulnerablePhases(boss, events.end);
@@ -302,7 +308,7 @@ export function assembleReplay(events: Events, log: LogInfo): Replay {
   /* after the encounter, as it can still change who is a boss */
   Object.assign(replay, buildDamage(events.hits, actors, idOf));
   if (!events.isSummary) replay.boons = buildBoons(events, actors, idOf);
-  return replay;
+  return context;
 }
 
 /** The log has the names in the language of the player. Skills without a name only have their number there. */

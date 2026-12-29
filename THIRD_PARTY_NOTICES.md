@@ -18,6 +18,12 @@ The files in `src/data` are partly generated from the source of [GW2 Elite Insig
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## gw2analytics
+
+The rules and texts of the flames come from [gw2analytics-domain](https://github.com/gw2analytics/gw2analytics-domain), a private repository that is an optional submodule here. Only pages and apps that were built with it contain them. Its license is the same MIT License as above, with this notice:
+
+> Copyright (c) 2026 [DEIN_NAME_ODER_ORG]
+
 ## Figure and animations
 
 `public/models/mannequin.glb` is a smaller version of the free [Universal Animation Library](https://quaternius.itch.io/universal-animation-library) by Quaternius, which is in the public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).

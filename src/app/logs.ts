@@ -1,4 +1,6 @@
 import type { Replay } from "../replay/model.ts";
+import type { FlameFight } from "../flames/fight.ts";
+import type { FlamesAnswer } from "./flames-worker.ts";
 import type { WorkerAnswer, WorkerRequest } from "./replay-worker.ts";
 import { keptReport } from "./report-cache.ts";
 
@@ -18,17 +20,28 @@ export interface LogFolder {
 /** The names of logs are the time when they ended, like 20261225-002826. Links to dps.report and Wingman also have it. */
 const LOG_TIME = /\d{8}-\d{6}/;
 
-/** A report is also kept in the browser under the link in keepAs, once it was read. The worker closes itself. */
-export function parseLog(buffer: ArrayBuffer, keepAs?: string): Promise<Replay> {
-  const worker = new Worker(new URL("./replay-worker.ts", import.meta.url), { type: "module" });
-  return new Promise<Replay>((resolve, reject) => {
-    worker.onmessage = ({ data }: MessageEvent<WorkerAnswer>) => ("replay" in data ? resolve(data.replay) : reject(new Error(data.error)));
+/** The worker answers once and closes itself. */
+function askWorker<T extends object>(worker: Worker, request: unknown, buffer: ArrayBuffer): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<T | { error: string }>) => ("error" in data ? reject(new Error(data.error)) : resolve(data));
     worker.onerror = (event) => {
       worker.terminate();
       reject(new Error(event.message || "The log could not be read."));
     };
-    worker.postMessage({ buffer, keepAs } satisfies WorkerRequest, [buffer]);
+    worker.postMessage(request, [buffer]);
   });
+}
+
+/** A report is also kept in the browser under the link in keepAs, once it was read. */
+export async function parseLog(buffer: ArrayBuffer, keepAs?: string): Promise<Replay> {
+  const worker = new Worker(new URL("./replay-worker.ts", import.meta.url), { type: "module" });
+  return (await askWorker<Extract<WorkerAnswer, { replay: Replay }>>(worker, { buffer, keepAs } satisfies WorkerRequest, buffer)).replay;
+}
+
+/** What the flames have to know about a log */
+export async function parseFlames(buffer: ArrayBuffer): Promise<FlameFight> {
+  const worker = new Worker(new URL("./flames-worker.ts", import.meta.url), { type: "module" });
+  return (await askWorker<Extract<FlamesAnswer, { fight: FlameFight }>>(worker, buffer, buffer)).fight;
 }
 
 /** The browser only says "Failed to fetch" for this. */

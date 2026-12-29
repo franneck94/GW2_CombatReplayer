@@ -46,7 +46,7 @@ export interface SkillInfo {
 export interface BuffInfo {
   name: string;
   icon?: string;
-  class: "Boon" | "Condition" | "Offensive" | "Defensive" | "Support" | "Debuff" | "Gear" | "Other" | "Hidden" | "Enhancement" | "Nourishment";
+  class: "Boon" | "Condition" | "Offensive" | "Defensive" | "Support" | "Debuff" | "Gear" | "Other" | "Hidden" | "Enhancement" | "Nourishment" | "OtherConsumable";
   /** More stacks make it stronger instead of longer. */
   stacking?: boolean;
 }

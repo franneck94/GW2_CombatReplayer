@@ -13,10 +13,10 @@ import { greensOfGuardian, PRISON } from "./spirit-vale.ts";
 import { findGadgets, timesIn, timesWith } from "./tools.ts";
 import type { EncounterContext } from "./types.ts";
 
-type Found = Mechanic["events"];
+export type Found = Mechanic["events"];
 
 /** Finds the players whom a mechanic got. Undefined if the source cannot tell it, like a report without single hits. */
-type Rule = (context: EncounterContext) => Found | undefined;
+export type Rule = (context: EncounterContext) => Found | undefined;
 
 interface Column {
   name: string;
@@ -45,7 +45,7 @@ const isPlayer = (actor: Actor | undefined): actor is Actor => actor?.kind === "
 const playersOf = ({ replay }: EncounterContext) => replay.actors.filter(isPlayer);
 
 /** Each time that a player gets one of these buffs */
-const gained = (buffs: number[], pause = 1000): Rule => (context) =>
+export const gained = (buffs: number[], pause = 1000): Rule => (context) =>
   once(playersOf(context).flatMap((player) => buffs.flatMap((buff) => timesWith(player, buff)).map(({ start }) => ({ time: start, player: player.id, amount: 1 }))), pause);
 
 /** Each time that one of these effects is put on a player */
@@ -59,7 +59,7 @@ const marked = (guids: string[], pause = 1000): Rule => ({ events, actorOf }) =>
 };
 
 /** Hits of these skills on players, `counts` can leave some of them out */
-const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, player: Actor) => boolean = () => true): Rule => ({ events, actorOf }) => {
+export const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, player: Actor) => boolean = () => true): Rule => ({ events, actorOf }) => {
   if (events.isSummary) return undefined;
   const found = events.hits.flatMap((hit) => {
     if (!skills.includes(hit.skill)) return [];
@@ -70,7 +70,7 @@ const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, player: Ac
 };
 
 /** Stability keeps a player on their feet. */
-const withoutStability = ({ time }: RawHit, player: Actor) => !timesWith(player, STABILITY).some(({ start, end }) => time >= start && time <= end);
+export const withoutStability = ({ time }: RawHit, player: Actor) => !timesWith(player, STABILITY).some(({ start, end }) => time >= start && time <= end);
 
 /* ---------------------------------------------------------------- Harvest Temple */
 
@@ -218,7 +218,7 @@ const eatenMushrooms: Rule = (context) => {
 const ENDERS_ECHO = 19628;
 const ECHOS_PICKUP = 49125;
 
-const pickedUp: Rule = (context) =>
+export const pickedUp: Rule = (context) =>
   context.events.agents.agents.some((agent) => agent.kind === "npc" && agent.speciesId === ENDERS_ECHO) ? gained([ECHOS_PICKUP], 3000)(context) : undefined;
 
 /* ---------------------------------------------------------------- Samarog */

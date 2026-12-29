@@ -249,8 +249,33 @@ button.primary:hover {
   text-align: left;
 }
 
-.log + .log {
+.log + .log,
+.log-row + .log-row {
   margin-top: 4px;
+}
+
+/* a log with the button for its flames */
+.log-row {
+  display: flex;
+  gap: 4px;
+}
+
+.log-row .log {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-row .flames {
+  width: 48px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 240, 210, 0.035);
+  font-size: 18px;
+}
+
+.log-row .flames:hover {
+  border-color: #a5542f;
+  background: rgba(190, 70, 30, 0.35);
 }
 
 .log-list .day {

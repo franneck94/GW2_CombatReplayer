@@ -6,6 +6,9 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- Flames: the 🔥 next to a log opens a page with who did what wrong or well, with the rules, texts and scores of the flame
+  bot of gw2analytics. It counts from the log on this computer. The rules are an optional submodule, and without it the
+  button is not there.
 - A Gear tab in the damage window: how long each player had the buffs of their relics, sigils and runes. Only buffs that
   somebody had in the fight get a column, and pointing at its icon shows the name.
 - Secrets of the Obscure strikes: a Mechanics tab for Dagda and Cerus, and the circles of Demonic Fever.
@@ -39,6 +42,11 @@ What changed for each version of the GW2 Combat Replayer.
 - Own models for Ensolyss, Eparch and Kanaxai, which had a general one before.
 - Greer is darker and has a mane of broken bark.
 - The picture of the boss at the start is smaller and shows for two seconds instead of three.
+
+### Fixed
+
+- The defiance bar of a boss in a log is only shown while it has one, and is locked while it cannot be broken. Before, it
+  always looked breakable.
 
 ## 0.4.0 - 2026-12-28
 

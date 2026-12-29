@@ -1,0 +1,240 @@
+.flame-screen {
+  height: 100%;
+  overflow-y: auto;
+  padding: 24px max(24px, calc(50vw - 560px)) 40px;
+  background:
+    radial-gradient(1100px 520px at 50% -140px, rgba(170, 60, 20, 0.42), transparent 70%),
+    linear-gradient(#171210, #0d0b0a 420px);
+}
+
+.flame-screen nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flame-screen .back {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel-solid);
+}
+
+.flame-screen .back:hover {
+  background: rgba(96, 66, 34, 0.8);
+}
+
+.flame-screen button.primary {
+  height: 40px;
+  font-size: 16px;
+}
+
+.flame-screen header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 22px 0 6px;
+}
+
+.flame-screen header .icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.flame-screen header > div {
+  flex: 1;
+}
+
+.flame-screen h1 {
+  margin: 0;
+  color: #f7e6c0;
+  font: 600 40px/1.05 "Cormorant SC", serif;
+  text-shadow: 0 2px 18px rgba(220, 90, 40, 0.45);
+}
+
+.flame-screen header p {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.flame-screen .mode {
+  padding: 1px 9px;
+  border: 1px solid #5c5749;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.flame-screen .mode[data-mode="CM"] {
+  border-color: #c8862e;
+  background: rgba(200, 134, 46, 0.22);
+  color: #ffc064;
+}
+
+.flame-screen .mode[data-mode="LCM"] {
+  border-color: #b44cff;
+  background: rgba(180, 76, 255, 0.22);
+  color: #d9a8ff;
+}
+
+.flame-screen .result {
+  color: #8fd07a;
+  font-weight: 700;
+}
+
+.flame-screen .result.failed {
+  color: #ff8d70;
+}
+
+.flame-screen .boons {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 7px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.flame-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  align-items: start;
+  gap: 24px;
+}
+
+.flame-screen h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 24px 2px 8px;
+  color: var(--gold);
+  font: 600 24px/1.2 "Cormorant SC", serif;
+}
+
+.flame-screen small {
+  color: var(--muted);
+  font: 14px "Alegreya Sans", sans-serif;
+}
+
+.flame-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flame-lines li {
+  padding: 7px 14px;
+  border-left: 3px solid #6c6350;
+  border-radius: 3px;
+  background: rgba(255, 240, 210, 0.035);
+  overflow-wrap: anywhere;
+}
+
+.flame-lines li + li {
+  margin-top: 4px;
+}
+
+.flame-lines .mistakes li {
+  border-left-color: #d2432b;
+}
+
+.flame-lines .mistakes li.clown {
+  background: rgba(210, 67, 43, 0.17);
+}
+
+.flame-lines .praise li {
+  border-left-color: #6aa84f;
+}
+
+.flame-screen .player {
+  color: #ffd98f;
+  font-weight: 500;
+}
+
+.flame-screen .hint,
+.flame-screen .uncounted {
+  color: var(--muted);
+}
+
+.flame-screen .hint {
+  margin: 8px 2px;
+}
+
+.flame-scores table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 240, 210, 0.035);
+}
+
+.flame-scores th {
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.flame-scores th:first-child {
+  text-align: left;
+}
+
+.flame-scores td {
+  padding: 5px 10px;
+  border-top: 1px solid rgba(190, 155, 95, 0.16);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.flame-scores .name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+}
+
+.flame-scores .name > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.flame-scores .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.flame-scores .most {
+  background: rgba(210, 67, 43, 0.2);
+}
+
+.flame-scores td.score {
+  font-weight: 700;
+}
+
+.flame-scores .good {
+  color: #8fd07a;
+}
+
+.flame-scores .bad {
+  color: #ff8d70;
+}
+
+.flame-screen footer {
+  margin-top: 34px;
+  color: #8d836d;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .flame-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
