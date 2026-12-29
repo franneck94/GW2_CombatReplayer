@@ -41,6 +41,10 @@ async function answerPage(path: string): Promise<Response> {
 function openWindow(): void {
   const window = new BrowserWindow({ width: 1600, height: 900, show: false, backgroundColor: "#000000" });
   window.maximize();
+  window.on("page-title-updated", (event, title) => {
+    event.preventDefault();
+    window.setTitle(`${title} ${app.getVersion()}`);
+  });
   /* The window only ever shows the replayer. */
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (REPORT_PAGE.test(url)) void shell.openExternal(url);
