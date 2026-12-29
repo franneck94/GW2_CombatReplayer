@@ -1,5 +1,6 @@
 /* The numbers that fly up from the target with every hit */
 import { Vector2, Vector3 } from "three";
+import { iconUrl } from "../data/index.ts";
 import { accumulateHits, type AccumulatedHits } from "../replay/accumulated.ts";
 import { HitKind, type Replay } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
@@ -11,6 +12,18 @@ export type CombatTextMode = "selected" | "off";
 
 const DURATION = 1100;
 const MAX_NUMBERS = 90;
+
+/** The number of a condition is on a brush stroke with its icon. It is small and soon gone, as measured in videos of the game. */
+const FLOATER = { duration: 550, fade: 100, rise: 40, font: 16, width: 77, height: 38.5, text: 24 };
+/** The pictures of the game, and where each condition has its place next to the target, in pixels, so that they do not cover each other */
+const FLOATERS: Record<number, { picture: string; x: number; y: number } | undefined> = {
+  737: { picture: "w/3/3d/Burning_floater.png", x: -72, y: -18 },
+  19426: { picture: "w/9/95/Torment_floater.png", x: -72, y: 0 },
+  723: { picture: "w/4/40/Poisoned_floater.png", x: -72, y: 18 },
+  791: { picture: "w/5/5f/Fear_floater.png", x: 4, y: -18 },
+  736: { picture: "w/d/da/Bleeding_floater.png", x: 4, y: 0 },
+  861: { picture: "w/4/42/Confusion_floater.png", x: 4, y: 18 },
+};
 const WORDS: Partial<Record<number, string>> = { [HitKind.Block]: "Block", [HitKind.Evade]: "Evade", [HitKind.Miss]: "Miss", [HitKind.Absorb]: "Invulnerable", [HitKind.Interrupt]: "Interrupt" };
 
 export class CombatText {
@@ -20,12 +33,19 @@ export class CombatText {
   private readonly point = new Vector3();
   private readonly pixel = new Vector2();
   private readonly accumulated: AccumulatedHits;
+  /** By the id of the condition */
+  private readonly pictures = new Map<number, HTMLImageElement>();
 
   constructor(
     private readonly replay: Replay,
     private readonly world: World,
   ) {
     this.accumulated = accumulateHits(replay);
+    for (const [id, floater] of Object.entries(FLOATERS)) {
+      const image = element("img");
+      image.src = iconUrl(floater!.picture);
+      this.pictures.set(Number(id), image);
+    }
   }
 
   private resize(): void {
@@ -70,6 +90,9 @@ export class CombatText {
     this.point.copy(place.position).y += Math.min(place.height * 0.62, 5);
     if (!this.world.project(this.point, this.pixel)) return false;
 
+    const floater = isTotal && kind === HitKind.Condition ? FLOATERS[this.replay.hits.skills[index]] : undefined;
+    if (floater) return this.drawFloater(index, age * DURATION, isIncoming);
+
     const { context } = this;
     const isCondition = kind === HitKind.Condition;
     /* large at the start, like in the game */
@@ -87,6 +110,34 @@ export class CombatText {
     context.fillStyle = isIncoming ? "#ff5340" : isCritical ? "#ffb21f" : isCondition ? "#e0825a" : amount > 0 ? "#fff8e6" : "#b8c4cc";
     context.strokeText(text, x, y);
     context.fillText(text, x, y);
+    context.globalAlpha = 1;
+    return true;
+  }
+
+  /** At this.pixel, with the time since the tick in milliseconds */
+  private drawFloater(index: number, since: number, isIncoming: boolean): boolean {
+    const { duration, fade, rise, font, width, height, text } = FLOATER;
+    if (since >= duration) return false;
+    const { context } = this;
+    const skill = this.replay.hits.skills[index];
+    const place = FLOATERS[skill]!;
+    const x = this.pixel.x + place.x;
+    /* fast at first, then it slows down */
+    const y = this.pixel.y + place.y - rise * (1 - (1 - since / duration) ** 3);
+    context.globalAlpha = Math.max(0, Math.min(1, since / fade, (duration - since) / fade));
+    const picture = this.pictures.get(skill);
+    /* a picture that failed to load can not be drawn */
+    if (picture?.complete && picture.naturalWidth > 0) context.drawImage(picture, x, y - height / 2, width, height);
+    context.font = `500 ${font}px "Alegreya Sans", sans-serif`;
+    context.textAlign = "left";
+    context.textBaseline = "middle";
+    context.lineWidth = 2.5;
+    context.strokeStyle = "rgba(0, 0, 0, 0.75)";
+    context.fillStyle = isIncoming ? "#ff5340" : "#ffffff";
+    const number = String(this.accumulated.totals[index]);
+    context.strokeText(number, x + text, y);
+    context.fillText(number, x + text, y);
+    context.textBaseline = "alphabetic";
     context.globalAlpha = 1;
     return true;
   }

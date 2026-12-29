@@ -26,7 +26,32 @@ function accumulate(times: number[], casts: [number, number][]) {
   return { totals: [...totals], replacedAt: [...replacedAt] };
 }
 
+const BLEEDING = 736;
+const BURNING = 737;
+
+function accumulateTicks(ticks: [time: number, skill: number][]) {
+  const log = new LogBuilder(20250101, 17194)
+    .agent({ address: PLAYER, name: "Tester", profession: 2, elite: 0 })
+    .agent({ address: BOSS, name: "Cairn", species: 17194 })
+    .event({ time: START, state: StateChange.SquadCombatStart, value: 1_798_000_000 }, { time: START, state: StateChange.PointOfView, source: PLAYER })
+    .move(START, PLAYER, 0, 0)
+    .move(START, BOSS, 100, 0)
+    .event(...ticks.map(([time, skill]) => ({ time: START + time, source: PLAYER, target: BOSS, buff: 1, buffDamage: 100, iff: 1, skill })));
+  const { totals, replacedAt } = accumulateHits(buildReplay(log.read()));
+  return { totals: [...totals], replacedAt: [...replacedAt] };
+}
+
 describe("accumulated damage", () => {
+  it("adds up the stacks of a condition for each tick, and starts again with the next one", () => {
+    const { totals, replacedAt } = accumulateTicks([[1000, BLEEDING], [1001, BURNING], [1040, BLEEDING], [1300, BLEEDING], [1960, BLEEDING], [2001, BURNING], [2010, BLEEDING]]);
+    expect(totals).toEqual([300, 100, 0, 0, 200, 100, 0]);
+    expect(replacedAt).toEqual([Infinity, Infinity, -Infinity, -Infinity, Infinity, Infinity, -Infinity]);
+  });
+
+  it("leaves out buffs that deal damage but are no conditions", () => {
+    expect(accumulateTicks([[1000, 999_999], [2000, 999_999]]).totals).toEqual([0, 0]);
+  });
+
   it("counts up with each hit of a cast and starts again with the next one", () => {
     const { totals, replacedAt } = accumulate([1200, 1400, 1600, 3200, 3400, 3600], [[1000, 1700], [3000, 3700]]);
     expect(totals).toEqual([100, 200, 300, 100, 200, 300]);

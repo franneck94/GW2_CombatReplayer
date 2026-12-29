@@ -25,6 +25,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Arena view:** the camera flies freely. `W` goes where it looks, `A` `S` `D` accordingly, `Space` up and `Shift` down. Dragging turns it on the spot, no longer around the arena. Play and pause is `P` there, which also works in all other views.
 - **Damage numbers:** skills that hit again and again, like Whirling Defense or Hundred Blades, have one number that counts up.
+- **Damage numbers:** all stacks of a condition have one number for each tick, with the icon of the condition in front, like in the game.
 - **Damage numbers:** only what the selected player deals and takes is shown, no longer that of the whole squad. Critical hits are orange, slanted and end with "!".
 - **Conjured Amalgamate:** the Mechanics tab counts how many swords were thrown, not how often.
 
