@@ -12,14 +12,14 @@ const URA = 26712;
 const AURA = 300;
 const SPRING = 210;
 /** Stays where it dives. Only its place is in the log, so it is as large as the titan. */
-const WHIRLPOOL = titanSize(480, 250);
+const WHIRLPOOL = titanSize(336, 250);
 
 const Skill = { Propel: 74669, TitanspawnGeyser: 75077, Teleport: 74759, FullSteam: 74994, RockSmash: [75229, 75108], BlastBack: 74863 };
 /** In milliseconds after the start of the skill */
 const PROPEL = { start: 1500, end: 3640, height: 460, radius: 600 };
 const IN_PLACE = { start: 1300, end: 3040, height: 380 };
 /** It dives into a whirlpool, and comes out in the middle of the arena. */
-const DIVE = { time: 1500, height: titanSize(-900, -480) };
+const DIVE = { time: 1500, height: titanSize(-630, -480) };
 
 const GEYSER_HEALTH = [448_200, 4_482_000];
 /** The boxes of the geysers. A whirlpool has the same health, but none. */
