@@ -1,13 +1,20 @@
-/* The mode, the length and the result of the logs in the list. Each log has to be read for them, so they come one after the other and are kept in the browser. */
+/* The mode, the length and the result of the logs in the list, and who was in them for the search. Each log has to be read for them, so they come one after the other and are kept in the browser. */
 import type { DetailAnswer, LogDetail, LogPlayer } from "./details-worker.ts";
 import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
-const STORE = "log-details-2";
+const STORE = "log-details-3";
+
+/** `who` are positions in the list of names, so that a name is stored only once and the storage does not fill up */
+type KnownDetail = LogDetail & { who: number[] };
+interface Stored {
+  names: string[];
+  logs: Record<string, KnownDetail | null>;
+}
 
 export class LogDetails {
   /** By path and size, null for a log that cannot be read */
-  private readonly known: Record<string, LogDetail | null> = load();
+  private readonly stored = load();
   private queue: [log: LocalLog, show: (detail: LogDetail | null) => void][] = [];
   private worker: Worker | undefined;
   private isBusy = false;
@@ -17,6 +24,7 @@ export class LogDetails {
   /** `onLost` hears why, if the logs cannot be loaded anymore. */
   constructor(private readonly onLost: (message: string) => void) {
     localStorage.removeItem("log-details");
+    localStorage.removeItem("log-details-2");
   }
 
   /** Forgets what was not read yet, as the list has changed */
@@ -25,8 +33,13 @@ export class LogDetails {
   }
 
   /** Undefined if it was not read yet, null if it cannot be read */
-  peek(log: LocalLog): LogDetail | null | undefined {
-    return this.known[keyOf(log)];
+  peek(log: LocalLog): KnownDetail | null | undefined {
+    return this.stored.logs[keyOf(log)];
+  }
+
+  /** The character and account names of a log in lower case, empty if it was not read yet */
+  namesOf(log: LocalLog): string {
+    return this.peek(log)?.who.map((index) => this.stored.names[index]).join("\n") ?? "";
   }
 
   /** `show` is called now or later, with null for a log that cannot be read. */
@@ -65,6 +78,11 @@ export class LogDetails {
     }
   }
 
+  private indexOf(name: string): number {
+    const index = this.stored.names.indexOf(name);
+    return index < 0 ? this.stored.names.push(name) - 1 : index;
+  }
+
   private async run(): Promise<void> {
     if (this.isBusy) return;
     this.isBusy = true;
@@ -80,14 +98,14 @@ export class LogDetails {
       try {
         const buffer = await downloadLocalLog(log.path);
         const answer = await read((this.worker ??= createWorker()), buffer);
-        let detail: LogDetail | null = null;
+        let detail: KnownDetail | null = null;
         if (answer) {
           const { players, ...rest } = answer;
           this.players.set(keyOf(log), Promise.resolve(players));
-          detail = rest;
+          detail = { ...rest, who: players.flatMap(({ name, account }) => [name, account.replace(/^:/, "")]).filter(Boolean).map((name) => this.indexOf(name.toLowerCase())) };
         }
-        this.known[keyOf(log)] = detail;
-        keep(this.known);
+        this.stored.logs[keyOf(log)] = detail;
+        keep(this.stored);
         show(detail);
       } catch (error) {
         /* none of the others could be loaded either */
@@ -116,17 +134,19 @@ function read(worker: Worker, buffer: ArrayBuffer): Promise<DetailAnswer> {
 
 const keyOf = ({ path, size }: LocalLog) => `${path}|${size}`;
 
-function load(): Record<string, LogDetail | null> {
+function load(): Stored {
   try {
-    return JSON.parse(localStorage.getItem(STORE) ?? "{}") as Record<string, LogDetail | null>;
+    const stored = localStorage.getItem(STORE);
+    if (stored) return JSON.parse(stored) as Stored;
   } catch {
-    return {};
+    /* then the logs are read again */
   }
+  return { names: [], logs: {} };
 }
 
-function keep(known: Record<string, LogDetail | null>): void {
+function keep(stored: Stored): void {
   try {
-    localStorage.setItem(STORE, JSON.stringify(known));
+    localStorage.setItem(STORE, JSON.stringify(stored));
   } catch {
     /* then they are read again the next time */
   }

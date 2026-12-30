@@ -14,6 +14,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Buyers:** a player who is alone in their subgroup, very likely the buyer of a raid, is shown as "Player 1 (group 2)".
 - **Version:** the title of the desktop app shows its version.
 - **Search:** several bosses at once, separated by commas, such as `deimos, samarog`.
+- **Search:** logs are also found by the character or account name of a player.
 - **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
 - **Broadcast:** a new view in which the camera always follows the player with the highest DPS of the last 10 seconds.
 - **Invulnerability:** the health bar of the target turns into striped steel with a golden glow while it takes no damage.

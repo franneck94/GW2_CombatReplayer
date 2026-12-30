@@ -201,7 +201,7 @@ export class OpenScreen {
     this.folder.show(folder);
     this.logs = (folder.logs ?? []).map(describe);
     this.more.show(this.logs.map((log) => log.category));
-    this.search.placeholder = this.logs.length > 0 ? `Search for a boss or a date, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;
+    this.search.placeholder = this.logs.length > 0 ? `Search for a boss, a date or a player, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;
     /* somebody can already have pasted a link while the list was loading */
     this.showLogs();
     if (folder.logs?.length === 0 && !this.search.value) setText(this.note, "There are no logs in this folder.");
@@ -228,10 +228,15 @@ export class OpenScreen {
     }
     /* commas separate several searches, and a log has to fit one of them with all its words */
     const searches = query.split(",").flatMap((search) => (search.trim() ? [search.trim().split(/\s+/)] : []));
-    const matches = (log: ListedLog) => searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
-    const searched = this.logs.filter((log) => matches(log) && this.more.fits(log));
-    const isFiltered = this.filter !== FILTERS[0] || this.hideFailed;
-    const found = isFiltered ? this.filterByDetail(searched) : searched;
+    const matches = (log: ListedLog) => {
+      if (searches.length === 0) return true;
+      const names = this.details.namesOf(log);
+      return searches.some((words) => words.every((word) => log.text.includes(word) || names.includes(word)));
+    };
+    const listed = this.logs.filter((log) => this.more.fits(log));
+    /* names, the mode and the result are only known from reading the logs */
+    const isFiltered = searches.length > 0 || this.filter !== FILTERS[0] || this.hideFailed;
+    const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
     const byDay = new Map<string, ListedLog[]>();
     for (const log of found) {
       const day = dayFormat.format(log.date);
@@ -247,18 +252,18 @@ export class OpenScreen {
     this.list.replaceChildren(...days);
   }
 
-  /** The mode and the result are only known once a log was read, so the list grows while they are. */
-  private filterByDetail(logs: ListedLog[]): ListedLog[] {
+  /** The list grows while the logs are read. */
+  private filterByDetail(logs: ListedLog[], matches: (log: ListedLog) => boolean): ListedLog[] {
     const unread = logs.filter((log) => this.details.peek(log) === undefined);
     let left = unread.length;
     const build = this.builds;
     const showNote = (found: number) => {
-      if (left > 0) setText(this.note, `Reading ${left.toLocaleString()} more logs to filter them…`);
+      if (left > 0) setText(this.note, `Reading ${left.toLocaleString()} more logs to search and filter them…`);
       else setText(this.note, found === 0 && this.logs.length > 0 ? "No log fits your search." : "");
     };
     const found = logs.filter((log) => {
       const detail = this.details.peek(log);
-      return this.filter.fits(detail?.mode) && (!this.hideFailed || detail?.isKill === true);
+      return matches(log) && this.filter.fits(detail?.mode) && (!this.hideFailed || detail?.isKill === true);
     });
     showNote(found.length);
     for (const log of unread) {
