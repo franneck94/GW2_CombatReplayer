@@ -6,7 +6,7 @@ import { positionAt } from "../replay/tracks.ts";
 import { area, findGadgets, isNear, standing, timesIn, toFixture, type Gadget, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
-/** Watches how the squad gets to the arena */
+/** Her clone on the first platform. The fight starts when it is defeated. */
 const EARLY_XERA = 16289;
 const FIGHTING = [16246, 16286];
 

@@ -46,6 +46,9 @@ const isInRealm = (z: number) => Math.abs(z - REALM_HEIGHT) < 1500;
 const MAX_REALM_GAP = 1500;
 
 const SLICE_EFFECT = "DeimosAnnihilateSliceIndicator";
+/** In the demonic realm there is only one slice, and its effect stays longer than until the hit. */
+const REALM_SLICE_EFFECT = "A94E1EFBE56CA2469D137736D58A3146";
+const SLICE_DURATION = 1500;
 const SLICE_RADIUS = 900;
 const SLICE_ANGLE = 36;
 /** At rotation 0 effects look to the north. */
@@ -160,12 +163,12 @@ function addCage({ events, replay }: EncounterContext, boss: Actor | undefined):
   replay.fixtures.push(...chains, ...placeFixtures(events, "cage", [{ point: CAGE }]));
 }
 
-/** The pizza slices of Annihilate. The black oil comes from the effects that are known by their size. */
+/** The pizza slices of Annihilate, ten of them on the platform. The black oil comes from the effects that are known by their size. */
 function addSlices({ events, replay, guidOf }: EncounterContext): void {
   const slices = guidOf(SLICE_EFFECT);
   for (const { guid, time: start, end, point, rotation } of events.effects) {
-    if (guid !== slices) continue;
-    replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end, color: "#ff9a18", opacity: 0.14, isGrowing: true, point, rotation: rotation + NORTH }));
+    if (guid !== slices && guid !== REALM_SLICE_EFFECT) continue;
+    replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end: Math.min(end, start + SLICE_DURATION), color: "#ff9a18", opacity: guid === slices ? 0.14 : 0.3, isGrowing: true, point, rotation: rotation + NORTH }));
   }
 }
 
@@ -222,7 +225,7 @@ function showBonds({ events, replay, actorOf }: EncounterContext): void {
 
 export const deimos: EncounterModule = {
   /* The circle of the hands is made here, so their effect is not drawn as it is, not even as a glow. */
-  effects: [SLICE_EFFECT, HANDS_EFFECT],
+  effects: [SLICE_EFFECT, REALM_SLICE_EFFECT, HANDS_EFFECT],
 
   isRelevant(agent, events) {
     const health = events.histories.get(agent)?.maxHealth ?? 0;

@@ -1,9 +1,10 @@
 /* Cairn, Mursaat Overseer, Samarog, Deimos, and the prisoners with them */
 import type { Group } from "three";
+import { outfitOf } from "../../figure/armor.ts";
 import { ring, rod, shard, tube } from "../../figure/geometry.ts";
 import type { Body } from "../body.ts";
 import { glowing, metal } from "../creature.ts";
-import { colors, type LookTable } from "../look.ts";
+import { colors, type Costume, type LookTable } from "../look.ts";
 import { Sculpture } from "../sculpture.ts";
 import { cairn } from "./cairn.ts";
 import { DeimosBody } from "./deimos.ts";
@@ -27,6 +28,12 @@ export function bond(scale: number): Sculpture {
   }, scale);
 }
 
+/** Greed and Pride, who walk to the prisoner in the middle: spirits of prisoners, violet with bright blue edges */
+const SIN: Costume = {
+  colors: { body: 0x7d6a86, joints: 0x6a5874, armor: 0x7d6a86, cloth: 0x6f5d78, accent: 0x8f7c98 },
+  parts: outfitOf("Thief"), openHands: 0.6, aura: { color: 0x5cc8ff, shine: 1.6 },
+};
+
 export const BASTION: LookTable = [
   [[17194], { build: cairn, scale: 1.9 }],
   [[17172], { build: overseer, scale: 2.55 }],
@@ -37,7 +44,7 @@ export const BASTION: LookTable = [
   [[17154, 17133], { build: deimos, scale: 3 }],
   [[17126], { outfit: "Guardian", ...colors(0xe0d4b8, 0x5a4a34, 0xffd884), weapons: ["", ""], scale: 1.1 }],
   [[17206, 17335, 17163, 17161, 17355], { outfit: "Revenant", ...colors(0x5a2a30, 0x1e0f12, 0xff4a30), weapons: ["Sword", "Dagger"], scale: 2 }],
-  [[17213, 17233], { kind: "ghost", ...colors(0x4a2024, 0x1c0c0e, 0xff5a3a), scale: 1.05 }],
+  [[17213, 17233], { costume: SIN, opacity: 0.6, scale: 1.05 }],
   [[17221], { kind: "hands", ...colors(0x0f0b0c, 0x050404, 0xff2a3c), scale: 1.15 }],
   [[17303], { kind: "orb", ...colors(0x3a1a40, 0x241028, 0xd050ff), scale: 1.1 }],
   [[17332, 17212], { kind: "none" }],

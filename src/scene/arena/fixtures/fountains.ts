@@ -1,6 +1,6 @@
 /* The fountains of Matthias. He corrupts them one after another, and then they need a while until they are clean again. */
-import { CircleGeometry, Color, Group, Mesh, MeshStandardMaterial } from "three";
-import { box, join, turned } from "../../figure/geometry.ts";
+import { Color, Group, Mesh, MeshStandardMaterial, Shape, ShapeGeometry } from "three";
+import { turned } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
 
@@ -9,22 +9,19 @@ const CORRUPT = new Color(0xd01020);
 const CHANGE_SECONDS = 1.5;
 /** In meters */
 const RADIUS = 3.7;
+/** The middle of the basin is this far in front of the wall, which cuts it in half. Measured in the map of the game. */
+const AHEAD = 0.8;
+/** How much more than half of the circle there is at each end, which the rim of the platform covers */
+const REST = Math.asin(AHEAD / RADIUS);
 
-/** A flat well in the floor: a low rim with eight stones, and a flat stone in the middle */
-function basin() {
-  const stones = Array.from({ length: 8 }, (_, index) => box(0.5, 0.3, 0.9).translate(RADIUS - 0.24, 0.15, 0).rotateY((index / 8) * Math.PI * 2));
-  return join(
-    turned([[RADIUS - 0.6, 0], [RADIUS, 0], [RADIUS - 0.06, 0.18], [RADIUS - 0.18, 0.24], [RADIUS - 0.42, 0.24], [RADIUS - 0.55, 0.16], [RADIUS - 0.6, 0]], 40),
-    ...stones,
-    turned([[1.15, 0], [1.05, 0.14], [0.8, 0.15], [0.72, 0.1], [0.45, 0.1], [0.36, 0.19], [0, 0.2]], 24),
-  );
-}
+/** Half of a round basin with a low rim. The wall is towards +x. */
+const basin = () => turned([[RADIUS - 0.6, 0], [RADIUS, 0], [RADIUS - 0.06, 0.18], [RADIUS - 0.18, 0.24], [RADIUS - 0.42, 0.24], [RADIUS - 0.55, 0.16], [RADIUS - 0.6, 0]], 24, Math.PI - REST, Math.PI + REST * 2).translate(-AHEAD, 0, 0);
 
 export const buildFountains: FixtureBuilder = (fixtures) => {
   const object = new Group();
   const stone = addRelief(new MeshStandardMaterial({ color: 0x8d8f94, roughness: 0.9, side: 2 }), { contrast: 0.8 });
   const shape = basin();
-  const surface = new CircleGeometry(RADIUS - 0.5, 40).rotateX(-Math.PI / 2).translate(0, 0.09, 0);
+  const surface = new ShapeGeometry(new Shape().absarc(0, 0, RADIUS - 0.5, Math.PI / 2 - REST, Math.PI * 1.5 + REST, false), 24).rotateX(-Math.PI / 2).translate(-AHEAD, 0.09, 0);
   const fountains = fixtures.map((fixture) => {
     const water = new MeshStandardMaterial({ color: CLEAN, emissive: CLEAN, emissiveIntensity: 0.15, roughness: 0.35, metalness: 0.1 });
     const group = new Group();

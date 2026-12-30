@@ -68,6 +68,15 @@ describe("Deimos", () => {
     const log = fight(17154, -4013).event(gain(BOSS, 38224, 4000, 10_000), gain(BOSS, 38224, 20_000, 10_000), lose(BOSS, 38224, 30_000));
     expect(buildReplay(log.read()).highlights!.map(({ start, end }) => [start, end])).toEqual([[4000, 14_000], [20_000, 30_000]]);
   });
+
+  it("has the one slice of Annihilate in the demonic realm, until it hits", () => {
+    const guid = Uint8Array.from("A94E1EFBE56CA2469D137736D58A3146".match(/../g)!, (part) => Number.parseInt(part, 16));
+    const log = fight(17154, -14_083).event(
+      { time: START, state: StateChange.IdToGuid, skill: 7, overstack: ContentType.Effect, bytes: [8, guid] },
+      { time: START + 2000, state: StateChange.EffectGroundCreate, source: BOSS, skill: 7, shorts: [16, -808, 417, -1408], bytes: [48, new Uint8Array(Uint32Array.of(2000).buffer)] },
+    );
+    expect(ofBoss(buildReplay(log.read()).shapes)).toMatchObject([{ kind: "pie", size: [900, 36], start: 2000, end: 3500 }]);
+  });
 });
 
 describe("Samarog", () => {
@@ -75,6 +84,12 @@ describe("Samarog", () => {
     const log = fight(17188, -5100).event(...cast(38136, 4000, 4900), ...cast(38013, 4900, 5900), ...cast(38013, 5900, 11_000), gain(BOSS, 38226, 4900, 60_000), lose(BOSS, 38226, 8000));
     const boss = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 17188)!;
     expect(boss.states).toEqual({ times: [4000, 4900, 8000, 11_000], names: ["jump", "stomp", "stagger", ""] });
+  });
+
+  it("swings a spear for Prisoner Sweep, unless he jumps before it is over", () => {
+    const log = fight(17188, -5100).event(...cast(38168, 4000, 9700), ...cast(38168, 12_000, 13_000), ...cast(38136, 13_000, 13_900), gain(BOSS, 38226, 13_900, 60_000), lose(BOSS, 38226, 18_000));
+    const boss = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 17188)!;
+    expect(boss.states).toEqual({ times: [4000, 8000, 12_000, 13_000, 13_900, 18_000, 18_001], names: ["sweep", "", "sweep", "jump", "stomp", "stagger", ""] });
   });
 
   it("has spears in front of the recess in the west while he stands in it", () => {

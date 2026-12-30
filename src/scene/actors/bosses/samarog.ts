@@ -35,6 +35,21 @@ const slamming: Motion = (part, { pose: { state } }) => {
   part.rotation.set((-0.55 * raised * (1 - fallen) + 0.08 * fallen) * rest, 0, 0);
 };
 
+/** He lowers the right spear and swings it from his right to his left and back. The swings are when the log has the hits, in seconds. */
+const SWEEP = { lowered: 1.2, wound: 1.6, there: [2.17, 2.41], back: [2.97, 3.25], rest: [3.3, 4] };
+const during = (t: number, [from, to]: number[]) => rush((t - from) / (to - from));
+/** How far the spear is lowered from 0 to 1, and to which side it is: -1 is his right and 1 his left */
+function sweepAt(t: number): { lowered: number; side: number } {
+  const rest = 1 - during(t, SWEEP.rest);
+  return { lowered: rush(t / SWEEP.lowered) * rest, side: (2 * during(t, SWEEP.there) - 2 * during(t, SWEEP.back) - rush(t / SWEEP.wound)) * rest };
+}
+const sweeping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
+  if (state?.name !== "sweep") return void (part.rotation.y = 0);
+  const sweep = sweepAt(state.since);
+  /* first forward and then around him, as the other order would tilt the spear */
+  part.rotation.set(sweep.lowered * (side < 0 ? 1.6 : -0.25), side < 0 ? sweep.side * 0.7 : 0, 0, "YXZ");
+};
+
 /** His whole body goes down with each of the stomps, jumps, or hangs forward after his bar is broken. */
 const brutalizing: Motion = (part, { time, pose: { state } }) => {
   part.position.set(0, 0, 0);
@@ -54,6 +69,8 @@ const brutalizing: Motion = (part, { time, pose: { state } }) => {
     const rest = 1 - rush((state.since - SLAM.held) / (SLAM.back - SLAM.held));
     part.position.y = (raised * 0.25 * (1 - fallen) - fallen * 0.15) * rest;
     part.rotation.x = (-0.22 * raised * (1 - fallen) + 0.2 * fallen) * rest;
+  } else if (state?.name === "sweep") {
+    part.rotation.y = sweepAt(state.since).side * 0.75;
   } else if (state?.name === "stagger") {
     const share = rush(state.since / 0.5);
     part.position.y = -0.12 * share;
@@ -88,7 +105,7 @@ export function samarog(scale: number): Sculpture {
     const hand: Point = [side * 0.95, 0.42, 0.42];
     const held = <T extends BufferGeometry>(geometry: T) => geometry.translate(hand[0], -2.02, hand[2]);
     return {
-      at: [side * 0.48, 2.0, 0.12], motion: all(striking(side, 0.7), slamming),
+      at: [side * 0.48, 2.0, 0.12], motion: all(striking(side, 0.7), slamming, sweeping(side)),
       shapes: [
         [flesh, tube(mirrored([[0, 0, 0], [0.36, 0.08, 0.04], [0.68, 0.06, 0.16]], side), [0.25, 0.2, 0.15], 9)],
         [hide, tube([[side * 0.62, 0.05, 0.14], [side * 0.84, 0.16, 0.3], hand], [0.16, 0.17, 0.11], 9), boulder(0.24, 0.24, 0.24, 6).translate(...hand)],

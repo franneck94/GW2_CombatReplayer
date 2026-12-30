@@ -36,7 +36,10 @@ What changed for each version of the GW2 Combat Replayer.
 ### Fixed
 
 - **Sabetha:** she turns with her flamethrower.
-- **Samarog:** the court is a bit darker.
+- **Samarog:** the court is a bit darker, and he swings his spear for Prisoner Sweep.
+- **Deimos:** the slice of Annihilate is also shown in the demonic realm, and Greed and Pride look like the ghosts that they are.
+- **Xera:** the ley lines between the platforms are straight, and her clone at the start looks like her.
+- **Matthias:** the fountains at the edge are half circles.
 - **Broken King, Eater of Souls and Eyes:** a log of them that arcdps saved as River of Souls shows the right boss and the right place, no longer an empty space.
 - **Minister Li:** the Enforcer, Mindblade, Ritualist, Mech Rider and Sniper vanish when they are defeated.
 

@@ -3,6 +3,7 @@ dist/
 dist-desktop/
 release/
 .cache/
+graphify-out/
 settings.local.json
 
 # Logs contain the names of other players

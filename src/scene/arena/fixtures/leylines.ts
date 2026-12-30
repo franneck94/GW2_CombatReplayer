@@ -1,11 +1,9 @@
 /* The ley lines between the towers of Xera: streams of energy that carry the gliders from one to the next */
-import { AdditiveBlending, CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, QuadraticBezierCurve3, RepeatWrapping, TubeGeometry, Vector3, type Curve } from "three";
+import { AdditiveBlending, CatmullRomCurve3, Group, LineCurve3, Mesh, MeshBasicMaterial, RepeatWrapping, TubeGeometry, Vector3, type Curve } from "three";
 import { toScene } from "../../space.ts";
 import { ease, stateOf, type FixtureBuilder } from "./parts.ts";
 
 const [CORE, GLOW] = [0xd8f4ff, 0x7a8cff];
-/** How far the middle of a line is above its ends, in meters */
-const ARCH = 2;
 const SEGMENTS = 64;
 const APPEAR_SECONDS = 0.8;
 /** In meters: how long one repeat of the noise is, and how fast it flows in a second */
@@ -33,7 +31,7 @@ export const buildLeyLines: FixtureBuilder = (fixtures, { detail }) => {
   const lines = fixtures.map((fixture) => {
     const [x, y, z] = fixture.path.points;
     const [from, to] = [toScene([x, y, z]), toScene(fixture.to ?? [x, y, z])];
-    const middle = new QuadraticBezierCurve3(from, from.clone().lerp(to, 0.5).add(new Vector3(0, ARCH * 2, 0)), to);
+    const middle = new LineCurve3(from, to);
     const length = middle.getLength();
     const noise = detail.clone();
     noise.wrapS = noise.wrapT = RepeatWrapping;
