@@ -28,6 +28,8 @@ export interface Settings {
   outlinesTarget: boolean;
   bloom: boolean;
   shadows: boolean;
+  /** What stands around the arena, built when a log is opened */
+  showsScenery: boolean;
   resolution: number;
   interfaceSize: number;
 }
@@ -48,6 +50,7 @@ const DEFAULTS: Settings = {
   outlinesTarget: true,
   bloom: true,
   shadows: true,
+  showsScenery: true,
   resolution: 1,
   interfaceSize: 1,
 };
@@ -128,6 +131,7 @@ export function buildSettings(settings: Settings, onChange: () => void): Setting
     checkbox("Red outline around the target", settings.outlinesTarget, change("outlinesTarget")),
     checkbox("Shining lights", settings.bloom, change("bloom")),
     checkbox("Shadows", settings.shadows, change("shadows")),
+    checkbox("Scenery around the arena", settings.showsScenery, change("showsScenery"), "Turn off on slower computers. Takes effect when a log is opened."),
     choice("Resolution", settings.resolution, [[0.5, "Low"], [0.75, "Medium"], [1, "Full"]], change("resolution")),
     element("dl.keys", ...KEYS.flatMap(([key, action]) => [element("dt", key), element("dd", action)])),
   );

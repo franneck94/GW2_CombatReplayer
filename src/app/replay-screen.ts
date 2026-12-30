@@ -82,7 +82,7 @@ export class ReplayScreen {
     /* the scene needs to know its size */
     container.append(stage);
     try {
-      const [world, picture] = await Promise.all([World.create(stage, replay), loadBossPicture(replay.encounter)]);
+      const [world, picture] = await Promise.all([World.create(stage, replay, loadSettings().showsScenery), loadBossPicture(replay.encounter)]);
       return new ReplayScreen(replay, world, picture, stage, onClose);
     } catch (error) {
       stage.remove();

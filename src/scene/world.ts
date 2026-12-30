@@ -81,8 +81,8 @@ export class World {
   /** Of the canvas on the page, as asking for it is slow */
   private readonly size = new Vector2(1, 1);
 
-  static async create(container: HTMLElement, replay: Replay): Promise<World> {
-    const [arena, model] = await Promise.all([Arena.build(replay), FigureModel.load(MODEL_URL)]);
+  static async create(container: HTMLElement, replay: Replay, hasScenery: boolean): Promise<World> {
+    const [arena, model] = await Promise.all([Arena.build(replay, hasScenery), FigureModel.load(MODEL_URL)]);
     return new World(container, replay, arena, model);
   }
 

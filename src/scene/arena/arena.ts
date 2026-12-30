@@ -71,13 +71,14 @@ export class Arena {
   private readonly grounds: MovingGround[] = [];
   private readonly ledges: Ledge[] = [];
 
-  static async build(replay: Replay): Promise<Arena> {
+  /** Without scenery only the floor and the ground below it are built, for slower computers. */
+  static async build(replay: Replay, hasScenery = true): Promise<Arena> {
     const arena = new Arena();
     const [plans, baked] = await Promise.all([planStages(replay), loadBakedFloor(encounters[replay.bossId]?.key)]);
     const stages = plans.map((plan) => arena.addStage(plan, baked));
     /* it is on the textures now */
     baked?.image.close();
-    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index));
+    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index, hasScenery));
     for (const parts of buildFixtures(replay.fixtures, { theme: plans[0].theme, detail: arena.noise })) arena.addParts(parts);
     if (arena.grounds.length === 0 && !plans[0].blueprint.hasIslands) arena.drape = createDrape(stages[0].floor, plans[0].blueprint);
     arena.update(0, 0);
@@ -112,7 +113,7 @@ export class Arena {
     return stages[0];
   }
 
-  private addSurroundings({ surroundings, decorate, isWide }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean): void {
+  private addSurroundings({ surroundings, decorate, isWide }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean, hasScenery: boolean): void {
     if (!surroundings) return;
     const level = -(floor.level + theme.below.depth) * METERS;
     const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
@@ -121,10 +122,11 @@ export class Arena {
     const site: Site = new Site(surroundings, level, center.y, top, ground ? (x, z) => center.y + heightOf(ground, x / METERS, -z / METERS) * METERS : hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined, (x, z) => -floor.at(x / METERS, -z / METERS) * METERS, isWide);
     const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
-    around.add(surface.object, buildProps(theme.props, site));
+    around.add(surface.object);
+    if (hasScenery) around.add(buildProps(theme.props, site));
     this.surfaces.push(surface);
     /* the other stages with this theme are smaller parts of the same place */
-    if (isMain) this.addParts(buildScenery(theme.scenery ?? [], site, this.noise));
+    if (isMain && hasScenery) this.addParts(buildScenery(theme.scenery ?? [], site, this.noise));
     this.addParts(decorate?.({ theme, detail: this.noise }, level));
   }
 
