@@ -12,7 +12,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Screenshots:** the 📷 in the timeline copies a picture of the window with the interface and names to the clipboard, with a small watermark of the replayer at the top.
 - **Keep Construct:** the mechanics count the white and red orbs that each player collected, and the Magic Blast of the boss for orbs that nobody collected is shown.
 - **Icon:** the app has a new icon.
-- **Search:** logs are also found by the character or account name of a player.
+- **Filters:** logs can be filtered by the character or account name of a player.
 - **Statistics:** tabs for the players, guilds, encounters and specializations of the logs that fit the search and filters. The names of guilds come from the API of Guild Wars 2.
 - **List of logs:** logs that are not in a folder with the name of the boss show the boss and its icon instead of their file name, and are found by search and filters.
 - **Damage meter:** a click on the damage of a player opens a window like that of arcdps, with a graph of their DPS, the damage of each skill, and numbers such as critical hits, flanking and cancelled skills. Another click closes it.

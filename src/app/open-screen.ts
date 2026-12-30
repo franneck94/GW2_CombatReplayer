@@ -227,7 +227,7 @@ export class OpenScreen {
     this.folder.show(folder);
     this.logs = (folder.logs ?? []).map(describe);
     this.more.show(this.logs.map((log) => log.category));
-    this.search.placeholder = this.logs.length > 0 ? `Search for a boss, a date or a player, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;
+    this.search.placeholder = this.logs.length > 0 ? `Search for a boss or a date, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;
     /* somebody can already have pasted a link while the list was loading */
     this.showLogs();
     if (folder.logs?.length === 0 && !this.search.value) setText(this.note, "There are no logs in this folder.");
@@ -258,14 +258,14 @@ export class OpenScreen {
     }
     /* commas separate several searches, and a log has to fit one of them with all its words */
     const searches = query.split(",").flatMap((search) => (search.trim() ? [search.trim().split(/\s+/)] : []));
+    const { player } = this.more;
     const matches = (log: ListedLog) => {
-      if (searches.length === 0) return true;
-      const names = this.details.namesOf(log);
-      return searches.some((words) => words.every((word) => log.text.includes(word) || names.includes(word)));
+      if (player && !this.details.namesOf(log).includes(player)) return false;
+      return searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
     };
     const listed = this.logs.filter((log) => this.more.fits(log));
     /* names, the mode and the result are only known from reading the logs */
-    const isFiltered = !isList || searches.length > 0 || this.modes.size < MODES.length || this.hideFailed;
+    const isFiltered = !isList || searches.length > 0 || player !== "" || this.modes.size < MODES.length || this.hideFailed;
     const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
     if (!isList) {
       this.statistics.show(
