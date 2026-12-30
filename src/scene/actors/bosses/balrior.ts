@@ -1,5 +1,6 @@
 /* Mount Balrior: the three titans, and what they bring with them */
 import { Color, type BufferGeometry } from "three";
+import { titanSize } from "../../../encounters/titan-size.ts";
 import { createRandom } from "../../arena/random.ts";
 import { ball, boulder, box, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { glowing, rough, smooth } from "../creature.ts";
@@ -100,19 +101,23 @@ function chargedBoulder(scale: number): Sculpture {
 }
 
 export const BALRIOR: LookTable = [
-  [[26725], { build: greerTitan, scale: 2.9 }],
+  /* after the models and size factors of the game, which the hitboxes in logs confirm. Greer stands more upright here, so he is a bit narrower. */
+  [[26725], { build: greerTitan, scale: titanSize(5.2, 2.9) }],
   /* Reeg, Gree and Ereg look like Greer, only smaller */
-  [[26742, 26859, 26771], { build: greerTitan, scale: 2.2 }],
-  [[26774, 26867], { build: decima, scale: 2.8 }],
+  [[26742, 26859, 26771], { build: greerTitan, scale: titanSize(3.1, 2.2) }],
+  [[26774, 26867], { build: decima, scale: titanSize(5.7, 2.8) }],
   [[26709, 26826], { build: conduit, scale: 1 }],
   [[26798, 26884, 26783, 26813, 26727, 26871], { build: green, scale: 1 }],
   [[26856], { build: chargedBoulder, scale: 2.6 }],
-  [[26712], { build: ura, scale: 3.4 }],
-  /* the large one, and the small ones that come with the geysers */
-  [[26744], { build: fumaroller, scale: 2.1 }],
-  [[26797, 26766, 26795, 26799], { build: fumaroller, scale: 1.35 }],
-  [[26824], { build: ventshot, scale: 2 }],
-  [[26776], { build: blightBeast, scale: 1.7 }],
+  [[26712], { build: ura, scale: titanSize(6.3, 3.4) }],
+  /* the large one, and the small one that comes with the geysers */
+  [[26744], { build: fumaroller, scale: titanSize(4, 2.1) }],
+  [[26797], { build: fumaroller, scale: titanSize(2, 1.35) }],
+  [[26824], { build: ventshot, scale: titanSize(5, 2) }],
+  [[26795], { build: ventshot, scale: titanSize(3.75, 1.35) }],
+  [[26766], { build: ventshot, scale: titanSize(2.5, 1.35) }],
+  [[26799], { build: ventshot, scale: titanSize(1.9, 1.35) }],
+  [[26776], { build: blightBeast, scale: titanSize(3, 1.7) }],
   /* the ends of beams */
   [[26708, 26793, 26858, 26845], { kind: "none" }],
   /* it is where the gadget of the titanspawn geyser is */

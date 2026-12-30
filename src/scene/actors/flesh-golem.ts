@@ -1,8 +1,8 @@
 /*
  * The flesh golem of a necromancer. The sizes are measured from the model of the game (species 1792), which stands upright there.
- * Numbers are inches of that model, and the hunched pose follows screenshots.
+ * Numbers are inches of that model. The hunched pose has the joints of its idle animation, with both sides made equal.
  */
-import { Color, Matrix4, Vector3, type BufferGeometry } from "three";
+import { Color, Matrix4, Quaternion, Vector3, type BufferGeometry } from "three";
 import { cone, loft, mirror, onSide, tinted, tube, type Station } from "../figure/geometry.ts";
 import { painted } from "./creature.ts";
 import { all, both, lunging, nodding, Sculpture, striking, trudging, type Limb } from "./sculpture.ts";
@@ -11,9 +11,11 @@ type Point = [x: number, y: number, z: number];
 const INCH = 0.0254;
 
 /* The back is straight up to the waist, and from there it bends forward until the ribs. */
-const WAIST = 48;
-const BEND = 22;
-const HUNCH = 1.02;
+const WAIST = 56;
+const BEND = 16;
+const HUNCH = 1.15;
+/** The bent legs hold the body lower and further back than the upright ones */
+const CROUCH: Point = [0, -16, -17];
 /** Where a place of the upright body is in the hunched one */
 function hunched([x, y, z]: Point): Point {
   const up = Math.min(BEND, Math.max(0, y - WAIST));
@@ -34,8 +36,27 @@ function placed(geometry: BufferGeometry, to: (place: Point) => Point, [x, y, z]
 }
 const asItIs = (place: Point) => place;
 
-const FLESH = new Color(0x57262a);
-const MUSCLE = new Color(0x432f4b);
+/** Hip, knee, ankle and ball of the left foot in the upright body, and in the crouching one */
+const LEG: Point[] = [[8.3, 50, 5.5], [8.3, 28, 6.3], [8.3, 15.7, -5.1], [8.3, 3.5, 1.2]];
+const BENT: Point[] = [[7.9, 33.9, -12.2], [16.7, 21.5, 2], [14.6, 14, -10], [18.3, 3.5, -3.1]];
+/** The turn from one direction to another */
+const turn = (from: Vector3, to: Vector3) => new Quaternion().setFromUnitVectors(from.clone().normalize(), to.clone().normalize());
+const between = (from: Point, to: Point) => new Vector3(...to).sub(new Vector3(...from));
+const LEG_TURNS = LEG.map((joint, index) => (index < 3 ? turn(between(joint, LEG[index + 1]), between(BENT[index], BENT[index + 1])) : new Quaternion()));
+/** Where a place of the upright leg is in the bent one. Around a joint it is between the two bones. */
+function crouched(place: Point): Point {
+  const sum = new Vector3();
+  let left = 1;
+  for (let index = 3; index >= 0; index--) {
+    const part = index ? left * rise(LEG[index][1] + 3, LEG[index][1] - 3, place[1]) : left;
+    left -= part;
+    sum.addScaledVector(between(LEG[index], place).applyQuaternion(LEG_TURNS[index]).add(new Vector3(...BENT[index])), part);
+  }
+  return [sum.x, sum.y, sum.z];
+}
+
+const FLESH = new Color(0x48211c);
+const MUSCLE = new Color(0x35232c);
 const DARK = new Color(0x200a0c);
 const RED = new Color(0x7e1a14);
 const SCALE = new Color(0x7a443f);
@@ -74,7 +95,7 @@ function crest(): BufferGeometry {
       const slim = 1 - 0.28 * rise(0.6, 0.12, down);
       if (down < 0.09) {
         const plate = segment(along * 19 + 0.4);
-        return [mix(DARK, mix(SCALE, BONE, 0.75 * rise(0.05, 0.4, along) * rise(1, 0.8, along)), plate), slim + (0.24 + plate * 0.05) * rise(1, 0.85, along)];
+        return [mix(DARK, mix(SCALE, BONE, 0.45 * rise(0.05, 0.4, along) * rise(1, 0.8, along)), plate), slim + (0.24 + plate * 0.05) * rise(1, 0.85, along)];
       }
       if (along < 0.34) {
         const scales = segment(along * 26) * segment(down * 11 + Math.floor(along * 26) * 0.5);
@@ -181,7 +202,7 @@ function club(): BufferGeometry[] {
   return [hand, claw, ...web, spike([38, 41, 10.4], [39.6, 47.5, 13], 2.1, PALE), ...teeth];
 }
 
-function leg(): [thigh: BufferGeometry[], shin: BufferGeometry[]] {
+function leg(): BufferGeometry[] {
   const thigh = loft([[8.6, 50, 1.5, 5.6, 7], [8.8, 44, 3.6, 5.8, 7], [8.8, 36, 7.6, 5, 6], [8.4, 28, 11, 4.2, 4.6], [8.3, 24.5, 11, 3.6, 3.8]], {
     sides: 20,
     round: 0.9,
@@ -193,29 +214,30 @@ function leg(): [thigh: BufferGeometry[], shin: BufferGeometry[]] {
     skin: (angle, along) => [mix(mix(DARK, FLESH, 0.5 + 0.5 * stripe(angle * 0.96)), HAND, rise(0.55, 1, along) * (0.35 + 0.3 * Math.abs(Math.sin(angle * 3))))],
   });
   const toes = [-2.5, 0, 2.5].map((x) => tube([[8.6 + x * 0.8, 2.2, 5], [8.6 + x * 1.2, 2, 9], [8.6 + x * 1.35, 0.8, 13 - Math.abs(x) * 0.6]], [1.9, 1.7, 0.2], 7));
-  return [[thigh], [shin, ...toes.map((toe) => tinted(toe, (_x, _y, z) => [z, [[7, 0x7a4c3a], [9.6, 0x8d6248], [10.6, BONE.getHex()]]]))]];
+  return [thigh, shin, ...toes.map((toe) => tinted(toe, (_x, _y, z) => [z, [[7, 0x7a4c3a], [9.6, 0x8d6248], [10.6, BONE.getHex()]]]))];
 }
 
 /** The parts of a body on the left, for one of its two sides and relative to its joint */
-const limb = (side: 1 | -1, parts: BufferGeometry[], joint: Point, turn = 0) => onSide(side, parts.map((part) => placed(part, asItIs, joint).rotateX(turn)));
+const limb = (side: 1 | -1, parts: BufferGeometry[], joint: Point, turned: Quaternion) => onSide(side, parts.map((part) => placed(part, asItIs, joint).applyQuaternion(turned)));
 const meters = ([x, y, z]: Point, side: 1 | -1 = 1): Point => [x * side * INCH, y * INCH, z * INCH];
 
 export function playerGolem(scale: number): Sculpture {
   const skin = painted({ roughness: 0.5 }, { contrast: 0.6, depth: 0.6 });
   const hips: Point = [0, 50, 3];
-  const neck = hunched([0, 106, 15]);
+  const neck = hunched([0, 102, 12]);
 
   const body: Limb = {
-    at: meters(hips),
+    at: meters([0, hips[1] + CROUCH[1], hips[2] + CROUCH[2]]),
     motion: all((part, { time }) => void (part.position.y = Math.sin(time * 1.4) * 0.012), lunging(0.14)),
     shapes: [[skin, ...[crest(), trunk(), ...spine()].map((part) => placed(part, hunched, hips))]],
     limbs: [
-      { at: meters([0, neck[1] - hips[1], neck[2] - hips[2]]), motion: nodding(0.3), shapes: [[skin, ...head().map((part) => placed(part, hunched, neck))]] },
+      { at: meters([0, neck[1] - hips[1] + 2.5, neck[2] - hips[2]]), motion: nodding(0.3), shapes: [[skin, ...head().map((part) => placed(part, hunched, neck).rotateX(-0.85))]] },
       ...both((side): Limb => {
         const shoulder = hunched(SHOULDER);
-        /* backward to the elbow, then forward */
-        const [back, front] = [0.62, -0.72];
-        const elbow = new Vector3(ELBOW[0] - SHOULDER[0], ELBOW[1] - SHOULDER[1], ELBOW[2] - SHOULDER[2]).applyAxisAngle(new Vector3(1, 0, 0), back);
+        /* outward and backward to the elbow, then forward */
+        const back = turn(new Vector3(0.21, -0.49, 0), new Vector3(0.355, -0.23, -0.22));
+        const front = turn(new Vector3(0.18, -0.44, 0), new Vector3(0.07, -0.235, 0.39));
+        const elbow = between(SHOULDER, ELBOW).applyQuaternion(back);
         return {
           at: meters([shoulder[0], shoulder[1] - hips[1], shoulder[2] - hips[2]], side),
           motion: striking(side, 0.7),
@@ -225,14 +247,10 @@ export function playerGolem(scale: number): Sculpture {
       }),
     ],
   };
-  const legs = both((side): Limb => {
-    const [thigh, shin] = leg();
-    return {
-      at: meters([8.6, 48, 2], side),
-      motion: trudging(side > 0 ? 0 : 1, 0.45),
-      shapes: [[skin, ...limb(side, thigh, [8.6, 48, 2])]],
-      limbs: [{ at: meters([-0.3, -21, 9], side), shapes: [[skin, ...limb(side, shin, [8.3, 27, 11])]] }],
-    };
-  });
-  return new Sculpture({ height: 2.55, limbs: [body, ...legs] }, scale);
+  const legs = both((side): Limb => ({
+    at: meters(BENT[0], side),
+    motion: trudging(side > 0 ? 0 : 1, 0.45),
+    shapes: [[skin, ...onSide(side, leg().map((part) => placed(part, crouched, BENT[0])))]],
+  }));
+  return new Sculpture({ height: 2.15, limbs: [body, ...legs] }, scale);
 }

@@ -9,7 +9,7 @@ import { setSeeThrough } from "../fade.ts";
 import { BONES, type Skin } from "./anatomy.ts";
 import type { Finish, Part } from "./armor.ts";
 import { downedClips } from "./downed.ts";
-import { Armory, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
+import { Armory, BLADE_TURN, holdOf, TWO_HANDED, type Hold } from "./weapons.ts";
 
 const UPPER_BODY = /^DEF-(?:spine00[123]|neck|head|shoulder|upper_arm|forearm|hand|f_|thumb)/;
 /** The action of the upper body has to win against the one of the whole body. */
@@ -175,6 +175,16 @@ function stripped(mesh: SkinnedMesh, bones: RegExp): BufferGeometry {
   return geometry;
 }
 
+/*
+ * How the scythe of Dhuum is held, in the space of the figure: across the body, with its head up at the right side and the blade hanging down.
+ * The upper hand is given from the chest, and the lower one from the upper one along the pole.
+ */
+const ALONG = new Vector3(-0.848, 0.53, 0);
+const BLADE = new Vector3(-0.53, -0.848, 0);
+const POLE_TURN = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(BLADE, ALONG, BLADE.clone().cross(ALONG))).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -BLADE_TURN));
+const UPPER_GRIP = new Vector3(-0.49, 0.13, 0.5);
+const LOWER_GRIP = new Vector3(0, -0.47, 0);
+
 /** The axes of a weapon in the rest pose, where the arms point to the sides and the thumbs to the front */
 function weaponMatrix(hold: Hold, isRight: boolean): Matrix4 {
   const side = isRight ? -1 : 1;
@@ -214,6 +224,8 @@ export class Figure {
   /** The main weapon while it stands beside somebody who sits */
   private resting?: Object3D;
   private legTurn = 0;
+  /** From 0 to 1, how much both hands are on a long pole */
+  private grip = 0;
   /** The bones of the legs in the rest pose, for those who keep their legs together */
   private readonly straight = new Map<Object3D, Quaternion>();
   /** The same for the fingers of open hands */
@@ -333,8 +345,12 @@ export class Figure {
     if (isResting) {
       this.resting = main.clone();
       this.resting.position.set(-0.5, 0.98, 0.15);
-      /* the blade of Dhuum's scythe is turned aside in the model itself */
-      this.resting.rotation.set(0, this.held.startsWith("Soulscythe") ? Math.PI : -Math.PI / 2, 0);
+      this.resting.rotation.set(0, -Math.PI / 2, 0);
+      /* the scythe of Dhuum is longer, and its blade shows to the side */
+      if (this.held.startsWith("Soulscythe")) {
+        this.resting.position.y = 1;
+        this.resting.rotation.y = Math.PI - BLADE_TURN;
+      }
       this.resting.scale.setScalar(1);
       this.model.add(this.resting);
     } else {
@@ -378,6 +394,72 @@ export class Figure {
       bone.quaternion.slerp(rest, this.style.openHands!);
     }
     this.turnLegs(pose, blend);
+    this.gripPole(pose, blend);
+  }
+
+  /** No animation has the hands apart on a pole, so the arms are bent to it and the fists are closed around it. */
+  private gripPole({ upper }: FigurePose, blend: number): void {
+    const isGripping = this.held.startsWith("Soulscythe") && !this.resting && upper === "Pistol_Idle_Loop";
+    this.grip += ((isGripping ? 1 : 0) - this.grip) * blend;
+    const [pole] = this.weapons;
+    if (this.grip < 0.01 || !pole) return;
+    this.model.updateMatrixWorld(true);
+    const model = this.model.getWorldQuaternion(new Quaternion());
+    const size = this.model.getWorldScale(new Vector3());
+    const chest = this.bones.get("spine003")!.getWorldPosition(new Vector3());
+    const along = ALONG.clone().applyQuaternion(model);
+    this.grasp("R", chest.add(UPPER_GRIP.clone().multiply(size).applyQuaternion(model)), model.clone().multiply(POLE_TURN), pole);
+    /* the left hand lies on the pole like the right one, with its fingers away from the shoulder */
+    const lower = pole.localToWorld(LOWER_GRIP.clone());
+    const out = lower.clone().sub(this.bones.get("upper_armL")!.getWorldPosition(new Vector3()));
+    out.addScaledVector(along, -out.dot(along)).normalize();
+    const palm = new Object3D();
+    this.source.boneSpaces.get("handL")!.clone().multiply(weaponMatrix("grip", false)).decompose(palm.position, palm.quaternion, palm.scale);
+    this.grasp("L", lower, new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(out, along, out.clone().cross(along))), palm);
+    for (const { name, values } of this.source.upperClips.get("Idle_Loop")?.tracks ?? []) {
+      const finger = /DEF-((?:f_|thumb)\w+)/.exec(name);
+      const bone = finger && this.bones.get(finger[1]);
+      if (!bone) continue;
+      if (!this.unturned.has(bone)) this.unturned.set(bone, bone.quaternion.clone());
+      bone.quaternion.slerp(new Quaternion().fromArray(values), this.grip);
+    }
+  }
+
+  /** Brings what a hand holds to a place and a rotation of the world. `held` is where it is in the hand. */
+  private grasp(side: "L" | "R", place: Vector3, rotation: Quaternion, held: Object3D): void {
+    const hand = this.bones.get(`hand${side}`)!;
+    const wanted = rotation.multiply(held.quaternion.clone().invert());
+    const wrist = place.sub(held.position.clone().multiply(hand.getWorldScale(new Vector3())).applyQuaternion(wanted));
+    const turned = hand.getWorldQuaternion(new Quaternion()).slerp(wanted, this.grip);
+    this.reach(side, hand.getWorldPosition(new Vector3()).lerp(wrist, this.grip));
+    this.turnTo(hand, turned);
+  }
+
+  /** Bends an arm until its wrist is at a place of the world, with the elbow low and outside */
+  private reach(side: "L" | "R", target: Vector3): void {
+    const [upper, lower, hand] = ["upper_arm", "forearm", "hand"].map((name) => this.bones.get(name + side)!);
+    const place = (bone: Object3D) => bone.getWorldPosition(new Vector3());
+    const [shoulder, elbow, wrist] = [upper, lower, hand].map(place);
+    const [first, second] = [shoulder.distanceTo(elbow), elbow.distanceTo(wrist)];
+    const along = target.clone().sub(shoulder);
+    const distance = Math.min(along.length(), (first + second) * 0.995);
+    along.normalize();
+    /* what is too far away is reached for as far as the arm goes */
+    const end = shoulder.clone().addScaledVector(along, distance);
+    const hint = new Vector3(side === "L" ? 0.6 : -0.6, -1, -0.2).transformDirection(this.model.matrixWorld);
+    hint.addScaledVector(along, -hint.dot(along)).normalize();
+    const forward = (first ** 2 - second ** 2 + distance ** 2) / (2 * distance);
+    const bend = shoulder.clone().addScaledVector(along, forward).addScaledVector(hint, Math.sqrt(Math.max(0, first ** 2 - forward ** 2)));
+    this.turnTo(upper, new Quaternion().setFromUnitVectors(elbow.sub(shoulder).normalize(), bend.clone().sub(shoulder).normalize()).multiply(upper.getWorldQuaternion(new Quaternion())));
+    const from = place(hand).sub(place(lower)).normalize();
+    this.turnTo(lower, new Quaternion().setFromUnitVectors(from, end.sub(place(lower)).normalize()).multiply(lower.getWorldQuaternion(new Quaternion())));
+  }
+
+  /** Gives a bone a rotation in the world until the next frame */
+  private turnTo(bone: Object3D, rotation: Quaternion): void {
+    if (!this.unturned.has(bone)) this.unturned.set(bone, bone.quaternion.clone());
+    bone.quaternion.copy(bone.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(rotation));
+    bone.updateWorldMatrix(false, true);
   }
 
   /** The steps should fit the speed, and go backward if it moves backward. */

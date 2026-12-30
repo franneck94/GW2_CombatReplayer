@@ -3,6 +3,7 @@ import { ball, bowl, box, cone, plate, ring, rod, tube, turned } from "../../fig
 import { glowing, rough, smooth } from "../creature.ts";
 import type { LookTable, Move } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, waving, type Limb } from "../sculpture.ts";
+import { brokenKing } from "./broken-king.ts";
 import { DHUUM } from "./dhuum.ts";
 import { SOULLESS_HORROR } from "./soulless-horror.ts";
 import { burningWall, deathling, enervator, HOLLOWED, reaper, skeleton, tormentedDead } from "./undead.ts";
@@ -103,28 +104,6 @@ function eye(scale: number): Sculpture {
   }, scale);
 }
 
-/** A king of green crystal with a spear */
-function brokenKing(scale: number): Sculpture {
-  const [crystal, dark, light] = [smooth(0x2f9a6a, { metalness: 0.4, roughness: 0.25 }), rough(0x16332a), glowing(0x4affc0, 1.6)];
-  const spikes = (count: number, size: number) => around(count, (angle, index) => cone(size * 0.18, size * (1 + (index % 2) * 0.5), 4).rotateZ(-0.5).translate(size * 0.35, 0, 0).rotateY(angle));
-  const arms = both((side): Limb => ({
-    at: [side * 0.32, 1.52, 0], motion: striking(side, 0.9),
-    shapes: [
-      [crystal, ...spikes(5, 0.2), tube([[0, 0, 0], [side * 0.22, -0.34, 0.02], [side * 0.36, -0.56, 0.24]], [0.08, 0.07, 0.06], 5), rod(0.1, 0.06, 0.3, 5).rotateX(-0.5).translate(side * 0.3, -0.46, 0.14)],
-      ...(side < 0 ? [[dark, rod(0.025, 0.025, 2.3, 6).translate(-0.4, -0.4, 0.3)], [light, plate([[0, 0], [0.12, 0.16], [0.04, 0.2], [0, 0.5], [-0.04, 0.2], [-0.12, 0.16]], 0.02).translate(-0.4, 0.7, 0.3)]] as Limb["shapes"] : []),
-    ],
-  }));
-  const legs = both((side): Limb => ({ at: [side * 0.16, 0.92, 0], motion: stepping(side > 0 ? 0 : 1), shapes: [[crystal, rod(0.07, 0.12, 0.42, 5).translate(0, -0.2, 0), rod(0.06, 0.1, 0.46, 5).translate(side * 0.02, -0.64, 0), box(0.14, 0.08, 0.3).translate(side * 0.02, -0.88, 0.07)], [light, ball(0.06).translate(0, -0.42, 0.05)]] }));
-  return new Sculpture({
-    height: 2.5,
-    limbs: [
-      { shapes: [[crystal, turned([[0.16, 0.92], [0.12, 1.12], [0.24, 1.4], [0.26, 1.56], [0.1, 1.64]], 7).scale(1, 1, 0.8)], [dark, turned([[0.22, 0.7], [0.18, 0.98]], 7)], [light, ball(0.12, 1).translate(0, 1.42, 0.14)]] },
-      ...arms, ...legs,
-      { at: [0, 1.72, 0.03], motion: nodding(0.15), shapes: [[crystal, ball(0.14, 1).scale(0.9, 1.1, 1), ...[-0.12, -0.06, 0, 0.06, 0.12].map((x) => cone(0.035, 0.7 - Math.abs(x) * 3.4, 4).rotateZ(-x * 2).translate(x, 0.42 - Math.abs(x) * 1.2, 0))], [light, ...both((side) => ball(0.026).translate(side * 0.05, 0.02, 0.125))]] },
-    ],
-  }, scale);
-}
-
 /** A fat ogre with a second mouth in its belly */
 function eaterOfSouls(scale: number): Sculpture {
   const [skin, bone, cloth, light] = [rough(0x3c5360), rough(0x2a3036), smooth(0x5a4a2c), glowing(0x3a9aff, 1.6)];
@@ -146,7 +125,7 @@ export const HALL_OF_CHAINS: LookTable = [
   [[19464], { build: fleshWurm, scale: 1.75 }],
   [[19396], { build: spinningScythe, scale: 1.3 }],
   [[19474], { build: burningWall(7.6, 2.6), scale: 1 }],
-  [[19691], { build: brokenKing, scale: 2.4 }],
+  [[19691], { build: brokenKing, scale: 1 }],
   [[19536], { build: eaterOfSouls, scale: 2.3 }],
   [[19651, 19844], { build: eye, scale: 1.9 }],
   /* he is a giant, and fills his throne before he stands up */

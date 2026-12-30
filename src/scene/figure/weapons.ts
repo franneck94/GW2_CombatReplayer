@@ -35,8 +35,10 @@ const crescents = (outer: [number, number][], inner: [number, number][], thickne
   return join(...[1, -1].map((side) => plate(outline.map(([x, y]): [number, number] => [x * side, y]), thickness, edge)));
 };
 
-/** The scythe of Dhuum: held across the body, with its head at the right side and the blade hanging down there */
-const reaping = (...parts: BufferGeometry[]) => join(...parts).scale(0.86, 0.86, 0.86).rotateY(2.32).rotateZ(-0.37).rotateX(-1.7);
+/** How far the blade of Dhuum's scythe is turned around the pole, so that his wrists stay straight when it hangs down at his side */
+export const BLADE_TURN = 1.8;
+/** The hands are on the wood, above the bone at its end. */
+const reaping = (...parts: BufferGeometry[]) => join(...parts).translate(0, 0.14, 0).rotateY(BLADE_TURN);
 /** Its middle, and where the fangs around it stand */
 const VORTEX = { x: 0.06, y: 0.779, fangs: [[0.018, 0.93], [-0.074, 0.866], [-0.1, 0.768], [-0.075, 0.67], [-0.012, 0.625], [0.075, 0.625], [0.175, 0.66], [0.13, 0.9]] };
 

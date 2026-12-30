@@ -37,6 +37,9 @@ What changed for each version of the GW2 Combat Replayer.
   - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
   - **Wintersday:** the ice cave of Freezie.
 - **Boss models:** new for Gorseval, MAMA and her knights, Siax, Skorvald, Whispering Shadow, Eternal Tyrant, Cerus, Deimos of the Lonely Tower and Eparch's incarnations.
+- **Broken King:** a new model after the real one, made of loose ice crystals with a crown and a staff.
+- **Sizes of the titans:** Greer with Reeg, Gree and Ereg, Decima and Ura are about as large as in the game, nearly twice as large as before. So are the fumarollers, ventshots and blight beasts, and some ventshots no longer look like fumarollers. Decima carries her arms in front of her instead of spreading them.
+- **Dhuum:** holds his scythe with both hands apart on the pole and the blade out at his side, and sweeps with it.
 - **Minions of players:** the flesh golem and the jade mech look like the ones in the game, the golem hunched with its comb and bare ribs, and the mech with its helmet, horns and jade blades.
 
 ### Fixed

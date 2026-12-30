@@ -24,6 +24,10 @@ const ACTIONS: Record<ActionKind, { animation: UpperAnimation; from: number; to:
   revive: { animation: "Interact", from: 0, to: 1 },
 };
 
+/** The scythe of Dhuum is too long for the usual strikes, so it stays in both hands and he turns with it. */
+const REAP: Move = { upper: "Pistol_Idle_Loop", swings: 1.1 };
+const REAPER_SPELL: Move = { upper: "Pistol_Idle_Loop", bends: 0.2 };
+
 /** Everybody with two arms and two legs */
 export class Humanoid implements Body {
   readonly root: Group;
@@ -69,7 +73,10 @@ export class Humanoid implements Body {
   }
 
   private moveOf(action: ActorPose["action"]): Move | undefined {
-    return action?.skill === undefined ? undefined : this.moves[action.skill];
+    if (!action) return undefined;
+    const own = action.skill === undefined ? undefined : this.moves[action.skill];
+    if (own || this.weapon !== "Soulscythe" || action.kind === "roll" || action.kind === "revive") return own;
+    return action.kind === "swing" || action.kind === "thrust" ? REAP : REAPER_SPELL;
   }
 
   private glide(glider: Glider, { isGliding, life }: ActorPose, elapsed: number): void {
@@ -98,7 +105,7 @@ export class Humanoid implements Body {
     if (this.floats !== undefined) return { ...base, speed: 0, body: "Idle_Loop", ...this.upperOf(action) };
     if (isGliding || isFalling) return { ...base, body: "Jump_Loop" };
     const body = pace > SPRINT_SPEED ? "Sprint_Loop" : pace > RUN_SPEED ? "Jog_Fwd_Loop" : pace > 0.35 ? "Walk_Loop" : "Idle_Loop";
-    const upper = this.upperOf(action) ?? (isFighting && pace < RUN_SPEED ? this.readyPose() : undefined);
+    const upper = this.upperOf(action) ?? ((isFighting && pace < RUN_SPEED) || this.weapon === "Soulscythe" ? this.readyPose() : undefined);
     return { ...base, body, ...upper };
   }
 
@@ -113,7 +120,8 @@ export class Humanoid implements Body {
   private readyPose(): Pick<FigurePose, "upper"> | undefined {
     if (!this.weapon) return undefined;
     const hold = holdOf(this.weapon);
-    if (hold === "aim") return { upper: "Pistol_Idle_Loop" };
+    /* both hands in front of the chest */
+    if (hold === "aim" || this.weapon === "Soulscythe") return { upper: "Pistol_Idle_Loop" };
     if (hold === "bow" || this.weapon === "Staff" || this.weapon === "Scepter") return undefined;
     return { upper: "Sword_Idle" };
   }

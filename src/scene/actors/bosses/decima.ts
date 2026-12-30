@@ -5,6 +5,7 @@
  * docs/bosses/real_boss_models/decima.png.
  */
 import { Matrix4, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { titanSize } from "../../../encounters/titan-size.ts";
 import { createRandom, createSpaceNoise } from "../../arena/random.ts";
 import { ball, box, crag, shard, tinted, tube, type Gradient } from "../../figure/geometry.ts";
 import { burning, glowing, painted, rough } from "../creature.ts";
@@ -122,6 +123,12 @@ function comb(): Pieces<Surface> {
   return { rock: plates, crystal: gems, lava: [ball(1, 3).scale(0.42, 0.54, 0.13).translate(...at(690, 250, -0.55))] };
 }
 
+/** The picture shows the arms spread wide, in fights she carries them lower and in front of her. The side is 1 for her left arm and -1 for her right one. */
+function turned(limb: Limb, side: number, down: number, forward: number): Limb {
+  for (const [, ...shapes] of limb.shapes) for (const shape of shapes) shape.rotateZ(-side * down).rotateY(-side * forward);
+  return limb;
+}
+
 /** Dark stone with lighter spots, as if it was broken off a moment ago */
 const GRADIENTS: Partial<Record<Surface, Gradient>> = {
   rock: [[0.32, 0x14151b], [0.5, 0x2a2c37], [0.63, 0x434753], [0.78, 0x6c7284]],
@@ -167,15 +174,15 @@ export function decima(scale: number): Sculpture {
   });
 
   /* the pincer on her right side, with two forked claws */
-  const pincer = limb(at(585, 285, 0.1), striking(-1, 0.9), collect(
+  const pincer = turned(limb(at(585, 285, 0.1), striking(-1, titanSize(0.4, 0.9)), collect(
     bone([at(585, 285, 0.1), at(430, 320, 0.3), at(275, 335, 0.55)], [58, 50], 750),
     bone([at(275, 335, 0.55), at(185, 285, 0.65), at(140, 200, 0.7)], [38, 30], 753),
     lump(at(100, 205, 0.7), at(270, 118, 0.7), 36, 756),
     bone([at(195, 315, 0.6), at(245, 265, 0.75), at(330, 222, 0.85)], [24, 24], 758),
-  ));
+  )), -1, titanSize(0.35, 0), titanSize(0.75, 0));
 
   /* her left arm holds the blocks in a cup of rock */
-  const carrier = limb(at(785, 240, 0.05), striking(1, 0.9), collect(
+  const carrier = turned(limb(at(785, 240, 0.05), striking(1, titanSize(0.4, 0.9)), collect(
     bone([at(785, 240, 0.05), at(855, 335, 0.25), at(925, 315, 0.45)], [60, 58], 760),
     lump(at(860, 265, 0.5), at(1010, 335, 0.5), 52, 763),
     lump(at(960, 320, 0.45), at(1165, 245, 0.35), 50, 764),
@@ -184,7 +191,7 @@ export function decima(scale: number): Sculpture {
     lump(at(1000, 300, 0.7), at(1075, 235, 0.65), 28, 767, "worn"),
     blocks(at(925, 235, 0.35), at(1240, 90, 0.3), 768),
     cup(at(925, 235, 0.35), at(1240, 90, 0.3)),
-  ));
+  )), 1, titanSize(0.7, 0), titanSize(0.8, 0));
 
   const head = limb(at(700, 190, 0.45), nodding(0.3), collect(
     lump(at(700, 250, 0.55), at(705, 130, 0.45), 52, 770),
