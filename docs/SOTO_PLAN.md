@@ -1,10 +1,10 @@
 # Secrets of the Obscure strikes: what is there, what is missing
 
-State of 28 December 2026. Covers the Cosmic Observatory (Dagda) and the Temple of Febe (Cerus), in normal and in
+State of 31 December 2026. Covers the Cosmic Observatory (Dagda) and the Temple of Febe (Cerus), in normal and in
 challenge mode.
 
-Based on one kill log of Dagda, two of Cerus and the fight logic of Elite Insights. **All three logs are normal mode.**
-Nothing of the challenge modes can be checked here.
+Based on one kill log of Dagda, two of Cerus and the fight logic of Elite Insights, all normal mode. There are now two
+challenge mode logs of Dagda, which were not looked at yet. There is none of Cerus.
 
 ## Overview
 
@@ -21,8 +21,8 @@ Nothing of the challenge modes can be checked here.
 
 ## Open
 
-- [ ] **Challenge mode logs** of both, to check the sizes and find attacks that only happen there. The green circle above
-      is not in our normal mode log
+- [ ] Dagda, challenge mode: check the sizes and find attacks that only happen there, also the green circle above
+- [ ] **Challenge mode logs** of Cerus
 - [ ] The attacks of the Tormented (Claw Rush, Tornado of Torment) have no area on the ground. Elite Insights draws none
       either, so their sizes would have to be read from hits
 - [ ] Malicious Intent of Cerus: nothing marks where one appears

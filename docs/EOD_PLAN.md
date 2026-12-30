@@ -1,6 +1,6 @@
 # End of Dragons strikes: what is there, what is missing
 
-State of 28 December 2026. Covers Aetherblade Hideout, Xunlai Jade Junkyard, Kaineng Overlook, Harvest Temple and Old
+State of 31 December 2026. Covers Aetherblade Hideout, Xunlai Jade Junkyard, Kaineng Overlook, Harvest Temple and Old
 Lion's Court, each in normal and in challenge mode.
 
 Based on one kill log of each strike and the fight logic of Elite Insights. **All five logs are normal mode.** Nothing
@@ -40,7 +40,7 @@ Besides the Mechanics tab of all five:
       Enforcer in the middle
 - [ ] Sizes and timing against the game. Elite Insights calls several of its ring sizes estimates
 - [ ] Looks of Mai Trin, Minister Li, the prototypes of Old Lion's Court and the five arenas against real pictures
-- [ ] Pictures in `docs/bosses/tool_pics` of Aetherblade Hideout, and of the models of Minister Li and the prototypes
+- [ ] Pictures in `docs/bosses/tool_pics` of the models of Minister Li and the prototypes
 
 ## How these logs record attacks
 

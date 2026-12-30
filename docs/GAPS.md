@@ -27,7 +27,7 @@ These are not needed. Nothing is worked on or listed as a gap for them; what is 
 
 ## Challenge mode audit
 
-Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no videos were watched. On 2026-12-27 they were compared with the code, and what had been done since is left out. Sizes and ids are those of the audit. Some gaps are in normal mode too.
+Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no videos were watched. On 2026-12-27 they were compared with the code, and what had been done since is left out, last on 2026-12-31. Sizes and ids are those of the audit. Some gaps are in normal mode too.
 
 ### Causes shared by many effects
 
@@ -44,7 +44,6 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 - **Dhuum, links:** shackles (47335, 48591, 48042) and the fixation of the messenger (47702) have no tether.
 - **Dhuum, own soul:** the soul that a player has to collect (gadget 59513 "Your Soul", buff 48773) has no marker, tether or countdown.
 - **Conjured Amalgamate (CM):** the beams of the scepters (missiles 51937) can hardly be seen, and Locked On (buff 53075) is not marked.
-- **Twin Largos (CM), Aquatic Domain:** the circle that wipes a platform (r 800, grows for about 5.7 s) is missing.
 - **Twin Largos, Sea Swell (53018):** the shock wave (r 1200, after 960 ms, 3 s) is missing.
 - **Qadim (CM), Pyre Guardians:** the burning area around them (skill 51879, about r 240) is missing.
 - **Qadim the Peerless (CM), safe circle:** effect `1BB84634` (7 s, about r 150) in the south is missing. It belongs to a helper gadget (species 56378 or 50542, 14940 health) that is kept as a hostile stone.
@@ -54,11 +53,9 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 
 ### Mount Balrior
 
-- **Decima, thunder:** the spreading circles (`BDF70822`, r 285) are not drawn on the players.
 - **Decima, areas:** the Aftershock circles (`B4381223`, `FBABC667`, r 200 to 320 by distance) and, in the CM, the Sparkwave cone of the Transcendent Boulder (r 6000, 120°, 1.8 s) are missing.
 - **Decima, order and rings:** Foreshock shows its three areas at once instead of one after the other (right 700 ms before the front, left 1967 ms). Seismic Crash and Reposition show one ring instead of 6 (from 300 in steps of 140). Fluxlance has no order numbers 1 to 5.
 - **Greer:** Aura of Corruption is missing.
-- **Ura (LCM):** the warning of Ventshot Pressure Release (`CE91D2D4`) and its circle (r 225) are missing.
 
 ### Vloxx (CM and LCM)
 
@@ -75,12 +72,11 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 
 These were found by reading code only, not in logs.
 
-- **Aetherblade Hideout:** the bomb puzzle of the CM (buffs 67820, 67868, 67871, 67852, 67858, 67948; rectangles 2000 × 320); the spread of Kaleidoscopic Chaos (r 300 CM, r 200 normal); the Electric Blast circles (size 0); the Torment Wave shock wave (to 1200); Focused Destruction (green, r 165, likely missing); the cones of Nightmare Fusillade and the line of Heartpiercer. Death beam phantoms are not checked.
+- **Aetherblade Hideout:** the bomb puzzle of the CM (buffs 67820, 67868, 67871, 67852, 67858, 67948; rectangles 2000 × 320); the Electric Blast circles (size 0); the Torment Wave shock wave (to 1200); Focused Destruction (green, r 165, likely missing); the line of Heartpiercer. Death beam phantoms are not checked.
 - **Xunlai Jade Junkyard:** Death's Hand is r 380 in the CM, not 300; the Sanctuary Prisms are missing; Reanimated Antipathy has a body only; the stack of Power of the Void is not marked. Drop and pool of the CM are not checked.
-- **Kaineng Overlook:** the tether of the sniper ricochet; the numbers of Target Order; the size of Dragon Slash Wave (cone r 1200, 160°); the cones of Fall of the Axe (r 480); Shared Destruction (green, r 180); the moving circle of Storm of Swords.
-- **Harvest Temple:** the Void Pool puddles (selection r 400 or 300, placed r 400 for 240 s or 24 s); the spread of Targeted Expulsion (r 300 or 240); the greens of Share the Void (r 180) with success and failure; the sizes of Void Explosion and Influence of the Void.
-- **Old Lion's Court:** the Boiling Aether fields and the cones of Thundering Ultimatum.
-- **Cosmic Observatory:** the spread of Demonic Fever (r 285); in the CM the Shared Destruction greens (r 160) and the tether of Purifying Light and Soul Feast; Rain of Comets is likely turned by 90°; the marks of Target Order and Lost Control.
+- **Kaineng Overlook:** the tether of the sniper ricochet; the numbers of Target Order; the size of Dragon Slash Wave (cone r 1200, 160°); the moving circle of Storm of Swords.
+- **Harvest Temple:** the greens of Share the Void (r 180) with success and failure; the sizes of Void Explosion and Influence of the Void.
+- **Cosmic Observatory:** in the CM the tether of Purifying Light and Soul Feast; Rain of Comets is likely turned by 90°; the marks of Target Order and Lost Control.
 - **Temple of Febe (LCM):** the stacks of Empowered are only in the buff row. The permanent embodiments are not checked.
 
 ### Never seen in a log
@@ -91,5 +87,5 @@ These were found by reading code only, not in logs.
 
 1. What misleads: the false failure circle at Vloxx, and the hidden attacks of minions.
 2. The shared cause in the extraction of effects, as it may settle many entries at once.
-3. Core mechanics of challenge modes: Cairn countdown, Vloxx stacks, Aquatic Domain, the safe circle at the Peerless, Harvest Temple puddles, the Aetherblade bomb puzzle (needs a log).
+3. Core mechanics of challenge modes: Cairn countdown, Vloxx stacks, the safe circle at the Peerless, the Aetherblade bomb puzzle (needs a log).
 4. The rest.
