@@ -45,6 +45,7 @@ const COMMON = /* glsl */ `
     return smoothstep(0.5, 0.5 - width, abs(vUv.x - 0.5));
   }
   void finish(vec3 surface, float alpha) {
+    #include <clipping_planes_fragment>
     gl_FragColor = vec4(surface, alpha * vShare);
     #include <fog_fragment>
     #include <tonemapping_fragment>

@@ -31,6 +31,11 @@ What changed for each version of the GW2 Combat Replayer.
   - **The Key of Ahdashim:** Adina, Sabir and Qadim the Peerless.
   - **Mount Balrior:** Greer, Decima and Ura.
   - **Kinfall:** the cave of the Whispering Shadow.
+  - **Icebrood Saga:** the frozen lake of the Icebrood Construct, the hall of Voice and Claw, Fraenir and the Boneskinner, the ice cave of the Whisper of Jormag, and the battlefield of the Cold War below its broken bridge.
+  - **End of Dragons:** the cave of the Aetherblade Hideout, the three rooms of the Xunlai Jade Junkyard, the roofs of Kaineng Overlook, the Harvest Temple on its tower, and Old Lion's Court.
+  - **Secrets of the Obscure:** the domed hall of the Cosmic Observatory between its globes, and the cathedral around the Temple of Febe.
+  - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
+  - **Wintersday:** the ice cave of Freezie.
 - **Boss models:** new for Gorseval, MAMA and her knights, Siax, Skorvald, Whispering Shadow, Eternal Tyrant, Cerus, Deimos of the Lonely Tower and Eparch's incarnations.
 
 ### Fixed

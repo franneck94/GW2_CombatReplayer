@@ -31,6 +31,7 @@ import { buildHaze, type Haze } from "./scenery/haze.ts";
 import { buildHighland, type Highland } from "./scenery/highland.ts";
 import { buildHideout, type Hideout } from "./scenery/hideout.ts";
 import { buildHollow, type Hollow } from "./scenery/hollow.ts";
+import { buildIcefalls, type Icefalls } from "./scenery/icefalls.ts";
 import { buildIronCamp, type IronCamp } from "./scenery/iron-camp.ts";
 import { buildIsles, type Isles } from "./scenery/isles.ts";
 import { buildIslets, type Islets } from "./scenery/islets.ts";
@@ -40,10 +41,11 @@ import { buildMassif, type Massif } from "./scenery/massif.ts";
 import { buildObservatory, type Observatory } from "./scenery/observatory.ts";
 import { buildOldTrees, type OldTrees } from "./scenery/old-trees.ts";
 import { buildOrrery, type Orrery } from "./scenery/orrery.ts";
-import { buildPagodas, type Pagodas } from "./scenery/pagodas.ts";
 import { buildPalisade, type Palisade } from "./scenery/palisade.ts";
 import { buildPeerlessCourt, type PeerlessCourt } from "./scenery/peerless-court.ts";
 import { buildPlantings, type Plantings } from "./scenery/plantings.ts";
+import { buildRavenHall, type RavenHall } from "./scenery/raven-hall.ts";
+import { buildRoofTower, type RoofTower } from "./scenery/roof-tower.ts";
 import { buildRoots, type Roots } from "./scenery/roots.ts";
 import { buildRotunda, type Rotunda } from "./scenery/rotunda.ts";
 import { buildRuinedGate, type RuinedGate } from "./scenery/ruined-gate.ts";
@@ -74,6 +76,8 @@ import { buildVeil, type Veil } from "./scenery/veil.ts";
 import { buildWards, type Wards } from "./scenery/wards.ts";
 import { buildWaters, type Waters } from "./scenery/waters.ts";
 import { buildWisps, type Wisps } from "./scenery/wisps.ts";
+import { buildWarBridge, type WarBridge } from "./scenery/war-bridge.ts";
+import { buildWreckage, type Wreckage } from "./scenery/wreckage.ts";
 import type { Site } from "./site.ts";
 import { buildStream, type StreamKind } from "./streams.ts";
 
@@ -98,7 +102,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Balcony | BasaltBasin | Bastion | Beacons | Braziers | Briars | BrickHall | Brickwork | Chains | Citadel | Cliffs | Colossi | Comets | Crags | Crypt | DjinnCourt | Eye | Fallen | Flagstones | Forecourt | Gargoyles | Dais | Gatehouse | Growth | Hall | Haze | Highland | Hideout | Hollow | IronCamp | Isles | Islets | Koi | LargosCave | Massif | Observatory | OldTrees | Orrery | Pagodas | Palisade | PeerlessCourt | Plantings | Roots | Rotunda | RuinedGate | Ruins | Salon | Sanctum | Scaffolds | Shelves | Shrine | Singularity | Slabs | SoulStreams | Spears | Splinters | Stockade | StormGorge | Streams | SulfurField | Temple | Thicket | TitanGorge | Toadstools | TreasureCave | Trunks | Valley | Vault | Veil | Wards | Waters | Wisps;
+export type Scenery = Balcony | BasaltBasin | Bastion | Beacons | Braziers | Briars | BrickHall | Brickwork | Chains | Citadel | Cliffs | Colossi | Comets | Crags | Crypt | DjinnCourt | Eye | Fallen | Flagstones | Forecourt | Gargoyles | Dais | Gatehouse | Growth | Hall | Haze | Highland | Hideout | Hollow | Icefalls | IronCamp | Isles | Islets | Koi | LargosCave | Massif | Observatory | OldTrees | Orrery | Palisade | PeerlessCourt | Plantings | RavenHall | RoofTower | Roots | Rotunda | RuinedGate | Ruins | Salon | Sanctum | Scaffolds | Shelves | Shrine | Singularity | Slabs | SoulStreams | Spears | Splinters | Stockade | StormGorge | Streams | SulfurField | Temple | Thicket | TitanGorge | Toadstools | TreasureCave | Trunks | Valley | Vault | Veil | WarBridge | Wards | Waters | Wisps | Wreckage;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -155,6 +159,7 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   "peerless-court": buildPeerlessCourt,
   hideout: buildHideout,
   hollow: buildHollow,
+  icefalls: buildIcefalls,
   "iron-camp": buildIronCamp,
   isles: buildIsles,
   islets: buildIslets,
@@ -164,9 +169,10 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   observatory: buildObservatory,
   "old-trees": buildOldTrees,
   orrery: buildOrrery,
-  pagodas: buildPagodas,
   palisade: buildPalisade,
   plantings: buildPlantings,
+  "raven-hall": buildRavenHall,
+  "roof-tower": buildRoofTower,
   roots: buildRoots,
   rotunda: buildRotunda,
   "ruined-gate": buildRuinedGate,
@@ -194,9 +200,11 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   valley: buildValley,
   vault: buildVault,
   veil: buildVeil,
+  "war-bridge": buildWarBridge,
   wards: buildWards,
   waters: buildWaters,
   wisps: buildWisps,
+  wreckage: buildWreckage,
 };
 
 export function buildScenery(plans: Scenery[], site: Site, detail: Texture): Parts {

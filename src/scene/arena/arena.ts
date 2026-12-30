@@ -52,6 +52,7 @@ export interface Stage {
   floor: Floor;
   /** It is one of several parts of a long way. */
   isOnWay?: boolean;
+  isApart?: boolean;
   /** Whether there is a floor at a place in the game */
   isGround(x: number, y: number): boolean;
   /** What is around it */
@@ -108,26 +109,26 @@ export class Arena {
   }
 
   /** Returns the first part of the platform. */
-  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms, isWay, floor: known }: StagePlan, baked?: BakedFloor): Stage {
+  private addStage({ blueprint, theme, samples, buildGround, further = [], lowest, rooms, isWay, isApart, floor: known }: StagePlan, baked?: BakedFloor): Stage {
     const floor = known ?? new Floor(samples, blueprint, theme.platform.isFlat);
     const [minX, minY, maxX, maxY] = blueprint.rect;
+    const around = new Group();
+    this.group.add(around);
     if (buildGround) this.addParts(buildGround(floor.level, { theme, detail: this.noise }));
-    else this.group.add(buildPlatform(blueprint, floor, theme.platform, baked));
+    else (isApart ? around : this.group).add(buildPlatform(blueprint, floor, theme.platform, baked));
     for (const platform of further) this.group.add(buildPlatform(platform.blueprint, new Floor(platform.samples, platform.blueprint, true), theme.platform, baked));
     /* players can fall, or start somewhere else */
     const onGround = samples.filter(([x, y]) => blueprint.isGround(x, y));
     const areas = rooms ?? [areaOf(onGround.length > 0 ? onGround : samples)];
-    const around = new Group();
-    this.group.add(around);
     const stages = areas.map(({ x, y, radius }): Stage => ({
-      theme, floor, surroundings: around, isOnWay: isWay, isGround: blueprint.isGround, center: toScene([x, y, rooms ? floor.at(x, y) : floor.level]), radius: Math.min(radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS,
+      theme, floor, surroundings: around, isOnWay: isWay, isApart, isGround: blueprint.isGround, center: toScene([x, y, rooms ? floor.at(x, y) : floor.level]), radius: Math.min(radius, Math.max(maxX - minX, maxY - minY) / 2) * METERS,
       bottomAt: (sceneX, sceneZ) => -(lowest ?? floor.at(sceneX / METERS, -sceneZ / METERS)) * METERS,
     }));
     this.stages.push(...stages);
     return stages[0];
   }
 
-  private addSurroundings({ surroundings, decorate, isWide }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean): void {
+  private addSurroundings({ surroundings, decorate, isWide, isApart }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean): void {
     if (!surroundings) return;
     const level = -(floor.level + theme.below.depth) * METERS;
     const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
@@ -148,6 +149,7 @@ export class Arena {
       this.unbuiltScenery.push(() => {
         const parts = buildScenery(theme.scenery ?? [], site, this.noise);
         this.addParts(parts);
+        if (isApart) around.add(parts.object);
         return parts.object;
       });
     }
@@ -223,9 +225,9 @@ export class Arena {
   }
 
   /** Hides what is around the stages high above this one. */
-  show({ center }: Stage): void {
+  show({ center, surroundings: shown }: Stage): void {
     /* the parts of a long way have the same surroundings */
-    for (const { surroundings } of this.stages) surroundings.visible = this.stages.some((stage) => stage.surroundings === surroundings && stage.center.y - center.y < FAR_ABOVE);
+    for (const { surroundings } of this.stages) surroundings.visible = this.stages.some((stage) => stage.surroundings === surroundings && (stage.isApart ? surroundings === shown : stage.center.y - center.y < FAR_ABOVE));
   }
 
   /** The one at this height in the scene. On a long way the nearest part to a place counts. */

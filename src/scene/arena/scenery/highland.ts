@@ -127,8 +127,12 @@ export function buildHighland({ land, rock, ground, zones = [], ledge = 4, block
       const away = Math.hypot(x - site.center.x, z - site.center.z) < site.radius + SHORE * 2 ? site.distanceTo({ x, z }) : SHORE;
       const level = flat?.find(({ at, reach }) => Math.hypot(east - at[0], south - at[1]) < reach);
       if (flat) height = level ? Math.min(height, level.up * METERS) : height;
-      else if (away === 0) height = AROUND.every(([right, down]) => site.isGround({ x: x + right * SHORE, z: z + down * SHORE })) ? -HIDDEN : -EDGE;
-      else if (away < SHORE) height = -EDGE + (height + EDGE) * part(away, SPACING / 2, SHORE);
+      else if (away < SHORE) {
+        /* the floor itself can be uneven */
+        const edge = site.floorAt(x, z) - site.floor - EDGE;
+        if (away > 0) height = edge + (height - edge) * part(away, SPACING / 2, SHORE);
+        else height = AROUND.every(([right, down]) => site.isGround({ x: x + right * SHORE, z: z + down * SHORE })) ? edge + EDGE - HIDDEN : edge;
+      }
       const steep = level ? 0 : part(slope * bare + cloud * 0.5 + fine * 0.3, EVEN, STEEP);
       const light = part(cloud * 1.4 + fine * 0.9, -0.22, 0.22);
       const mix = ([dark, bright]: Color[], into: Color) => into.copy(dark).lerp(bright, light);

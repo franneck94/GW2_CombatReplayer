@@ -1,252 +1,177 @@
 /*
- * The walls of the jade junkyard: high stacks of crates made of weathered wooden slats, full of scrap and shards of
- * jade. They stand along the edge of the ground, with more of them behind and between the three places.
+ * The walls of the jade junkyard: heaps of old pots, machines and carved stones behind a few thick beams, with large
+ * leaves that stick out of them, and vines that hang down.
  */
-import { Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, OctahedronGeometry, Quaternion, Vector3, type BufferGeometry, type Material } from "three";
-import { ball, box, join, ring } from "../../figure/geometry.ts";
+import { Color, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Material } from "three";
+import { box, join, joinMapped, rod, sheet, turned } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import { METERS } from "../../space.ts";
-import { walkOutline, type Blueprint } from "../blueprint.ts";
 import type { Parts } from "../fixtures/parts.ts";
+import { arc, circle, lines, type Carver } from "../floors/carver.ts";
 import type { Floor } from "../heights.ts";
+import { JUNKYARD, type WallBlock } from "../junkyard-walls.ts";
+import { scatter } from "../props.ts";
 import { createRandom } from "../random.ts";
-import { UP } from "./tools.ts";
+import { paintedMaterial, wrapped } from "./bricks.ts";
+import { repeat, still, UP } from "./tools.ts";
 
-/** The size of the crate that all others are stretched from, in meters */
-const [WIDTH, HEIGHT, DEPTH] = [10, 6, 4];
-const VARIANTS = 4;
-/** How deep a crate is in the ground, so that there is no gap below it */
-const SINK = 0.6;
-/** What is higher than this disappears if the camera is behind a wall. */
-const CUT = 2.4;
+/** What is higher than this above the ground disappears if the camera is behind a wall. */
+const CUT = 0.3;
+/** The blocks go on below the ground, so that there is no gap. */
+const SINK = 1.6;
+/** From one beam to the next one above it */
+const ROW = 2.5;
+/** In a square meter of a wall */
+const [SCRAP, LEAVES, VINES] = [0.23, 0.022, 0.002];
+/** What the scrap is made of: bronze, moss and pale stone, the first ones more often */
+const COLORS = [0x5a4a22, 0x6b582c, 0x344420, 0x40542a, 0x463c24, 0x788068];
+/** Nobody sees more of what is further away from a place than its radius and this, in meters. */
+const NEAR = 24;
 
-/** A crate or a stack of them: the middle of its foot in the game, its size in meters and the direction of its front */
-interface Crate {
-  x: number;
-  y: number;
-  /** Above the ground, in meters */
-  up: number;
-  width: number;
-  height: number;
-  depth: number;
+interface Block {
+  middle: Vector3;
+  long: number;
+  high: number;
+  deep: number;
   turn: number;
-  /** Far from the ground, so that it has fewer details */
-  isFar: boolean;
 }
 
-type Random = () => number;
-
-/** The front is +z, towards the arena. */
-function crateShapes(seed: number, isFar: boolean): { wood: BufferGeometry; junk: BufferGeometry; rust: BufferGeometry | undefined; jade: BufferGeometry | undefined; moss: BufferGeometry | undefined } {
-  const random = createRandom(seed * 37 + (isFar ? 5 : 0));
-  const spread = (range: number) => (random() - 0.5) * range;
-  const wood: BufferGeometry[] = [];
-  const rows = 6;
-  for (let row = 0; row < rows; row++) {
-    const height = 0.35 + (row * (HEIGHT - 0.55)) / (rows - 1);
-    for (const side of [1, -1]) {
-      /* a slat can be missing, loose or longer than the crate */
-      if (random() < 0.08) continue;
-      wood.push(box(WIDTH * (0.94 + random() * 0.1), 0.19, 0.22).rotateZ(spread(0.035)).translate(spread(0.35), height + spread(0.12), side * (DEPTH / 2 - 0.06 + random() * 0.1)));
-    }
-    for (const side of [1, -1]) wood.push(box(0.22, 0.19, DEPTH * (0.95 + random() * 0.1)).translate(side * (WIDTH / 2 - 0.08), height + 0.1, spread(0.2)));
-  }
-  for (const x of [-WIDTH / 2 + 0.25, -WIDTH / 6, WIDTH / 6, WIDTH / 2 - 0.25]) {
-    for (const side of [1, -1]) {
-      wood.push(box(0.24, HEIGHT * (0.96 + random() * 0.06), 0.16).translate(x + spread(0.25), HEIGHT / 2, side * (DEPTH / 2 - 0.16)));
-      if (!isFar) wood.push(box(0.34, 0.34, 0.34).translate(x + spread(0.3), 0.6 + random() * (HEIGHT - 1), side * (DEPTH / 2 + 0.05)));
-    }
-  }
-  const junk: BufferGeometry[] = [box(WIDTH - 0.6, HEIGHT - 0.3, DEPTH - 0.8).translate(0, (HEIGHT - 0.3) / 2, 0)];
-  const rust: BufferGeometry[] = [];
-  const lumps = isFar ? 14 : 44;
-  for (let index = 0; index < lumps; index++) {
-    /* on the front, the back or the top, and some stick out far */
-    const face = index % 5;
-    const radius = 0.22 + random() ** 2 * 0.62;
-    const x = spread(WIDTH - 1);
-    const place: [number, number, number] = face === 4 ? [x, HEIGHT - 0.3 + random() * 0.25, spread(DEPTH - 1)] : [x, 0.4 + random() * (HEIGHT - 0.9), (face % 2 === 0 ? 1 : -1) * (DEPTH / 2 - 0.45 + random() * 0.15)];
-    const lump = ball(radius, 0).scale(1, 0.55 + random() * 0.6, 0.6 + random() * 0.5).rotateX(random() * 3).rotateY(random() * 3).translate(...place);
-    (index % 4 === 1 ? rust : junk).push(lump);
-  }
-  /* rings and pipes of broken machines */
-  const jade: BufferGeometry[] = [];
-  if (!isFar) {
-    for (let index = 0; index < 5; index++) {
-      const side = index % 2 === 0 ? 1 : -1;
-      rust.push(ring(0.3 + random() * 0.45, 0.09, Math.PI * (0.8 + random() * 1.2)).rotateZ(random() * 6).rotateX(spread(0.7)).translate(spread(WIDTH - 1.6), 0.8 + random() * (HEIGHT - 1.6), side * (DEPTH / 2 - 0.18)));
-    }
-    junk.push(box(0.22, 0.22, 1.8).rotateX(spread(0.8)).rotateY(spread(0.8)).translate(spread(WIDTH - 2), HEIGHT - 0.2, spread(1.5)));
-  }
-  for (let index = 0; index < (isFar ? 2 : 9); index++) {
-    const side = index % 3 === 2 ? -1 : 1;
-    const size = 0.16 + random() ** 2 * 0.42;
-    jade.push(new OctahedronGeometry(size).scale(0.7, 1.5, 0.35).rotateZ(spread(2.4)).rotateX(spread(0.8)).translate(spread(WIDTH - 1.2), 0.5 + random() * (HEIGHT - 0.6), side * (DEPTH / 2 - 0.12 + random() * 0.16)));
-  }
-  /* moss hangs from the upper slats of some crates */
-  const moss: BufferGeometry[] = [];
-  if (!isFar && seed % 2 === 0) {
-    for (let bunch = 0; bunch < 2; bunch++) {
-      const middle = spread(WIDTH - 2.5);
-      for (let strand = 0; strand < 9; strand++) {
-        const length = 0.7 + random() * 2.2;
-        moss.push(box(0.09 + random() * 0.08, length, 0.05).rotateZ(spread(0.16)).translate(middle + spread(1.5), HEIGHT - length / 2 - random() * 0.3, DEPTH / 2 + 0.06 + random() * 0.14));
-      }
-    }
-  }
-  const optional = (shapes: BufferGeometry[]) => (shapes.length > 0 ? join(...shapes) : undefined);
-  return { wood: join(...wood), junk: join(...junk), rust: optional(rust), jade: optional(jade), moss: optional(moss) };
-}
-
-/** Removes the upper part of the crates between the camera and the place that they enclose. */
-function cutAway<Kind extends Material>(material: Kind, rooms: [number, number][]): Kind {
+/** Removes the upper part of the walls between the camera and the place that they enclose. */
+function cutAway<Kind extends Material>(material: Kind, rooms: Vector3[]): Kind {
   const { onBeforeCompile } = material;
   const key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     onBeforeCompile.call(material, shader, renderer);
-    shader.uniforms.rooms = { value: rooms.flat() };
+    shader.uniforms.rooms = { value: rooms };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float ground;\nvarying vec3 vCut;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCut;")
       .replace("#include <fog_vertex>", `#include <fog_vertex>
-      mat4 crate = modelMatrix * instanceMatrix;
-      vCut = vec3(crate[3].xz, (crate * vec4(position, 1.0)).y - ground);`);
+      #ifdef USE_INSTANCING
+        vCut = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
+      #else
+        vCut = (modelMatrix * vec4(position, 1.0)).xyz;
+      #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vCut;\nuniform vec2 rooms[${rooms.length}];`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vCut;\nuniform vec3 rooms[${rooms.length}];`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-      vec2 room = rooms[0];
-      for (int index = 1; index < ${rooms.length}; index++) if (distance(rooms[index], vCut.xy) < distance(room, vCut.xy)) room = rooms[index];
-      vec2 fromRoom = vCut.xy - room;
-      if (vCut.z > ${CUT.toFixed(1)} && dot(cameraPosition.xz - room, normalize(fromRoom)) > length(fromRoom) - 2.0) discard;`);
+      vec3 room = rooms[0];
+      for (int index = 1; index < ${rooms.length}; index++) if (distance(rooms[index].xz, vCut.xz) < distance(room.xz, vCut.xz)) room = rooms[index];
+      vec2 fromRoom = vCut.xz - room.xz;
+      if (vCut.y > room.y + ${CUT.toFixed(1)} && dot(cameraPosition.xz - room.xz, normalize(fromRoom)) > length(fromRoom) - 2.0) discard;`);
   };
   material.customProgramCacheKey = () => `junk cut ${rooms.length} ${key}`;
   return material;
 }
 
-/** Whether a crate would stand on the ground where somebody walks */
-function isOnGround(blueprint: Blueprint, x: number, y: number, turn: number, width: number, depth: number): boolean {
-  const [alongX, alongY] = [Math.cos(turn), Math.sin(turn)];
-  return [-0.45, -0.22, 0, 0.22, 0.45].some((along) =>
-    [-0.45, 0, 0.45].some((across) => blueprint.isGround(x + (alongX * along * width - alongY * across * depth) / METERS, y + (alongY * along * width + alongX * across * depth) / METERS)),
-  );
+export function blockOf([east, south, foot, top, long, deep, degrees]: WallBlock): Block {
+  const bottom = foot * METERS - SINK;
+  return { middle: new Vector3((JUNKYARD.x + east) * METERS, -JUNKYARD.level * METERS + (bottom + top * METERS) / 2, (south - JUNKYARD.y) * METERS), long: long * METERS, high: top * METERS - bottom, deep: deep * METERS, turn: (degrees * Math.PI) / 180 };
 }
 
-/** A stack of one to three crates that get smaller to the top */
-function stack(crates: Crate[], random: Random, base: Omit<Crate, "up" | "height">, heights: [from: number, to: number], more: number, out: [number, number]): void {
-  let { x, y, width, depth } = base;
-  let up = 0;
-  for (let layer = 0; layer < 3; layer++) {
-    const height = heights[0] + random() * (heights[1] - heights[0]) * (layer === 0 ? 1 : 0.7);
-    crates.push({ ...base, x, y, width, depth, up, height });
-    if (random() > more / (layer + 1)) return;
-    up += height - 0.25;
-    const shift = (random() - 0.5) * width * 0.35;
-    const back = 0.2 + random() * 0.7;
-    x += (Math.cos(base.turn) * shift + out[0] * back) / METERS;
-    y += (Math.sin(base.turn) * shift + out[1] * back) / METERS;
-    width *= 0.5 + random() * 0.4;
-    depth *= 0.8;
+export const isInside = ({ middle, long, high, deep, turn }: Block, place: Vector3) => {
+  if (Math.abs(place.y - middle.y) > high / 2) return false;
+  const [x, z] = [place.x - middle.x, place.z - middle.z];
+  return Math.abs(x * Math.cos(turn) - z * Math.sin(turn)) < long / 2 && Math.abs(x * Math.sin(turn) + z * Math.cos(turn)) < deep / 2;
+};
+
+/** Hue, saturation and lightness of bronze, moss and pale stone */
+const TINTS: [number, number, number][] = [[42, 46, 14], [44, 40, 19], [92, 42, 11], [80, 14, 27]];
+
+/** Scrap that is too small to be built: pots, bowls, springs, and stones with squares on them */
+function paintScrap(carver: Carver): void {
+  const { random } = carver;
+  const shapes: ((size: number, tint: () => string) => void)[] = [
+    (size, tint) => { for (const part of [1, 0.72, 0.4]) carver.raise(circle(size * part), tint(), 0.04, 130 + (1 - part) * 170); },
+    (size, tint) => { for (const part of [1, 0.6]) carver.strip(arc(size * part, 0, Math.PI * 1.1), size * 0.3, tint(), 0.04, 210); },
+    (size, tint) => { for (let index = -3; index < 3; index++) carver.raise(lines([[index * size * 0.3, -size * 0.5], [(index + 0.7) * size * 0.3, -size * 0.5], [(index + 0.7) * size * 0.3, size * 0.5], [index * size * 0.3, size * 0.5]], true), tint(), 0.03, 205); },
+    (size, tint) => {
+      for (const part of [1, 0.6, 0.25]) carver.raise(lines([[-size * part, -size * part * 0.8], [size * part, -size * part * 0.8], [size * part, size * part * 0.8], [-size * part, size * part * 0.8]], true), tint(), 0.04, 150 + (1 - part) * 110);
+    },
+  ];
+  carver.cover("#0b100a", 30);
+  for (let index = 0; index < 900; index++) {
+    const tint = TINTS[Math.floor(random() ** 1.3 * TINTS.length)];
+    const size = 0.22 + random() ** 2 * 0.5;
+    carver.at((random() - 0.5) * 9, (random() - 0.5) * 9, random() * 6.3, () => shapes[Math.floor(random() * shapes.length)](size, () => carver.tint(...tint, 0.5)));
   }
+  carver.patches({ colors: ["#0c1a0a", "#2c4a1c"], amount: 0.35, size: 2, soft: 0.5, strength: 0.7, grain: 0.2 });
 }
 
-/** The inner row along the edge, and a higher one behind it */
-function planWalls(blueprint: Blueprint, random: Random): Crate[] {
-  const crates: Crate[] = [];
-  for (const outline of blueprint.outlines) {
-    const points = walkOutline(outline);
-    const length = points.at(-1)!.distance;
-    const at = (distance: number) => {
-      const next = points.findIndex((point) => point.distance >= distance);
-      const [from, to] = [points[Math.max(0, next - 1)], points[Math.max(0, next)]];
-      const part = (distance - from.distance) / (to.distance - from.distance || 1);
-      return [from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part];
-    };
-    for (const row of [{ gap: 0, heights: [3.6, 6.4], more: 0.6, depth: 3.8, far: false }, { gap: 6.5, heights: [6, 11], more: 0.65, depth: 4.6, far: true }]) {
-      for (let distance = random() * 200; distance < length - 100; ) {
-        const step = Math.min((7 + random() * 6) / METERS, length - distance);
-        const [[fromX, fromY], [toX, toY]] = [at(distance), at(distance + step)];
-        distance += step * (row.far ? 1.12 : 0.96);
-        const chord = Math.hypot(toX - fromX, toY - fromY);
-        if (chord < 80) continue;
-        /* the ground is on the left of the way around it */
-        const out: [number, number] = [(toY - fromY) / chord, -(toX - fromX) / chord];
-        /* so that the front of the crate, which is its +z side, looks to the ground */
-        const turn = Math.atan2(toY - fromY, toX - fromX) + Math.PI;
-        const width = chord * METERS + 0.6;
-        const depth = row.depth * (0.85 + random() * 0.3);
-        let away = depth / 2 + row.gap + random() * (row.far ? 4 : 0.5);
-        const place = () => [(fromX + toX) / 2 + (out[0] * away) / METERS, (fromY + toY) / 2 + (out[1] * away) / METERS];
-        let [x, y] = place();
-        for (let tries = 0; tries < 8 && isOnGround(blueprint, x, y, turn, width, depth); tries++) {
-          away += 0.8;
-          [x, y] = place();
-        }
-        if (isOnGround(blueprint, x, y, turn, width, depth)) continue;
-        stack(crates, random, { x, y, width, depth, turn, isFar: row.far }, row.heights as [number, number], row.more, out);
-      }
-    }
-  }
-  return crates;
-}
+/** Large pieces, each about 2 meters wide */
+const pieces = (): BufferGeometry[] => [
+  turned([[0.35, -0.8], [0.9, -0.1], [0.55, 0.55], [0.7, 0.75]], 8),
+  turned([[0.95, -0.3], [1, 0.25], [0.6, 0.3], [0.55, -0.3], [0.95, -0.3]], 7),
+  join(box(1.7, 0.7, 1), box(1, 1.1, 0.7), rod(0.32, 0.32, 1.5, 7).rotateX(Math.PI / 2)),
+  join(box(1.7, 1.7, 0.4), box(1.2, 1.2, 0.6), box(0.5, 0.5, 0.75)),
+];
 
-/** The maze of scrap between the three places and around them */
-function planHeaps(blueprint: Blueprint, random: Random): Crate[] {
-  const crates: Crate[] = [];
-  const [minX, minY, maxX, maxY] = blueprint.rect;
-  const step = 13 / METERS;
-  const around = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => [Math.cos((index * Math.PI) / 4), Math.sin((index * Math.PI) / 4)]);
-  const isNear = (x: number, y: number, meters: number) => around.some(([right, up]) => blueprint.isGround(x + (right * meters) / METERS, y + (up * meters) / METERS));
-  for (let row = minY; row < maxY; row += step) {
-    for (let column = minX; column < maxX; column += step) {
-      const [x, y] = [column + (random() - 0.5) * step * 0.7, row + (random() - 0.5) * step * 0.7];
-      /* most of them are aligned like the streets between them */
-      const turn = (Math.floor(random() * 2) * Math.PI) / 2 + (random() - 0.5) * 0.25;
-      if (random() > 0.6 || blueprint.isGround(x, y) || isNear(x, y, 14) || isNear(x, y, 20) === false && random() > 0.45) continue;
-      const out: [number, number] = [-Math.sin(turn), Math.cos(turn)];
-      stack(crates, random, { x, y, width: 6 + random() * 6, depth: 3.5 + random() * 2.5, turn, isFar: true }, [3.5, 8], 0.55, out);
-    }
-  }
-  return crates;
-}
+/** Broad and smooth, bent over to its tip. It starts at the origin and goes up. */
+const leaf = (): BufferGeometry => sheet(4, 7, (u, v) => {
+  const side = (u - 0.5) * Math.sin(Math.PI * (0.06 + v * 0.94)) ** 0.7;
+  return [side * 0.62, v - v ** 2 * 0.22, v ** 2 * 0.42 + side ** 2 * 1.1];
+});
 
-export function buildJunkyard(blueprint: Blueprint, floor: Floor, rooms: { x: number; y: number }[]): Parts {
+export function buildJunkyard(walls: WallBlock[], floor: Floor, rooms: { x: number; y: number; radius: number }[]): Parts {
   const random = createRandom(917);
-  const crates = [...planWalls(blueprint, random), ...planHeaps(blueprint, random)];
-  const centers = rooms.map(({ x, y }): [number, number] => [x * METERS, -y * METERS]);
-  const wood = cutAway(addRelief(new MeshStandardMaterial({ color: 0x6e6352, roughness: 0.95 }), { contrast: 0.9, grain: [0.25, 1, 1] }), centers);
-  const rust = cutAway(addRelief(new MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.6, metalness: 0.35, flatShading: true }), { contrast: 1 }), centers);
-  const junk = cutAway(addRelief(new MeshStandardMaterial({ color: 0x36442f, roughness: 0.8, metalness: 0.15, flatShading: true }), { contrast: 1, cover: { color: 0x2f5a31, amount: 0.35, size: 2 } }), centers);
-  const jade = cutAway(new MeshStandardMaterial({ color: 0x48d98a, emissive: new Color(0x1a8a52), emissiveIntensity: 0.9, roughness: 0.25, flatShading: true }), centers);
-  const moss = cutAway(new MeshStandardMaterial({ color: 0x3c7a38, emissive: new Color(0x10301a), roughness: 1 }), centers);
+  const either = (reach: number) => (random() - 0.5) * reach;
+  const blocks = walls.map(blockOf);
+  const centers = rooms.map(({ x, y }) => new Vector3(x * METERS, -floor.at(x, y) * METERS, -y * METERS));
+  /* near to the numbers of the blocks, so that they stay small */
+  const origin = centers[1];
+  const [cores, beams]: BufferGeometry[][] = [[], []];
+  const shapes = pieces();
+  const scrap: Matrix4[][] = shapes.map(() => []);
+  const [leaves, vines]: Matrix4[][] = [[], []];
 
-  const object = new Group();
-  const groups = new Map<string, Crate[]>();
-  for (const crate of crates) {
-    const key = `${Math.floor(random() * VARIANTS)} ${crate.isFar ? 1 : 0}`;
-    groups.set(key, [...(groups.get(key) ?? []), crate]);
-  }
-  for (const [key, own] of groups) {
-    const [variant, isFar] = key.split(" ").map(Number);
-    const shapes = crateShapes(variant + 1, isFar === 1);
-    const grounds = Float32Array.from(own, ({ x, y }) => -floor.at(x, y) * METERS);
-    const matrices = own.map(({ x, y, up, width, height, depth, turn }, index) => {
-      const position = new Vector3(x * METERS, grounds[index] + up - (up === 0 ? SINK : 0), -y * METERS);
-      return new Matrix4().compose(position, new Quaternion().setFromAxisAngle(UP, turn), new Vector3(width / WIDTH, height / HEIGHT, depth / DEPTH));
-    });
-    const tints = own.map(() => new Color().setScalar(0.72 + random() * 0.5));
-    const parts: [BufferGeometry | undefined, Material][] = [[shapes.wood, wood], [shapes.junk, junk], [shapes.rust, rust], [shapes.jade, jade], [shapes.moss, moss]];
-    for (const [shape, material] of parts) {
-      if (!shape) continue;
-      const geometry = shape.clone();
-      geometry.setAttribute("ground", new InstancedBufferAttribute(grounds, 1));
-      const mesh = new InstancedMesh(geometry, material, own.length);
-      matrices.forEach((matrix, index) => {
-        mesh.setMatrixAt(index, matrix);
-        mesh.setColorAt(index, tints[index]);
-      });
-      mesh.castShadow = isFar === 0 && material !== jade;
-      mesh.receiveShadow = true;
-      object.add(mesh);
+  for (const block of blocks) {
+    const { middle, long, high, deep, turn } = block;
+    const put = (geometry: BufferGeometry) => geometry.rotateY(turn).translate(middle.x - origin.x, middle.y - origin.y, middle.z - origin.z);
+    cores.push(put(wrapped(box(long - 0.3, high - 0.1, deep - 0.3))));
+    /* some lie on its top as well */
+    for (let z = -deep / 2 + 0.3; z < deep / 2; z += 3 + random() * 2.5) beams.push(put(box(long * (0.75 + random() * 0.25), 0.5, 0.5).rotateY(either(0.8) / long).translate(either(1.5), high / 2, z)));
+    for (let side = 0; side < 4; side++) {
+      const [wide, away, angle] = [side % 2 ? deep : long, (side % 2 ? long : deep) / 2, (side * Math.PI) / 2];
+      const out = new Vector3(0, 0, 1).applyAxisAngle(UP, angle + turn);
+      const face = middle.clone().addScaledVector(out, away);
+      const room = rooms.findIndex(({ radius }, index) => Math.hypot(centers[index].x - face.x, centers[index].z - face.z) < radius * METERS + NEAR && (centers[index].x - face.x) * out.x + (centers[index].z - face.z) * out.z > 0);
+      const isSeen = room >= 0;
+      for (let y = -high / 2 + 0.4 + random(); y < high / 2; y += ROW * (0.75 + random() * 0.5)) {
+        const length = wide * (0.8 + random() * 0.24);
+        beams.push(put(box(length, 0.46 + random() * 0.16, 0.5).rotateZ(either(0.5) / Math.max(wide, 4)).translate(either(wide - length), y, away).rotateY(angle)));
+      }
+      if (!isSeen) continue;
+      const along = new Vector3(1, 0, 0).applyAxisAngle(UP, angle + turn);
+      const scatterOn = (list: Matrix4[], density: number, depth: number, size: () => Vector3, turnOf: () => Quaternion) => {
+        for (let count = wide * high * density + random(); count > 1; count--) {
+          const place = face.clone().addScaledVector(along, either(wide - 0.8)).addScaledVector(out, depth).setY(middle.y + either(high - 0.6));
+          if (place.y < centers[room].y - 1 || place.y > centers[room].y + 26 || blocks.some((other) => other !== block && isInside(other, place))) continue;
+          list.push(new Matrix4().compose(place, turnOf(), size()));
+        }
+      };
+      const anyTurn = () => new Quaternion().setFromAxisAngle(new Vector3(either(1), either(1), either(1)).normalize(), random() * 6);
+      for (const list of scrap) scatterOn(list, SCRAP / scrap.length, -0.4, () => new Vector3(1, 1, 1).multiplyScalar(0.5 + random() ** 2 * 0.8), anyTurn);
+      scatterOn(leaves, LEAVES, -0.1, () => new Vector3(1, 1, 1).multiplyScalar(1.6 + random() ** 2 * 3.2), () => new Quaternion().setFromAxisAngle(UP, angle + turn).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), either(4))).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.25 + random() * 0.5)));
+      scatterOn(vines, VINES, 0.15, () => new Vector3(1, 1, 1).multiplyScalar(1.6 + random() * 1.6), () => new Quaternion().setFromAxisAngle(UP, angle + turn));
     }
   }
-  return { object, update: () => {} };
+
+  const wood = cutAway(addRelief(new MeshStandardMaterial({ color: 0x4e4a42, roughness: 0.9 }), { contrast: 0.9, grain: [0.25, 1, 1] }), centers);
+  const heap = cutAway(paintedMaterial(9, 907, paintScrap, { contrast: 0.5, depth: 0.3 }), centers);
+  const solid = [new Mesh(joinMapped(...cores), heap), new Mesh(join(...beams), wood)];
+  for (const mesh of solid) {
+    mesh.position.copy(origin);
+    mesh.receiveShadow = true;
+  }
+  /* its color comes from each piece */
+  const metal = cutAway(addRelief(new MeshStandardMaterial({ roughness: 0.6, metalness: 0.25, side: DoubleSide }), { contrast: 0.9, depth: 0.5, isBody: true }), centers);
+  const old = shapes.map((shape, index) => {
+    const mesh = repeat(shape, metal, scrap[index]);
+    scrap[index].forEach((_, place) => mesh.setColorAt(place, new Color(COLORS[Math.floor(random() ** 1.2 * COLORS.length)])));
+    return mesh;
+  });
+  const green = cutAway(new MeshStandardMaterial({ color: 0x1f7a34, roughness: 0.45, side: DoubleSide }), centers);
+  const placed = [...old, repeat(leaf(), green, leaves)];
+  const hanging = scatter("vines", 0x2f5a24, vines, origin, random);
+  for (const material of new Set(hanging.map((mesh) => mesh.material as Material))) cutAway(material, centers);
+  return still(new Group().add(...solid, ...placed, ...hanging));
 }

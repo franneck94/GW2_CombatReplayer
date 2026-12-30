@@ -3,10 +3,13 @@ import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, M
 import { METERS } from "../../space.ts";
 import type { Parts } from "../fixtures/parts.ts";
 import type { Site } from "../site.ts";
+import { clearView } from "./tools.ts";
 
 export interface SoulStreams {
   kind: "soul-streams";
   color: number;
+  /** They do not cross the view of the arena. */
+  isClear?: boolean;
   /** In inches of the game, with the height above the floor. They flow from the first place to the last one, and those with a height fall down from their line. */
   streams: { line: [x: number, y: number, up: number][]; width?: number; fall?: number }[];
 }
@@ -20,6 +23,7 @@ const VERTEX = /* glsl */ `
   attribute vec2 kind;      /* a number of its own, and whether it falls */
   varying vec4 vPlace;
   varying vec2 vKind;
+  #include <common>
   #include <fog_pars_vertex>
   void main() {
     vPlace = place;
@@ -35,8 +39,10 @@ const FRAGMENT = /* glsl */ `
   uniform float time;
   varying vec4 vPlace;
   varying vec2 vKind;
+  #include <common>
   #include <fog_pars_fragment>
   void main() {
+    #include <clipping_planes_fragment>
     float speed = mix(3.2, 7.0, vKind.y);
     vec2 flow = vec2((vPlace.x - time * speed) * 0.011, vPlace.y * mix(0.085, 0.03, vKind.y) + vKind.x);
     float bend = texture2D(noise, flow * vec2(0.6, 0.4)).r;
@@ -53,7 +59,7 @@ const FRAGMENT = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
-export function buildSoulStreams({ color, streams }: SoulStreams, site: Site, noise: Texture): Parts {
+export function buildSoulStreams({ color, isClear, streams }: SoulStreams, site: Site, noise: Texture): Parts {
   const [positions, places, kinds, indices]: number[][] = [[], [], [], []];
   streams.forEach(({ line, width = 0, fall = 0 }, stream) => {
     const curve = new CatmullRomCurve3(line.map(([x, y, up]) => new Vector3(x * METERS, site.floor + up * METERS, -y * METERS)));
@@ -88,5 +94,6 @@ export function buildSoulStreams({ color, streams }: SoulStreams, site: Site, no
     uniforms: { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: noise }, color: { value: new Color(color) }, time: { value: 0 } },
     vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide, fog: true,
   });
+  if (isClear) clearView(material, site.view);
   return { object: new Mesh(geometry, material), update: (time) => void (material.uniforms.time.value = time / 1000) };
 }

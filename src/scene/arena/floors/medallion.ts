@@ -3,7 +3,7 @@
  * of dark fields and a knot of squares in the middle. The maps of both have the same one.
  * All lengths are parts of the radius.
  */
-import { band, Carver, circle, lines, type Ground, type Path, type Point } from "./carver.ts";
+import { band, blade, Carver, circle, curve, lines, polar, type Ground, type Path, type Point } from "./carver.ts";
 
 interface Palette {
   field: string;
@@ -11,6 +11,11 @@ interface Palette {
   inlay: string;
   /** The veins in the inlays */
   veins: [string, string];
+  /** Curls are carved into the inlays, in this color. */
+  curls?: string;
+  dirt?: [string, string];
+  /** Curved cracks in which something shines */
+  glow?: string;
 }
 
 const JOINT = "#4a4238";
@@ -35,7 +40,10 @@ const sector = (inner: number, outer: number, from: number, to: number): Path =>
 
 const corners = (from: number, to: number): Point[] => [[from, from], [to, from], [to, to], [from, to]];
 
-function paintMedallion(ground: Ground, { field, frame, inlay, veins }: Palette): void {
+/** A line that rolls up at its end */
+const curl = (size: number): Path => lines(curve([[1.5, 0.75], [0.6, 0.85], [-0.4, 0.75], [-0.85, 0], [-0.4, -0.65], [0.3, -0.5], [0.45, 0], [0.1, 0.25], [-0.15, 0.05]].map(([x, y]): Point => [x * size, y * size]), 5));
+
+function paintMedallion(ground: Ground, { field, frame, inlay, veins, curls, dirt = ["#2e281f", "#5a5040"], glow }: Palette): void {
   const carver = new Carver(ground);
   const { radius, random } = carver;
   carver.cover(field);
@@ -78,17 +86,31 @@ function paintMedallion(ground: Ground, { field, frame, inlay, veins }: Palette)
   }
   carver.within((context) => inlays.forEach((path) => path(context)), () => {
     carver.patches({ colors: veins, amount: 0.55, size: 2.2, soft: 0.5, strength: 0.75, grain: 0.35 });
+    for (let index = 0; curls && index < 900; index++) {
+      const [x, y] = polar(radius * (0.57 + random() * 0.36), random() * Math.PI * 2);
+      carver.at(x, y, random() * 6, () => carver.groove(curl(0.4 + random() * 0.45), 0.06, curls, 0.8), random() < 0.5);
+    }
   });
   carver.cracks({ count: 130, length: [0.6, 3], width: 0.05, color: JOINT });
-  carver.patches({ colors: ["#2e281f", "#5a5040"], amount: 0.2, size: 9, soft: 0.9, strength: 0.35, grain: 0.8 });
+  carver.patches({ colors: dirt, amount: 0.2, size: 9, soft: 0.9, strength: 0.35, grain: 0.8 });
   for (let index = 0; index < 8; index++) {
     const angle = random() * Math.PI * 2;
     carver.faint(0.18, () => carver.fill(circle(1 + random() * 1.5, Math.cos(angle) * radius * 0.6, Math.sin(angle) * radius * 0.6), "#3b342a"));
+  }
+  for (let index = 0; glow && index < 130; index++) {
+    /* parts of circles, some of them behind each other */
+    const [[x, y], size, start, length] = [polar(radius * Math.sqrt(random()), random() * 7), 2 + random() * 5, random() * 7, 0.5 + random() * 1.3];
+    const line = curve(Array.from({ length: 7 }, (_, step): Point => {
+      const [away, angle] = [size + (random() - 0.5) * 0.35, start + (step / 6) * length];
+      return [x + Math.cos(angle) * away, y + Math.sin(angle) * away];
+    }), 4);
+    carver.fill(lines(blade(line, [0.08, 0.24 + random() * 0.2, 0.06]), true), glow, 120);
+    carver.shine(lines(line), 0.1, glow, 0.16);
   }
   carver.finish();
 }
 
 /** In the warm light of the observatory */
-export const paintAstral = (ground: Ground) => paintMedallion(ground, { field: "#9a8268", frame: "#c9bb9c", inlay: "#71746c", veins: ["#565d58", "#a9a793"] });
+export const paintAstral = (ground: Ground) => paintMedallion(ground, { field: "#62664a", frame: "#8f8b68", inlay: "#53523a", veins: ["#3f4230", "#6d6e50"], dirt: ["#2f3020", "#565a3a"], glow: "#2a8a72" });
 /** At night above the sea of jade */
-export const paintHarvest = (ground: Ground) => paintMedallion(ground, { field: "#857a70", frame: "#aaa297", inlay: "#59565c", veins: ["#3f4048", "#85838a"] });
+export const paintHarvest = (ground: Ground) => paintMedallion(ground, { field: "#555b68", frame: "#666d7b", inlay: "#383e4b", veins: ["#2b303c", "#565e6e"], curls: "#12151d", dirt: ["#1e232e", "#454c5a"] });

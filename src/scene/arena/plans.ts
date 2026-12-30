@@ -40,6 +40,8 @@ export interface StagePlan {
   rooms?: Disc[];
   /** So wide that things in its middle can stand between the camera and the players */
   isWide?: boolean;
+  /** Far away from the other stages, so that nothing of them is visible from here, not even the platform */
+  isApart?: boolean;
   /** The players go from one room to the next, so that the overview goes with them. */
   isWay?: boolean;
 }

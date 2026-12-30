@@ -124,15 +124,6 @@ const ASTRAL: Theme = {
   particles: { color: 0xe0b0ff, size: 0.06, rise: 0.3 },
 };
 
-const COAST: Theme = {
-  ...FOREST,
-  platform: { floor: stone(42, 30, 50, { paving: "ground", stone: 100, markings: 0.5 }), wall: 0x8a7a5a, depth: 90 },
-  sky: [0x2f7fb8, 0xbfe0e6, 0x3f7f8a],
-  fog: { color: 0xa6cdd4, near: 70, far: 330 },
-  below: { kind: "water", color: 0x1d8f9c, depth: 40 },
-  props: [{ kind: "rocks", count: 40, color: 0x7d7462 }, { kind: "trees", count: 16, color: 0x3f6b35 }],
-};
-
 const BY_FOLDER: [string, Theme][] = [
   ["Raids/RaidWings/W1", RAID_THEMES.ValeGuardian],
   ["Raids/RaidWings/W2", RAID_THEMES.Slothasor],
@@ -148,7 +139,7 @@ const BY_FOLDER: [string, Theme][] = [
   ["Raids/RaidEncounters", CANYON],
   ["Fractals", MISTS],
 ];
-const BY_ENCOUNTER: Record<string, Theme> = { ...RAID_THEMES, ...STRIKE_THEMES, ...FRACTAL_THEMES, GuardiansGlade: COAST };
+const BY_ENCOUNTER: Record<string, Theme> = { ...RAID_THEMES, ...STRIKE_THEMES, ...FRACTAL_THEMES };
 
 export function themeOf(info: EncounterInfo | undefined): Theme {
   if (!info) return TEMPLE;

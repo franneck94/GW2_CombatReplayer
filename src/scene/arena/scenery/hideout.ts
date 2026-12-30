@@ -1,57 +1,42 @@
-/* The hideout of the Aetherblades in a cave: huts on wooden towers, thick pipes, and lamps that shine down in red */
-import { Color, Group, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3, type BufferGeometry, type Texture } from "three";
-import { bowl, box, join, ring, rod, tube, turned } from "../../figure/geometry.ts";
+/* The hideout of the Aetherblades: a cave with leaves below its ceiling, thick pipes, pylons of iron, and lamps that shine down in red */
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3, type Texture } from "three";
+import { bowl, box, join, ring, rod, soften, tube, turned } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
+import { METERS } from "../../space.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { createRandom } from "../random.ts";
+import { bush } from "../plants.ts";
+import { createRandom, createSpaceNoise } from "../random.ts";
 import type { Site } from "../site.ts";
 import { buildStream } from "../streams.ts";
-import { facingCenter, placed, repeat, UP } from "./tools.ts";
+import { clearView, hideFromHigh, repeat, UP } from "./tools.ts";
 
+type Place = [x: number, y: number];
+
+/** Places are those of the game, and the ceiling is so many inches above the floor. */
 export interface Hideout {
   kind: "hideout";
   wood: number;
   metal: number;
   /** Of the lamps */
   light: number;
-  towers: number;
-  pipes: number;
-  lamps: number;
-  /** Between the edge and the wall of the cave, in meters */
-  gap: number;
+  rock: number;
+  middle: Place;
+  ceiling: number;
+  /** Sparks around the place of the fight, with a radius in inches */
+  ring: { at: Place; radius: number };
+  lamps: Place[];
+  pylons: Place[];
+  boilers: Place[];
+  cargo: Place[];
+  planks: Place[];
+  pipes: Place[];
+  leaves: Place[];
 }
 
-const DECK = 8.6;
-const LAMP_HEIGHT = 19;
-
-/** Four posts with crossed beams between them */
-function tower(): BufferGeometry {
-  const parts: BufferGeometry[] = [];
-  const widthAt = (height: number) => 2.7 - (height / DECK) * 0.9;
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) parts.push(rod(0.24, 0.2, DECK + 0.4, 6).rotateX(-z * 0.1).rotateZ(x * 0.1).translate(x * 2.25, DECK / 2, z * 2.25));
-  for (let level = 0; level < 3; level++) {
-    const [low, high] = [(level * DECK) / 3, ((level + 1) * DECK) / 3];
-    const wide = widthAt((low + high) / 2);
-    for (let side = 0; side < 4; side++) {
-      for (const lean of [-1, 1]) parts.push(box(0.2, Math.hypot(wide * 2, high - low), 0.14).rotateZ(lean * Math.atan2(wide * 2, high - low)).translate(0, (low + high) / 2, wide).rotateY((side * Math.PI) / 2));
-      parts.push(box(wide * 2 - 0.4, 0.26, 0.26).translate(0, high, widthAt(high)).rotateY((side * Math.PI) / 2));
-    }
-  }
-  for (let board = 0; board < 9; board++) parts.push(box(0.72, 0.16, 6.6 + (board % 3) * 0.3).translate(-3 + board * 0.75, DECK + 0.25, 0.2));
-  return join(...parts);
-}
-
-/** It stands on a tower. The roof is made of boards. */
-function hut(): BufferGeometry {
-  const walls = [-1, 1].flatMap((side) => Array.from({ length: 7 }, (_, index) => join(box(0.62, 3.1 + (index % 2) * 0.12, 0.14).translate(-1.95 + index * 0.65, 1.6, side * 1.7), box(0.14, 3.1, 0.5).translate(side * 2.2, 1.6, -1.5 + index * 0.5))));
-  const roof = [-1, 1].flatMap((side) => Array.from({ length: 6 }, (_, index) => box(0.95, 0.12, 2.9).rotateX(side * 0.62).translate(-2.4 + index * 0.96, 3.95 - (index % 2) * 0.08, side * 1.12)));
-  const chimney = join(rod(0.3, 0.3, 2.6, 8).translate(1.5, 4.6, -0.8), rod(0.42, 0.42, 0.25, 8).translate(1.5, 5.8, -0.8));
-  return join(...walls, ...roof, chimney, box(4.4, 0.2, 0.3).translate(0, 1, 1.85), box(4.4, 0.2, 0.3).translate(0, 2.5, 1.85)).translate(0, DECK + 0.3, -0.6);
-}
-
-function windows(): BufferGeometry {
-  return join(...[-1.2, 0, 1.2].map((x) => new PlaneGeometry(0.72, 1.1).translate(x, 1.75, 1.79)), new PlaneGeometry(0.8, 1.1).rotateY(Math.PI / 2).translate(2.29, 1.75, 0), new PlaneGeometry(0.8, 1.1).rotateY(-Math.PI / 2).translate(-2.29, 1.75, 0)).translate(0, DECK + 0.3, -0.6);
-}
+/** Of the ceiling, in meters */
+const REACH = 47;
+/** Lamps hang so much below the ceiling. */
+const DROP = 4;
 
 function pipe(points: [number, number, number][], radius: number): BufferGeometry {
   const flanges = points.slice(1, -1).map(([x, y, z], index) => {
@@ -61,54 +46,88 @@ function pipe(points: [number, number, number][], radius: number): BufferGeometr
   return join(tube(points, points.map(() => radius), 9), ...flanges);
 }
 
-/** Its pipe comes from the wall behind. The lamp hangs above the origin. */
+/** The light is at the origin, and its pipe leads up into the rock. */
 function lamp(): BufferGeometry {
+  return join(bowl(1.9, Math.PI / 2.2).scale(1, 0.7, 1).translate(0, -0.1, 0), ring(1.92, 0.26).rotateX(Math.PI / 2), rod(2.5, 2.5, 0.22, 18).translate(0, 0.55, 0), rod(0.9, 0.6, 1.1, 10).translate(0, 1.5, 0), pipe([[0, 1.6, 0], [0, 2.7, -0.3], [-0.6, 3.6, -2], [-1.4, 4.2, -5], [-2.2, 5.4, -8]], 0.6));
+}
+
+/** A round tower of iron plates with a cage around it */
+function pylon(height: number): BufferGeometry {
   return join(
-    pipe([[0, -1, -11], [0, 8, -10.6], [0.4, 16, -10], [0.3, LAMP_HEIGHT + 3.6, -6.5], [0, LAMP_HEIGHT + 4.2, -2.4], [0, LAMP_HEIGHT + 1, 0]], 0.42),
-    bowl(1.6, Math.PI / 2.2).scale(1, 0.75, 1).translate(0, LAMP_HEIGHT - 0.1, 0), ring(1.62, 0.2).rotateX(Math.PI / 2).translate(0, LAMP_HEIGHT, 0), rod(0.7, 0.5, 0.9, 10).translate(0, LAMP_HEIGHT + 1.3, 0),
+    rod(2.9, 2.6, height, 16).translate(0, height / 2, 0), rod(3.8, 3.4, 1.4, 16).translate(0, 0.7, 0),
+    ...Array.from({ length: Math.floor(height / 3) }, (_, row) => ring(3.05, 0.17).rotateX(Math.PI / 2).translate(0, 2 + row * 3, 0)),
+    ...Array.from({ length: 12 }, (_, index) => box(0.26, height, 0.3).translate(0, height / 2, 3.1).rotateY((index / 12) * Math.PI * 2)),
   );
 }
 
+const boiler = () => join(turned([[0, 0], [3.4, 0], [3.4, 0.8], [3, 1], [3, 5.4], [3.5, 5.6], [3.5, 6.2], [2.3, 7.4], [1.5, 9.6], [1.5, 13], [1.9, 13.2], [1.9, 14], [0, 14]], 18), ring(3.05, 0.2).rotateX(Math.PI / 2).translate(0, 3.2, 0), pipe([[1.2, 11, 0], [3.4, 11.4, 0.6], [4.4, 9, 1], [4.6, 0, 1.2]], 0.42), rod(0.35, 0.3, 6, 7).rotateZ(0.12).translate(-1.6, 15, 0.4));
+
 function cargo(): BufferGeometry {
   const barrel = () => turned([[0, 0], [0.42, 0], [0.55, 0.32], [0.58, 0.62], [0.55, 0.92], [0.42, 1.24], [0, 1.24]], 12);
-  return join(barrel(), barrel().translate(1.2, 0, 0.3), barrel().translate(0.6, 0, -1), barrel().rotateZ(Math.PI / 2).translate(2.8, 0.56, 0.9), box(1.5, 1.3, 1.5).rotateY(0.3).translate(-1.8, 0.65, 0.1), box(1.2, 1, 1.2).rotateY(0.8).translate(-1.7, 1.8, 0), box(1.6, 1.1, 1.2).rotateY(-0.2).translate(-3.5, 0.55, 0.6));
+  const crate = (size: number, height = size) => join(box(size, height, size), ...[-1, 1].flatMap((side) => [-1, 1].map((end) => box(size + 0.08, 0.16, 0.12).translate(0, (end * (height - 0.16)) / 2, (side * size) / 2))));
+  return join(barrel(), barrel().translate(1.3, 0, 0.3), barrel().translate(0.6, 0, -1.1), barrel().rotateZ(Math.PI / 2).translate(3, 0.56, 0.9), crate(2.2, 1.9).rotateY(0.3).translate(-2, 0.95, 0.1), crate(1.6).rotateY(0.8).translate(-2, 2.7, 0), crate(2, 1.6).rotateY(-0.2).translate(-4.4, 0.8, 0.6));
 }
 
-export function buildHideout({ wood, metal, light, towers, pipes, lamps, gap }: Hideout, site: Site, detail: Texture): Parts {
+/** Boards in a stack, and some that lean on it */
+function boards(random: () => number): BufferGeometry {
+  return join(...Array.from({ length: 34 }, (_, index) => box(5.4 + random() * 1.4, 0.13, 0.5).rotateY((random() - 0.5) * 0.1).translate((random() - 0.5) * 0.7, 0.08 + Math.floor(index / 4) * 0.2, ((index % 4) - 1.5) * 0.62)), ...Array.from({ length: 7 }, (_, index) => box(0.5, 4 + random() * 1.6, 0.12).rotateX(-0.35 - random() * 0.15).rotateZ((random() - 0.5) * 0.2).translate(-3 + index * 0.75, 1.9, -1.6)));
+}
+
+export function buildHideout({ wood, metal, light, rock, middle, ceiling, ring: fight, lamps, pylons, boilers, cargo: goods, planks: stacks, pipes, leaves }: Hideout, site: Site, detail: Texture): Parts {
   const random = createRandom(37);
-  const planks = addRelief(new MeshStandardMaterial({ color: wood, roughness: 0.9 }), { contrast: 1 });
-  const iron = addRelief(new MeshStandardMaterial({ color: metal, roughness: 0.6, metalness: 0.5 }), { contrast: 0.9 });
-  const [glass, bulb] = [new MeshBasicMaterial({ color: new Color(0xffb648).multiplyScalar(1.5) }), new MeshBasicMaterial({ color: new Color(light).multiplyScalar(2.2) })];
-  /** Places all around, each one looking to the middle */
-  const around = (count: number, shift: number, distance: () => number, turn = 0.4, size = () => 1): Matrix4[] => Array.from({ length: count }, (_, index) => {
-    const angle = ((index + shift + (random() - 0.5) * 0.5) / count) * Math.PI * 2;
-    const place = site.at(angle, distance(), 0);
-    place.y = site.groundAt(place.x, place.z) - 0.1;
-    return placed(place, facingCenter(angle).multiply(new Quaternion().setFromAxisAngle(UP, (random() - 0.5) * turn)), size());
+  const [center, top] = [new Vector3(middle[0] * METERS, site.floor, -middle[1] * METERS), ceiling * METERS];
+  const timber = clearView(addRelief(new MeshStandardMaterial({ color: wood, roughness: 0.9 }), { contrast: 1 }), site.view);
+  const iron = clearView(addRelief(new MeshStandardMaterial({ color: metal, roughness: 0.6, metalness: 0.4 }), { contrast: 0.9 }), site.view);
+  /** At places of the game, turned to the middle or as chance has it */
+  const at = (places: Place[], up = 0, turn = 0.5) => places.map(([x, y]) => {
+    const place = new Vector3(x * METERS, site.floor + up, -y * METERS);
+    return new Matrix4().compose(place, new Quaternion().setFromAxisAngle(UP, Math.atan2(center.x - place.x, center.z - place.z) + (random() - 0.5) * turn), new Vector3(1, 1, 1));
   });
-  const stands = around(towers, 0.2, () => gap * (0.45 + random() * 0.25), 0.7, () => 0.9 + random() * 0.35);
-  const huts = stands.filter((_, index) => index % 4 !== 3);
-  const hanging = around(lamps, 0.6, () => 1.5 - random() * 4, 0.2);
-  const tubes = [
-    pipe([[0, -1, 0], [0, 5, 0.2], [0.2, 11, 0], [2.6, 14, -0.4], [5, 17, -0.8], [5.4, 24, -1.6], [5, 31, -3]], 0.85),
-    pipe([[-2, -1, 0.4], [-2, 7, 0], [-4.5, 10, -0.4], [-5, 17, -1], [-2, 21, -1.4], [-1.4, 31, -3]], 1.15),
-    pipe([[-7, 3, 0.6], [-3, 3.2, 0.4], [1, 3, 0.6], [5, 4, 0.3], [6.4, 8, 0], [6.6, 18, -1.2], [6.4, 31, -3]], 0.65),
-  ];
-  const beams = hanging.flatMap((place) => {
-    const [position, turn, scale] = [new Vector3(), new Quaternion(), new Vector3()];
-    place.decompose(position, turn, scale);
-    return [0, Math.PI / 3, (Math.PI * 2) / 3].map((angle) => new Matrix4().compose(position, new Quaternion().setFromAxisAngle(UP, angle), new Vector3(8, LAMP_HEIGHT, 1)));
-  });
+
+  /* rock with lumps, that comes down to the walls */
+  const [rings, sides] = [22, 64];
+  const [lumps, fine] = [createSpaceNoise(41, 6, 2), createSpaceNoise(42, 6, 3)];
+  const positions: number[] = [];
+  const point = (row: number, side: number) => {
+    const [away, angle] = [(row / rings) * REACH, (side / sides) * Math.PI * 2];
+    const [x, z] = [Math.cos(angle) * away * 1.12, Math.sin(angle) * away];
+    return [x, top + 1.5 - (lumps(x / 60, 0.3, z / 60) - 0.4) * 9 - (fine(x / 22, 0.6, z / 22) - 0.5) * 4, z];
+  };
+  for (let row = 0; row < rings; row++) for (let side = 0; side < sides; side++) positions.push(...point(row, side), ...point(row + 1, side), ...point(row, side + 1), ...point(row, side + 1), ...point(row + 1, side), ...point(row + 1, side + 1));
+  const vault = new Mesh(soften(new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(positions), 3)), 0.5), hideFromHigh(addRelief(new MeshStandardMaterial({ color: rock, roughness: 1, side: DoubleSide }), { contrast: 1, depth: 1.3 }), site.floor + top - DROP));
+  vault.position.copy(center);
+
+  const hanging = at(leaves, top - 0.5, 6).map((matrix) => matrix.multiply(new Matrix4().makeScale(3 + random() * 1.6, -2.4 - random(), 3 + random() * 1.6)));
+  const green = hideFromHigh(new MeshStandardMaterial({ color: 0x5c4c28, roughness: 0.9, vertexColors: true, side: DoubleSide }), site.floor + top - 2);
+  const lights = at(lamps, top - DROP);
+  const bulb = hideFromHigh(new MeshBasicMaterial({ color: new Color(light).multiplyScalar(1.4) }), site.floor + top - DROP);
+  const beams = lamps.flatMap(([x, y]) => [0, 1, 2].map((turn) => new Matrix4().compose(new Vector3(x * METERS, site.floor, -y * METERS), new Quaternion().setFromAxisAngle(UP, (turn * Math.PI) / 3), new Vector3(6.4, top - DROP, 1))));
   const shine = buildStream("light", light, beams, detail);
-  shine.color.multiplyScalar(0.6);
-  const walls = around(pipes, 0, () => gap * 0.86, 0.3);
+  shine.color.multiplyScalar(0.5);
+
+  const count = 60;
+  const radius = fight.radius * METERS;
+  const sparks = buildStream("spirit", 0xb8c4d8, Array.from({ length: count }, (_, index) => {
+    const angle = (index / count) * Math.PI * 2;
+    return new Matrix4().compose(new Vector3(fight.at[0] * METERS + Math.cos(angle) * radius, site.floor, -fight.at[1] * METERS + Math.sin(angle) * radius), new Quaternion().setFromAxisAngle(UP, Math.PI / 2 - angle), new Vector3((radius * Math.PI * 2 * 1.5) / count, 1.7, 1));
+  }), detail);
+  sparks.color.multiplyScalar(0.6);
+
+  const tubes = [
+    pipe([[0, -1, 0], [0, 5, 0.2], [0.2, 11, 0], [1.6, 13.4, 0.4], [1.8, 18, 0.6], [0.4, 21, 1.4], [0.2, 26, 3]], 0.7),
+    pipe([[-2, -1, 0.4], [-2, 7, 0], [-4, 9.4, 0.2], [-4.2, 16, 0.6], [-2, 19, 1.2], [-1.6, 26, 3]], 0.9),
+  ];
+  const stands = at(pipes, 0, 0.2);
   return {
     object: new Group().add(
-      repeat(tower(), planks, stands, true), repeat(hut(), planks, huts, true), repeat(windows(), glass, huts),
-      ...tubes.map((shape, index) => repeat(shape, iron, walls.filter((_, place) => place % tubes.length === index))),
-      repeat(lamp(), iron, hanging), repeat(rod(1.5, 1.5, 0.12, 20).translate(0, LAMP_HEIGHT - 0.05, 0), bulb, hanging),
-      repeat(cargo(), planks, around(9, 0.4, () => gap * (0.12 + random() * 0.2), 5), true), shine.mesh,
+      vault, ...[0, 1].map((variant) => repeat(bush(random), green, hanging.filter((_, index) => index % 2 === variant))),
+      repeat(lamp(), hideFromHigh(new MeshStandardMaterial({ color: metal, roughness: 0.6, metalness: 0.4 }), site.floor + top - DROP), lights), repeat(rod(1.7, 1.7, 0.12, 20).translate(0, -0.12, 0), bulb, lights),
+      repeat(pylon(top + 1), iron, at(pylons), true), repeat(boiler(), iron, at(boilers), true), ...tubes.map((shape, index) => repeat(shape, iron, stands.filter((_, place) => place % 2 === index), true)),
+      repeat(cargo(), timber, at(goods, 0, 2), true), repeat(boards(random), timber, at(stacks, 0, 0.8), true), shine.mesh, sparks.mesh,
     ),
-    update: (time) => shine.update(time / 1000),
+    update: (time) => {
+      shine.update(time / 1000);
+      sparks.update(time / 1000);
+    },
   };
 }

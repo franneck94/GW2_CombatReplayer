@@ -12,10 +12,11 @@ import { GREER_OUTLINE } from "./greer-gorge.ts";
 import { buildLedge } from "./ledge.ts";
 import { KING_GROUND, KING_MIDDLE, KING_OUTLINE } from "./broken-king-hill.ts";
 import { MAZE_GROUND, MAZE_MIDDLE, MAZE_OUTLINE } from "./eyes-maze.ts";
+import { HALL_OUTLINE } from "./raven-hall.ts";
 import { planRiver } from "./river.ts";
 import { PEERLESS_DISC } from "./scenery/peerless-court.ts";
 import { DAIS_DISC } from "./soul-dais.ts";
-import { HALL_OUTLINE } from "./dhuum-hall.ts";
+import { HALL_OUTLINE as DHUUM_OUTLINE } from "./dhuum-hall.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
 import { SABETHA_MIDDLE } from "./sabetha-camp.ts";
 import { buildCannonDecks, DECK_LEDGES } from "./sabetha-decks.ts";
@@ -33,17 +34,25 @@ import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
 import { buildUraWall } from "./ura-wall.ts";
-import { buildDressing, CAVE, type Dressing } from "./scenery/bjora.ts";
+import { HIDEOUT_BLUEPRINT } from "./hideout-cave.ts";
+import { JUNKYARD_ROOMS, JUNKYARD_WALLS } from "./junkyard-walls.ts";
 import { buildJunkyard } from "./scenery/junkyard.ts";
 import { still } from "./scenery/tools.ts";
 import { COURT_OUTLINE } from "./samarog-court.ts";
 import { DEN_FLOOR, DEN_OUTLINE } from "./sloth-den.ts";
+import { COURT } from "./lions-court.ts";
 import type { Theme } from "./theme.ts";
 import { CASTLE_BLUEPRINT, CASTLE_LEDGES, CASTLE_ROOMS, CastleFloor } from "./twisted-castle.ts";
 import { VALE_FLOOR } from "./vale-spire.ts";
 import { SABIR_HEIGHTS } from "./raid-themes.ts";
 import { DEMONIC_REALM, LOCKDOWN } from "./themes.ts";
+import { GLADE_OUTLINE } from "./guardians-glade.ts";
+import { LAIR } from "./snowmen-lair.ts";
+import { FRONT_GROUND, FRONT_OUTLINE } from "./war-front.ts";
+import { PASS_OUTLINE } from "./shiverpeaks-pass.ts";
+import { WHISPER_ALONE } from "./strike-themes.ts";
 import { buildLifts } from "./water-jets.ts";
+import { planWhisper } from "./whisper-cave.ts";
 
 /** Their pictures show more than the platform, or an edge that is not round. */
 const DISCS: Record<string, Disc> = {
@@ -57,14 +66,9 @@ const DISCS: Record<string, Disc> = {
   Qadim: { x: -7418, y: 12078, radius: 3300 },
   QadimThePeerless: PEERLESS_DISC,
   CosmicObservatory: { x: 302, y: 916, radius: 1478 },
-  Boneskinner: CAVE,
-  FraenirOfJormag: CAVE,
-  SuperKodanBrothers: CAVE,
+  OldLionsCourt: COURT,
+  Freezie: LAIR,
 };
-/** The three fights in the same cave of the Bjora Marches, and what stands in it for each of them */
-const CAVE_DRESSING: Record<string, Dressing> = { Boneskinner: "torches", SuperKodanBrothers: "lamps", FraenirOfJormag: "ice" };
-/** The three places where Ankka fights, with ramps between them */
-const JUNKYARD_ROOMS: Disc[] = [{ x: -3980, y: -60, radius: 1750 }, { x: 1950, y: 1200, radius: 1750 }, { x: -2150, y: 4870, radius: 1350 }];
 const XERA_WATCH = { x: -1241, y: 200, radius: 345, level: -20522 };
 /** Of the jets that throw players up to the next platform of the largos */
 const LIFT_HEIGHT = 15;
@@ -205,7 +209,7 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "GreerTheBlightbringer":
       return only(polygonBlueprint(GREER_OUTLINE), { isWide: true });
     case "Dhuum":
-      return only(polygonBlueprint(HALL_OUTLINE));
+      return only(polygonBlueprint(DHUUM_OUTLINE));
     case "Sabetha":
       return picture && [planSabetha(theme, stages[0], picture)];
     case "ValeGuardian":
@@ -213,6 +217,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "Cairn":
     case "StatueOfDeath":
     case "QadimThePeerless":
+    case "OldLionsCourt":
+    case "Freezie":
       return only(disc(false));
     case "StatueOfIce":
       return only(...measured(KING_OUTLINE, KING_GROUND, KING_MIDDLE));
@@ -225,11 +231,18 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       return only(disc());
     case "Boneskinner":
     case "SuperKodanBrothers":
-    case "FraenirOfJormag": {
-      /* the picture of each of them shows a smaller place than the cave is */
-      const level = -median(stages[0].map((sample) => sample[2])) * METERS;
-      return only(disc(false), { decorate: () => buildDressing(CAVE_DRESSING[replay.encounter], level) });
+    case "FraenirOfJormag":
+      return only(polygonBlueprint(HALL_OUTLINE));
+    case "IcebroodConstruct":
+      return only(polygonBlueprint(PASS_OUTLINE), { isWide: true });
+    case "ColdWar": {
+      const [blueprint, extra] = measured(FRONT_OUTLINE, FRONT_GROUND, FRONT_GROUND.middle);
+      return only(blueprint, { ...extra, isWide: true });
     }
+    case "GuardiansGlade":
+      return only(polygonBlueprint(GLADE_OUTLINE), { isWide: true });
+    case "WhisperOfJormag":
+      return planWhisper(samples, theme, WHISPER_ALONE);
     case "River":
       return [planRiver(theme)];
     case "SoullessHorror": {
@@ -250,8 +263,10 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "XunlaiJadeJunkyard": {
       if (!picture) return undefined;
       const floor = new Floor(samples, picture);
-      return only(picture, { rooms: JUNKYARD_ROOMS, floor, decorate: () => buildJunkyard(picture, floor, JUNKYARD_ROOMS) });
+      return only(picture, { rooms: JUNKYARD_ROOMS, floor, decorate: () => buildJunkyard(JUNKYARD_WALLS, floor, JUNKYARD_ROOMS) });
     }
+    case "AetherbladeHideout":
+      return only(HIDEOUT_BLUEPRINT);
     case "KainengOverlook":
       return [planKaineng(theme, samples, picture)];
     case "UraTheSteamshrieker": {

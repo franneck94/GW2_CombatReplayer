@@ -34,6 +34,21 @@ export const stone = (hue: number, saturation: number, lightness: number, extra:
   paving: "slabs", color: [hue, saturation, lightness], joint: "#1b1a18", stone: 110, markings: 0.8, ...extra,
 });
 
+/** The middle of a floor, from the corners of its edge */
+export const middleOf = (edge: [number, number][]): [number, number] => [0, 1].map((axis) => (Math.min(...edge.map((place) => place[axis])) + Math.max(...edge.map((place) => place[axis]))) / 2) as [number, number];
+
+/** Where something runs along a line on a floor: 1 on the line and 0 so many inches beside it. The places and the middle of the floor are inches to the east and south of the same place. */
+export const along = ([floorX, floorY]: [number, number], line: [east: number, south: number][], reach: number) => (x: number, y: number): number => {
+  const [east, south] = [x / 0.0254 + floorX, y / 0.0254 + floorY];
+  const away = Math.min(...line.slice(1).map(([toX, toY], index) => {
+    const [fromX, fromY] = line[index];
+    const [wide, deep] = [toX - fromX, toY - fromY];
+    const part = Math.min(1, Math.max(0, ((east - fromX) * wide + (south - fromY) * deep) / (wide ** 2 + deep ** 2)));
+    return Math.hypot(east - fromX - wide * part, south - fromY - deep * part);
+  }));
+  return Math.min(1, Math.max(0, (1 - away / reach) * 2.2));
+};
+
 /** Where something lies on a floor: 1 in the middle of these places and 0 outside. The places are [east, south, reach] in inches from a middle that is somewhere else than that of the floor. */
 export const spots = ([middleX, middleY]: [number, number], [floorX, floorY]: [number, number], places: [east: number, south: number, reach: number][]) => (x: number, y: number): number => {
   const [east, south] = [x / 0.0254 + floorX - middleX, y / 0.0254 - floorY + middleY];

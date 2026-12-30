@@ -10,25 +10,25 @@ import { clearView, repeat, still, UP } from "./tools.ts";
 
 export interface Slabs {
   kind: "slabs";
-  /** In inches of the game, with the height of their top above the floor */
-  rocks: { color: number; moss?: number; places: [x: number, y: number, width: number, height: number][] }[];
+  /** In inches of the game, with the height of their top above the floor, and that of their foot if it is not the ground far below */
+  rocks: { color: number; moss?: number; foot?: number; places: [x: number, y: number, width: number, height: number][] }[];
 }
 
 const VARIANTS = 3;
 
 export function buildSlabs({ rocks }: Slabs, site: Site): Parts {
   const random = createRandom(57);
-  return still(...rocks.flatMap(({ color, moss, places }, kind) => {
+  return still(...rocks.flatMap(({ color, moss, foot: own, places }, kind) => {
     const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 1, depth: 1.2, grain: [1, 0.16, 1], cover: moss === undefined ? undefined : { color: moss, amount: 0.5, size: 5 } }), site.view);
     return Array.from({ length: Math.min(VARIANTS, places.length) }, (_, variant) => {
-      const own = places.filter((_, index) => index % VARIANTS === variant).map(([x, y, width, height]) => {
+      const stones = places.filter((_, index) => index % VARIANTS === variant).map(([x, y, width, height]) => {
         const top = site.floor + height * METERS;
-        const foot = Math.min(site.surface, site.groundAt(x * METERS, -y * METERS)) - 3;
+        const foot = own !== undefined ? site.floor + own * METERS : Math.min(site.surface, site.groundAt(x * METERS, -y * METERS)) - 3;
         const turn = new Quaternion().setFromAxisAngle(UP, random() * 6).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (random() - 0.5) * 0.16));
         /* the rocks are a bit smaller than their size */
         return new Matrix4().compose(new Vector3(x * METERS, (top + foot) / 2, -y * METERS), turn, new Vector3(width * METERS, (top - foot) * 1.1, width * METERS * (0.6 + random() * 0.3)));
       });
-      return repeat(soften(crag(1, 1, 1, 200 + kind * 10 + variant, 9, 7)), material, own);
+      return repeat(soften(crag(1, 1, 1, 200 + kind * 10 + variant, 9, 7)), material, stones);
     });
   }));
 }
