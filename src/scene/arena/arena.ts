@@ -1,4 +1,4 @@
-import { Group, Mesh, Vector3, type Material } from "three";
+import { Group, type Material, Mesh, type Object3D, Vector3 } from "three";
 import { encounters } from "../../data/index.ts";
 import type { Replay } from "../../replay/model.ts";
 import { METERS, toScene } from "../space.ts";
@@ -70,19 +70,33 @@ export class Arena {
   private readonly parts: Parts[] = [];
   private readonly grounds: MovingGround[] = [];
   private readonly ledges: Ledge[] = [];
+  private readonly unbuiltScenery: (() => Object3D)[] = [];
+  private readonly scenery: Object3D[] = [];
 
-  /** Without scenery only the floor and the ground below it are built, for slower computers. */
-  static async build(replay: Replay, hasScenery = true): Promise<Arena> {
+  static async build(replay: Replay): Promise<Arena> {
     const arena = new Arena();
     const [plans, baked] = await Promise.all([planStages(replay), loadBakedFloor(encounters[replay.bossId]?.key)]);
     const stages = plans.map((plan) => arena.addStage(plan, baked));
     /* it is on the textures now */
     baked?.image.close();
-    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index, hasScenery));
+    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index));
     for (const parts of buildFixtures(replay.fixtures, { theme: plans[0].theme, detail: arena.noise })) arena.addParts(parts);
     if (arena.grounds.length === 0 && !plans[0].blueprint.hasIslands) arena.drape = createDrape(stages[0].floor, plans[0].blueprint);
     arena.update(0, 0);
     return arena;
+  }
+
+  /** What stands around is only built once it is wanted, so that slower computers can do without it. */
+  setScenery(isShown: boolean): void {
+    if (isShown) {
+      for (const build of this.unbuiltScenery.splice(0)) {
+        const object = build();
+        /* the minimap has set its layer on everything that was there before */
+        object.traverse((part) => (part.layers.mask = this.group.layers.mask));
+        this.scenery.push(object);
+      }
+    }
+    for (const object of this.scenery) object.visible = isShown;
   }
 
   private addParts(parts: Parts | undefined): void {
@@ -113,7 +127,7 @@ export class Arena {
     return stages[0];
   }
 
-  private addSurroundings({ surroundings, decorate, isWide }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean, hasScenery: boolean): void {
+  private addSurroundings({ surroundings, decorate, isWide }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean): void {
     if (!surroundings) return;
     const level = -(floor.level + theme.below.depth) * METERS;
     const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
@@ -123,10 +137,20 @@ export class Arena {
     const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
     around.add(surface.object);
-    if (hasScenery) around.add(buildProps(theme.props, site));
+    this.unbuiltScenery.push(() => {
+      const props = buildProps(theme.props, site);
+      around.add(props);
+      return props;
+    });
     this.surfaces.push(surface);
     /* the other stages with this theme are smaller parts of the same place */
-    if (isMain && hasScenery) this.addParts(buildScenery(theme.scenery ?? [], site, this.noise));
+    if (isMain) {
+      this.unbuiltScenery.push(() => {
+        const parts = buildScenery(theme.scenery ?? [], site, this.noise);
+        this.addParts(parts);
+        return parts.object;
+      });
+    }
     this.addParts(decorate?.({ theme, detail: this.noise }, level));
   }
 

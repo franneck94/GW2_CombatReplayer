@@ -20,7 +20,7 @@ import type { Actor, ActorRole, Replay } from "../replay/model.ts";
 import { indexAt } from "../replay/tracks.ts";
 import type { CameraMode } from "../scene/camera-rig.ts";
 import { World } from "../scene/world.ts";
-import { Player } from "./player.ts";
+import { nextFrameDue, Player } from "./player.ts";
 import { buildSettings, loadSettings, type Settings } from "./settings.ts";
 
 const TARGET_INTERVAL = 250;
@@ -75,6 +75,7 @@ export class ReplayScreen {
   private target = -1;
   private lastTargetSearch = Number.NaN;
   private lastFrame = 0;
+  private frameDue = 0;
   private isClosed = false;
 
   static async create(container: HTMLElement, replay: Replay, onClose: () => void): Promise<ReplayScreen> {
@@ -82,7 +83,7 @@ export class ReplayScreen {
     /* the scene needs to know its size */
     container.append(stage);
     try {
-      const [world, picture] = await Promise.all([World.create(stage, replay, loadSettings().showsScenery), loadBossPicture(replay.encounter)]);
+      const [world, picture] = await Promise.all([World.create(stage, replay), loadBossPicture(replay.encounter)]);
       return new ReplayScreen(replay, world, picture, stage, onClose);
     } catch (error) {
       stage.remove();
@@ -214,6 +215,7 @@ export class ReplayScreen {
   private applySettings(): void {
     const { settings } = this;
     this.world.setQuality({ bloom: settings.bloom, shadows: settings.shadows, resolution: settings.resolution });
+    this.world.arena.setScenery(settings.showsScenery);
     this.world.showsPlayerSkills = settings.showsPlayerSkills;
     this.world.showsOthersEffects = settings.showsOthersEffects;
     this.world.outlinesTarget = settings.outlinesTarget;
@@ -329,6 +331,9 @@ export class ReplayScreen {
   private frame(now: number): void {
     if (this.isClosed) return;
     requestAnimationFrame((next) => this.frame(next));
+    const due = nextFrameDue(this.frameDue, now, this.settings.frameRate);
+    if (due === undefined) return;
+    this.frameDue = due;
     const elapsed = Math.min(MAX_FRAME, this.lastFrame === 0 ? 0 : now - this.lastFrame);
     this.lastFrame = now;
     this.player.advance(elapsed);

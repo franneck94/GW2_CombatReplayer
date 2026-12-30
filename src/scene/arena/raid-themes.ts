@@ -314,15 +314,15 @@ const MURSAAT_OVERSEER: Theme = {
 };
 const SAMAROG: Theme = {
   platform: {
-    floor: stone(210, 6, 28, { paving: "yard", markings: 0, dirt: 0 }),
+    floor: stone(210, 6, 23, { paving: "yard", markings: 0, dirt: 0 }),
     isFlat: true, wall: 0x33383a, depth: 1500,
   },
   sky: [0x1a2830, 0x7f9aa6, 0x1d282d],
   clouds: 0x8ba3ae,
   fog: { color: 0x5f7c88, near: 46, far: 235 },
-  sun: { color: 0xfff0dc, intensity: 2.9, direction: COURT_SUN },
-  ambient: { sky: 0x9db6cf, ground: 0x4a4a40, intensity: 1.25 },
-  glimmer: 0.2,
+  sun: { color: 0xfff0dc, intensity: 2.3, direction: COURT_SUN },
+  ambient: { sky: 0x9db6cf, ground: 0x4a4a40, intensity: 1 },
+  glimmer: 0.14,
   below: { kind: "ground", color: 0x20261f, depth: COURT_DEPTH, ground: COURT_GROUND },
   props: [],
   scenery: [

@@ -7,6 +7,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Added
 
 - **Setting:** the scenery around the arena can be turned off for slower computers.
+- **Setting:** a frame rate limit from 30 to 144 pictures per second, 60 unless changed.
 - **Keep Construct:** the mechanics count the white and red orbs that each player collected, and the Magic Blast of the boss for orbs that nobody collected is shown.
 - **Icon:** the app has a new icon.
 - **Search:** logs are also found by the character or account name of a player.
@@ -34,6 +35,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Fixed
 
+- **Vale Guardian:** the pylons shine less brightly.
+- **Samarog:** the court is a bit darker.
 - **Broken King, Eater of Souls and Eyes:** a log of them that arcdps saved as River of Souls shows the right boss and the right place, no longer an empty space.
 - **Minister Li:** the Enforcer, Mindblade, Ritualist, Mech Rider and Sniper vanish when they are defeated.
 

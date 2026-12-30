@@ -61,3 +61,11 @@ export class Player {
     for (const listener of this.listeners) listener();
   }
 }
+
+/** When the frame after this one is due, or undefined while this one comes too early for the limit. */
+export function nextFrameDue(due: number, now: number, frameRate: number): number | undefined {
+  /* the screen's frames are never exactly on time */
+  if (now < due - 1) return undefined;
+  /* from the due time and not from now, or 60 on a screen with 144 Hz would become 48 */
+  return Math.max(due + 1000 / frameRate, now);
+}

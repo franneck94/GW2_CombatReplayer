@@ -20,7 +20,7 @@
     "update-heights": "node --no-warnings --experimental-transform-types scripts/update-floor-heights.ts",
     "build:desktop": "npm run build && vite build --config desktop/vite.config.ts",
     "desktop": "npm run build:desktop && electron .",
-    "clean:release": "node -e \"fs.rmSync('release', { recursive: true, force: true, maxRetries: 5 })\"",
+    "clean:release": "node -e \"if (fs.existsSync('release')) for (const name of fs.readdirSync('release')) fs.rmSync('release/' + name, { recursive: true, force: true, maxRetries: 5 })\"",
     "package": "npm run build:desktop && npm run clean:release && electron-builder --win --publish never"
   },
   "dependencies": {

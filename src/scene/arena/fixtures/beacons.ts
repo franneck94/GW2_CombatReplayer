@@ -50,9 +50,9 @@ export function buildBeacons(fixtures: Fixture[], { detail }: FixtureStyle): Par
       return new Matrix4().compose(new Vector3(0, 0, 1.9).applyQuaternion(turn), turn, new Vector3(7.4, 13, 1));
     });
     const glow = buildStream("fire", color.getHex(), sheets, detail);
-    glow.color.multiplyScalar(0.4);
+    glow.color.multiplyScalar(0.18);
     /* on the side of the arena */
-    const light = new PointLight(color, 190, 28, 1.7);
+    const light = new PointLight(color, 55, 28, 1.7);
     light.position.set(3.6, 2, 0);
     const stand = new Mesh(body, stone);
     stand.castShadow = stand.receiveShadow = true;
