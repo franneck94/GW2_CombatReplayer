@@ -1,10 +1,11 @@
 /* The tooltips of skills with their description, which comes from the official API when it is needed for the first time */
-import { buffs, skills } from "../data/index.ts";
-import { element } from "./dom.ts";
+import { buffs, iconUrl, skills } from "../data/index.ts";
+import { element, icon } from "./dom.ts";
 
-interface Fact {
-  type: string;
+export interface Fact {
+  type?: string;
   text?: string;
+  icon?: string;
   value?: number | boolean;
   duration?: number;
   distance?: number;
@@ -12,16 +13,22 @@ interface Fact {
   hit_count?: number;
   dmg_multiplier?: number;
   status?: string;
+  description?: string;
   apply_count?: number;
   field_type?: string;
   finisher_type?: string;
+  target?: string;
+  /** What has to be active for a buff, like an attunement */
+  prefix?: { icon?: string; status?: string };
 }
 interface Description {
   description?: string;
   facts?: Fact[];
 }
 
-const API = "https://api.guildwars2.com/v2/skills?v=latest&ids=";
+/** The symbol of the game beside the recharge */
+const RECHARGE = "r/D767B963D120F077C3B163A05DC05A7317D7DB70/156651";
+const API = "https://api.guildwars2.com/v2/skills?v=latest&lang=en&ids=";
 const descriptions = new Map<number, Promise<Description | undefined>>();
 
 function loadDescription(id: number): Promise<Description | undefined> {
@@ -39,36 +46,44 @@ function loadDescription(id: number): Promise<Description | undefined> {
 /** The texts have tags for colors. */
 const plain = (text: string) => text.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "");
 
-function describeFact(fact: Fact): string | undefined {
-  const label = fact.text ?? "";
-  switch (fact.type) {
+const rounded = (value: number) => value.toLocaleString("en", { maximumFractionDigits: 3 });
+
+/** As in the game, but damage is a factor for the power of the player, which is not in the logs. Like there it is that of all hits together. */
+export function describeFact({ type, text, value, duration, distance, percent, hit_count: hits = 1, dmg_multiplier: factor, status, description, field_type: field, finisher_type: finisher, target }: Fact): string | undefined {
+  const label = plain(text ?? target ?? "");
+  const seconds = duration ? `(${rounded(duration)}s)` : "";
+  switch (type) {
+    case "Recharge":
+    case "BuffArray":
+      return undefined;
     case "Damage":
-      return `${label}${fact.hit_count && fact.hit_count > 1 ? ` (${fact.hit_count}×)` : ""}: ${fact.dmg_multiplier?.toFixed(2)}`;
+      return factor === undefined ? undefined : `${label}${hits > 1 ? `(${hits}x)` : ""}: ${rounded(factor * hits)}`;
     case "Buff":
     case "PrefixedBuff":
-      return fact.status ? `${fact.status}${fact.apply_count && fact.apply_count > 1 ? ` ×${fact.apply_count}` : ""}${fact.duration ? ` (${fact.duration} s)` : ""}` : undefined;
+      return status && `${status}${seconds}${description ? `: ${plain(description)}` : ""}`;
+    case "ComboField":
+      return `${label}: ${field}`;
+    case "ComboFinisher":
+      return `${label}: ${finisher}${percent && percent < 100 ? ` (${percent}%)` : ""}`;
+    case "StunBreak":
+      return "Breaks Stun";
     case "Time":
     case "Duration":
-    case "Recharge":
-      return fact.type === "Recharge" ? undefined : `${label}: ${fact.duration ?? fact.value} s`;
-    case "Distance":
-    case "Radius":
-      return `${label}: ${fact.distance ?? fact.value}`;
-    case "Percent":
-      return `${label}: ${fact.percent}%`;
-    case "Range":
-    case "Number":
-      return `${label}: ${fact.value}`;
-    case "StunBreak":
-    case "Unblockable":
-      return label;
-    case "ComboField":
-      return `Combo field: ${fact.field_type}`;
-    case "ComboFinisher":
-      return `Combo finisher: ${fact.finisher_type}`;
-    default:
-      return undefined;
+      return `${label}: ${rounded(duration ?? Number(value))}s`;
+    default: {
+      const amount = percent !== undefined ? `${rounded(percent)}%` : distance ?? value;
+      return typeof amount === "number" ? `${label}: ${rounded(amount)}` : typeof amount === "string" ? `${label}: ${amount}` : label || undefined;
+    }
   }
+}
+
+/** One line with its symbol. That of a buff has the number of its stacks. */
+function factRow(fact: Fact): HTMLElement | undefined {
+  const text = describeFact(fact);
+  if (!text) return undefined;
+  const { icon: url, prefix, apply_count: stacks = 1 } = fact;
+  const symbol = element(".symbol", icon(url ?? ""), stacks > 1 ? element("span.stacks", String(stacks)) : undefined);
+  return element(".fact", prefix?.icon ? element(".symbol", icon(prefix.icon)) : undefined, symbol, element("span", text));
 }
 
 export class Tooltip {
@@ -99,28 +114,34 @@ export class Tooltip {
 
   private showBuff(id: number, target: HTMLElement): void {
     const remaining = Number(target.dataset.remaining ?? 0);
-    this.root.replaceChildren(element("strong", buffs[id]?.name ?? this.nameOf(id)), remaining > 0 && remaining < 600 ? element("span.fact", `${remaining} s left`) : "", target.dataset.note ? element("span.fact", target.dataset.note) : "");
+    this.root.replaceChildren(element("strong", buffs[id]?.name ?? this.nameOf(id)), remaining > 0 && remaining < 600 ? element("span.note", `${remaining} s left`) : "", target.dataset.note ? element("span.note", target.dataset.note) : "");
     this.place(target);
   }
 
   private async showSkill(id: number, target: HTMLElement): Promise<void> {
     const recharge = skills[id]?.recharge;
-    const title = element(".title", element("strong", skills[id]?.name || this.nameOf(id) || "Unknown skill"), recharge ? element("span.recharge", `${recharge} s`) : undefined);
+    const title = element(".title", element("strong", skills[id]?.name || this.nameOf(id) || "Unknown skill"), recharge ? element("span.recharge", String(recharge), icon(iconUrl(RECHARGE))) : undefined);
     this.root.replaceChildren(title);
     this.place(target);
     if (id < 0) return;
     const details = await loadDescription(id);
     if (this.current !== target || !details) return;
-    const facts = (details.facts ?? []).map(describeFact).filter((fact) => fact !== undefined);
-    this.root.append(details.description ? element("p", plain(details.description)) : "", ...facts.slice(0, 12).map((fact) => element("span.fact", fact)));
+    /* the API has the range first, the game has it last */
+    const facts = (details.facts ?? []).toSorted((a, b) => Number(a.type === "Range") - Number(b.type === "Range"));
+    this.root.append(details.description ? element("p", plain(details.description)) : "", ...facts.map(factRow).filter((row) => row !== undefined));
     this.place(target);
   }
 
   private place(target: HTMLElement): void {
     const box = target.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = this.root;
-    const left = Math.max(8, Math.min(window.innerWidth - width - 8, box.left + box.width / 2 - width / 2));
-    const top = box.top - height - 10 > 8 ? box.top - height - 10 : box.bottom + 10;
+    const inside = (value: number, size: number, room: number) => Math.max(8, Math.min(room - size - 8, value));
+    const [above, below] = [box.top - height - 10, box.bottom + 10];
+    const hasRoom = above > 8 || below + height + 8 < window.innerHeight;
+    /* a long one that fits neither above nor below stands beside it */
+    const beside = box.right + width + 18 < window.innerWidth ? box.right + 10 : box.left - width - 10;
+    const left = inside(hasRoom ? box.left + box.width / 2 - width / 2 : beside, width, window.innerWidth);
+    const top = inside(above > 8 ? above : hasRoom ? below : above, height, window.innerHeight);
     this.root.style.transform = `translate(${left}px, ${top}px)`;
   }
 }

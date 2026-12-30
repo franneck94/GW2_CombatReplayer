@@ -14,6 +14,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Skills:** the tooltip of a skill looks like in the game, with the symbol of each fact, what boons and conditions do, and healing and barrier. The damage is that of all hits together, still as a factor, and all texts are in English.
 - **Filters:** the character or account name of a player has its own field in the filters of the list of logs, and is no longer part of the search.
 - **Greer:** the green circles are filled with green from the start, and still show when they go off.
 - **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
