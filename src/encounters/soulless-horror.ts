@@ -134,7 +134,7 @@ export const soullessHorror: EncounterModule = {
       const ring = { kind: "doughnut" as const, size: [VORTEX.inner, VORTEX.outer], point };
       replay.shapes.push(
         area({ size: [VORTEX.inner], point, start: time, end: hit, color: BLOOD, opacity: 0.4, isGrowing: true }),
-        area({ size: [VORTEX.inner], point, start: hit, end: hit + FLASH, color: "#ff5a2a", opacity: 0.9, style: "fire" }),
+        area({ size: [VORTEX.inner], point, start: hit, end: hit + FLASH, color: WARNING, opacity: 0.5 }),
         area({ ...ring, start: time, end: hit, color: WARNING, isOutline: true }),
         area({ ...ring, start: hit, end: last, color: WARNING, opacity: 0.3, isGrowing: true }),
         area({ ...ring, start: last, end: last + FLASH, color: COLD, opacity: 0.95, style: "shards" }),

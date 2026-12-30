@@ -36,6 +36,8 @@ What changed for each version of the GW2 Combat Replayer.
 ### Fixed
 
 - **Vale Guardian:** the pylons shine less brightly.
+- **Sabetha:** she turns with her flamethrower.
+- **Soulless Horror:** the inner circle of the vortex is marked like other attacks and no longer burns.
 - **Samarog:** the court is a bit darker.
 - **Broken King, Eater of Souls and Eyes:** a log of them that arcdps saved as River of Souls shows the right boss and the right place, no longer an empty space.
 - **Minister Li:** the Enforcer, Mindblade, Ritualist, Mech Rider and Sniper vanish when they are defeated.

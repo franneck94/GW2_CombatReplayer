@@ -172,6 +172,18 @@ export const gorseval: EncounterModule = {
   },
 };
 
+/** The log does not say that she turns with the flames, so her facing is written over while they burn. */
+function turnWith(actor: Actor, from: number, start: number, end: number, rotation: number, spin: number): void {
+  const { times, values } = actor.facing;
+  const after = facingAt(actor.facing, end, rotation);
+  const samples = Array.from(times, (time, index): [number, number] => [time, values[index]]).filter(([time]) => time < from || time > end);
+  samples.push([from, rotation]);
+  for (let time = start; time < end; time += 100) samples.push([time, rotation + (spin * (time - start)) / 1000]);
+  samples.push([end, after]);
+  samples.sort(([a], [b]) => a - b);
+  actor.facing = { times: Int32Array.from(samples, ([time]) => time), values: Float32Array.from(samples, ([, value]) => value) };
+}
+
 export const sabetha: EncounterModule = {
   effects: [FLAK.name],
   looks: {
@@ -193,6 +205,7 @@ export const sabetha: EncounterModule = {
       const [start, end] = [cast.start + warning, Math.min(cast.start + warning + duration, replay.end)];
       if (!positionAt(actor.path, cast.start, place)) continue;
       const rotation = facingAt(actor.facing, cast.start, 0);
+      turnWith(actor, cast.start, start, end, rotation, spin);
       const point: [number, number, number] = [place.x, place.y, place.z];
       const ahead = (distance: number): [number, number, number] => [place.x + Math.cos(rotation) * distance, place.y + Math.sin(rotation) * distance, place.z + 45];
       replay.links.push({ kind: "arrow", from: ahead(60), to: ahead(640), start: cast.start, end: start, color: "#ff9a2a", width: 130 });
