@@ -63,7 +63,7 @@ In the view **Broadcast**, the camera chooses the player by itself: it follows w
 
 The timeline shows the phases, the health of the boss, and who was downed or died. For some bosses it also marks their mechanics, like the black oils of Deimos, the greens of Cairn or the dips of Dhuum; hovering over a mark says what it is. The settings are behind the gear at the top right.
 
-The 📷 at the right end of the timeline saves a picture of the scene as a PNG, without the interface and the names of players. A small line in its corner says that it was made with the GW2 Combat Replayer.
+The 📷 at the right end of the timeline copies a picture of the window to the clipboard, with the interface and the names of players. In a browser you have to allow the capture each time. A small line at the top says that it was made with the GW2 Combat Replayer.
 
 At the start of a fight, a picture of the boss is shown for two seconds.
 

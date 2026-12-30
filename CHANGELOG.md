@@ -9,7 +9,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Setting:** the scenery around the arena can be turned off for slower computers.
 - **Setting:** a frame rate limit from 30 to 144 pictures per second, 60 unless changed.
 - **Setting:** how many seconds the arrow keys and the buttons beside play go back and forward, 5 unless changed.
-- **Screenshots:** the 📷 in the timeline saves a picture of the scene without the interface and names, with a small watermark of the replayer in the corner.
+- **Screenshots:** the 📷 in the timeline copies a picture of the window with the interface and names to the clipboard, with a small watermark of the replayer at the top.
 - **Keep Construct:** the mechanics count the white and red orbs that each player collected, and the Magic Blast of the boss for orbs that nobody collected is shown.
 - **Icon:** the app has a new icon.
 - **Search:** logs are also found by the character or account name of a player.
@@ -22,6 +22,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Changed
 
 - **Mode filter:** NM, CM and LCM are tick boxes, so legendary challenge mode can be filtered on its own.
+- **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
 - **Free cam:** the view Arena has a new name. Its camera flies freely, and starts where it was in the view before. `W` goes where it looks, `A` `S` `D` accordingly, `Space` up and `Shift` down. Dragging turns it on the spot, no longer around the arena. Play and pause is `P` there, which also works in all other views.
 - **Damage numbers:** all stacks of a condition have one number for each tick, with the icon of the condition in front, like in the game.
 - **Arenas:** new scenery after the game, with true shapes and heights:

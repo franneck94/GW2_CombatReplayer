@@ -38,6 +38,15 @@ function bombsOf(bomber: Actor): GroundShape[] {
   });
 }
 
+/** The Broken King: players have to stand in the green circles of Hailstorm, and Numbing Breach is ice. */
+export const brokenKingStatue: EncounterModule = {
+  looks: {
+    BrokenKingHailstormGreen: { color: "#22d34a" },
+    BrokenKingNumbingBreachIndicator: { color: "#2f8fd8" },
+    BrokenKingNumbingBreachDamage: { color: "#2f8fd8", opacity: 0.45 },
+  },
+};
+
 export const riverOfSouls: EncounterModule = {
   bossOf: ({ hits }) => hits.find(({ target, isFoe }) => isFoe && target?.kind === "npc" && STATUE_BOSSES.includes(target.speciesId))?.target?.speciesId,
   adjust({ events, replay, actorOf }) {

@@ -72,6 +72,12 @@ function start(): void {
     return isLogs ? answerLogs(request, path.slice(ROUTE.length), setting) : answerPage(path);
   });
   session.defaultSession.webRequest.onHeadersReceived(REPORT_FRAMES, ({ responseHeaders = {} }, answer) => answer({ responseHeaders: withoutFrameBan(responseHeaders) }));
+  /* the screenshot button captures the window of the replayer itself */
+  session.defaultSession.setDisplayMediaRequestHandler((_request, answer) => {
+    const [window] = BrowserWindow.getAllWindows();
+    /* the window as Windows shows it, with its title bar */
+    answer(window ? { video: { id: window.getMediaSourceId(), name: window.getTitle() } } : {});
+  });
   openWindow();
 }
 

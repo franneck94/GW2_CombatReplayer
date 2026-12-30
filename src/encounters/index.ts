@@ -16,7 +16,7 @@ import { twinLargos } from "./mythwright.ts";
 import { cosmicObservatory } from "./observatory.ts";
 import { qadimThePeerless } from "./peerless.ts";
 import { qadim } from "./qadim.ts";
-import { riverOfSouls } from "./river-of-souls.ts";
+import { brokenKingStatue, riverOfSouls } from "./river-of-souls.ts";
 import { sabir } from "./sabir.ts";
 import { matthias, slothasor } from "./salvation-pass.ts";
 import { soullessHorror } from "./soulless-horror.ts";
@@ -44,6 +44,7 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   Deimos: deimos,
   SoullessHorror: soullessHorror,
   River: riverOfSouls,
+  StatueOfIce: brokenKingStatue,
   Dhuum: dhuum,
   ConjuredAmalgamate: conjuredAmalgamate,
   TwinLargos: twinLargos,

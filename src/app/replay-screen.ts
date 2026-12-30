@@ -22,7 +22,7 @@ import { indexAt } from "../replay/tracks.ts";
 import type { CameraMode } from "../scene/camera-rig.ts";
 import { World } from "../scene/world.ts";
 import { nextFrameDue, Player } from "./player.ts";
-import { saveScreenshot } from "./screenshot.ts";
+import { copyScreenshot } from "./screenshot.ts";
 import { buildSettings, loadSettings, type Settings } from "./settings.ts";
 
 const TARGET_INTERVAL = 250;
@@ -81,7 +81,7 @@ export class ReplayScreen {
   private lastFrame = 0;
   private frameDue = 0;
   private isClosed = false;
-  private wantsScreenshot = false;
+  private readonly screenshotButton = element("button.screenshot", "📷");
 
   static async create(container: HTMLElement, replay: Replay, onClose: () => void): Promise<ReplayScreen> {
     const stage = element(".stage");
@@ -273,10 +273,19 @@ export class ReplayScreen {
     return [this.behindButton, ...buttons];
   }
 
+  private showScreenshotResult(mark: string): void {
+    this.screenshotButton.textContent = mark;
+    setTimeout(() => (this.screenshotButton.textContent = "📷"), 1500);
+  }
+
   private buildScreenshotButton(): HTMLElement {
-    const button = element("button.screenshot", "📷");
-    button.title = "Save a picture of the scene, without the interface and names";
-    button.onclick = () => (this.wantsScreenshot = true);
+    const button = this.screenshotButton;
+    button.title = "Copy a picture of the window, with the interface and names";
+    button.onclick = () =>
+      void copyScreenshot().then(
+        () => this.showScreenshotResult("✔"),
+        () => this.showScreenshotResult("✖"),
+      );
     return button;
   }
 
@@ -361,10 +370,6 @@ export class ReplayScreen {
     }
 
     this.world.render(time, elapsed / 1000, this.selected, this.target, this.chosenTarget);
-    if (this.wantsScreenshot) {
-      this.wantsScreenshot = false;
-      saveScreenshot(this.world.canvas, this.replay.name, time);
-    }
     if (!(Math.abs(time - this.lastTargetSearch) < TARGET_INTERVAL)) {
       this.lastTargetSearch = time;
       this.target = this.findTarget(time);
