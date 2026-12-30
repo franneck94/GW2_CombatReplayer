@@ -4,7 +4,7 @@
  */
 import type { EventCursor, RawLog } from "../../evtc/reader.ts";
 import { AnimationEnd, ArcBuild, ContentType, Result, StateChange } from "../../evtc/statechange.ts";
-import { DefianceState, HitKind, LifeState, type Cast, type Control, type PathTrack, type SquadMarker, type StateTrack } from "../model.ts";
+import { DefianceState, HitKind, HitTrait, LifeState, type Cast, type Control, type PathTrack, type SquadMarker, type StateTrack } from "../model.ts";
 import { StepTrackBuilder } from "../tracks.ts";
 import { AgentTable, type Agent } from "./agents.ts";
 import { BuffStacks } from "./buff-stacks.ts";
@@ -98,6 +98,8 @@ export interface RawHit {
   isFriend: boolean;
   /** How much of the amount a barrier took */
   barrier: number;
+  /** See HitTrait */
+  traits: number;
 }
 
 export interface RawBuffApply {
@@ -228,6 +230,16 @@ function hitKind(event: EventCursor): number | undefined {
     default:
       return undefined;
   }
+}
+
+function hitTraits(event: EventCursor): number {
+  return HitTrait.Strike
+    | (event.result === Result.Critical ? HitTrait.Critical : 0)
+    | (event.result === Result.Glancing ? HitTrait.Glancing : 0)
+    | (event.isNinety ? HitTrait.Ninety : 0)
+    | (event.isFifty ? HitTrait.Fifty : 0)
+    | (event.isMoving & 1 ? HitTrait.Moving : 0)
+    | (event.isFlanking ? HitTrait.Flanking : 0);
 }
 
 class EventCollector implements Events {
@@ -479,7 +491,7 @@ class EventCollector implements Events {
       if (event.buffDamage <= 0) return;
       /* since buffs have their own type, the part that the barrier took can be in the overstack */
       const barrier = event.isShields ? (this.hasBuffStates && event.overstack) || event.buffDamage : 0;
-      this.hits.push({ time, source, target, skill: event.skill, amount: event.buffDamage, kind: HitKind.Condition, isFoe: event.iff === 1, isFriend: event.iff === 0, barrier });
+      this.hits.push({ time, source, target, skill: event.skill, amount: event.buffDamage, kind: HitKind.Condition, isFoe: event.iff === 1, isFriend: event.iff === 0, barrier, traits: 0 });
       return;
     }
     if (event.result === Result.CrowdControl) {
@@ -492,7 +504,7 @@ class EventCollector implements Events {
     /* that somebody was killed or downed is not damage of its own */
     const isSignal = event.result === Result.KillingBlow || event.result === Result.Downed;
     const barrier = event.isShields ? event.overstack : 0;
-    this.hits.push({ time, source, target, skill: event.skill, amount: isSignal ? 0 : Math.max(0, event.value), kind, isFoe: event.iff === 1, isFriend: event.iff === 0, barrier });
+    this.hits.push({ time, source, target, skill: event.skill, amount: isSignal ? 0 : Math.max(0, event.value), kind, isFoe: event.iff === 1, isFriend: event.iff === 0, barrier, traits: hitTraits(event) });
   }
 
   private startCast(event: EventCursor, agent: Agent): void {

@@ -1,6 +1,7 @@
 import { BossIntro, loadBossPicture } from "../hud/boss-intro.ts";
 import { CombatText } from "../hud/combat-text.ts";
 import { DamageMeter } from "../hud/damage-meter.ts";
+import { DamageWindow } from "../hud/damage-window.ts";
 import { element, formatTime } from "../hud/dom.ts";
 import { makeDraggable } from "../hud/draggable.ts";
 import { EventFeed } from "../hud/event-feed.ts";
@@ -21,6 +22,7 @@ import { indexAt } from "../replay/tracks.ts";
 import type { CameraMode } from "../scene/camera-rig.ts";
 import { World } from "../scene/world.ts";
 import { nextFrameDue, Player } from "./player.ts";
+import { saveScreenshot } from "./screenshot.ts";
 import { buildSettings, loadSettings, type Settings } from "./settings.ts";
 
 const TARGET_INTERVAL = 250;
@@ -52,6 +54,7 @@ export class ReplayScreen {
   private readonly allyBars: AllyBars;
   private readonly squad: SquadPanel;
   private readonly meter: DamageMeter;
+  private readonly damageWindow: DamageWindow;
   /** The players that were clicked away in the squad panel */
   private readonly hiddenPlayers = new Set<number>();
   private readonly minimap: Minimap;
@@ -65,8 +68,9 @@ export class ReplayScreen {
   private readonly cameraButtons = new Map<ViewMode, HTMLButtonElement>();
   private readonly behindButton = element("button.behind", "Behind");
   private readonly cleanup = new AbortController();
-  /** Puts the window of the damage meter where the user dragged it */
+  /** Put the windows where the user dragged them */
   private readonly placeMeter: () => void;
+  private readonly placeDamageWindow: () => void;
   private readonly broadcast: Broadcast;
   private viewMode: ViewMode = "follow";
   private selected: number;
@@ -77,6 +81,7 @@ export class ReplayScreen {
   private lastFrame = 0;
   private frameDue = 0;
   private isClosed = false;
+  private wantsScreenshot = false;
 
   static async create(container: HTMLElement, replay: Replay, onClose: () => void): Promise<ReplayScreen> {
     const stage = element(".stage");
@@ -115,9 +120,10 @@ export class ReplayScreen {
     this.combatText = new CombatText(replay, world);
     this.phaseBanner = new PhaseBanner(replay.phases);
     this.bossIntro = new BossIntro(picture);
-    this.timeline = new Timeline(replay, this.player, (actor) => this.nameOf(replay.actors[actor]), ...this.buildCameraButtons());
+    this.timeline = new Timeline(replay, this.player, (actor) => this.nameOf(replay.actors[actor]), ...this.buildCameraButtons(), this.buildScreenshotButton());
     const settings = buildSettings(this.settings, () => this.applySettings());
-    this.meter = new DamageMeter(replay, (mode) => settings.setDamageMeter(mode), (value) => settings.setMeterValue(value), select);
+    this.meter = new DamageMeter(replay, (mode) => settings.setDamageMeter(mode), (value) => settings.setMeterValue(value), select, (actor) => this.damageWindow.toggle(actor));
+    this.damageWindow = new DamageWindow(replay, (actor) => this.nameOf(actor));
 
     const close = element("button.close", "← Logs");
     close.onclick = onClose;
@@ -134,6 +140,7 @@ export class ReplayScreen {
       this.skillBar.root,
       element(".bottom-right", this.minimap.root),
       this.timeline.root,
+      this.damageWindow.root,
     );
     this.root.append(stage, this.labels.root, this.combatText.root, this.hud, new Tooltip(this.hud, skillName).root, buildSkillIcons(replay.actors));
     this.placeMeter = makeDraggable(this.meter.root, this.meter.head, {
@@ -143,6 +150,7 @@ export class ReplayScreen {
       onPlace: (place) => settings.setMeterPlace(place),
       signal: this.cleanup.signal,
     });
+    this.placeDamageWindow = makeDraggable(this.damageWindow.root, this.damageWindow.head, { home: this.hud, floating: this.hud, place: null, onPlace: () => {}, signal: this.cleanup.signal });
 
     this.selected = replay.actors.find((actor) => actor.isRecorder)?.id ?? replay.actors.findIndex((actor) => actor.kind === "player");
     this.select(this.selected);
@@ -225,6 +233,8 @@ export class ReplayScreen {
     this.labels.root.hidden = !settings.showsLabels;
     this.root.style.setProperty("--ui", String(settings.interfaceSize));
     this.placeMeter();
+    this.placeDamageWindow();
+    this.timeline.setSkip(settings.skipSeconds);
     this.labels.setNames((actor) => this.nameOf(actor));
     this.squad.setNames((actor) => this.nameOf(actor));
     this.meter.setNames((actor) => this.nameOf(actor));
@@ -263,6 +273,13 @@ export class ReplayScreen {
     return [this.behindButton, ...buttons];
   }
 
+  private buildScreenshotButton(): HTMLElement {
+    const button = element("button.screenshot", "📷");
+    button.title = "Save a picture of the scene, without the interface and names";
+    button.onclick = () => (this.wantsScreenshot = true);
+    return button;
+  }
+
   private listen(): void {
     const { signal } = this.cleanup;
     const { canvas } = this.world;
@@ -282,7 +299,7 @@ export class ReplayScreen {
     if (event.defaultPrevented) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.ctrlKey || event.altKey || event.metaKey) return;
     const { player } = this;
-    const step = event.shiftKey ? 1000 : 5000;
+    const step = event.shiftKey ? 1000 : this.settings.skipSeconds * 1000;
     const actions: Record<string, () => void> = {
       Space: () => player.toggle(),
       KeyP: () => player.toggle(),
@@ -344,6 +361,10 @@ export class ReplayScreen {
     }
 
     this.world.render(time, elapsed / 1000, this.selected, this.target, this.chosenTarget);
+    if (this.wantsScreenshot) {
+      this.wantsScreenshot = false;
+      saveScreenshot(this.world.canvas, this.replay.name, time);
+    }
     if (!(Math.abs(time - this.lastTargetSearch) < TARGET_INTERVAL)) {
       this.lastTargetSearch = time;
       this.target = this.findTarget(time);
@@ -354,6 +375,7 @@ export class ReplayScreen {
     this.allyBars.update(time);
     this.squad.update(time, this.meter.target);
     this.meter.update(time);
+    this.damageWindow.update(time, this.meter.target);
     this.minimap.update(time, this.world.views, this.selected, this.replay.bosses);
     this.feed.update(time);
     this.timeline.update();

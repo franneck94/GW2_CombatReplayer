@@ -229,6 +229,9 @@ export const HitKind = {
   Defiance: 9,
 } as const;
 
+/** What arcdps notes about a strike, as bits that are added up. Conditions have none of them. */
+export const HitTrait = { Strike: 1, Critical: 2, Glancing: 4, Ninety: 8, Fifty: 16, Moving: 32, Flanking: 64 } as const;
+
 /** All hits in the order of their time */
 export interface Hits {
   times: Int32Array;
@@ -253,6 +256,10 @@ export interface DamageSum {
   all: Float64Array;
   /** Only that against the bosses */
   boss: Float64Array;
+  /** The skill of each of these hits, 0 in a report */
+  skills: Int32Array;
+  /** See HitTrait, 0 in a report */
+  traits: Uint8Array;
 }
 
 /** Visual effects of which only the place and the duration are known */

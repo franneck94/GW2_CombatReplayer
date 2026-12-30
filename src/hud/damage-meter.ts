@@ -32,7 +32,7 @@ interface Row {
 }
 
 /** Like 16.24M or 812.4k */
-function formatDamage(value: number): string {
+export function formatDamage(value: number): string {
   if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
   if (value >= 1e3) return `${(value / 1e3).toFixed(1)}k`;
   return String(value);
@@ -71,6 +71,8 @@ export class DamageMeter {
     onMode: (mode: MeterMode) => void,
     onValue: (value: MeterValue) => void,
     onSelect: (actor: number) => void,
+    /** A click on the damage of a player */
+    onDetails: (actor: number) => void,
   ) {
     const hitsBoss = (sums: DamageSum[]) => sums.some((sum) => (sum.boss.at(-1) ?? 0) > 0);
     this.hasBoss = { damage: hitsBoss(replay.damage), cc: hitsBoss(replay.cc) };
@@ -99,7 +101,10 @@ export class DamageMeter {
       const row = buildRow(element("button.row"), actor ? icon(specIcon(actor.spec, actor.profession), "spec") : element("span.spec"));
       if (actor) {
         row.root.dataset.profession = actor.profession;
-        row.root.onclick = () => onSelect(actor.id);
+        row.root.onclick = () => {
+          onSelect(actor.id);
+          if (this.value === "damage") onDetails(actor.id);
+        };
       }
       setStyle(row.root, "--color", PROFESSION_COLORS[actor?.profession ?? ""] ?? "#8a8578");
       this.rows.set(sum.player, row);

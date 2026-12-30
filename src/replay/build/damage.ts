@@ -14,7 +14,7 @@ const WITHOUT_BARRIER = new Set([21105, 21089, 21964]);
 const SWORD_SKILL = 52370;
 
 export function buildDamage(hits: RawHit[], actors: Actor[], idOf: (agent: Agent | undefined) => number): { damage: DamageSum[]; cc: DamageSum[] } {
-  const newSum = () => ({ times: [] as number[], all: [] as number[], boss: [] as number[] });
+  const newSum = () => ({ times: [] as number[], all: [] as number[], boss: [] as number[], skills: [] as number[], traits: [] as number[] });
   const newSums = () => ({ damage: newSum(), cc: newSum() });
   const sums = new Map(actors.filter((actor) => actor.kind === "player").map((actor) => [actor.id, newSums()]));
   /* hits are nearly in order, but the sums need them exactly so */
@@ -37,8 +37,12 @@ export function buildDamage(hits: RawHit[], actors: Actor[], idOf: (agent: Agent
     sum.times.push(hit.time);
     sum.all.push((sum.all.at(-1) ?? 0) + amount);
     sum.boss.push((sum.boss.at(-1) ?? 0) + (isBoss ? amount : 0));
+    sum.skills.push(hit.skill);
+    sum.traits.push(hit.traits);
   }
   const listOf = (value: "damage" | "cc") =>
-    [...sums].map(([player, own]) => ({ player, times: Int32Array.from(own[value].times), all: Float64Array.from(own[value].all), boss: Float64Array.from(own[value].boss) }));
+    [...sums].map(([player, { [value]: sum }]) => ({
+      player, times: Int32Array.from(sum.times), all: Float64Array.from(sum.all), boss: Float64Array.from(sum.boss), skills: Int32Array.from(sum.skills), traits: Uint8Array.from(sum.traits),
+    }));
   return { damage: listOf("damage"), cc: listOf("cc") };
 }

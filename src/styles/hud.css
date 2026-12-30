@@ -46,6 +46,7 @@
 .hud button,
 .hud select,
 .hud .damage-meter,
+.hud .damage-window,
 .hud [data-skill],
 .hud [data-buff],
 .hud .minimap,
@@ -469,6 +470,154 @@
 
 .damage-meter .gear .columns .spec {
   vertical-align: middle;
+}
+
+/* The damage of one player, with the look of arcdps */
+.damage-window {
+  top: 130px;
+  left: 396px;
+  display: flex;
+  flex-direction: column;
+  width: 780px;
+  border: 1px solid #000;
+  background: rgba(20, 20, 24, 0.9);
+  color: #d8d8d8;
+  font: 13px/18px Consolas, "Cascadia Mono", monospace;
+}
+
+.damage-window .head {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 4px;
+  color: var(--color);
+  cursor: move;
+  touch-action: none;
+}
+
+.hud .damage-window .head button {
+  width: 18px;
+  padding: 0;
+  line-height: 16px;
+}
+
+.damage-window .body {
+  display: flex;
+  height: 390px;
+}
+
+.damage-window .stats {
+  flex: none;
+  width: 200px;
+  padding: 0 6px 4px 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.damage-window .stat {
+  display: flex;
+  justify-content: space-between;
+}
+
+.damage-window .stat.none span:last-child {
+  color: #808080;
+}
+
+.damage-window .stat.gap {
+  margin-top: 5px;
+}
+
+.damage-window .main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.damage-window .graph {
+  position: relative;
+  flex: none;
+  height: 190px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #808080;
+}
+
+.damage-window .graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.damage-window polyline {
+  fill: none;
+  stroke: var(--color);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.damage-window polyline.boss {
+  opacity: 0.5;
+}
+
+.damage-window .line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f4f46a;
+}
+
+.damage-window .now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.damage-window .skill-list {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.damage-window .skill-row {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  height: 20px;
+  margin-bottom: 2px;
+  padding: 0 4px;
+  line-height: 20px;
+  text-shadow: 0 1px 1px #000;
+}
+
+.damage-window .skill-row .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--color);
+  opacity: 0.3;
+}
+
+.damage-window .skill-row span {
+  position: relative;
+}
+
+.damage-window .skill-row .rank {
+  width: 24px;
+  color: #f4f46a;
+}
+
+.damage-window .skill-row .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.damage-window .message {
+  padding: 4px;
+  color: #a0a0a0;
 }
 
 /* Those whom the squad has to keep alive. Below the button of the settings */

@@ -107,8 +107,23 @@ export class EventCursor {
   get buffRemove(): number {
     return this.view.getUint8(this.offset + 52);
   }
+  /** Whether the source had more than 90% of its health */
+  get isNinety(): number {
+    return this.view.getUint8(this.offset + 53);
+  }
+  /** Whether the target had less than 50% of its health */
+  get isFifty(): number {
+    return this.view.getUint8(this.offset + 54);
+  }
+  /** The first bit is for the source, the second one for the target */
+  get isMoving(): number {
+    return this.view.getUint8(this.offset + 55);
+  }
   get stateChange(): number {
     return this.view.getUint8(this.offset + 56);
+  }
+  get isFlanking(): number {
+    return this.view.getUint8(this.offset + 57);
   }
   /** Whether a barrier took some of the damage */
   get isShields(): number {

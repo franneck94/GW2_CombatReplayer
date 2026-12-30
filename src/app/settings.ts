@@ -34,6 +34,8 @@ export interface Settings {
   /** Most pictures per second */
   frameRate: number;
   interfaceSize: number;
+  /** How far the arrow keys and the buttons in the timeline go */
+  skipSeconds: number;
 }
 
 const DEFAULTS: Settings = {
@@ -56,6 +58,7 @@ const DEFAULTS: Settings = {
   resolution: 1,
   frameRate: 60,
   interfaceSize: 1,
+  skipSeconds: 5,
 };
 
 export function loadSettings(): Settings {
@@ -85,7 +88,7 @@ function choice<T extends string | number>(label: string, value: T, options: [va
 
 const KEYS: [key: string, action: string][] = [
   ["Space, P", "Play or pause"],
-  ["← →", "5 seconds, with shift 1 second"],
+  ["← →", "Back and forward, with shift 1 second"],
   ["↑ ↓", "Speed"],
   ["1 to 0, Tab", "Select a player"],
   ["C", "Back behind the player"],
@@ -131,6 +134,7 @@ export function buildSettings(settings: Settings, onChange: () => void): Setting
     choice("Damage numbers", settings.combatText, [["selected", "Selected player"], ["off", "Off"]], change("combatText")),
     meter,
     choice("Size of the interface", settings.interfaceSize, [[0.8, "Small"], [1, "Normal"], [1.2, "Large"], [1.4, "Larger"]], change("interfaceSize")),
+    choice("Skip back and forward", settings.skipSeconds, [1, 2, 3, 5, 10, 15, 20, 30, 60].map((seconds) => [seconds, `${seconds} s`]), change("skipSeconds")),
     checkbox("Red outline around the target", settings.outlinesTarget, change("outlinesTarget")),
     checkbox("Shining lights", settings.bloom, change("bloom")),
     checkbox("Shadows", settings.shadows, change("shadows")),

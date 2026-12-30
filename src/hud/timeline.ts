@@ -12,6 +12,8 @@ const POINT_REACH = 0.004;
 export class Timeline {
   readonly root: HTMLElement;
   private readonly playButton = element("button.play");
+  private readonly backButton = element("button.skip");
+  private readonly forwardButton = element("button.skip");
   private readonly clock = element("span.clock");
   private readonly speed = element("select.speed");
   private readonly head = element(".head");
@@ -33,16 +35,20 @@ export class Timeline {
     };
     this.playButton.title = "Play or pause (space or P, in the view Free cam only P)";
     this.playButton.onclick = () => player.toggle();
-    const skip = (seconds: number, label: string) => {
-      const button = element("button.skip", label);
-      button.title = `${Math.abs(seconds)} seconds ${seconds < 0 ? "back" : "forward"} (arrow ${seconds < 0 ? "left" : "right"})`;
-      button.onclick = () => player.seek(player.time + seconds * 1000);
-      return button;
-    };
-    this.root = element(".timeline", element(".controls", skip(-5, "−5"), this.playButton, skip(5, "+5"), this.clock, this.speed), this.track, element(".controls", ...controls));
+    this.root = element(".timeline", element(".controls", this.backButton, this.playButton, this.forwardButton, this.clock, this.speed), this.track, element(".controls", ...controls));
     this.listen();
     player.onChange(() => this.showState());
     this.showState();
+  }
+
+  /** How far the two buttons beside play go */
+  setSkip(seconds: number): void {
+    setText(this.backButton, `−${seconds}`);
+    setText(this.forwardButton, `+${seconds}`);
+    this.backButton.title = `${seconds} s back (arrow left)`;
+    this.forwardButton.title = `${seconds} s forward (arrow right)`;
+    this.backButton.onclick = () => this.player.seek(this.player.time - seconds * 1000);
+    this.forwardButton.onclick = () => this.player.seek(this.player.time + seconds * 1000);
   }
 
   update(): void {

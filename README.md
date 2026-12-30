@@ -46,7 +46,7 @@ The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then sh
 | Click on the icon of a player in the squad list | Hide this player with their pets and skills, click again to show them |
 | Click on an enemy | Keep it as the target, click again to undo |
 | `Space`, `P` | Play or pause, in the view Free cam only `P` |
-| `←` `→` | 5 seconds back or forward, with `Shift` 1 second |
+| `←` `→` | Back or forward by 5 seconds, or as chosen in the settings, with `Shift` by 1 second |
 | `↑` `↓` | Speed |
 | Drag, mouse wheel | Turn the camera, zoom. In the view Free cam, the camera turns on the spot and the wheel flies forward and back |
 | Mouse wheel or drag on the minimap | Zoom, look around |
@@ -63,11 +63,15 @@ In the view **Broadcast**, the camera chooses the player by itself: it follows w
 
 The timeline shows the phases, the health of the boss, and who was downed or died. For some bosses it also marks their mechanics, like the black oils of Deimos, the greens of Cairn or the dips of Dhuum; hovering over a mark says what it is. The settings are behind the gear at the top right.
 
+The 📷 at the right end of the timeline saves a picture of the scene as a PNG, without the interface and the names of players. A small line in its corner says that it was made with the GW2 Combat Replayer.
+
 At the start of a fight, a picture of the boss is shown for two seconds.
 
 The current target has a red outline, which can be turned off in the settings. Clicking somebody other than a boss makes them the target and also draws their hitbox on the ground.
 
 The damage meter below the squad list on the left shows the damage, the damage per second since the start of the fight and the share of each player up to the moment of the replay, on the bosses or on everything. Its CC view shows the damage on defiance bars in the same way. It counts like [Elite Insights](https://github.com/baaron4/GW2-Elite-Insights-Parser), and can be closed there or in the settings.
+
+A click on the damage of a player opens a window like that of arcdps: the damage per second over the whole fight with a line at the moment of the replay, and up to that moment the damage of each skill and numbers such as critical hits, flanking and cancelled skills. The bright part of a bar is the damage on the bosses. Another click closes it. A report only tells the damage of each second, so the skills and most numbers are missing there.
 
 Its Boons view shows who gave their subgroup Quickness and Alacrity: how much of the fight up to the moment of the replay each of the others had it from this player, like the group generation of Elite Insights. A report does not tell that over time, so the view is only there for logs.
 

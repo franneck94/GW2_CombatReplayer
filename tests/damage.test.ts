@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
 import { damageAt, damageTable } from "../src/replay/damage.ts";
-import { CONJURED_SWORD } from "../src/replay/model.ts";
+import { damageGraph, hitStats, skillDamage } from "../src/replay/damage-details.ts";
+import { CONJURED_SWORD, HitKind } from "../src/replay/model.ts";
 import { LogBuilder, type TestEvent } from "./log-builder.ts";
 
 const FIRST = 1000;
@@ -117,5 +118,46 @@ describe("damage meter", () => {
     const { idOf, sumOf } = sumsOf(log);
     /* the second one is long after the mech was there */
     expect(damageAt(sumOf(idOf("Second")), 9000, "all")).toBe(100);
+  });
+});
+
+describe("damage of one player", () => {
+  /* the bytes from 53 on: ninety, fifty and moving, and flanking after the type of the event */
+  const marks = (...values: number[]): Pick<TestEvent, "bytes"> => ({ bytes: [53, new Uint8Array(values)] });
+  const { replay, idOf, sumOf } = sumsOf(
+    fight()
+      .cast(START + 500, START + 2500, FIRST, 9)
+      .event(
+        hit(1000, FIRST, BOSS, 100, { result: 1, ...marks(1, 1, 1, 0, 1) }),
+        /* only the target was moving */
+        hit(1500, FIRST, ADD, 300, { result: 2, ...marks(0, 0, 2, 0, 0) }),
+        tick(3000, FIRST, BOSS, 600),
+        hit(3500, FIRST, BOSS, 0, { result: 3 }),
+        hit(3600, BOSS, FIRST, 800),
+        hit(9000, FIRST, BOSS, 5000),
+        hit(10_000, FIRST, BOSS, 0, { result: 4 }),
+      ),
+  );
+  const sum = sumOf(idOf("First"));
+
+  it("is split by skills up to the moment", () => {
+    expect(skillDamage(replay, sum, 4000, "all")).toEqual([
+      { skill: 736, damage: 600, boss: 600, perCastSecond: 600, share: 0.6 },
+      { skill: 9, damage: 400, boss: 100, perCastSecond: 200, share: 0.4 },
+    ]);
+    expect(skillDamage(replay, sum, 4000, "boss").map(({ skill, damage }) => [skill, damage])).toEqual([[736, 600], [9, 100]]);
+    expect(skillDamage(replay, sum, 0, "all")).toEqual([]);
+  });
+
+  it("adds up to all of it in the graph", () => {
+    expect(replay.end).toBe(10_000);
+    expect(damageGraph(sum, replay.end, "all")).toEqual([100, 300, 600, 0, 0, 0, 0, 0, 5000, 0]);
+    expect(damageGraph(sum, replay.end, "boss").reduce((all, value) => all + value, 0)).toBe(5700);
+  });
+
+  it("counts what arcdps notes about the hits", () => {
+    const { traits, ...stats } = hitStats(replay, sum, 4000);
+    expect(stats).toEqual({ damageIn: 800, uptime: 0.5, cancelled: 0, cancelTime: 0, failed: new Map([[HitKind.Block, 1]]) });
+    expect(traits).toEqual({ Critical: 0.5, Glancing: 0.5, Ninety: 0.5, Fifty: 0.5, Moving: 0.5, Flanking: 0.5 });
   });
 });

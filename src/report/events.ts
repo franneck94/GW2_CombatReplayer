@@ -335,7 +335,7 @@ class ReportEvents implements Events {
   private addSums(player: Agent, kind: RawHit["kind"], all: number[] = [], byTarget: (number[] | undefined)[]): void {
     const added = (sums: number[], second: number) => (sums[second] ?? 0) - (sums[second - 1] ?? 0);
     const add = (second: number, target: Agent | undefined, amount: number) => {
-      if (amount > 0) this.hits.push({ time: Math.min(second * SECOND, this.end), source: ownerOf(player), target, skill: 0, amount, kind, isFoe: true, isFriend: false, barrier: 0 });
+      if (amount > 0) this.hits.push({ time: Math.min(second * SECOND, this.end), source: ownerOf(player), target, skill: 0, amount, kind, isFoe: true, isFriend: false, barrier: 0, traits: 0 });
     };
     for (let second = 0; second < all.length; second++) {
       let rest = added(all, second);
