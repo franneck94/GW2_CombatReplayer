@@ -1,16 +1,17 @@
 /*
- * The gorge where Greer waits, after pictures of the game: an orange slope full of broken trunks in the east, twisted wood on the rocks,
- * a pool with dead trees and white sinter in the south east, and a steaming cone in the north.
- * The places of the things on the ground are taken from the arena picture of Elite Insights.
+ * What stands and lies in the gorge where Greer waits: broken trunks all over the orange slopes in the east, twisted wood on the high rocks in the west,
+ * a hollow tree behind the ledge in the north, a pool with dead trees and white sinter in the south east, and a steaming cone in the north.
+ * The places are measured in the map of the game, and those on the ground are taken from the arena picture of Elite Insights.
  */
 import {
-  BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector2, Vector3,
+  BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector2, Vector3,
 } from "three";
 import { boulder, cone, crag, join, soften, tube } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import { METERS } from "../../space.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { deadTree, grass } from "../plants.ts";
+import { landAt, type Land } from "../land.ts";
+import { deadTree, grass, vine } from "../plants.ts";
 import { scatter } from "../props.ts";
 import { createCloudNoise, createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
@@ -19,10 +20,7 @@ import { clearView, placed, repeat, UP } from "./tools.ts";
 
 export interface TitanGorge {
   kind: "titan-gorge";
-  /** Where the orange slope is, in parts of a turn from the east over the south. The end can be more than 1. */
-  slope: [from: number, to: number];
-  /** Where twisted wood climbs the rocks, in the same parts */
-  wood: [from: number, to: number];
+  land: Land;
 }
 
 type Random = () => number;
@@ -45,9 +43,12 @@ const ROCKS: { at: Spot; width: number; height: number; depth: number }[] = [
 const LOGS: [from: Spot, to: Spot][] = [[[222, 668], [228, 905]], [[1100, 170], [975, 385]]];
 const GEYSER: Spot = [1135, 290];
 
-/** From the edge of the ground to the crest of the slope, in meters */
-const SLOPE = { start: 1.5, width: 52, height: 24, end: 0.06 };
-const [STUMPS, SLOPE_LOGS, CRESTS] = [190, 70, 130];
+/* In inches from the middle of the land to the east and the south */
+const HOLLOW_TREE = { at: [-640, -2620, 330], radius: 560, height: 1650 };
+const BROKEN_TREE = { at: [1330, -930, 60], width: 130, height: 640 };
+/** Where wood climbs the high rocks, along the west side of the floor */
+const CLIMBERS = [-1180, -980, -420, -260, -60, 90, 240, 420, 1500, 1650, 1980, 2200];
+const [STUMPS, SLOPE_LOGS, CRESTS, BURNT, VINES] = [170, 90, 150, 40, 90];
 const [PEBBLES, TUFTS] = [1400, 420];
 
 const wood = (color: number, relief = 1.2) => addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 1, depth: relief, grain: [1, 0.16, 1] });
@@ -94,113 +95,116 @@ function between(from: Vector3, to: Vector3, thickness: number) {
   return placed(from, turn).scale(new Vector3(along.length(), thickness, thickness));
 }
 
-/** The slope: its height and place for how far along (0 to 1) and how far up (0 to 1) */
-function planSlope({ slope: [from, to] }: TitanGorge, site: Site): (along: number, up: number) => Vector3 {
-  const [gullies, lumps] = [createCloudNoise(61, 41, 3), createCloudNoise(62, 11, 4)];
-  return (along, up) => {
-    const part = from + (to - from) * along;
-    const angle = part * Math.PI * 2;
-    const open = Math.min(1, along / SLOPE.end * (to - from), (1 - along) / SLOPE.end * (to - from));
-    const rise = Math.min(1, up / 0.8) ** 1.3 * (0.8 + lumps(part, 0.2) * 0.4);
-    const rough = (gullies(part, up * 0.12) - 0.5) * 3.2 + (lumps(part * 3, up * 0.7) - 0.5) * 2.5;
-    const place = site.at(angle, SLOPE.start + up * SLOPE.width, 0);
-    place.y = site.surface - 0.2 + (SLOPE.height * rise + rough * Math.min(1, up * 5)) * open;
-    return place;
-  };
+/** A place on the land, this many meters above it */
+const landSpot = (land: Land, site: Site, east: number, south: number, lift = 0) => new Vector3((land.middle.x + east) * METERS, site.floor + landAt(land, east, south) * METERS + lift, (south - land.middle.y) * METERS);
+const steepness = (land: Land, east: number, south: number) => Math.hypot(landAt(land, east + 90, south) - landAt(land, east - 90, south), landAt(land, east, south + 90) - landAt(land, east, south - 90)) / 180;
+
+/** Random places outside of the floor that somebody wants, in inches */
+function find(land: Land, site: Site, random: Random, count: number, isWanted: (east: number, south: number, height: number, steep: number) => boolean): [east: number, south: number][] {
+  const found: [number, number][] = [];
+  for (let tries = 0; tries < count * 60 && found.length < count; tries++) {
+    const [east, south] = [(random() - 0.5) * 8800, (random() - 0.5) * 8800];
+    if (isWanted(east, south, landAt(land, east, south), steepness(land, east, south)) && !site.isGround(landSpot(land, site, east, south))) found.push([east, south]);
+  }
+  return found;
 }
 
-function buildSlope(place: ReturnType<typeof planSlope>, site: Site): Mesh {
-  const [columns, rows] = [150, 34];
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const [rust, orange, sand, pale] = [new Color(0x6e4420), new Color(0xa4682c), new Color(0xbe9450), new Color(0xd4c498)];
-  const [streaks, patches] = [createCloudNoise(63, 57, 3), createCloudNoise(64, 9, 4)];
-  for (let column = 0; column <= columns; column++) {
-    for (let row = 0; row <= rows; row++) {
-      const [along, up] = [column / columns, row / rows];
-      positions.push(...place(along, up).toArray());
-      const color = rust.clone().lerp(orange, Math.min(1, Math.max(0, (streaks(along, up * 0.15) - 0.35) * 3)));
-      color.lerp(sand, Math.min(1, Math.max(0, (patches(along, up) - 0.5) * 4 + (up - 0.5) * 1.5)));
-      color.lerp(pale, Math.min(1, Math.max(0, (up - 0.72) * 5 + (patches(along * 2, up) - 0.5) * 2)));
-      colors.push(color.r, color.g, color.b);
-    }
-  }
-  const indices: number[] = [];
-  for (let column = 0; column < columns; column++) {
-    for (let row = 0; row < rows; row++) {
-      const [start, next] = [column * (rows + 1) + row, (column + 1) * (rows + 1) + row];
-      indices.push(start, start + 1, next, next, start + 1, next + 1);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const material = addRelief(new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide }), { contrast: 0.8, depth: 1.2 });
-  const mesh = new Mesh(geometry, clearView(material, site.center));
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-/** Broken trunks that stand and lie on the slope */
-function buildDeadWood(place: ReturnType<typeof planSlope>, site: Site): Group {
+/** Broken trunks that stand and lie on the slopes, and trees above them */
+function buildDeadWood(land: Land, site: Site): Group {
   const random = createRandom(404);
-  const bark = clearView(wood(0x9c8660), site.center);
-  const stumps = Array.from({ length: 3 }, () => [] as ReturnType<typeof placed>[]);
-  for (let index = 0; index < STUMPS; index++) {
-    const [along, up] = [(index + random()) / STUMPS, 0.04 + random() * 0.8];
-    const [thick, high] = [0.7 + random() ** 2 * 1.3, 2 + random() ** 1.6 * 6.5];
-    const lean = new Quaternion().setFromAxisAngle(new Vector3(random() - 0.5, 0, random() - 0.5).normalize(), random() * 0.3);
-    const spot = place(along, up);
-    spot.y -= 0.3;
-    stumps[index % 3].push(placed(spot, lean.multiply(new Quaternion().setFromAxisAngle(UP, random() * 6)), thick, high));
-  }
-  const logs = Array.from({ length: 2 }, () => [] as ReturnType<typeof between>[]);
-  for (let index = 0; index < SLOPE_LOGS; index++) {
-    const [along, up] = [(index + random()) / SLOPE_LOGS, 0.02 + random() ** 1.5 * 0.7];
-    const thick = 0.45 + random() * 0.6;
-    const from = place(along, up);
-    const to = place(Math.min(1, Math.max(0, along + (random() - 0.5) * 0.045)), Math.min(1, up + (random() - 0.3) * 0.15));
-    from.y += thick * 0.7;
-    to.y += thick * (0.4 + random() * 2);
-    logs[index % 2].push(between(from, to, thick));
-  }
+  const bark = clearView(wood(0x9c8a68), site.view);
   const group = new Group();
+  const isSlope = (east: number, south: number, height: number, steep: number) => east > 900 + Math.max(0, south) * 0.3 && height > 20 && height < 150 + random() ** 2 * 1300 && steep < 1.1;
+  const stumps = Array.from({ length: 3 }, () => [] as ReturnType<typeof placed>[]);
+  find(land, site, random, STUMPS, isSlope).forEach(([east, south], index) => {
+    const [thick, high] = [0.7 + random() ** 2 * 1.3, 2 + random() ** 1.6 * 6.5];
+    const lean = new Quaternion().setFromAxisAngle(new Vector3(random() - 0.5, 0, random() - 0.5).normalize(), random() * 0.45);
+    stumps[index % 3].push(placed(landSpot(land, site, east, south, -0.3), lean.multiply(new Quaternion().setFromAxisAngle(UP, random() * 6)), thick, high));
+  });
+  const logs = Array.from({ length: 2 }, () => [] as ReturnType<typeof between>[]);
+  find(land, site, random, SLOPE_LOGS, isSlope).forEach(([east, south], index) => {
+    const [thick, turn, length] = [0.45 + random() * 0.6, random() * 6.28, 180 + random() * 260];
+    logs[index % 2].push(between(landSpot(land, site, east, south, thick * 0.7), landSpot(land, site, east + Math.cos(turn) * length, south + Math.sin(turn) * length, thick * (0.4 + random() * 2)), thick));
+  });
   stumps.forEach((places, variant) => group.add(repeat(stump(createRandom(5 + variant)), bark, places, true)));
   logs.forEach((places, variant) => group.add(repeat(log(createRandom(15 + variant)), bark, places, true)));
-  const crests = Array.from({ length: CRESTS }, (_, index) => {
-    const spot = place((index + random()) / CRESTS, 0.82 + random() * 0.18);
-    spot.y -= 0.5;
-    return placed(spot, new Quaternion().setFromAxisAngle(UP, random() * 6), 0.7 + random() * 0.9);
-  });
-  group.add(...scatter("conifers", 0x2b3a1c, crests, site.center, random));
+  const stand = ([east, south]: [number, number]) => placed(landSpot(land, site, east, south, -0.5), new Quaternion().setFromAxisAngle(UP, random() * 6), 0.7 + random() * 0.9);
+  group.add(...scatter("conifers", 0x2b3a1c, find(land, site, random, CRESTS, (_, south, height, steep) => height > (south < 0 ? 750 : 900) && steep < 0.75).map(stand), site.center, random));
+  const burnt = find(land, site, random, BURNT, (east, south, height, steep) => south < -1700 && east > 300 && height > 300 && steep < 0.9);
+  group.add(repeat(deadTree(createRandom(8)), clearView(wood(0x1d1915), site.view), burnt.map(stand), true));
   return group;
 }
 
-/** Old grey wood that winds up the rocks, with a few branches that stick out */
-function buildTwisted({ wood: [from, to] }: TitanGorge, site: Site): Mesh {
+/** Old wood that winds up the high rocks, with a few branches that stick out, and vines from their ledges */
+function buildTwisted(land: Land, site: Site): Group {
   const random = createRandom(808);
-  const count = 46;
-  const stems = Array.from({ length: count }, (_, index) => {
-    const part = from + (to - from) * ((index + random()) / count);
-    const [height, turn] = [7 + random() ** 1.3 * 17, random() * 6];
+  /** Where the rock reaches a height, from the floor to the west */
+  const faceAt = (south: number, height: number) => {
+    let east = 400;
+    while (east > -4300 && landAt(land, east, south) < height) east -= 25;
+    return east;
+  };
+  const stems = CLIMBERS.map((south) => {
+    const [height, turn] = [380 + random() * 700, random() * 6];
+    let last = faceAt(south, 60);
     const points = Array.from({ length: 11 }, (_, step): [number, number, number] => {
       const up = step / 10;
-      const spot = site.at((part + Math.sin(up * 5 + turn) * 0.007 + (random() - 0.5) * 0.002) * Math.PI * 2, 8 + up * height * 0.2 + Math.sin(up * 9 + turn) * 0.9, 0);
-      return [spot.x, site.surface - 0.5 + up * height, spot.z];
+      const own = south + Math.sin(up * 5 + turn) * 80 + (random() - 0.5) * 30;
+      /* it goes on along the rock, and does not jump to the next one */
+      last = Math.max(last - 60, Math.min(last + 60, faceAt(own, 60 + up * height)));
+      return [(land.middle.x + last + 25 + Math.sin(up * 9 + turn) * 22) * METERS, site.floor - 0.5 + up * height * METERS, (own - land.middle.y) * METERS];
     });
-    const thick = 0.5 + random() * 0.9;
+    const thick = 0.45 + random() * 0.45;
     const twigs = [3, 5, 7].map((step) => {
       const [x, y, z] = points[step];
-      const [east, south, length] = [(random() - 0.5) * 2, (random() - 0.5) * 2, 1.5 + random() * 2.5];
-      return tube([[x, y, z], [x + east * length * 0.5, y + length * 0.5, z + south * length * 0.5], [x + east * length, y + length * 0.6, z + south * length]], [thick * 0.4, thick * 0.2, 0.03], 5);
+      const [east, side, length] = [0.4 + random(), (random() - 0.5) * 2, 1.5 + random() * 2.5];
+      return tube([[x, y, z], [x + east * length * 0.5, y + length * 0.5, z + side * length * 0.5], [x + east * length, y + length * 0.6, z + side * length]], [thick * 0.4, thick * 0.2, 0.03], 5);
     });
     return join(tube(points, [thick * 1.5, thick * 0.9, thick * 0.6, thick * 0.15], 7), ...twigs);
   });
-  const mesh = new Mesh(join(...stems), clearView(wood(0x75685a), site.center));
+  const mesh = new Mesh(join(...stems), clearView(wood(0x5c5044), site.view));
   mesh.castShadow = true;
-  return mesh;
+  const leaves = clearView(new MeshStandardMaterial({ color: 0x6c7630, roughness: 0.9, vertexColors: true }), site.view);
+  const hanging = find(land, site, random, VINES, (east, south, height, steep) => height > 350 && height < 1300 && steep > 1.1 && (south > 1500 || east > -900))
+    .map(([east, south]) => placed(landSpot(land, site, east, south, 0.4), new Quaternion().setFromAxisAngle(UP, random() * 6), 1.2 + random() * 1.6));
+  const group = new Group();
+  group.add(mesh, repeat(vine(createRandom(6)), leaves, hanging));
+  return group;
+}
+
+/** The giant hollow tree in the north, where the way leads on, and the broken one with its splinters at the ledges */
+function buildGiants(land: Land, site: Site): Group {
+  const group = new Group();
+  const random = createRandom(77);
+  /* the measured heights have both trees in them */
+  const add = (geometry: BufferGeometry, material: MeshStandardMaterial, [east, south, up]: number[]) => {
+    const mesh = new Mesh(geometry, clearView(material, site.view));
+    mesh.position.copy(landSpot(land, site, east, south)).setY(site.floor + up * METERS);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  const { at, radius, height } = HOLLOW_TREE;
+  const [wide, high] = [radius * METERS, height * METERS];
+  /* ribs of bark in half a ring that is open to the arena, some of them with moss */
+  const ribs = Array.from({ length: 20 }, (_, index) => {
+    const angle = Math.PI * (1.06 + (index / 19) * 0.88);
+    const [x, z, thick] = [Math.cos(angle) * wide * 1.05, Math.sin(angle) * wide * 0.55, wide * (0.15 + random() * 0.07)];
+    const lean = (random() - 0.5) * 1.6;
+    return tube([[x * 1.12, -3, z], [x + lean * 0.3, high * 0.3, z], [x + lean, high * 0.7, z - 0.6], [x * 0.94 + lean, high * (0.94 + random() * 0.2), z - 1]], [thick * 1.35, thick, thick * 0.92, thick * 0.8], 8);
+  });
+  add(join(...ribs.filter((_, index) => index < 6 || index > 13)), wood(0x5e4a34, 1.8), at);
+  add(join(...ribs.filter((_, index) => index >= 6 && index <= 13)), wood(0x80663e, 1.8), at);
+  add(join(...[-1, 1].map((side) => tube([[side * wide * 1.1, -2, 0.8], [side * wide * 1.02, high * 0.4, 0.9], [side * wide * 0.98, high * 0.9, 0.4]], [1.5, 1.7, 1.2], 7))), rock(0x5c6420, { color: 0x7c8426, amount: 0.5 }), at);
+
+  const broken = BROKEN_TREE;
+  const [width, tall] = [broken.width * METERS, broken.height * METERS];
+  const planks = Array.from({ length: 11 }, (_, index) => {
+    const [turn, length] = [index * 1.9 + random(), 3 + random() * 6];
+    const from = new Vector3(Math.cos(turn) * width * 0.4, tall * (0.25 + random() * 0.5), Math.sin(turn) * width * 0.4);
+    return tube([from.toArray(), [from.x + Math.cos(turn) * length, from.y + length * (0.2 + random() * 0.8), from.z + Math.sin(turn) * length]], [0.55, 0.12], 4);
+  });
+  add(join(stump(createRandom(91)).scale(width, tall, width * 0.8), ...planks), wood(0x6c5e4e, 1.6), broken.at);
+  return group;
 }
 
 /** On the ground of the arena: the pool, the rocks and broken trunks, and pebbles and grass */
@@ -268,25 +272,10 @@ function buildGround(site: Site): Group {
   return group;
 }
 
-/** A tall rock of white sinter behind the pool, and a large round one next to it */
-function buildLandmarks(site: Site): Group {
-  const group = new Group();
-  const add = (geometry: BufferGeometry, material: MeshStandardMaterial, part: number, gap: number, height: number) => {
-    const mesh = new Mesh(geometry, clearView(material, site.center));
-    mesh.position.copy(site.at(part * Math.PI * 2, gap, site.surface + height));
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
-  };
-  add(join(crag(7, 17, 6, 71, 6, 5).translate(0, 6, 0), crag(4, 14, 4, 72, 5, 4).translate(2.6, 11, 1), crag(3, 12, 3, 73, 5, 4).translate(-2, 9, -0.5), crag(5, 7, 5, 74, 6, 4).translate(-4, 2.5, 2)), rock(0xcfc6ac), 0.1, 7, 0);
-  add(boulder(12, 9, 11, 81, 0.16, 6), rock(0x94662f, { color: 0x6c661e, amount: 0.14 }), 0.225, 7, 2.6);
-  return group;
-}
-
-export function buildTitanGorge(plan: TitanGorge, site: Site): Parts {
-  const place = planSlope(plan, site);
+export function buildTitanGorge({ land }: TitanGorge, site: Site): Parts {
   const vent = new Vector3((11300 + GEYSER[0] * INCHES_PER_PIXEL) * METERS, site.floor + 2.9, (3794 + GEYSER[1] * INCHES_PER_PIXEL) * METERS);
   const steam = buildSteam([{ at: vent, size: 1 }]);
   const object = new Group();
-  object.add(buildSlope(place, site), buildDeadWood(place, site), buildTwisted(plan, site), buildGround(site), buildLandmarks(site), steam.object);
+  object.add(buildDeadWood(land, site), buildTwisted(land, site), buildGiants(land, site), buildGround(site), steam.object);
   return { object, update: steam.update };
 }

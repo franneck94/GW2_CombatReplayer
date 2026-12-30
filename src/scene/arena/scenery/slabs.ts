@@ -18,12 +18,12 @@ const VARIANTS = 3;
 
 export function buildSlabs({ rocks }: Slabs, site: Site): Parts {
   const random = createRandom(57);
-  const foot = site.surface - 3;
   return still(...rocks.flatMap(({ color, moss, places }, kind) => {
-    const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 1, depth: 1.2, grain: [1, 0.16, 1], cover: moss === undefined ? undefined : { color: moss, amount: 0.5, size: 5 } }), site.center);
+    const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 1, depth: 1.2, grain: [1, 0.16, 1], cover: moss === undefined ? undefined : { color: moss, amount: 0.5, size: 5 } }), site.view);
     return Array.from({ length: Math.min(VARIANTS, places.length) }, (_, variant) => {
       const own = places.filter((_, index) => index % VARIANTS === variant).map(([x, y, width, height]) => {
         const top = site.floor + height * METERS;
+        const foot = Math.min(site.surface, site.groundAt(x * METERS, -y * METERS)) - 3;
         const turn = new Quaternion().setFromAxisAngle(UP, random() * 6).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (random() - 0.5) * 0.16));
         /* the rocks are a bit smaller than their size */
         return new Matrix4().compose(new Vector3(x * METERS, (top + foot) / 2, -y * METERS), turn, new Vector3(width * METERS, (top - foot) * 1.1, width * METERS * (0.6 + random() * 0.3)));

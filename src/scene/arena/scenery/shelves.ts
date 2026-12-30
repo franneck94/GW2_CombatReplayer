@@ -58,7 +58,7 @@ function slab(seed: number): BufferGeometry {
 
 export function buildShelves({ color, cover, layers, count, gap, height, paths = [] }: Shelves, site: Site): Parts {
   const random = createRandom(311 + count);
-  const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.85, cover, layers }), site.center);
+  const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.85, cover, layers }), site.view);
   const places: Matrix4[][] = Array.from({ length: VARIANTS }, () => []);
   const roots: Matrix4[][] = [[], []];
   const tilted = (amount: number) => new Quaternion().setFromAxisAngle(new Vector3(random() - 0.5, 0, random() - 0.5).normalize(), random() * amount).multiply(new Quaternion().setFromAxisAngle(UP, random() * Math.PI * 2));

@@ -52,7 +52,7 @@ export function buildKoi({ depth }: Koi, site: Site): Parts {
     return part < 0.07 ? color.lerp(RED, 0.75) : color.multiplyScalar(0.8 + 0.3 * Math.sin(turn * Math.PI * 2));
   };
   const slate: Skin = (part, turn) => SLATE.clone().lerp(BELLY, Math.max(0, -Math.sin(turn * Math.PI * 2)) * 0.9).lerp(RED, part < 0.03 ? 0.7 : 0);
-  const skin = clearView(addRelief(new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide }), { contrast: 0.5 }), site.center);
+  const skin = clearView(addRelief(new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: DoubleSide }), { contrast: 0.5 }), site.view);
   const own = (isDark: boolean) => JADE_FISH.filter((one) => (one.isDark ?? false) === isDark).map(({ x, y, length, angle }, index) => {
     const turn = new Quaternion().setFromAxisAngle(UP, Math.PI / 2 - (angle * Math.PI) / 180).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.5 + (index % 3) * 0.3)).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.16));
     const size = length * METERS;

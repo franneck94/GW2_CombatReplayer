@@ -26,8 +26,8 @@ const BUILDERS: Record<Plantings["plants"][number]["kind"], (random: () => numbe
 export function buildPlantings({ plants }: Plantings, site: Site): Parts {
   const random = createRandom(plants.reduce((sum, { places }) => sum + places.length, 7));
   const meshes = plants.flatMap(({ kind, color, bark = 0x4a3a2c, places }) => {
-    const wood = clearView(addRelief(new MeshStandardMaterial({ color: bark, roughness: 0.95 }), { contrast: 0.9, grain: [1, 0.3, 1] }), site.center);
-    const green = clearView(new MeshStandardMaterial({ color: new Color(color).multiplyScalar(1.5), roughness: 0.85, vertexColors: true, side: DoubleSide }), site.center);
+    const wood = clearView(addRelief(new MeshStandardMaterial({ color: bark, roughness: 0.95 }), { contrast: 0.9, grain: [1, 0.3, 1] }), site.view);
+    const green = clearView(new MeshStandardMaterial({ color: new Color(color).multiplyScalar(1.5), roughness: 0.85, vertexColors: true, side: DoubleSide }), site.view);
     return Array.from({ length: Math.min(VARIANTS, places.length) }, (_, variant) => {
       const [stem, leaves] = BUILDERS[kind](random);
       const own = places.filter((_, index) => index % VARIANTS === variant).map(([x, y, size, up]) => new Matrix4().compose(new Vector3(x * METERS, up === undefined ? site.floorAt(x * METERS, -y * METERS) : site.floor + up, -y * METERS), new Quaternion().setFromAxisAngle(UP, random() * 6), new Vector3(size, size, size)));

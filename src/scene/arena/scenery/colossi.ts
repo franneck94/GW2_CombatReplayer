@@ -18,7 +18,7 @@ export interface Colossi {
 const OWN_HEIGHT = 2.7;
 
 export function buildColossi({ color, angles, gap, height }: Colossi, site: Site): Parts {
-  const stone = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.8 }), site.center);
+  const stone = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.8 }), site.view);
   return still(...angles.map((degrees) => {
     const angle = (degrees * Math.PI) / 180;
     const { root } = overseerWith({ foot: stone, body: stone, armor: stone, cloth: stone, dark: stone }, height / OWN_HEIGHT);

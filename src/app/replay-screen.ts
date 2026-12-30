@@ -33,7 +33,7 @@ type ViewMode = CameraMode | "broadcast";
 const CAMERAS: [mode: ViewMode, label: string, title: string][] = [
   ["follow", "Player", "Behind the selected player"],
   ["broadcast", "Broadcast", "Always behind the player with the highest DPS of the last 10 seconds. Selecting a player ends it"],
-  ["free", "Arena", "A free camera, drag to look around. W A S D fly where it looks, space goes up and shift down"],
+  ["free", "Free cam", "A free camera, drag to look around. W A S D fly where it looks, space goes up and shift down"],
   ["top", "Map", "From above"],
 ];
 

@@ -8,7 +8,7 @@ import { scatter, sizeOf, type PropKind } from "../props.ts";
 import { createRandom, createSpaceNoise } from "../random.ts";
 import type { Site } from "../site.ts";
 import { addHoles } from "./holes.ts";
-import { clearView, still, UP } from "./tools.ts";
+import { clearNearby, clearView, still, UP } from "./tools.ts";
 
 export interface Hollow {
   kind: "hollow";
@@ -41,6 +41,8 @@ const ROW = 0.95;
 /** The top leads away from the arena, so that it is no thin edge. */
 const TOP = [2, 5, 10, 18];
 const NOISE_CELLS = 6;
+/** Leaves that hang closer to the camera are left out. */
+const NEAR: [number, number] = [5, 10];
 
 interface Column {
   x: number;
@@ -123,13 +125,14 @@ export function buildHollow(plan: Hollow, site: Site): Parts {
   const plants = rim.flatMap(({ kind, color: own, count }) => scatter(kind, own, Array.from({ length: count }, () => {
     const [column, plant] = [pick(), sizeOf(kind, random)];
     const point = place(column, 1);
-    const back = 1 + random() * 11;
+    const back = 3 + random() * 11;
     return new Matrix4().compose(point.add(new Vector3(column.outX * back, -back * 0.16 - plant * 0.2, column.outZ * back)), new Quaternion().setFromAxisAngle(UP, random() * 6), new Vector3(plant, plant, plant));
   }), center, random));
   const hanging = !vines ? [] : scatter("vines", vines.color, Array.from({ length: vines.count }, () => {
-    const [column, own] = [pick(), 1.6 + random() ** 2 * 3.4];
+    const [column, own] = [pick(), 1.2 + random() ** 2 * 1.9];
     const point = place(column, 0.3 + random() * 0.7);
     return new Matrix4().compose(point.add(new Vector3(-column.outX * 0.35, 0, -column.outZ * 0.35)), new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(-column.outX, 0, -column.outZ)), new Vector3(own, own * 1.3, own));
   }), center, random);
+  for (const material of new Set(hanging.map((mesh) => mesh.material as MeshStandardMaterial))) clearNearby(material, NEAR);
   return still(wall, ...plants, ...hanging);
 }

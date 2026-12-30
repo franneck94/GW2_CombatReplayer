@@ -2,23 +2,33 @@
 import { Vector3 } from "three";
 import type { Fixture, Replay } from "../../replay/model.ts";
 import { METERS } from "../space.ts";
+import { CAMP_GROUND, CAMP_OUTLINE } from "./bandit-camp.ts";
+import { CAIRN_DISC } from "./cairn-gorge.ts";
 import { cutOut, polygonBlueprint, roundBlueprint, type Blueprint, type Outline } from "./blueprint.ts";
 import { buildCourtyard, buildDebris } from "./courtyard.ts";
 import { buildGangway } from "./gangway.ts";
 import { buildRings } from "./fixtures/rings.ts";
+import { GREER_OUTLINE } from "./greer-gorge.ts";
 import { buildLedge } from "./ledge.ts";
+import { KING_GROUND, KING_MIDDLE, KING_OUTLINE } from "./broken-king-hill.ts";
+import { MAZE_GROUND, MAZE_MIDDLE, MAZE_OUTLINE } from "./eyes-maze.ts";
 import { planRiver } from "./river.ts";
+import { PEERLESS_DISC } from "./scenery/peerless-court.ts";
+import { DAIS_DISC } from "./soul-dais.ts";
 import { HALL_OUTLINE } from "./dhuum-hall.ts";
 import { OUTER, TURN } from "./floors/sabetha.ts";
-import { buildLockdown } from "./lockdown.ts";
 import { SABETHA_MIDDLE } from "./sabetha-camp.ts";
 import { buildCannonDecks, DECK_LEDGES } from "./sabetha-decks.ts";
 import { buildRig } from "./sabetha-rig.ts";
+import { PRISON_DISC, REALM_DISC } from "./deimos-prison.ts";
 import { planFractal } from "./fractal-plans.ts";
 import { Floor, median, type Sample } from "./heights.ts";
+import { MeasuredFloor, type GroundRows } from "./ground-rows.ts";
 import { planKaineng } from "./kaineng.ts";
 import { planLamp } from "./lamp.ts";
 import { bowlHeight, buildBasin, RIM } from "./moat.ts";
+import { FORT_GROUND, FORT_MIDDLE, FORT_OUTLINE, FORT_TOWERS } from "./mantle-fort.ts";
+import { TEMPLE_FLOOR } from "./matthias-temple.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
@@ -26,8 +36,10 @@ import { buildUraWall } from "./ura-wall.ts";
 import { buildDressing, CAVE, type Dressing } from "./scenery/bjora.ts";
 import { buildJunkyard } from "./scenery/junkyard.ts";
 import { still } from "./scenery/tools.ts";
+import { COURT_OUTLINE } from "./samarog-court.ts";
 import { DEN_FLOOR, DEN_OUTLINE } from "./sloth-den.ts";
 import type { Theme } from "./theme.ts";
+import { CASTLE_BLUEPRINT, CASTLE_LEDGES, CASTLE_ROOMS, CastleFloor } from "./twisted-castle.ts";
 import { VALE_FLOOR } from "./vale-spire.ts";
 import { SABIR_HEIGHTS } from "./raid-themes.ts";
 import { DEMONIC_REALM, LOCKDOWN } from "./themes.ts";
@@ -37,9 +49,13 @@ import { buildLifts } from "./water-jets.ts";
 const DISCS: Record<string, Disc> = {
   ValeGuardian: VALE_FLOOR,
   Gorseval: { x: 1624, y: -4462, radius: RIM },
+  Matthias: TEMPLE_FLOOR,
+  Cairn: CAIRN_DISC,
   KeepConstruct: { x: -3876, y: 9341, radius: 1236 },
   SoullessHorror: { x: -10613, y: 854, radius: 1521 },
+  StatueOfDeath: DAIS_DISC,
   Qadim: { x: -7418, y: 12078, radius: 3300 },
+  QadimThePeerless: PEERLESS_DISC,
   CosmicObservatory: { x: 302, y: 916, radius: 1478 },
   Boneskinner: CAVE,
   FraenirOfJormag: CAVE,
@@ -49,16 +65,9 @@ const DISCS: Record<string, Disc> = {
 const CAVE_DRESSING: Record<string, Dressing> = { Boneskinner: "torches", SuperKodanBrothers: "lamps", FraenirOfJormag: "ice" };
 /** The three places where Ankka fights, with ramps between them */
 const JUNKYARD_ROOMS: Disc[] = [{ x: -3980, y: -60, radius: 1750 }, { x: 1950, y: 1200, radius: 1750 }, { x: -2150, y: 4870, radius: 1350 }];
-const DEIMOS_PLATFORM: Disc = { x: -8411.7, y: 3089, radius: 1138 };
-const DEMONIC_PLATFORM: Disc = { x: -8092.6, y: 4177, radius: 1088 };
-/** The height of the first one in the scene */
-const DEIMOS_FLOOR = 4013 * METERS;
+const XERA_WATCH = { x: -1241, y: 200, radius: 345, level: -20522 };
 /** Of the jets that throw players up to the next platform of the largos */
 const LIFT_HEIGHT = 15;
-
-/** The corners of the place where Samarog fights, and the round entrance in the west */
-const SAMAROG_CORNERS: Outline = [[-5022, 1604], [-2857, 1525], [-2724, 4760], [-4888, 4841], [-4937, 3680]];
-const SAMAROG_ENTRANCE = { x: -5867, y: 3050, radius: 630 };
 
 /** Everything below this height is in the lamp. */
 const QADIM_LAMP = -2500;
@@ -69,15 +78,9 @@ const PLATE = 4.3;
 function planDeimos(stages: Sample[][]): StagePlan[] {
   return stages.map((samples): StagePlan => {
     const isRealm = samples[0][2] < -9000;
-    const { x, y, radius } = isRealm ? DEMONIC_PLATFORM : DEIMOS_PLATFORM;
+    const { x, y, radius } = isRealm ? REALM_DISC : PRISON_DISC;
     const blueprint = roundBlueprint(x, y, radius);
-    return {
-      blueprint,
-      surroundings: blueprint,
-      theme: isRealm ? DEMONIC_REALM : LOCKDOWN,
-      samples,
-      decorate: isRealm ? undefined : (_, mist) => still(buildLockdown(DEIMOS_PLATFORM, DEIMOS_FLOOR, mist - 12)),
-    };
+    return { blueprint, surroundings: blueprint, theme: isRealm ? DEMONIC_REALM : LOCKDOWN, samples };
   });
 }
 
@@ -87,6 +90,7 @@ function planLargos(replay: Replay, theme: Theme, samples: Sample[], picture: Bl
     blueprint: picture,
     surroundings: picture,
     theme,
+    isWide: true,
     samples: samples.map(([x, y]) => [x, y, WATER_LEVEL - theme.below.depth]),
     buildGround: (_, style) => buildSinkingPlatforms(findSinkingPlatforms(replay, picture), style),
     decorate: ({ detail }, water) => {
@@ -107,16 +111,6 @@ function gorsevalBasin(blueprint: Blueprint): Partial<StagePlan> {
     }
   }
   return { floor: new Floor(samples, blueprint), decorate: ({ detail }, surface) => buildBasin(new Vector3(x * METERS, surface, -y * METERS), detail) };
-}
-
-/** In the picture the edge is hidden by the spears around it. */
-function samarogBlueprint(): Blueprint {
-  const { x, y, radius } = SAMAROG_ENTRANCE;
-  const entrance = Array.from({ length: 9 }, (_, index): [number, number] => {
-    const angle = Math.PI / 2 + (index / 8) * Math.PI;
-    return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
-  });
-  return polygonBlueprint([...SAMAROG_CORNERS, ...entrance, [-4989, 2420]]);
 }
 
 /** An octagon with four round plates at its sides. Its picture shows only a rough shape, but the four towers around it are right there. */
@@ -166,6 +160,11 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     const blueprint = roundBlueprint(x, y, radius);
     return { ...blueprint, image: isPainted && picture ? cutOut(picture, blueprint.rect) : undefined };
   };
+  /** Uneven ground whose height does not depend on the log */
+  const measured = (outline: Outline, ground: GroundRows, { x, y, level }: GroundRows["middle"]): [Blueprint, Partial<StagePlan>] => {
+    const blueprint = polygonBlueprint(outline);
+    return [blueprint, { floor: new MeasuredFloor(ground, [[x, y, level]], blueprint) }];
+  };
   switch (replay.encounter) {
     case "Deimos":
       return planDeimos(stages);
@@ -184,14 +183,41 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
       const blueprint = polygonBlueprint(DEN_OUTLINE);
       return only(blueprint, { floor: new Floor([...stages[0], ...DEN_FLOOR], blueprint) });
     }
+    case "BanditTrio": {
+      const blueprint = polygonBlueprint(CAMP_OUTLINE);
+      return only(blueprint, { floor: new MeasuredFloor(CAMP_GROUND, stages[0], blueprint), isWide: true });
+    }
+    case "Escort": {
+      const blueprint = polygonBlueprint(FORT_OUTLINE);
+      return only(blueprint, { floor: new MeasuredFloor(FORT_GROUND, stages[0], blueprint), isWide: true, decorate: () => ({ ...still(), ledges: FORT_TOWERS.map(({ place: [x, y], radius, top }) => ({ level: FORT_MIDDLE.level - top, contains: (east, north) => Math.hypot(east - x, north - y) < radius })) }) });
+    }
+    case "Xera": {
+      /* a small tower that is higher than the others, and in no picture */
+      const { x, y, radius, level } = XERA_WATCH;
+      return picture && only(picture, { samples, further: [{ blueprint: roundBlueprint(x, y, radius), samples: [[x, y, level]] }] });
+    }
+    case "TwistedCastle": {
+      const floor = new CastleFloor();
+      return only(CASTLE_BLUEPRINT, { floor, isWide: true, isWay: true, rooms: CASTLE_ROOMS, lowest: floor.level + theme.below.depth - 400, buildGround: () => undefined, decorate: () => ({ ...still(), ledges: CASTLE_LEDGES }) });
+    }
     case "Samarog":
-      return only(samarogBlueprint());
+      return only(polygonBlueprint(COURT_OUTLINE));
+    case "GreerTheBlightbringer":
+      return only(polygonBlueprint(GREER_OUTLINE), { isWide: true });
     case "Dhuum":
       return only(polygonBlueprint(HALL_OUTLINE));
     case "Sabetha":
       return picture && [planSabetha(theme, stages[0], picture)];
     case "ValeGuardian":
+    case "Matthias":
+    case "Cairn":
+    case "StatueOfDeath":
+    case "QadimThePeerless":
       return only(disc(false));
+    case "StatueOfIce":
+      return only(...measured(KING_OUTLINE, KING_GROUND, KING_MIDDLE));
+    case "StatueOfDarkness":
+      return only(...measured(MAZE_OUTLINE, MAZE_GROUND, MAZE_MIDDLE));
     case "Gorseval":
       return only(disc(false), gorsevalBasin(disc(false)));
     case "KeepConstruct":

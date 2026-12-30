@@ -73,12 +73,12 @@ export function buildCrags({ color, moss, count, gap, height, size, ruins }: Cra
     const scale = Math.min(1.7, width / 9);
     standing.push(new Matrix4().compose(place.clone().setY(place.y - width * 0.03), turn, new Vector3(scale, scale, scale)));
   }
-  const surface = (tint: number, cover?: number) => clearView(addRelief(new MeshStandardMaterial({ color: tint, roughness: 0.95 }), { contrast: 0.95, depth: 1.3, cover: cover === undefined ? undefined : { color: cover, amount: 0.5, size: 5 } }), site.center);
+  const surface = (tint: number, cover?: number) => clearView(addRelief(new MeshStandardMaterial({ color: tint, roughness: 0.95 }), { contrast: 0.95, depth: 1.3, cover: cover === undefined ? undefined : { color: cover, amount: 0.5, size: 5 } }), site.view);
   const stone = surface(color, moss);
   const meshes = places.map((own) => repeat(rock(random), stone, own));
   if (ruins && standing.length > 0) {
     const [building, light] = ruins.kind === "tower" ? tower(random) : station();
-    meshes.push(repeat(building, surface(ruins.color), standing), repeat(light, clearView(new MeshStandardMaterial({ color: 0x08080a, emissive: ruins.glow, emissiveIntensity: 1.1 }), site.center), standing));
+    meshes.push(repeat(building, surface(ruins.color), standing), repeat(light, clearView(new MeshStandardMaterial({ color: 0x08080a, emissive: ruins.glow, emissiveIntensity: 1.1 }), site.view), standing));
   }
   return still(...meshes);
 }

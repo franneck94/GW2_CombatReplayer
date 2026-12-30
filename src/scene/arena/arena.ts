@@ -7,12 +7,13 @@ import { createDrape, type Drape } from "./drape.ts";
 import { buildFixtures } from "./fixtures/index.ts";
 import { ease, type Ledge, type MovingGround, type Parts } from "./fixtures/parts.ts";
 import { createDetailTexture } from "./floor-texture.ts";
+import { heightOf } from "./ground-rows.ts";
 import { Floor } from "./heights.ts";
 import { areaOf, planStages, type StagePlan } from "./plans.ts";
 import { buildPlatform } from "./platform.ts";
 import { buildProps } from "./props.ts";
 import { buildScenery } from "./scenery.ts";
-import { Site } from "./site.ts";
+import { FOCUS, Site } from "./site.ts";
 import { buildSurface, type Surface } from "./surface.ts";
 import type { Theme } from "./theme.ts";
 
@@ -111,12 +112,13 @@ export class Arena {
     return stages[0];
   }
 
-  private addSurroundings({ surroundings, decorate }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean): void {
+  private addSurroundings({ surroundings, decorate, isWide }: StagePlan, { theme, floor, center, surroundings: around }: Stage, isMain: boolean): void {
     if (!surroundings) return;
     const level = -(floor.level + theme.below.depth) * METERS;
     const top = Math.max(...this.stages.filter((stage) => stage.theme === theme).map((stage) => stage.center.y));
+    const { ground } = theme.below;
     const hasHills = theme.below.kind === "ground" && (!floor.isFlat || theme.below.rise !== undefined);
-    const site: Site = new Site(surroundings, level, center.y, top, hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined, (x, z) => -floor.at(x / METERS, -z / METERS) * METERS);
+    const site: Site = new Site(surroundings, level, center.y, top, ground ? (x, z) => center.y + heightOf(ground, x / METERS, -z / METERS) * METERS : hasHills ? (x, z) => this.hillAt(site, floor, theme.below, x, z) : undefined, (x, z) => -floor.at(x / METERS, -z / METERS) * METERS, isWide);
     const surface = buildSurface(theme, site, this.noise);
     surface.object.position.set(site.center.x, level, site.center.z);
     around.add(surface.object, buildProps(theme.props, site));
@@ -153,7 +155,10 @@ export class Arena {
     const ground = this.movingGround(point, start) ?? this.movingGroundBelow(point, start);
     if (ground) return (time) => -ground.heightAt(time) * METERS;
     const ledge = this.ledges.find(({ level, contains }) => point[2] - level < LEDGE_TOLERANCE && level - point[2] < MAX_FALL && contains(point[0], point[1]));
-    if (ledge) return () => -ledge.level * METERS;
+    if (ledge) {
+      const level = ledge.levelAt?.(point[0], point[1]) ?? ledge.level;
+      return () => -level * METERS;
+    }
     const height = -point[2] * METERS;
     const { floor, isGround } = this.stageAt(height);
     const level = -floor.at(point[0], point[1]) * METERS;
@@ -204,6 +209,11 @@ export class Arena {
   }
 
   /** The time is in seconds, and the clear view is how much further away the fog starts. */
+  /** Tells what the camera looks at, so that nothing is in front of it. */
+  lookAt(place: Vector3): void {
+    FOCUS.copy(place);
+  }
+
   update(time: number, clearView: number): void {
     for (const surface of this.surfaces) surface.update(time, clearView);
     for (const parts of this.parts) parts.update(time * 1000);

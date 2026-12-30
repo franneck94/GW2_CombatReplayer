@@ -50,6 +50,6 @@ export function buildRoots({ color, count, gap, height }: Roots, site: Site): Pa
     const size = height[0] + random() * (height[1] - height[0]);
     places[index % VARIANTS].push(placed(site.at(angle, gap[0] + random() * (gap[1] - gap[0]), site.floor), facingCenter(angle), size));
   }
-  const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.1 }), { contrast: 1 }), site.center);
+  const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.1 }), { contrast: 1 }), site.view);
   return still(...places.map((matrices) => repeat(root(random), material, matrices, true)));
 }

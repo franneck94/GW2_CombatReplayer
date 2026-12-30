@@ -1,5 +1,5 @@
 /* What is around and below a platform: water, clouds, lava, ground, or nothing but darkness */
-import { CircleGeometry, Color, Mesh, MeshStandardMaterial, RepeatWrapping, RingGeometry, ShaderMaterial, Vector3, type BufferGeometry, type Object3D, type Texture } from "three";
+import { CircleGeometry, Color, Group, Mesh, MeshStandardMaterial, RepeatWrapping, RingGeometry, ShaderMaterial, Vector3, type BufferGeometry, type Object3D, type Texture } from "three";
 import { addRelief } from "../relief.ts";
 import { createCloudNoise } from "./random.ts";
 import type { Site } from "./site.ts";
@@ -33,6 +33,7 @@ const COMMON = /* glsl */ `
   uniform vec2 fogRange;
   uniform vec3 sunColor;
   uniform vec3 sunDirection;
+  uniform float glint;
   varying vec3 vPosition;
   varying vec2 vCenter;
   float wave(vec2 p) {
@@ -60,7 +61,7 @@ const WATER = /* glsl */ `
     float edge = pow(1.0 - max(0.0, dot(normal, view)), 4.0);
     vec3 surface = mix(color * (0.35 + height * 0.75), fogColor * 1.9, edge * 0.8);
     float shine = pow(max(0.0, dot(reflect(-sunDirection, normal), view)), 90.0);
-    surface += sunColor * shine * 0.5 + smoothstep(0.7, 0.95, height) * 0.05;
+    surface += sunColor * shine * glint + smoothstep(0.7, 0.95, height) * 0.05;
     finish(surface, 1.0);
   }`;
 
@@ -105,18 +106,18 @@ export interface Surface {
 }
 
 /** The hills are higher further away from the platform, so that nothing covers its edge. */
-function buildHills(site: Site): BufferGeometry {
+function buildHills(site: Site, groundAt: Site["groundAt"], reach: number): BufferGeometry {
   const geometry = new RingGeometry(0.1, 1, DIRECTIONS, RINGS).rotateX(-Math.PI / 2);
   const noise = createCloudNoise(12, 8, 4);
   const { position } = geometry.attributes;
   for (let index = 0; index < position.count; index++) {
     const [x, z] = [position.getX(index), position.getZ(index)];
     /* the parts are smaller in the middle */
-    const distance = ((Math.hypot(x, z) - 0.1) / 0.9) ** 2 * SIZE;
+    const distance = ((Math.hypot(x, z) - 0.1) / 0.9) ** 2 * reach;
     const angle = Math.atan2(z, x);
     const [sceneX, sceneZ] = [site.center.x + Math.cos(angle) * distance, site.center.z + Math.sin(angle) * distance];
     const bump = Math.min(1, Math.max(0, distance - site.reach(angle)) / BUMP_DISTANCE) * BUMP;
-    position.setXYZ(index, sceneX - site.center.x, site.groundAt(sceneX, sceneZ) - site.surface + (noise(sceneX / 260, sceneZ / 260) - 0.6) * bump, sceneZ - site.center.z);
+    position.setXYZ(index, sceneX - site.center.x, groundAt(sceneX, sceneZ) - site.surface + (noise(sceneX / 260, sceneZ / 260) - 0.6) * bump, sceneZ - site.center.z);
   }
   geometry.computeVertexNormals();
   return geometry;
@@ -124,20 +125,23 @@ function buildHills(site: Site): BufferGeometry {
 
 export function buildSurface(theme: Theme, site: Site, noise: Texture): Surface {
   noise.wrapS = noise.wrapT = RepeatWrapping;
+  /* a closed hall ends at its walls */
+  if (theme.below.kind === "nothing") return { object: new Group(), update: () => {} };
   if (theme.below.kind === "ground") {
     const material = addRelief(new MeshStandardMaterial({ color: theme.below.color, roughness: 1 }), { contrast: 0.9, cover: theme.below.patches });
-    const object = new Mesh(buildHills(site), material);
+    const object = new Mesh(buildHills(site, theme.below.ground ? () => site.surface : site.groundAt, theme.below.reach ?? SIZE), material);
     /* far below, the edge of the area with shadows would be a dark square on it */
     object.receiveShadow = theme.below.depth < DEEP;
     return { object, update: () => {} };
   }
-  const geometry = new CircleGeometry(SIZE, 48).rotateX(-Math.PI / 2);
+  const geometry = new CircleGeometry(theme.below.reach ?? SIZE, 48).rotateX(-Math.PI / 2);
   const uniforms = {
     noise: { value: noise },
     time: { value: 0 },
     color: { value: new Color(theme.below.color) },
     fogColor: { value: new Color(theme.fog.color) },
     fogRange: { value: [theme.fog.near, theme.fog.far] },
+    glint: { value: theme.below.glint ?? 0.5 },
     sunColor: { value: new Color(theme.sun.color) },
     sunDirection: { value: new Vector3(...theme.sun.direction).normalize() },
   };

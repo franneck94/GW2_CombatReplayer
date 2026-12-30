@@ -1,46 +1,50 @@
 /*
- * The gorge of Decima, after pictures of the game: thin bare trees along the walls, a cave in the orange rock of the east, a free rock where
- * the valley opens in the north, a path with a steaming vent in the south, and golden pieces of the titan that float over all of it.
+ * What stands and floats around Decima: thin bare trees and black dead ones at the edge of the field, spindles of rock with golden crystals
+ * that hang in the air in the west and north, spires on the wall in the east, and a forest down the valleys. The places are measured in the map of the game.
  */
-import { BoxGeometry, CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Matrix4 } from "three";
-import { boulder, cone, crag, join, soften, tube } from "../../figure/geometry.ts";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Matrix4 } from "three";
+import { boulder, crag, join, soften, tube } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
+import { METERS } from "../../space.ts";
 import type { Parts } from "../fixtures/parts.ts";
+import { landAt, type Land } from "../land.ts";
 import { conifer, deadTree } from "../plants.ts";
 import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
-import { buildSteam } from "./steam.ts";
-import { clearView, facingCenter, placed, repeat, UP } from "./tools.ts";
+import { clearView, placed, repeat, UP } from "./tools.ts";
 
 export interface StormGorge {
   kind: "storm-gorge";
+  land: Land;
 }
 
 type Random = () => number;
 
-/* In parts of a turn from the east over the south */
-const CAVE = 0.975;
-const NORTH_ROCK = 0.765;
-const VENT = 0.232;
-/** Where nothing stands, as the way goes on there */
-const WAYS: [from: number, to: number][] = [[0.71, 0.81], [0.245, 0.29], [0.95, 0.995]];
-
-/** Golden pieces: where, how far from the edge, how high and how large */
-const CLUSTERS: [part: number, gap: number, height: number, size: number][] = [
-  [0.02, 3, 17, 1], [0.13, 6, 25, 0.8], [0.38, 1, 13, 1.1], [0.47, 7, 22, 1.4], [0.57, 2, 16, 0.9], [0.66, 8, 27, 1.2], [0.86, 5, 21, 1], [0.93, 9, 30, 0.7],
+/* All places are inches from the middle of the land to the east and the south, and heights are above the floor. */
+type Standing = [east: number, south: number, height: number];
+const BARE_TREES: Standing[] = [[-1895, 1137, 1122], [-1701, 3338, 1320], [2554, 356, 1320], [1738, 1543, 1122], [1205, 1899, 1452], [313, -3095, 438], [-2129, 737, 438], [488, 2315, 460]];
+const BROWN_FIRS: Standing[] = [[-2093, -1913, 1550], [672, -3139, 1367]];
+const DEAD_TREES: Standing[] = [[1463, -2664, 1418], [443, -2921, 606], [30, 2350, 1044], [-1532, 2806, 1151], [-2399, -198, 824]];
+type End = [east: number, south: number, up: number];
+/** Long pieces of rock that float or lean on the land: both ends, and how wide they are */
+const SPINDLES: [from: End, to: End, width: number][] = [
+  [[-1871, 1753, 1195], [-2400, 2491, 1797], 167], [[-1848, -178, -1999], [-3395, 885, 2340], 725], [[888, 1756, 1504], [1003, 1924, 1963], 90], [[2512, 646, 1204], [3551, 1073, 3241], 357],
+  [[2154, 65, 1710], [2365, 50, 2166], 90], [[-1378, -2798, 607], [-3179, -4613, 4353], 696], [[-824, -3475, 973], [-1505, -5789, 3529], 539], [[-114, -2896, -1056], [-944, -5021, 1441], 519],
+  [[-2690, -2373, 1684], [-3885, -3010, 4000], 412], [[-2788, -617, 1830], [-4660, -885, 4317], 479], [[-2593, -1427, 2222], [-2951, -1532, 3154], 154], [[-2568, -244, 1175], [-2608, 280, 2030], 154],
+  [[2716, 849, -283], [2813, 1747, 2757], 883], [[2533, -1359, -1064], [3070, -1118, 1471], 725], [[-2463, -1905, 1052], [-3657, -2506, 2607], 571],
 ];
-/** Huge arms of gold that rise behind the west wall: where their foot is and how high they are */
-const ARMS: [part: number, height: number][] = [[0.49, 58], [0.565, 70], [0.625, 52]];
-const PEBBLES = 1100;
-/** Mountains across the valley: where, how far from the edge, how wide and high */
-const MOUNTAINS: [part: number, gap: number, wide: number, high: number][] = [[0.67, 150, 110, 45], [0.73, 210, 150, 75], [0.79, 170, 100, 35], [0.85, 220, 160, 65], [0.27, 160, 130, 50]];
-/** Heaps of rock at the foot of the walls */
-const HEAPS: { from: number; to: number; color: number; moss?: number }[] = [
-  { from: -0.2, to: 0.21, color: 0x9a622a },
-  { from: 0.32, to: 0.67, color: 0x57523a, moss: 0x46561a },
+const CRYSTALS: [east: number, south: number, up: number, size: number][] = [
+  [-2068, -3378, 2368, 600], [-3114, -720, 2700, 349], [-1046, -4373, 2300, 316], [3121, 882, 2500, 316], [-944, -3744, 1480, 316], [-2801, -1504, 2960, 196], [-910, -3879, 1850, 316],
+  [-1639, -3137, 1670, 541], [-1739, -3284, 1800, 353], [-1687, -2900, 1160, 257], [-2368, -3593, 2650, 353], [-2251, -420, 2010, 375], [-1776, 550, 1100, 189], [-826, -2504, 2100, 318],
+  [-1939, -1813, 3020, 352], [1668, 1530, 1430, 206], [3476, 46, 1250, 181], [3300, 123, 1250, 181], [3329, -401, 1036, 246],
 ];
+const [FOREST, PEBBLES] = [420, 1100];
+/** Mountains across the valley: where in parts of a turn from the east over the south, how far from the edge, how wide and high */
+const MOUNTAINS: [part: number, gap: number, wide: number, high: number][] = [[0.67, 170, 110, 45], [0.73, 210, 150, 75], [0.79, 190, 100, 35], [0.27, 190, 130, 50]];
 
 const rock = (color: number, cover?: { color: number; amount: number }) => addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.95, depth: 1.4, cover });
+const landSpot = (land: Land, site: Site, east: number, south: number, lift = 0) => new Vector3((land.middle.x + east) * METERS, site.floor + landAt(land, east, south) * METERS + lift, (south - land.middle.y) * METERS);
+const anyTurn = (random: Random) => new Quaternion().setFromAxisAngle(UP, random() * 6);
 
 /** A tall thin tree with short bare branches, 1 high */
 function bareTree(random: Random): BufferGeometry {
@@ -56,29 +60,34 @@ function bareTree(random: Random): BufferGeometry {
   return join(tube([[0, -0.03, 0], at(0.35).toArray(), at(0.7).toArray(), at(1).toArray()], [0.022, 0.015, 0.009, 0.001], 6), ...branches);
 }
 
-function buildTrees(site: Site): Group {
+function buildTrees(land: Land, site: Site): Group {
   const random = createRandom(2024);
-  const wood = (color: number) => clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 1, grain: [1, 0.2, 1] }), site.center);
-  const bare = [0, 1, 2].map(() => [] as Matrix4[]);
-  const green: Matrix4[] = [];
-  const dead: Matrix4[] = [];
-  for (let index = 0; index < 90; index++) {
-    const part = (index + random() * 0.9) / 90;
-    if (WAYS.some(([from, to]) => part > from && part < to)) continue;
-    const spot = site.at(part * Math.PI * 2, 0.6 + random() * 7, 0);
-    spot.y = site.groundAt(spot.x, spot.z) - 0.2;
-    const turn = new Quaternion().setFromAxisAngle(UP, random() * 6);
-    const choice = random();
-    if (choice < 0.56) bare[index % 3].push(placed(spot, turn, 7 + random() * 8));
-    else if (choice < 0.82) green.push(placed(spot, turn, 0.42 + random() * 0.22, 0.85 + random() * 0.5));
-    else dead.push(placed(spot, turn, 0.8 + random() * 0.6));
-  }
+  const wood = (color: number) => clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 1, grain: [1, 0.2, 1] }), site.view);
   const group = new Group();
-  bare.forEach((places, variant) => group.add(repeat(bareTree(createRandom(40 + variant)), wood(0x54493a), places, true)));
+  /* the heights of the shapes are measured, as the plants of the app have their own sizes */
+  const stand = (places: Standing[], own: number) => places.map(([east, south, height]) => placed(landSpot(land, site, east, south, -0.3), anyTurn(random), (height * METERS) / own));
+  const heightOf = (shape: BufferGeometry) => {
+    shape.computeBoundingBox();
+    return shape.boundingBox!.max.y;
+  };
+  [0, 1].forEach((variant) => group.add(repeat(bareTree(createRandom(40 + variant)), wood(0x4c4236), stand(BARE_TREES.filter((_, index) => index % 2 === variant), 1), true)));
+  const black = deadTree(createRandom(11));
+  group.add(repeat(black, wood(0x17130f), stand(DEAD_TREES, heightOf(black)), true));
   const [trunk, needles] = conifer(createRandom(9));
-  const leaves = clearView(new MeshStandardMaterial({ color: 0x39441f, roughness: 0.9, vertexColors: true }), site.center);
-  group.add(repeat(trunk, wood(0x3a3026), green, true), repeat(needles, leaves, green, true));
-  group.add(repeat(deadTree(createRandom(11)), wood(0x17130f), dead, true));
+  const green = (color: number) => clearView(new MeshStandardMaterial({ color, roughness: 0.9, vertexColors: true }), site.view);
+  /* two in each other, as a single one looks thin at this size */
+  const firs = stand([...BROWN_FIRS, ...BROWN_FIRS.map(([east, south, height]): Standing => [east, south, height * 0.93])], heightOf(needles)).map((matrix) => matrix.scale(new Vector3(0.62, 1, 0.62)));
+  group.add(repeat(trunk, wood(0x3a3026), firs, true), repeat(needles, green(0x5a3c24), firs, true));
+
+  /* forests on the gentle slopes further away, but not on the orange mountain */
+  const forest: Matrix4[] = [];
+  for (let tries = 0; tries < FOREST * 14 && forest.length < FOREST; tries++) {
+    const [east, south] = [(random() - 0.5) * 12600, (random() - 0.5) * 12600];
+    const height = landAt(land, east, south);
+    if (Math.hypot(east, south) < 3900 || east > 2100 || height > 2600 || Math.abs(landAt(land, east + 90, south) - height) + Math.abs(landAt(land, east, south + 90) - height) > 95) continue;
+    forest.push(placed(landSpot(land, site, east, south, -0.4), anyTurn(random), 0.55 + random() * 0.65));
+  }
+  group.add(repeat(trunk, wood(0x2c261e), forest), repeat(needles, green(0x2c381e), forest));
   return group;
 }
 
@@ -95,79 +104,33 @@ function peak(seed: number): BufferGeometry {
   return geometry;
 }
 
-function buildHeaps(site: Site): Group {
-  const random = createRandom(808);
-  const group = new Group();
-  HEAPS.forEach(({ from, to, color, moss }, side) => {
-    const material = clearView(rock(color, moss === undefined ? undefined : { color: moss, amount: 0.45 }), site.center);
-    const places = [0, 1, 2].map(() => [] as Matrix4[]);
-    for (let index = 0; index < 110; index++) {
-      const part = from + ((index + random()) / 110) * (to - from);
-      const turned = ((part % 1) + 1) % 1;
-      if (Math.abs(turned - CAVE) < 0.028 || WAYS.some(([start, end]) => turned > start && turned < end)) continue;
-      const size = 0.8 + random() ** 2 * 3.4;
-      const gap = 4.5 + random() * 4;
-      const spot = site.at(turned * Math.PI * 2, gap, site.surface + size * 0.15);
-      places[index % 3].push(placed(spot, new Quaternion().setFromAxisAngle(UP, random() * 6), size, size * (0.7 + random() * 0.6)));
-    }
-    places.forEach((own, variant) => group.add(repeat(crag(1, 1, 1, 360 + side * 10 + variant, 8, 3), material, own, true)));
-  });
-  return group;
-}
+/** Pointed at both ends, 1 wide and high. It starts at 0. */
+const spindle = (seed: number): BufferGeometry => {
+  const random = createRandom(seed);
+  const bend = () => (random() - 0.5) * 0.25;
+  return soften(join(tube([[0, 0, 0], [bend(), 0.16, bend()], [bend(), 0.38, bend()], [bend(), 0.6, bend()], [bend(), 0.82, bend()], [bend(), 1, bend()]], [0.02, 0.26, 0.5, 0.44, 0.26, 0.02], 9)), 0.5);
+};
 
-/** Pine forest down the valley */
-function buildForest(site: Site): Group {
-  const random = createRandom(4711);
-  const places: Matrix4[] = [];
-  for (const [from, to] of [[0.66, 0.86], [0.22, 0.32]]) {
-    for (let index = 0; index < 260; index++) {
-      const part = from + random() * (to - from);
-      const gap = 24 + random() ** 1.5 * 100;
-      places.push(placed(site.at(part * Math.PI * 2, gap, site.surface - 0.3), new Quaternion().setFromAxisAngle(UP, random() * 6), 0.5 + random() * 0.6));
-    }
-  }
+function buildRocks(land: Land, site: Site): Group {
   const group = new Group();
-  const [trunk, needles] = conifer(createRandom(12));
-  group.add(repeat(trunk, new MeshStandardMaterial({ color: 0x2c261e, roughness: 1 }), places));
-  group.add(repeat(needles, new MeshStandardMaterial({ color: 0x2c381e, roughness: 1, vertexColors: true }), places));
-  return group;
-}
-
-/** An entrance in the east wall, and the rock that stands alone where the valley opens */
-function buildRocks(site: Site): Group {
-  const group = new Group();
-  const orange = clearView(rock(0xa86c2e), site.center);
-  const add = (geometry: BufferGeometry, material: MeshStandardMaterial | MeshBasicMaterial, at: Vector3, turn = new Quaternion()) => {
-    const mesh = new Mesh(geometry, material);
-    mesh.position.copy(at);
-    mesh.quaternion.copy(turn);
-    mesh.castShadow = material instanceof MeshStandardMaterial;
-    mesh.receiveShadow = true;
+  const stone = clearView(addRelief(new MeshStandardMaterial({ color: 0x957048, roughness: 0.95 }), { contrast: 1.1, depth: 1.6, grain: [1, 0.45, 1] }), site.view);
+  const place = ([east, south, up]: End) => new Vector3((land.middle.x + east) * METERS, site.floor + up * METERS, (south - land.middle.y) * METERS);
+  SPINDLES.forEach(([from, to, width], index) => {
+    const along = place(to).sub(place(from));
+    const mesh = new Mesh(spindle(400 + index), stone);
+    mesh.position.copy(place(from));
+    mesh.quaternion.setFromUnitVectors(UP, along.clone().normalize());
+    mesh.scale.set(width * METERS, along.length(), width * METERS);
+    mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
-  };
-
-  const angle = CAVE * Math.PI * 2;
-  /* its +z axis looks to the arena */
-  const turn = facingCenter(angle);
-  const mouth = site.at(angle, 4, site.surface);
-  const frame = join(
-    crag(5.5, 12, 6, 301, 9, 5).translate(-5.2, 4, -0.5),
-    crag(5.5, 11, 6, 302, 9, 5).translate(5.2, 3.6, -0.5),
-    crag(13, 5, 6, 303, 9, 5).translate(0, 8.6, -0.8),
-    crag(6, 6, 5, 304, 8, 4).translate(1.5, 12.2, -2),
-  );
-  add(frame.scale(1.3, 1.25, 1.2), orange, mouth, turn);
-  const dark = new MeshBasicMaterial({ color: 0x0c0806 });
-  add(new CircleGeometry(4.8, 20, 0, Math.PI).scale(1, 1.3, 1).translate(0, 2, -1.6), dark, mouth, turn);
-  add(new BoxGeometry(9.6, 2.2, 0.1).translate(0, 1, -1.6), dark, mouth, turn);
+  });
 
   const distant = rock(0x4e5a48, { color: 0x36462a, amount: 0.35 });
-  MOUNTAINS.forEach(([part, gap, wide, high], index) => add(join(peak(330 + index).scale(wide, high, wide * 0.7), peak(340 + index).scale(wide * 0.6, high * 0.7, wide * 0.5).translate(wide * 0.4, 0, 0)), distant, site.at(part * Math.PI * 2, gap, site.surface - 1), facingCenter(part * Math.PI * 2)));
-
-  const stone = clearView(rock(0x8c6a3c, { color: 0x55601e, amount: 0.3 }), site.center);
-  add(join(crag(11, 17, 9, 311, 8, 5).translate(0, 6, 0), crag(7, 9, 7, 312, 9, 4).translate(5, 2, 1.5), crag(5, 7, 5, 313, 8, 4).translate(-5.5, 1.5, 0)), stone, site.at(NORTH_ROCK * Math.PI * 2, 16, site.surface));
-  /* the cone that steam comes out of */
-  add(join(cone(1.6, 2.2, 9).translate(0, 1, 0), crag(3.4, 1.2, 3, 314, 9, 4).translate(0, 0.2, 0)), rock(0x9a9078), site.at(VENT * Math.PI * 2, 2.5, site.surface));
+  MOUNTAINS.forEach(([part, gap, wide, high], index) => {
+    const mesh = new Mesh(join(peak(330 + index).scale(wide, high, wide * 0.7), peak(340 + index).scale(wide * 0.6, high * 0.7, wide * 0.5).translate(wide * 0.4, 0, 0)), distant);
+    mesh.position.copy(site.at(part * Math.PI * 2, gap, site.floor - 12));
+    group.add(mesh);
+  });
   return group;
 }
 
@@ -183,18 +146,18 @@ function goldPieces(seed: number, count: number, spread: [number, number, number
   }));
 }
 
-/** The floating clusters with their sparks, and the arms behind the wall */
-function buildGold(site: Site): Parts {
-  const gold = clearView(new MeshStandardMaterial({ color: 0xeacb62, emissive: 0x6c4c08, roughness: 0.3, metalness: 0.55, flatShading: true }), site.center);
-  const spark = clearView(new MeshBasicMaterial({ color: 0xb37cff, transparent: true, opacity: 0.9 }), site.center);
+/** The crystals with their sparks */
+function buildGold(land: Land, site: Site): Parts {
+  const gold = clearView(new MeshStandardMaterial({ color: 0xeacb62, emissive: 0x6c4c08, roughness: 0.3, metalness: 0.55, flatShading: true }), site.view);
+  const spark = clearView(new MeshBasicMaterial({ color: 0xb37cff, transparent: true, opacity: 0.9 }), site.view);
   const object = new Group();
-  const clusters = CLUSTERS.map(([part, gap, height, size], index) => {
+  const clusters = CRYSTALS.map(([east, south, up, size], index) => {
     const random = createRandom(500 + index);
     const cluster = new Group();
-    cluster.position.copy(site.at(part * Math.PI * 2, gap, site.floor + height));
-    cluster.scale.setScalar(size);
-    cluster.add(new Mesh(goldPieces(600 + index, 16, [3.6, 2.6, 3.6]), gold));
-    const sparks = new Mesh(join(...Array.from({ length: 5 }, () => {
+    cluster.position.copy(landSpot(land, site, east, south)).setY(site.floor + up * METERS);
+    cluster.scale.setScalar((size * METERS) / 6);
+    cluster.add(new Mesh(goldPieces(600 + index, 18, [3.6, 4.2, 3.6]), gold));
+    const sparks = new Mesh(join(...Array.from({ length: 4 }, () => {
       const points = Array.from({ length: 7 }, (_, step): [number, number, number] => {
         const around = random() * 6.3 + step * 0.7;
         return [Math.cos(around) * (2.4 + random()), (random() - 0.5) * 3.4, Math.sin(around) * (2.4 + random())];
@@ -203,25 +166,10 @@ function buildGold(site: Site): Parts {
     })), spark);
     cluster.add(sparks);
     object.add(cluster);
-    return { cluster, sparks, height: cluster.position.y };
+    return { cluster, sparks };
   });
-  ARMS.forEach(([part, height], arm) => {
-    const angle = part * Math.PI * 2;
-    const steps = 18;
-    for (let step = 0; step < steps; step++) {
-      const up = step / (steps - 1);
-      /* it leans over the wall and bends towards the arena */
-      const spot = site.at(angle, 22 - up ** 2 * 17, site.floor + up * height);
-      const piece = new Mesh(goldPieces(700 + arm * 20 + step, 12, [2.6 * (1.2 - up * 0.6), height / steps, 2.6 * (1.2 - up * 0.6)]), gold);
-      piece.position.copy(spot);
-      piece.scale.setScalar(2.6 - up * 1.2);
-      object.add(piece);
-    }
-  });
-  const update = (time: number) => clusters.forEach(({ cluster, sparks, height }, index) => {
-    cluster.position.y = height + Math.sin(time / 1400 + index * 2.1) * 0.7;
-    cluster.rotation.y = time / 5200 + index;
-    sparks.visible = Math.sin(time / 90 + index * 5) > -0.3;
+  const update = (time: number) => clusters.forEach(({ sparks }, index) => {
+    sparks.visible = index % 2 === 0 && Math.sin(time / 90 + index * 5) > -0.3;
     sparks.rotation.y = Math.floor(time / 130) * 1.7;
   });
   update(0);
@@ -239,17 +187,9 @@ function buildPebbles(site: Site): Mesh {
   return repeat(soften(boulder(1, 1, 1, 19, 0.35, 1)), rock(0x8c7c58), places);
 }
 
-export function buildStormGorge(_plan: StormGorge, site: Site): Parts {
-  const gold = buildGold(site);
-  const vent = site.at(VENT * Math.PI * 2, 2.5, site.surface + 2.1);
-  const steam = buildSteam([{ at: vent, size: 0.9 }]);
+export function buildStormGorge({ land }: StormGorge, site: Site): Parts {
+  const gold = buildGold(land, site);
   const object = new Group();
-  object.add(buildTrees(site), buildHeaps(site), buildForest(site), buildRocks(site), buildPebbles(site), gold.object, steam.object);
-  return {
-    object,
-    update: (time) => {
-      gold.update(time);
-      steam.update(time);
-    },
-  };
+  object.add(buildTrees(land, site), buildRocks(land, site), buildPebbles(site), gold.object);
+  return { object, update: gold.update };
 }

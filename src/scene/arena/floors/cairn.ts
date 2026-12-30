@@ -1,7 +1,7 @@
-/* The disc of Cairn: one piece of blue gray rock with an old emblem in the middle, smaller ones along the edge, and yellow moss in all of them */
+/* The disc of Cairn: one piece of gray rock with an old emblem in the middle, smaller ones along the edge, and yellow moss in all of them */
 import { arc, blade, Carver, circle, lines, polar, type Ground, type Point } from "./carver.ts";
 
-const STONE = "#8d948d";
+const STONE = "#7d7b6c";
 const RUST = "#4b3712";
 /** Where the first arm of the cross points to */
 const TURN = 0.476;
@@ -36,7 +36,7 @@ function paintMiddle(carver: Carver): void {
   /* dirt is in everything that is carved */
   for (const [radius, strength] of [[8.6, 0.25], [7.9, 0.35], [7.2, 0.3]]) carver.faint(strength, () => carver.fill(circle(radius), "#3a3b22"));
   carver.around(4, () => carver.faint(0.4, () => carver.line(lines([[7.4, -1.6], [9.6, -1], [7.4, 0], [9.6, 1], [7.4, 1.6]]), 1.1, "#2f301b")), TURN + Math.PI / 4);
-  carver.around(8, () => carver.raise(lines([[2.6, -0.35], [4.2, -1.3], [6.2, -1.5], [6.9, 0], [6.2, 1.5], [4.2, 1.3], [2.6, 0.35]], true), "#7b847e", 0.12, 190), TURN + Math.PI / 8);
+  carver.around(8, () => carver.raise(lines([[2.6, -0.35], [4.2, -1.3], [6.2, -1.5], [6.9, 0], [6.2, 1.5], [4.2, 1.3], [2.6, 0.35]], true), "#6b695d", 0.12, 190), TURN + Math.PI / 8);
   carver.strip(circle(7.2), 0.62, STONE, 0.14);
   carver.groove(circle(7.2), 0.14, RUST);
   carver.around(4, () => paintCorner(carver), TURN + Math.PI / 4);
@@ -72,9 +72,9 @@ function paintScythe(carver: Carver, edge: number): void {
 export function paintCairn(ground: Ground): void {
   const carver = new Carver(ground);
   const edge = carver.radius - EDGE;
-  carver.cover("#737e87");
-  carver.patches({ colors: ["#525d68", "#8f989c"], amount: 0.6, size: 7, soft: 1, strength: 0.85, grain: 1.6 });
-  carver.patches({ colors: ["#8685a0", "#b9b9ca"], amount: 0.13, size: 2.2, soft: 0.3, strength: 0.6 });
+  carver.cover("#5f5d55");
+  carver.patches({ colors: ["#45443f", "#7c786c"], amount: 0.6, size: 7, soft: 1, strength: 0.85, grain: 1.6 });
+  carver.patches({ colors: ["#6d6878", "#8f8b92"], amount: 0.1, size: 2.2, soft: 0.3, strength: 0.6 });
   /* it broke along one direction */
   carver.cracks({ count: 900, length: [1, 9], width: 0.09, color: "#242a30", angle: -1.08, spread: 0.3 });
   carver.cracks({ count: 700, length: [0.5, 2.6], width: 0.05, color: "#242a30" });

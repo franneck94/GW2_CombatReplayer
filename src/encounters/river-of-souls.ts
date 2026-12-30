@@ -5,6 +5,8 @@ import { area, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const DESMINA = 19828;
+/** The bosses at the three statues of Grenth: arcdps also takes Desmina for the boss of a log when they are fought. */
+const STATUE_BOSSES = [19691, 19536, 19651, 19844];
 const BOMBERS = [19399, 19656];
 const WALL = 19829;
 const ENERVATOR = 19863;
@@ -37,6 +39,7 @@ function bombsOf(bomber: Actor): GroundShape[] {
 }
 
 export const riverOfSouls: EncounterModule = {
+  bossOf: ({ hits }) => hits.find(({ target, isFoe }) => isFoe && target?.kind === "npc" && STATUE_BOSSES.includes(target.speciesId))?.target?.speciesId,
   adjust({ events, replay, actorOf }) {
     const { actors, shapes, links, hits } = replay;
     const desmina = actors.find(({ speciesId, buffs }) => speciesId === DESMINA && buffs.some(({ buff }) => buff === ASYLUM.buff)) ?? actors.find(({ speciesId }) => speciesId === DESMINA);

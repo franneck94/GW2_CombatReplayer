@@ -1,7 +1,4 @@
 /* The floors of the djinn: blue tiles like stars and crosses, with white ribbons that are woven into each other */
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
-import { createRandom } from "./random.ts";
-
 type Context = OffscreenCanvasRenderingContext2D;
 type Point = [x: number, y: number];
 type Tint = [hue: number, saturation: number, lightness: number];
@@ -12,17 +9,15 @@ interface Way {
   at(part: number): [x: number, y: number, sideX: number, sideY: number];
 }
 
-const STAR: Tint = [216, 40, 31];
-const CROSS: Tint = [213, 38, 25];
-const WHITE: Tint = [8, 15, 63];
-const BLUE: Tint = [219, 44, 25];
+const STAR: Tint = [214, 50, 35];
+const CROSS: Tint = [216, 54, 29];
+const WHITE: Tint = [10, 14, 70];
+const BLUE: Tint = [222, 52, 29];
 const STONE: Tint = [22, 16, 30];
-const TEAL: Tint = [186, 36, 34];
+const TEAL: Tint = [184, 48, 36];
 const VIOLET: Tint = [254, 24, 38];
 const LILAC: Tint = [240, 22, 47];
-const GOLD: Tint = [32, 62, 40];
-const RUST: Tint = [14, 60, 28];
-const CHECKERS: Tint[] = [[222, 46, 20], [196, 36, 27], [226, 36, 33], [250, 20, 30]];
+const CHECKERS: Tint[] = [[222, 52, 24], [188, 46, 30], [222, 48, 36], [236, 34, 34]];
 const JOINT = "#0c1122";
 /** Of the joints in the bump map */
 const DEEP = "#303030";
@@ -180,22 +175,6 @@ class Weaver {
     this.stone(star(size * 0.56, 0.6), TEAL);
   }
 
-  /** A square tile with a star in it */
-  cell(left: number, top: number, size: number, isBlue: boolean): void {
-    const [x, y, gap] = [left + size / 2, top + size / 2, size * 0.02];
-    const square = (inset: number): Point[] => [[left + inset, top + inset], [left + size - inset, top + inset], [left + size - inset, top + size - inset], [left + inset, top + size - inset]];
-    const star = (radius: number, notch: number): Point[] => Array.from({ length: 16 }, (_, index) => {
-      const [angle, own] = [(index * Math.PI) / 8, index % 2 === 0 ? radius : radius * notch];
-      return [x + Math.cos(angle) * own, y + Math.sin(angle) * own];
-    });
-    this.paint(square(0), JOINT, DEEP);
-    this.stone(square(gap), isBlue ? WHITE : RUST);
-    this.stone(square(gap * 3), isBlue ? STAR : GOLD);
-    this.stone(star(size * 0.4, NOTCH), isBlue ? WHITE : RUST);
-    this.stone(star(size * 0.34, NOTCH), isBlue ? TEAL : GOLD);
-    this.stone(star(size * 0.24, 0.45), isBlue ? WHITE : RUST);
-  }
-
   /** Paints only inside of a way */
   within(way: Way, paint: () => void): void {
     const contexts = [this.color, this.bump];
@@ -275,16 +254,16 @@ export function paintPeerless(color: Context, bump: Context, random: () => numbe
 /** Where Cardinal Sabir is: a flower with eight petals over a ring of checkers. The size goes from the middle to an edge. */
 export function paintFlower(color: Context, bump: Context, random: () => number, x: number, y: number, half: number): void {
   const weaver = new Weaver(color, bump, random);
-  const stars = () => weaver.stars(0.144 * half, x - half, y - half, x + half, y + half);
+  const stars = () => weaver.stars(0.1 * half, x - half, y - half, x + half, y + half);
   const width = 0.085 * half;
   stars();
-  /* a row of white stars along the edges */
-  const count = 17;
   for (let side = 0; side < 4; side++) {
     const angle = (side * Math.PI) / 2;
     const spot = (along: number, away: number): Point => [x + (Math.cos(angle) * away - Math.sin(angle) * along) * half, y + (Math.sin(angle) * away + Math.cos(angle) * along) * half];
-    for (const away of [0.87, 0.985]) weaver.ribbon(straight(spot(-away, away), spot(away, away)), 0.022 * half, 1);
-    for (let index = 0; index < count; index++) weaver.inlay(...spot((((index + 0.5) / count) * 2 - 1) * 0.985, 0.928), angle, 0.054 * half);
+    weaver.ribbon(straight(spot(-0.98, 0.975), spot(0.98, 0.975)), 0.036 * half);
+    /* small gates at the middle of the edges, with a star on each side */
+    for (const along of [-0.3, 0.3]) weaver.inlay(...spot(along, 0.9), angle, 0.05 * half);
+    weaver.ribbon(straight(spot(-0.24, 0.9), spot(0.24, 0.9)), 0.05 * half);
   }
   for (const degrees of [45, 135, 225, 315]) {
     const way = loop(x, y, radians(degrees), 0.62 * half, 0.86 * half, 0.17 * half);
@@ -317,20 +296,4 @@ export function paintFragment(color: Context, bump: Context, random: () => numbe
   weaver.stars(size, 0, 0, width, height);
   const reach = Math.max(width, height);
   for (const [x, y, radius] of [[width * 0.1, height * 0.2, reach * 0.62], [width * 1.1, height * 0.9, reach * 0.55]]) weaver.ribbon(around(x, y, radius), size * 0.55);
-}
-
-const CELLS = 4;
-const CELL = 128;
-
-/** Square tiles with stars, most of them golden and some blue, or the blue stars of the large floors. It can be repeated. */
-export function createMosaicTexture(isGolden = true): Texture {
-  const [color, bump] = [0, 1].map(() => new OffscreenCanvas(CELLS * CELL, CELLS * CELL).getContext("2d")!);
-  const weaver = new Weaver(color, bump, createRandom(83));
-  if (isGolden) for (let row = 0; row < CELLS; row++) for (let column = 0; column < CELLS; column++) weaver.cell(column * CELL, row * CELL, CELL, (column + row * 2) % 4 === 0);
-  else weaver.stars(CELL / 2, 0, 0, CELLS * CELL, CELLS * CELL);
-  const texture = new CanvasTexture(color.canvas);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
 }

@@ -64,5 +64,5 @@ function along(count: number, seed: number, near: number, far: number, sizes: [f
     return [...place([east - ((to[1] - from[1]) / length) * inside, south + ((to[0] - from[0]) / length) * inside]), sizes[0] + random() ** 2 * (sizes[1] - sizes[0])];
   });
 }
-export const DEN_TOADSTOOLS = along(46, 11, 40, 190, [0.6, 1.7]);
+export const DEN_TOADSTOOLS = along(34, 11, 40, 190, [0.5, 1.3]);
 export const DEN_PLANTS = { leaves: along(110, 12, 30, 170, [0.8, 1.9]), ferns: along(80, 13, 20, 150, [0.7, 1.6]), grass: along(420, 14, 30, 330, [0.7, 1.7]), flowers: along(26, 15, 10, 70, [0.7, 1.3]) };

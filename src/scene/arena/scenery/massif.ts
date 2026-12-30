@@ -18,6 +18,8 @@ export interface Massif {
   earth: number;
   /** Leaves that hang over the edges near the arena */
   vines?: number;
+  /** How far the walls lean back, 1 without it. A cave has smaller numbers. */
+  slope?: number;
   /** All sizes are in inches of the game: the edge of the top, clockwise or not, and how high it is above the floor at a place. */
   rocks: { outline: [x: number, y: number][]; height: (x: number, y: number) => number; color?: number }[];
 }
@@ -84,13 +86,13 @@ function divide(corners: [Vector2, Vector2, Vector2], add: (corners: [Vector2, V
   divide([middle, b, c], add);
 }
 
-export function buildMassif({ color, moss, shade: dark, earth, vines, rocks }: Massif, site: Site): Parts {
+export function buildMassif({ color, moss, shade: dark, earth, vines, slope = 1, rocks }: Massif, site: Site): Parts {
   const [bumps, soil] = [createCloudNoise(71, 9, 3), createCloudNoise(72, 13, 4)];
   const [green, brown] = [new Color(dark), new Color(earth)];
-  const foot = site.surface - 2;
   const parts = rocks.flatMap(({ outline, height, color: own = color }, rock) => {
     const random = createRandom(300 + rock);
     const { points, blocks } = walk(outline.map(([x, y]) => new Vector2(x * METERS, -y * METERS)), random);
+    const foot = Math.min(site.surface, ...points.map(({ x, z }) => site.groundAt(x, z))) - 2;
     const topAt = (x: number, z: number) => {
       const away = Math.hypot(x - site.center.x, z - site.center.z) - site.radius;
       const uneven = 0.12 + Math.min(1, Math.max(0, away - CALM) / 20) * 1.6;
@@ -126,7 +128,7 @@ export function buildMassif({ color, moss, shade: dark, earth, vines, rocks }: M
         const own = Math.min(down, top - foot);
         const ledges = block.ledges.reduce((sum, [at, width]) => sum + (own > at ? width : 0), 0);
         const rough = row === 0 ? 0 : (random() - 0.5) * 0.9;
-        const away = Math.min(1, own / 1.2) * block.out + ledges + own * 0.07 + rough;
+        const away = Math.min(1, own / 1.2) * block.out + (ledges + own * 0.07) * slope + rough;
         return new Vector3(x + out.x * away, top - own, z + out.y * away);
       });
     });
@@ -143,7 +145,7 @@ export function buildMassif({ color, moss, shade: dark, earth, vines, rocks }: M
     const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(positions), 3)).setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
     const isHigh = points.some(({ x, z }) => topAt(x, z) > site.floor + 1.5);
     const stone = addRelief(new MeshStandardMaterial({ roughness: 1, vertexColors: true, side: DoubleSide }), { contrast: 1.15, depth: 1.5, grain: [1, 0.5, 1], cover: { color: moss, amount: 0.12, size: 9 } });
-    const mesh = new Mesh(soften(geometry, 0.5), isHigh ? clearView(stone, site.center) : stone);
+    const mesh = new Mesh(soften(geometry, 0.5), isHigh ? clearView(stone, site.view) : stone);
     mesh.position.copy(site.center);
     mesh.receiveShadow = true;
 

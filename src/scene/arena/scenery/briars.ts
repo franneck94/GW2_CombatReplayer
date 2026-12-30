@@ -29,7 +29,7 @@ export function buildBriars({ color, isSmooth, stems }: Briars, site: Site): Par
     const radii = points.map((_, index) => radius * METERS * (1 - 0.62 * (index / (points.length - 1)) ** 1.6));
     return thorny(points, radii, isSmooth ? 0 : THORNS, random, 14);
   });
-  const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.85 }), { contrast: 1.1, grain: [1, 0.6, 1] }), site.center);
+  const material = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.85 }), { contrast: 1.1, grain: [1, 0.6, 1] }), site.view);
   const mesh = new Mesh(join(...parts), material);
   mesh.position.copy(site.center);
   mesh.castShadow = mesh.receiveShadow = true;

@@ -38,6 +38,8 @@ export interface StagePlan {
   lowest?: number;
   /** The parts of a large platform, each one with an overview of its own. Usually it shows where the players were most of the time. */
   rooms?: Disc[];
+  /** So wide that things in its middle can stand between the camera and the players */
+  isWide?: boolean;
   /** The players go from one room to the next, so that the overview goes with them. */
   isWay?: boolean;
 }

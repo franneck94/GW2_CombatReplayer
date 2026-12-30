@@ -14,11 +14,9 @@ const HEIGHT = 431;
 /** In meters */
 const PILLAR = 5.4;
 const FALL = 34;
-const CENTER = [14_909, -1472];
-const CENTER_RADIUS = 130;
 
-const BASALT = new Color(0x7d4a33);
-const MOSS = new Color(0x5e5c34);
+/** All of them are of the same stone. In the light of the arena it has the gray brown of the game. */
+const STONE = new Color(0x6e5a4b);
 const LIGHT_SECONDS = 0.4;
 const UP = new Vector3(0, 1, 0);
 
@@ -88,12 +86,11 @@ export function buildTiles(fixtures: Fixture[]): Parts {
   const random = createRandom(29);
   const tiles = fixtures.map((fixture) => {
     const [x, y, z] = fixture.path.points;
-    const isCenter = Math.hypot(x - CENTER[0], y - CENTER[1]) < CENTER_RADIUS;
     return {
       fixture,
       place: toScene([x, y, z]),
       turn: new Quaternion().setFromAxisAngle(UP, fixture.facing.values[0] ?? 0),
-      color: (isCenter ? MOSS : BASALT).clone().multiplyScalar(0.72 + random() * 0.6),
+      color: STONE.clone().multiplyScalar(0.94 + random() * 0.12),
     };
   });
   const glow = new InstancedBufferAttribute(new Float32Array(tiles.length), 1);

@@ -115,7 +115,7 @@ export function buildIronCamp({ iron, wood, fire, walls, fires, sails, wings, ca
   /** Around the middle of the arena, so that the numbers stay small */
   const near = (place: Place) => at(place).sub(site.center);
   const add = (geometry: BufferGeometry, material: MeshStandardMaterial) => {
-    const mesh = new Mesh(geometry, clearView(material, site.center));
+    const mesh = new Mesh(geometry, clearView(material, site.view));
     mesh.position.copy(site.center);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
@@ -146,8 +146,8 @@ export function buildIronCamp({ iron, wood, fire, walls, fires, sails, wings, ca
   const [bars, chain] = [cage(), rod(0.05, 0.05, 30, 4).translate(0, 15.5, 0)];
   const black = addRelief(new MeshStandardMaterial({ color: 0x1c1d1e, roughness: 0.6, metalness: 0.5 }), { contrast: 0.7 });
   const places = cages.map(([x, y, height, size]) => ({ place: at([x, y, height]), size: size * METERS }));
-  group.add(repeat(bars, clearView(black.clone(), site.center), places.map(({ place, size }) => new Matrix4().compose(place, new Quaternion().setFromAxisAngle(UP, random() * 6), new Vector3(size, size * 1.15, size)))));
-  group.add(repeat(chain, clearView(black, site.center), places.map(({ place, size }) => new Matrix4().makeTranslation(place.x, place.y + size * 0.6, place.z))));
+  group.add(repeat(bars, clearView(black.clone(), site.view), places.map(({ place, size }) => new Matrix4().compose(place, new Quaternion().setFromAxisAngle(UP, random() * 6), new Vector3(size, size * 1.15, size)))));
+  group.add(repeat(chain, clearView(black, site.view), places.map(({ place, size }) => new Matrix4().makeTranslation(place.x, place.y + size * 0.6, place.z))));
 
   const flames = fires.flatMap(([x, y, height, size]) => {
     const [place, own] = [at([x, y, height]), size * METERS];

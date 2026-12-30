@@ -211,6 +211,7 @@ export class World {
     for (const view of this.views) view.keepViewClear(this.camera.camera.position, elapsed);
 
     this.environment.update(time / 1000, this.camera.camera, this.camera.focus);
+    this.arena.lookAt(this.camera.focus);
     this.arena.update(time / 1000, this.environment.clearView);
     const hitbox = this.hitboxOf(chosen);
     const standing = this.shapes.update(time, (actor) => this.groundAnchorOf(actor), this.showsPlayerSkills, (shape) => this.isHiddenShape(shape), hitbox);

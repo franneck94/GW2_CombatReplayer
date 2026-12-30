@@ -13,7 +13,7 @@ const TOP = [-13_560, 420, -1612] as const;
 
 export function buildLedge(center: Vector3, detail: Texture): Parts {
   const object = new Group();
-  const pale = clearView(addRelief(new MeshStandardMaterial({ color: 0x9aa5a8, roughness: 1 }), { contrast: 0.9, depth: 1.4, layers: { color: 0x5c6a70, size: 2.4 }, grain: [1, 0.35, 1] }), center);
+  const pale = clearView(addRelief(new MeshStandardMaterial({ color: 0x6f777a, roughness: 1 }), { contrast: 1, depth: 1.4, layers: { color: 0x565f64, size: 5 }, grain: [1, 0.35, 1] }), center);
   const top = toScene([...TOP]);
   const rock = (width: number, height: number, depth: number, seed: number, x: number, y: number, z: number) => crag(width, height, depth, seed, 15, 14).translate(x, y - height * 0.42, z);
   const stone = new Mesh(soften(join(rock(46, 40, 34, 3, 0, 0, 0), rock(38, 46, 40, 5, -26, 1, 14), rock(34, 38, 36, 8, -22, 0, -20), rock(20, 32, 18, 12, 10, -7, 12), rock(18, 30, 20, 21, 9, -9, -13))), pale);

@@ -27,7 +27,7 @@ const THEME: Theme = {
   fog: { color: 0x4a2010, near: 40, far: 210 },
   sun: { color: 0xffd9a8, intensity: 1.9, direction: [0.25, 1, 0.35] },
   ambient: { sky: 0xffb27a, ground: 0x9a4a20, intensity: 1.25 },
-  below: { kind: "ground", color: 0xb98a36, depth: 330 },
+  below: { kind: "ground", color: 0xb98a36, depth: 330, reach: 130 },
   props: [],
   particles: { color: 0xff9a40, size: 0.06, rise: 0.9 },
 };

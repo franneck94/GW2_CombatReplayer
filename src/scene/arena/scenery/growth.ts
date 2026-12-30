@@ -97,7 +97,7 @@ export function buildGrowth({ color, trunks, branches = [], grass = [], pods = [
     const place = new Vector3(x * METERS, site.floor + up, -y * METERS);
     return new Matrix4().compose(place, new Quaternion().setFromAxisAngle(UP, Math.atan2(site.center.x - place.x, site.center.z - place.z) + turn), new Vector3(size, size, size));
   };
-  const surfaceOf = (tint: number, extra = {}, relief = {}) => clearView(addRelief(new MeshStandardMaterial({ color: tint, roughness: 0.88, ...extra }), { contrast: 1.1, depth: 1.5, grain: [1, 0.3, 1], ...relief }), site.center);
+  const surfaceOf = (tint: number, extra = {}, relief = {}) => clearView(addRelief(new MeshStandardMaterial({ color: tint, roughness: 0.88, ...extra }), { contrast: 1.1, depth: 1.5, grain: [1, 0.3, 1], ...relief }), site.view);
   const some = (build: (random: () => number) => BufferGeometry, material: MeshStandardMaterial, stands: Stand[]) =>
     Array.from({ length: Math.min(VARIANTS, stands.length) }, (_, variant) => repeat(build(random), material, stands.filter((_, index) => index % VARIANTS === variant).map((own) => stand(own, (random() - 0.5) * 0.8)), true));
   const meshes = [...some(trunk, surfaceOf(color), trunks), ...some(branch, surfaceOf(0xb3a894, {}, { contrast: 0.6 }), branches), ...some(tuft, surfaceOf(0x20271f, { side: DoubleSide }, { contrast: 0.5 }), grass)];
@@ -105,9 +105,9 @@ export function buildGrowth({ color, trunks, branches = [], grass = [], pods = [
   if (flower) {
     const places = [stand([...flower.place, 1], 0, flower.height)];
     const ring = (count: number, size: number, drop: number, shift: number) => around(count, (angle) => petal().scale(size, size, size).rotateX(drop).rotateY(angle + shift));
-    const skin = clearView(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.6, emissive: 0x12383c, emissiveIntensity: 0.5 }), site.center);
+    const skin = clearView(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.6, emissive: 0x12383c, emissiveIntensity: 0.5 }), site.view);
     const threads = join(...around(46, (angle, index) => cone(0.09, 2.6, 4).translate(0, 1.3, 0).rotateX(0.35 + (index % 5) * 0.23).rotateY(angle)));
-    meshes.push(repeat(join(...ring(6, 1.15, 0.12, 0), ...ring(5, 0.8, -0.35, 0.5)), skin, places, true), repeat(join(threads, ball(1.1, 3).scale(1, 0.7, 1)), clearView(new MeshStandardMaterial({ color: 0x1c8fa0, emissive: 0x24c8e0, emissiveIntensity: 0.9 }), site.center), places));
+    meshes.push(repeat(join(...ring(6, 1.15, 0.12, 0), ...ring(5, 0.8, -0.35, 0.5)), skin, places, true), repeat(join(threads, ball(1.1, 3).scale(1, 0.7, 1)), clearView(new MeshStandardMaterial({ color: 0x1c8fa0, emissive: 0x24c8e0, emissiveIntensity: 0.9 }), site.view), places));
     /* the vines that carry it */
     const stems = join(...around(5, (angle) => tube([[0, -0.4, 0], [Math.cos(angle) * 2.4, 1.6, -2 + Math.sin(angle) * 1.2], [Math.cos(angle) * 5.2, -4, -5.4 + Math.sin(angle)], [Math.cos(angle) * 6.4, -flower.height - 0.5, -6.2 + Math.sin(angle) * 1.4]], [0.5, 0.75, 0.8, 1.15], 8)));
     meshes.push(repeat(stems, surfaceOf(color), places, true));

@@ -83,7 +83,7 @@ export class Labels {
       const { place, isPresent } = this.world.views[label.actor.id];
       this.point.copy(place.position).y += place.height + GAP;
       const distance = this.point.distanceTo(camera);
-      /* a friend whose health matters is shown from any distance, like in the arena view */
+      /* a friend whose health matters is shown from any distance, like with the free camera */
       const isVisible = place.isVisible && isPresent && (distance < MAX_DISTANCE || label.actor.showsHealth === true) && this.world.project(this.point, this.pixel) && this.pixel.y > MIN_TOP;
       label.root.hidden = !isVisible;
       if (!isVisible) continue;

@@ -84,8 +84,36 @@ describe("the camera in the arena", () => {
   }
 
   beforeEach(() => {
+    /* without another view before it, it starts above the whole arena */
+    rig.dispose();
+    rig = new CameraRig(element as HTMLElement);
     rig.setMode("free");
     show();
+  });
+
+  it.each(["follow", "top"] as const)("stays where it is after the view %s", (mode) => {
+    rig.setMode(mode);
+    wait();
+    drag(120, 60);
+    wait();
+    const [before, direction, up] = [rig.camera.position.clone(), look(), rig.camera.up.clone()];
+    const right = direction.clone().cross(up).normalize();
+    rig.setMode("free");
+    show();
+    expect(rig.camera.position.distanceTo(before)).toBeLessThan(0.001);
+    expect(look().distanceTo(direction)).toBeLessThan(0.001);
+    expect(look().cross(rig.camera.up).normalize().distanceTo(right)).toBeLessThan(0.001);
+    wait();
+    expect(rig.camera.position.distanceTo(before)).toBeLessThan(0.001);
+  });
+
+  it("stays where it is when it is chosen again", () => {
+    fly(30, "KeyW", "KeyD");
+    const [before, direction] = [rig.camera.position.clone(), look()];
+    rig.setMode("free");
+    show();
+    expect(rig.camera.position.distanceTo(before)).toBeLessThan(0.001);
+    expect(look().distanceTo(direction)).toBeLessThan(0.001);
   });
 
   it("flies where it looks with W, and back with S", () => {

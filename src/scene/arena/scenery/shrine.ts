@@ -54,7 +54,7 @@ export function buildShrine({ wall, stone, moss, rock, lava, water }: Shrine, si
   const random = createRandom(31);
   const place = (x: number, y: number, up = 0) => new Vector3(x * METERS, site.floor + up, -y * METERS);
   const at = (position: Vector3, angle = 0, size = 1) => new Matrix4().compose(position, new Quaternion().setFromAxisAngle(UP, Math.PI / 2 - (angle * Math.PI) / 180), new Vector3(size, size, size));
-  const surface = (color: number, cover = 0.3, extra = {}) => clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.92, ...extra }), { contrast: 0.95, depth: 1.2, cover: { color: moss, amount: cover, size: 2 } }), site.center);
+  const surface = (color: number, cover = 0.3, extra = {}) => clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.92, ...extra }), { contrast: 0.95, depth: 1.2, cover: { color: moss, amount: cover, size: 2 } }), site.view);
   const meshes = [];
 
   const middle = place(TERRACE.x, TERRACE.y);
@@ -86,7 +86,7 @@ export function buildShrine({ wall, stone, moss, rock, lava, water }: Shrine, si
   const falls = [[4560, 1150, 9, 32], [4500, 1650, 6, 28]].map(([x, y, width, height]) => new Matrix4().compose(place(x, y, -3), new Quaternion().setFromAxisAngle(UP, Math.PI / 2), new Vector3(width, height, 1)));
   const fires = [[8880, 1080, 3], [8850, 1700, 3], [9180, 950, 5], [9200, 1800, 4.4], [8760, 900, 2.2]].flatMap(([x, y, size]) => [0, Math.PI / 2].map((turn) => new Matrix4().compose(place(x, y, 0.3), new Quaternion().setFromAxisAngle(UP, turn), new Vector3(size, size * 1.7, 1))));
   const streams = [buildStream("water", water, falls, detail), buildStream("fire", lava, fires, detail)];
-  const glow = clearView(addRelief(new MeshStandardMaterial({ color: 0x3a1206, emissive: lava, emissiveIntensity: 1.1, roughness: 0.6 }), { contrast: 1.3 }), site.center);
+  const glow = clearView(addRelief(new MeshStandardMaterial({ color: 0x3a1206, emissive: lava, emissiveIntensity: 1.1, roughness: 0.6 }), { contrast: 1.3 }), site.view);
   const flows = [[9130, 1130, 0.2, 9], [9140, 1690, -0.2, 11], [9240, 1420, 0.05, 15]].map(([x, y, lean, height]) => tube([[2.5, height, lean * 4], [0.8, height * 0.86, 0], [0, height * 0.4, lean * 2], [-1.2, 0.2, 0], [-3.6, -1.6, -lean * 6]], [0.9, 1.2, 1, 1.3, 1.9], 9).translate(x * METERS, site.floor, -y * METERS));
   meshes.push(repeat(join(...flows, ball(1, 3).scale(5.5, 0.9, 7.5).translate(8960 * METERS, site.floor - 0.35, -1180 * METERS)), glow, [new Matrix4()]));
   /* incense on the bowls */

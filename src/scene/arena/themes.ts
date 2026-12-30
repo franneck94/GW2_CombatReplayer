@@ -1,46 +1,52 @@
 /* What an arena looks like. The game has its own art for each raid wing, these colors and shapes are in its style. */
 import type { EncounterInfo } from "../../data/index.ts";
+import { PRISON_BALCONY, PRISON_BASTION, PRISON_DEPTH, PRISON_FALLEN, PRISON_GROUND, PRISON_PLANTS, PRISON_ROCKS, PRISON_ROOF, PRISON_WALLS, REALM_SPLINTERS } from "./deimos-prison.ts";
 import { FRACTAL_THEMES } from "./fractal-themes.ts";
 import { RAID_THEMES } from "./raid-themes.ts";
 import { STRIKE_THEMES } from "./strike-themes.ts";
 import { stone, type Theme } from "./theme.ts";
 
-/** Both places of Deimos have the same carved edge. */
-const CARVED = { paving: "ground", stone: 70, width: 108, line: "#0e1011" } as const;
-
-/** The Lockdown: a scratched disc of stone in the mist, between the walls of an overgrown ruin */
+/** The platform where Deimos is locked up: small paving stones in warm light, deep between the overgrown walls of the bastion */
 export const LOCKDOWN: Theme = {
-  platform: { floor: stone(196, 6, 25, { paving: "ground", stone: 170, markings: 0, dirt: 0.36, scratches: "#98a2a2", border: { ...CARVED, color: [80, 6, 13], medallions: "#4f4b3b" } }), isFlat: true, wall: 0x24282a, depth: 190, rim: { width: 14, height: 5, color: 0x33383a } },
-  sky: [0x20262d, 0x56616d, 0x4a545f],
-  clouds: 0x707b88,
-  cloudiness: 0.8,
-  fog: { color: 0x4d5762, near: 24, far: 120 },
-  sun: { color: 0xe6edf5, intensity: 2.5, direction: [0.45, 1, 0.35] },
-  ambient: { sky: 0x9aa8b8, ground: 0x3f4446, intensity: 1.15 },
-  below: { kind: "clouds", color: 0x59636f, depth: 420 },
+  platform: { floor: stone(36, 10, 45, { paving: "prison", markings: 0, dirt: 0 }), isFlat: true, wall: 0x35363a, depth: 980, frieze: { dark: "#191817", light: "#312c27", isPointed: true }, rim: { width: 10, height: 4, color: 0x24201c } },
+  sky: [0x141f26, 0x587280, 0x182227],
+  clouds: 0x5d7480,
+  fog: { color: 0x4a6470, near: 34, far: 205 },
+  sun: { color: 0xf3ecea, intensity: 1.9, direction: [-0.35, 1, 0.3] },
+  ambient: { sky: 0x8ba3b4, ground: 0x3a4042, intensity: 1.2 },
+  glimmer: 0.13,
+  below: { kind: "ground", color: 0x20261f, depth: PRISON_DEPTH, ground: PRISON_GROUND },
   props: [],
   scenery: [
-    { kind: "gargoyles", color: 0x4a4e52, angles: [-87.9, 91.7, 2.6, -178.6], gap: 1.15 },
+    { kind: "gargoyles", color: 0x8b8c8a, wings: 0x4a4138, stone: 0x45443f, bell: 0x5d6b80, angles: [-87.9, 91.7, 2.6, -178.6], gap: 1.15 },
+    { kind: "haze", light: 0x747b8e, shade: 0x4d5d6a, top: 4.6, bottom: 11, reach: 135 },
+    { kind: "fallen", tint: [186, 8, 33], pieces: PRISON_FALLEN },
     { kind: "eye", height: 7.6, size: 4.6 },
+    { kind: "valley", ground: PRISON_GROUND, moss: [0x24291d, 0x3e4a2a], rock: 0x353e40, gravel: 0x2f2e29, shore: -960 },
+    { kind: "bastion", ...PRISON_BASTION },
+    { kind: "balcony", ...PRISON_BALCONY },
+    { kind: "brickwork", color: 0x6b7779, trim: 0x838c8a, moss: 0x3d4c24, stone: [3.2, 1.5], walls: PRISON_WALLS },
+    { kind: "brickwork", color: 0x343a3a, moss: 0x35461f, stone: [9, 3.3], walls: PRISON_ROOF },
+    { kind: "massif", color: 0x343d40, moss: 0x3f4f22, shade: 0x33401d, earth: 0x35322a, rocks: PRISON_ROCKS },
+    { kind: "plantings", plants: PRISON_PLANTS },
   ],
-  particles: { color: 0xd5dde6, size: 0.045, rise: 0.08 },
+  particles: { color: 0xd8e6c8, size: 0.045, rise: 0.08 },
 };
 
-/** The demonic realm, where the bonds of the prisoner are: the same disc between roots full of thorns */
+/** The demonic realm, where the bonds of the prisoner are: a floor of scales in green mist, between dark crystals that grew up to an arch */
 export const DEMONIC_REALM: Theme = {
-  platform: { floor: stone(20, 14, 16, { paving: "ground", stone: 150, markings: 0, moss: "#431322", scratches: "#6a5c54", border: { ...CARVED, color: [20, 10, 11], medallions: "#463c30" } }), isFlat: true, wall: 0x1c1a18, depth: 220, rim: { width: 14, height: 5, color: 0x2e2826 } },
-  sky: [0x10160f, 0x2c3830, 0x1c241d],
-  clouds: 0x3f5044,
+  platform: { floor: stone(200, 12, 38, { paving: "scales", markings: 0, dirt: 0 }), isFlat: true, wall: 0x1c1a1e, depth: 300, rim: { width: 8, height: 3, color: 0x4c4029 } },
+  sky: [0x283021, 0x4c5642, 0x232a20],
+  clouds: 0x59634d,
   cloudiness: 0.75,
-  fog: { color: 0x27312a, near: 22, far: 120 },
-  sun: { color: 0xffdcc0, intensity: 2.2, direction: [-0.4, 1, -0.5] },
-  ambient: { sky: 0x8a9a8a, ground: 0x4a2830, intensity: 1.1 },
-  below: { kind: "clouds", color: 0x232c25, depth: 520 },
+  fog: { color: 0x3e4835, near: 24, far: 125 },
+  sun: { color: 0xffe6d0, intensity: 1.9, direction: [-0.4, 1, -0.5] },
+  ambient: { sky: 0x8a9f8c, ground: 0x4a2a38, intensity: 1.05 },
+  below: { kind: "clouds", color: 0x26312a, depth: 900 },
   props: [],
   scenery: [
-    { kind: "gargoyles", color: 0x3c3a3a, angles: [-164.5, -75.2, 14.6, 104.9], gap: 1.15 },
-    { kind: "roots", color: 0x53202f, count: 17, gap: [2.5, 9], height: [13, 24] },
-    { kind: "roots", color: 0x33202a, count: 14, gap: [14, 30], height: [26, 44] },
+    { kind: "gargoyles", color: 0x6a6754, wings: 0x3b382c, stone: 0x2c2930, bell: 0x5a5648, angles: [-164.5, -75.2, 14.6, 104.9], gap: 1.15 },
+    { kind: "splinters", colors: [0x242224, 0x2d2a2c, 0x373538, 0x434145, 0x33262c, 0x5c5b60], glow: 0x0c0406, blades: REALM_SPLINTERS, crown: { count: 110, away: 28.4 } },
   ],
   particles: { color: 0xff5a4c, size: 0.06, rise: 0.5 },
 };

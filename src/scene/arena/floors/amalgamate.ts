@@ -8,10 +8,10 @@ const STEP = 0.79;
 /** The direction of the spoke to the west */
 const WEST = 3.077;
 const PALE = "#aca596";
-const CREAM = "#dcb878";
+const CREAM = "#dda650";
 const EDGE = "#5e431a";
-const FIELD = "#925f1e";
-const LIGHT = "#dfae58";
+const FIELD = "#96601c";
+const LIGHT = "#e8b250";
 
 /** A band of light stone between two dark lines, with a joint in the middle */
 function paintBand(carver: Carver, path: Path, width: number): void {

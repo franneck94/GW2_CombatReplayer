@@ -14,6 +14,8 @@ export interface EncounterContext {
 
 /** What is special about a boss. Everything else works without one of these. */
 export interface EncounterModule {
+  /** The species of another boss, if the log belongs to that one in truth */
+  bossOf?(events: Events): number | undefined;
   /** Species that are the boss itself in one of its phases, besides the ones in src/data/encounters.json */
   bosses?: number[];
   /** The effects that this module shows itself, by their names, or by their GUID if they have none or share one */

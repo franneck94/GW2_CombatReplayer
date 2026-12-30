@@ -235,7 +235,9 @@ export function buildFight(log: RawLog): EncounterContext {
 
 export const assembleReplay = (events: Events, log: LogInfo): Replay => assembleFight(events, log).replay;
 
-function assembleFight(events: Events, log: LogInfo): EncounterContext {
+function assembleFight(events: Events, given: LogInfo): EncounterContext {
+  const other = encounterModules[encounters[given.bossId]?.key ?? ""]?.bossOf?.(events);
+  const log = other === undefined ? given : { ...given, bossId: other };
   const info = encounters[log.bossId];
   const encounterModule = encounterModules[info?.key ?? ""];
 

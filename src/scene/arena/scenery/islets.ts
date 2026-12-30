@@ -71,7 +71,7 @@ function foot(): BufferGeometry {
 export function buildIslets(_: Islets, site: Site): Parts {
   const random = createRandom(907);
   const material = (color: number, contrast = 0.8) => addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast });
-  const [sand, rock, steps, moss, crystal] = [material(0xffffff, 0.35), material(0x3a454c), material(0x8f6448, 0.6), material(0x3f4c20, 0.9), clearView(material(0x5f7389, 0.4), site.center)];
+  const [sand, rock, steps, moss, crystal] = [material(0xffffff, 0.35), material(0x3a454c), material(0x8f6448, 0.6), material(0x3f4c20, 0.9), clearView(material(0x5f7389, 0.4), site.view)];
   sand.vertexColors = true;
   const place = ([x, z]: [number, number], height: number) => new Vector3(site.center.x + x, site.floor + height, site.center.z + z);
   const turn = (angle: number) => new Quaternion().setFromAxisAngle(UP, angle);

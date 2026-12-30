@@ -1,28 +1,30 @@
-/* The temple of Matthias: a ring of high round arches without a roof, with hooded statues at its pillars, a low wall with a spiked fence, and cages that hang in the arches */
-import { MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Matrix4 } from "three";
-import { ball, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
+/* The temple of Matthias: a ring of high round arches with hooded statues at its pillars and a spiked fence, one arch with a carved figure, and a high dome with a round hole. The dome has no outside, so the camera looks through it from above. */
+import { Color, Mesh, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry, type Matrix4 } from "three";
+import { ball, box, cone, join, plate, ring, rod, surface, tube, turned } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import type { Parts } from "../fixtures/parts.ts";
-import { createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
-import { masonry } from "./ruins.ts";
-import { hideFromBehind, placed, repeat, still, UP } from "./tools.ts";
+import { hideFromAbove, hideFromBehind, placed, repeat, still, UP } from "./tools.ts";
 
 export interface Temple {
   kind: "temple";
   color: number;
   arches: number;
   gap: number;
+  /** The one with the carved figure, counted from the east to the south */
+  closed: number;
   /** The fence and the cages */
   iron: number;
-  cloth: number;
 }
 
 /** All in meters above the floor */
 const SPRING = 9.5;
 const PILLAR = 3.6;
 const LEDGE = 1.5;
-const VARIANTS = 3;
+/** Where the dome starts, and where the light comes in */
+const SHELL = 29;
+const HOLE = { up: 69, radius: 5.6 };
+const [DOME_SIDES, DOME_ROWS] = [240, 44];
 
 /** The wall above an arch, with its opening */
 function arch(width: number): { shape: BufferGeometry; top: number } {
@@ -96,16 +98,73 @@ function cage(top: number, length: number): BufferGeometry {
   );
 }
 
-/** A long torn cloth */
-function hanging(random: () => number, top: number): BufferGeometry {
-  const teeth = Array.from({ length: 7 }, (_, index): [number, number] => [-0.75 + index * 0.25, -(index % 2 ? 4.2 : 5.4) - random() * 1.1]);
-  return plate([[0.75, 0], [-0.75, 0], ...teeth], 0.03).translate(0, top, 0);
+/** The wall between the arches and the dome: a band with a meander, small teeth, and a cornice */
+function frieze(width: number, bottom: number): BufferGeometry {
+  const parts = [box(width, SHELL - bottom, 1.2).translate(0, (SHELL + bottom) / 2, 0)];
+  const [low, high] = [bottom + 1.2, bottom + 4.4];
+  for (const up of [low, high]) parts.push(box(width, 0.22, 1.6).translate(0, up, 0.05));
+  const count = 10;
+  const [step, middle] = [width / count, (low + high) / 2];
+  for (let index = 0; index < count; index++) {
+    const at = (index + 0.5) * step - width / 2;
+    /* a line that turns inwards */
+    for (const [x, y, wide, tall] of [[-0.42, 0, 0.09, 2.3], [0, 1.1, 0.84, 0.18], [0.3, 0.2, 0.09, 1.9], [0.06, -0.7, 0.5, 0.18], [-0.16, -0.1, 0.09, 1.2], [0.0, 0.42, 0.3, 0.18]]) parts.push(box(wide * step, tall, 0.2).translate(at + x * step, middle + y, 0.66));
+  }
+  for (let index = 0; index < 34; index++) parts.push(box(0.3, 0.75, 0.5).translate(((index + 0.5) / 34 - 0.5) * width, high + 0.75, 0.7));
+  parts.push(box(width, 0.5, 2.6).translate(0, high + 1.4, 0.3), box(width, 0.4, 3.4).translate(0, SHELL - 0.9, 0.5), box(width, 0.5, 4.2).translate(0, SHELL - 0.4, 0.7));
+  return join(...parts);
 }
 
-export function buildTemple({ color, arches, gap, iron, cloth }: Temple, site: Site): Parts {
-  const random = createRandom(53);
-  const surface = (tint: number, extra = {}, contrast = 0.8) => hideFromBehind(addRelief(new MeshStandardMaterial({ color: tint, roughness: 0.95, ...extra }), { contrast }));
-  const [stone, metal, fabric] = [surface(color), surface(iron, { metalness: 0.5, roughness: 0.6 }, 0.4), surface(cloth, { side: 2 }, 0.6)];
+/** Holds the cornice above a pillar, and is rolled in at both ends */
+function scroll(bottom: number): BufferGeometry {
+  const curl = (up: number, ahead: number, size: number, start: number) => tube(Array.from({ length: 18 }, (_, index): [number, number, number] => {
+    const [angle, reach] = [start - index * 0.52, size * (1 - index / 19)];
+    return [0, up + Math.sin(angle) * reach, ahead + Math.cos(angle) * reach];
+  }), Array.from({ length: 18 }, (_, index) => 0.3 - index * 0.008), 6).scale(3.4, 1, 1);
+  return join(
+    box(PILLAR - 0.6, SHELL - bottom, 1.6).translate(0, (SHELL + bottom) / 2, 0.2),
+    curl(SHELL - 2.3, 2, 1.3, Math.PI / 2), curl(SHELL - 6.6, 1.5, 0.8, -Math.PI / 2),
+    tube([[0, SHELL - 1.1, 0.8], [0, SHELL - 3.6, 2.4], [0, SHELL - 5.6, 1.6], [0, SHELL - 7.2, 1.2]], [0.45, 0.4, 0.36, 0.3], 6).scale(2.4, 1, 1),
+  );
+}
+
+/** Fills an arch, with somebody in a long robe carved into it */
+function carving(width: number): BufferGeometry {
+  const radius = (width - PILLAR) / 2;
+  const robe = turned([[1.7, 0], [1.25, 3.2], [1, 5.4], [1.35, 7], [0.95, 7.9], [0, 8.2]], 14).scale(1, 1, 0.4);
+  return join(
+    box(width - PILLAR, SPRING, 0.8).translate(0, SPRING / 2, 0), rod(radius, radius, 0.8, 36).rotateX(Math.PI / 2).translate(0, SPRING, 0),
+    box(6, 1.6, 0.6).translate(0, 1.4, 0.5), join(robe, ball(0.75, 2).scale(1, 1.2, 0.6).translate(0, 8.9, 0.1), ring(1.25, 0.12).translate(0, 9, 0),
+      ...[-1, 1].map((side) => tube([[side * 1.2, 7.1, 0.1], [side * 1.5, 5.2, 0.4], [side * 0.2, 4.9, 0.7]], [0.4, 0.42, 0.26], 6)),
+    ).translate(0, 2.2, 0.5),
+  );
+}
+
+/** Seen from below: thin ribs, and plates between them. Turned like the pillars. */
+function dome(radius: number, arches: number, color: Color): BufferGeometry {
+  const [light, joint] = [new Color(1, 1, 1), new Color(0.42, 0.43, 0.46)];
+  const tint = new Color();
+  return surface(DOME_SIDES, DOME_ROWS, (u, v) => {
+    const angle = (u === 1 ? 0 : u) * Math.PI * 2;
+    /* a bit steeper than half a ball */
+    const rise = v * 1.42;
+    const reach = HOLE.radius + (radius - HOLE.radius) * Math.cos(rise) ** 0.9;
+    const up = SHELL + (HOLE.up - SHELL) * (Math.sin(rise) / Math.sin(1.42));
+    const sector = ((angle / (Math.PI * 2)) * arches + 0.5) % 1;
+    const rib = Math.max(0, 1 - Math.abs(sector - 0.5) * 26);
+    const course = v * 9;
+    const plates = ((angle / (Math.PI * 2)) * arches * 3 + (Math.floor(course) % 2) * 0.5) % 1;
+    const isJoint = course % 1 < 0.13 || plates < 0.05;
+    const band = v > 0.12 && v < 0.2 ? 0.8 : 1;
+    tint.copy(color).multiply(isJoint && rib === 0 ? joint : light).multiplyScalar((0.86 + 0.16 * Math.sin(Math.floor(course) * 7.3 + Math.floor(sector * 3) * 4.1)) * band * (rib > 0 ? 1.15 : 1));
+    const away = reach - rib * 0.55 - (v > 0.94 ? 0.6 : 0);
+    return [[Math.cos(angle) * away, up, Math.sin(angle) * away], tint];
+  });
+}
+
+export function buildTemple({ color, arches, gap, closed, iron }: Temple, site: Site): Parts {
+  const surfaceOf = (tint: number, extra = {}, contrast = 0.5) => hideFromBehind(addRelief(new MeshStandardMaterial({ color: tint, roughness: 0.9, ...extra }), { contrast, depth: 0.55 }));
+  const [stone, metal] = [surfaceOf(color), surfaceOf(iron, { metalness: 0.5, roughness: 0.6 }, 0.4)];
   const radius = site.radius + gap;
   const width = 2 * radius * Math.tan(Math.PI / arches);
   const spots = Array.from({ length: arches }, (_, index) => {
@@ -114,23 +173,21 @@ export function buildTemple({ color, arches, gap, iron, cloth }: Temple, site: S
   });
   const all: Matrix4[] = spots.map(({ place, turn }) => placed(place, turn));
   /* at the corner between two arches, turned half as far as the next one */
+  const away = radius / Math.cos(Math.PI / arches);
   const corners = spots.map((_, index) => {
     const direction = ((index + 0.5) / arches) * Math.PI * 2;
-    const away = radius / Math.cos(Math.PI / arches);
     return placed(new Vector3(site.center.x + Math.cos(direction) * away, site.floor - 0.1, site.center.z + Math.sin(direction) * away), new Quaternion().setFromAxisAngle(UP, -Math.PI / 2 - direction));
   });
   const { shape, top } = arch(width);
   const crown = top - 2.2;
-  /* what is left of the dome */
-  const remains = Array.from({ length: VARIANTS }, (_, variant) => {
-    const [peak, middle] = [2 + random() * 3.5, (random() - 0.5) * 1.6];
-    return repeat(masonry(random, width, 1.1, (part) => peak * (1 - Math.abs(part - middle) * 0.75) + random() * 0.8).rotateX(0.16).translate(0, top + 0.3, 0.1), stone, all.filter((_, index) => index % VARIANTS === variant));
-  });
-  const every = (step: number, start: number) => all.filter((_, index) => index % step === start);
+  const open = all.filter((_, index) => index !== closed);
+  const shell = new Mesh(dome(away, arches, new Color(color)), hideFromAbove(addRelief(new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { contrast: 0.5, depth: 0.55 })));
+  shell.position.set(site.center.x, site.floor, site.center.z);
   return still(
-    repeat(shape, stone, all, true), repeat(pillar(), stone, corners, true), repeat(statue(), stone, corners, true), ...remains,
-    repeat(fence(width), metal, all),
-    repeat(join(cage(crown, 5.2).translate(-1.6, 0, 0.3)), metal, every(3, 0)), repeat(join(cage(crown - 0.5, 3.4).translate(2.4, 0, 0.3)), metal, every(3, 1)),
-    repeat(join(...[-3.4, 3.4].map((x) => hanging(random, crown - 1.1).translate(x, 0, 0.5))), fabric, every(3, 2)),
+    /* the light comes in between the pillars */
+    repeat(shape, stone, all), repeat(pillar(), stone, corners, true), repeat(statue(), stone, corners, true),
+    repeat(frieze(width, top), stone, all), repeat(scroll(SPRING), stone, corners), repeat(carving(width), stone, [all[closed]]), shell,
+    repeat(fence(width), metal, open),
+    repeat(cage(crown, 7.5).translate(1.2, 0, -0.6), metal, [all[(closed + 7) % arches]]), repeat(cage(crown - 0.5, 4.6).translate(-2.6, 0, -0.6), metal, [all[(closed + 9) % arches]]),
   );
 }

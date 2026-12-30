@@ -60,7 +60,7 @@ export function buildForecourt(look: Forecourt, site: Site): Parts {
     shade: () => addRelief(new MeshStandardMaterial({ color: 0x6f6963, roughness: 0.8 }), { contrast: 0.4, depth: 0.4 }),
     glass: () => new MeshStandardMaterial({ color: 0x0f3a3c, emissive: look.glass, emissiveIntensity: 0.55, roughness: 0.2 }),
   };
-  const clear = (name: string) => clearView(looks[name](look), site.center);
+  const clear = (name: string) => clearView(looks[name](look), site.view);
   const [marble, gold, gem, flesh] = [clear("marble"), clear("gold"), clear("gem"), clear("flesh")];
   const parts = [];
 
@@ -90,7 +90,7 @@ export function buildForecourt(look: Forecourt, site: Site): Parts {
   );
 
   const trees = look.cypresses.map(([x, y, size]) => placed(at([x, y]), new Quaternion().setFromAxisAngle(UP, x), size, size));
-  parts.push(repeat(join(cone(1.1, 9, 11).translate(0, 5.2, 0), turned([[0.2, 0.5], [1, 1.4], [1.15, 3], [0.8, 6], [0, 10]], 11), rod(0.2, 0.2, 1.2, 6).translate(0, 0.4, 0)), clearView(addRelief(new MeshStandardMaterial({ color: look.cypress, roughness: 0.95 }), { contrast: 1.4, depth: 1.6, grain: [2.4, 0.8, 2.4] }), site.center), trees, true));
+  parts.push(repeat(join(cone(1.1, 9, 11).translate(0, 5.2, 0), turned([[0.2, 0.5], [1, 1.4], [1.15, 3], [0.8, 6], [0, 10]], 11), rod(0.2, 0.2, 1.2, 6).translate(0, 0.4, 0)), clearView(addRelief(new MeshStandardMaterial({ color: look.cypress, roughness: 0.95 }), { contrast: 1.4, depth: 1.6, grain: [2.4, 0.8, 2.4] }), site.view), trees, true));
 
   const radius = BARRIER.radius * METERS;
   const light = new MeshStandardMaterial({ color: look.barrier, emissive: look.barrier, emissiveIntensity: 0.5, transparent: true, opacity: 0.3, side: DoubleSide, depthWrite: false, roughness: 0.6 });

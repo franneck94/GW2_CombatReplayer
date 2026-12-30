@@ -1,3 +1,4 @@
+import type { GroundRows } from "./ground-rows.ts";
 import type { PlatformLook } from "./platform.ts";
 import type { Prop } from "./props.ts";
 import type { Scenery } from "./scenery.ts";
@@ -22,8 +23,8 @@ export interface Theme {
   ambient: { sky: number; ground: number; intensity: number };
   /** Pale light that falls on everything from all sides. Less of it makes a night dark, 0.28 without it. */
   glimmer?: number;
-  /** What is around and below the platform, and how much lower in inches. A whirl is water that flows around it. A ground can rise further away, in meters, and something else can cover parts of it. */
-  below: { kind: "water" | "whirl" | "ground" | "clouds" | "void" | "lava"; color: number; depth: number; rise?: number; patches?: { color: number; amount: number; size?: number } };
+  /** What is around and below the platform, and how much lower in inches. A whirl is water that flows around it. A ground can rise further away, in meters, or things stand on measured ground above it, and something else can cover parts of it. In a closed hall it only reaches so many meters. The glint is how strongly the sun shines on water, 0.5 without it. */
+  below: { kind: "water" | "whirl" | "ground" | "clouds" | "void" | "lava" | "nothing"; color: number; depth: number; reach?: number; glint?: number; rise?: number; ground?: GroundRows; patches?: { color: number; amount: number; size?: number } };
   props: Prop[];
   scenery?: Scenery[];
   particles: { color: number; size: number; rise: number } | undefined;
@@ -32,3 +33,9 @@ export interface Theme {
 export const stone = (hue: number, saturation: number, lightness: number, extra: Partial<PlatformLook["floor"]> = {}): PlatformLook["floor"] => ({
   paving: "slabs", color: [hue, saturation, lightness], joint: "#1b1a18", stone: 110, markings: 0.8, ...extra,
 });
+
+/** Where something lies on a floor: 1 in the middle of these places and 0 outside. The places are [east, south, reach] in inches from a middle that is somewhere else than that of the floor. */
+export const spots = ([middleX, middleY]: [number, number], [floorX, floorY]: [number, number], places: [east: number, south: number, reach: number][]) => (x: number, y: number): number => {
+  const [east, south] = [x / 0.0254 + floorX - middleX, y / 0.0254 - floorY + middleY];
+  return Math.max(0, ...places.map(([placeX, placeY, reach]) => Math.min(1, Math.max(0, (1 - Math.hypot(east - placeX, south - placeY) / reach) * 2.2))));
+};

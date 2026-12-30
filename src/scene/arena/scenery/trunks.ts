@@ -68,9 +68,9 @@ function veins(seed: number, height: number, isBroken: boolean): BufferGeometry 
 export function buildTrunks({ color, glow, count, gap, height, isBroken = false, isClear = false }: Trunks, site: Site): Parts {
   const random = createRandom(71);
   const wood = addRelief(new MeshStandardMaterial({ color, roughness: 0.9 }), { contrast: 1 });
-  const bark = isClear ? clearView(wood, site.center) : wood;
+  const bark = isClear ? clearView(wood, site.view) : wood;
   const veined = glow === undefined ? undefined : new MeshBasicMaterial({ color: new Color(glow).multiplyScalar(1.6) });
-  const light = veined && isClear ? clearView(veined, site.center) : veined;
+  const light = veined && isClear ? clearView(veined, site.view) : veined;
   const places = Array.from({ length: count }, (_, index) => index).flatMap((index) => {
     const angle = ((index + random() * 0.6) / count) * Math.PI * 2;
     /* every other one is near the edge */

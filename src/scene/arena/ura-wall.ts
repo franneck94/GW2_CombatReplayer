@@ -32,7 +32,7 @@ const [MIDDLE_X, MIDDLE_Y] = [5780, 9641];
 /** How far the pieces stand apart along the edge, in inches */
 const STEP = 110;
 /** In meters */
-const HEIGHT = 3.8;
+const HEIGHT = 2.4;
 const DEPTH = 4.2;
 /** Of a block, as a part of its height: what is higher is pressed down to this, so that the wall has no teeth */
 const TOP = 0.26;

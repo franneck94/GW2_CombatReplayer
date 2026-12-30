@@ -17,7 +17,7 @@ export interface Toadstools {
 }
 
 const VARIANTS = 3;
-const GIANT: Gradient = [[0, 0x5c4a1c], [0.45, 0x8d7428], [1, 0xb09a4c]];
+const GIANT: Gradient = [[0, 0x3d3817], [0.45, 0x665f28], [1, 0x8b8341]];
 
 /** Up to 1.5 meters high */
 function group(seed: number): [stems: BufferGeometry, caps: BufferGeometry, dots: BufferGeometry] {
@@ -63,7 +63,7 @@ function giant(seed: number): [stem: BufferGeometry, cap: BufferGeometry] {
 
 export function buildToadstools({ color, places, giants }: Toadstools, site: Site): Parts {
   const random = createRandom(97);
-  const surface = (tint: number, roughness: number, extra = {}) => clearView(addRelief(new MeshStandardMaterial({ color: tint, roughness, side: 2, ...extra }), { contrast: 0.6 }), site.center);
+  const surface = (tint: number, roughness: number, extra = {}) => clearView(addRelief(new MeshStandardMaterial({ color: tint, roughness, side: 2, ...extra }), { contrast: 0.6 }), site.view);
   const [stem, cap, dot, tall, crown] = [surface(0xcfc3a4, 0.8), surface(color, 0.42), surface(0xe8dcc0, 0.7), surface(0xa59a78, 0.9), surface(0xffffff, 0.75, { vertexColors: true })];
   const stand = (own: Toadstools["places"]): Matrix4[] => own.map(([x, y, size]) => {
     const [east, south] = [x * METERS, -y * METERS];

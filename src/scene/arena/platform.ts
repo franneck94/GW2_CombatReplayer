@@ -4,12 +4,14 @@ import { METERS } from "../space.ts";
 import { isOnFloor, layOnFloor, type BakedFloor } from "./baked-floor.ts";
 import { walkOutline, type Blueprint, type Outline } from "./blueprint.ts";
 import { paintFloor, type FloorLook } from "./floor-texture.ts";
-import { createFrieze, FRIEZE_HEIGHT } from "./frieze.ts";
+import { createFrieze, FRIEZE_HEIGHT, type Frieze } from "./frieze.ts";
 import type { Floor } from "./heights.ts";
 import { brickMaterial } from "./scenery/bricks.ts";
 import { underside } from "./underside.ts";
 
 const GRID = 110;
+/** For very large ones, so many meters between the points of an uneven floor, and at most so many of them */
+const [SPACING, LARGEST_GRID] = [1.8, 190];
 
 export interface PlatformLook {
   floor: FloorLook;
@@ -22,7 +24,7 @@ export interface PlatformLook {
   /** The walls can consist of high stones, with ledges at these depths around them. All lengths are in meters, and the color is hue, saturation and lightness. */
   staves?: { tint: [number, number, number]; width: number; height: number; ledges: number[] };
   /** Carved scrolls along the top of the walls */
-  frieze?: { dark: string; light: string };
+  frieze?: Frieze;
   /** Another part of the walls below them, a bit further inside */
   band?: { color: number; height: number };
   /** Rock that hangs below a floating platform. Its depth is a part of the width. */
@@ -46,7 +48,7 @@ export function createFloorMaterial(blueprint: Blueprint, look: FloorLook, baked
 
 function buildTop(blueprint: Blueprint, floor: Floor, look: FloorLook, baked?: BakedFloor): Mesh {
   const [minX, minY, maxX, maxY] = blueprint.rect;
-  const segments = floor.isFlat ? 1 : GRID;
+  const segments = floor.isFlat ? 1 : Math.round(Math.min(LARGEST_GRID, Math.max(GRID, (Math.max(maxX - minX, maxY - minY) * METERS) / SPACING)));
   const geometry = new PlaneGeometry((maxX - minX) * METERS, (maxY - minY) * METERS, segments, segments).rotateX(-Math.PI / 2);
   geometry.translate(((minX + maxX) / 2) * METERS, 0, (-(minY + maxY) / 2) * METERS);
   const { array } = geometry.attributes.position;
@@ -108,7 +110,7 @@ export function buildPlatform(blueprint: Blueprint, floor: Floor, look: Platform
   const wallMaterial = staves
     ? brickMaterial({ tint: staves.tint, spread: 0.42, joint: "#12141a", length: [staves.height * 0.6, staves.height * 1.3], row: staves.width, gap: 0.1, size: staves.width * 9, isUpright: true, dirt: { colors: ["#1c1f26", "#59606c"], amount: 0.2 } }, { contrast: 0.8 })
     : addRelief(new MeshStandardMaterial({ color: look.wall, roughness: 0.95 }), { contrast: 0.8 });
-  const frieze = look.frieze && createFrieze(look.frieze.dark, look.frieze.light);
+  const frieze = look.frieze && createFrieze(look.frieze);
   const rimMaterial = look.rim && addRelief(new MeshStandardMaterial({ color: look.rim.color, roughness: 0.8 }), { contrast: 0.6 });
   for (const outline of blueprint.outlines) {
     /* round platforms get narrower to the bottom, others would fold at their corners */

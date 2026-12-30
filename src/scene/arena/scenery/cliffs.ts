@@ -190,7 +190,7 @@ export function buildCliffs(plan: Cliffs, site: Site): Parts {
   const surface = () => {
     const material = new MeshStandardMaterial({ color, roughness: 1 });
     addRelief(material, { contrast: 0.85, depth: 1.3, layers, grain, cover: moss === undefined ? undefined : { color: moss, amount: growth } });
-    return clearView(holes ? addHoles(material, holes) : material, site.center);
+    return clearView(holes ? addHoles(material, holes) : material, site.view);
   };
   const wall = new Mesh(buildWall(place, Math.min(420, Math.max(120, Math.round(around / 1.8))), height, site), surface());
   return still(wall, ...buildRocks(plan, place, site, around, surface(), seed), ...buildRim(plan, place, site, seed), ...buildTrunks(plan, place, site, seed), ...buildVines(plan, place, site, seed));

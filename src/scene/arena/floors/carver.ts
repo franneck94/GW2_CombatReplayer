@@ -88,6 +88,9 @@ function rankAt({ values, ranks }: NonNullable<typeof noise>, x: number, y: numb
   return ranks[Math.floor(mixed(values, (x * NOISE) / CELLS, (y * NOISE) / CELLS) * RANKS)];
 }
 
+/** The same noise for painters, with cells as large as the unit */
+export const noiseAt = (x: number, y: number) => rankAt(getNoise(), x, y);
+
 const partsOf = (color: string) => [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16));
 
 /** A smooth line through some points */
@@ -244,6 +247,16 @@ export class Carver {
     this.line(path, width * 1.2, undefined, 40);
   }
 
+  /** The slopes of a worn relief: one of them catches a warm light and the other one a cold light. Both get weaker away from the line. */
+  tinge(path: Path, width: number, [warm, cold]: [string, string], strength = 1): void {
+    for (const [side, color] of [[1, warm], [-1, cold]] as const) {
+      for (const [size, part] of [[1, 0.3], [0.62, 0.34], [0.3, 0.4]]) {
+        this.faint(part * strength, () => this.shifted(width * 0.42 * side, () => this.line(path, width * size, color)));
+      }
+    }
+    for (const [size, height] of [[1.3, 128], [0.8, 104], [0.35, 84]]) this.line(path, width * size, undefined, height);
+  }
+
   /** A shape that is higher than the floor. The edge is as wide as it is high. */
   raise(path: Path, color: string, edge = 0.1, height = 225): void {
     this.shifted(edge, () => this.fill(path, "rgba(8, 9, 5, 0.7)"));
@@ -347,6 +360,33 @@ export class Carver {
       context.drawImage(picture.canvas, 0, 0, width, rows);
       context.restore();
     }
+  }
+
+  /** Every point has a color of its own from 0 to 1 and a height from 0 to 1. So many points are next to each other. */
+  pixels(columns: number, paint: (x: number, y: number, column: number, row: number) => [red: number, green: number, blue: number, height: number]): void {
+    const { x: middleX, y: middleY, unit } = this.ground;
+    const { width, height } = this.contexts[0].canvas;
+    const step = width / columns;
+    const rows = Math.ceil(height / step);
+    const pictures = [0, 1].map(() => new OffscreenCanvas(columns, rows).getContext("2d")!);
+    const [colors, heights] = pictures.map((picture) => picture.createImageData(columns, rows));
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const [red, green, blue, up] = paint(((column + 0.5) * step - middleX) / unit, ((row + 0.5) * step - middleY) / unit, column, row);
+        const start = (row * columns + column) * 4;
+        colors.data.set([red * 255, green * 255, blue * 255, 255], start);
+        heights.data.set([up * 255, up * 255, up * 255, 255], start);
+      }
+    }
+    [colors, heights].forEach((data, index) => {
+      pictures[index].putImageData(data, 0, 0);
+      const context = this.contexts[index];
+      context.save();
+      context.resetTransform();
+      context.imageSmoothingQuality = "high";
+      context.drawImage(pictures[index].canvas, 0, 0, columns * step, rows * step);
+      context.restore();
+    });
   }
 
   /** Each one gets thinner to its end. */

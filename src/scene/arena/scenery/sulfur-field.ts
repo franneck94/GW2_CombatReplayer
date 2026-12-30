@@ -1,15 +1,16 @@
 /*
- * The lair of Ura, after pictures of the game: shelves of yellow crust with glowing pools between them, pale flowstone on the walls, steam,
- * a dark peak in the north east, and an open east side where the ground drops into the clouds.
+ * What grows on the terrace of Ura: shelves of yellow crust along the walls, glowing pools with low rims, pale pillars of flowstone with geysers,
+ * and knobs of sulfur along the edge in the east, where the ground drops. The places of the large things are measured in the map of the game.
  */
 import {
   BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, RepeatWrapping, Shape,
   ShapeGeometry, SRGBColorSpace, Vector2, Vector3, type Matrix4,
 } from "three";
-import { boulder, crag, join } from "../../figure/geometry.ts";
+import { boulder, join } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import { METERS } from "../../space.ts";
 import type { Parts } from "../fixtures/parts.ts";
+import { landAt, type Land } from "../land.ts";
 import { createCloudNoise, createRandom } from "../random.ts";
 import type { Site } from "../site.ts";
 import { buildSteam, type Vent } from "./steam.ts";
@@ -17,6 +18,7 @@ import { clearView, placed, repeat, UP } from "./tools.ts";
 
 export interface SulfurField {
   kind: "sulfur-field";
+  land: Land;
   /** The side without rock, in parts of a turn from the east over the south. It can start below 0. */
   open: [from: number, to: number];
 }
@@ -30,16 +32,17 @@ const POOLS: Spot[][] = [
   [[601, 185], [660, 158], [712, 150], [722, 113], [780, 83], [860, 80], [912, 98], [925, 160], [950, 195], [935, 218], [855, 222], [790, 195], [740, 170], [700, 205], [640, 212], [605, 196]],
   [[521, 1697], [550, 1625], [610, 1607], [660, 1620], [700, 1665], [790, 1662], [855, 1668], [878, 1712], [955, 1730], [1015, 1690], [1040, 1690], [975, 1750], [900, 1757], [860, 1750], [830, 1785], [805, 1848], [750, 1858]],
 ];
-/** Pools behind the walls: where, how far from the edge and how large */
-const OUTER_POOLS: [part: number, gap: number, radius: number][] = [[0.3, 6, 7], [0.42, 5, 9], [0.55, 7, 6], [0.69, 6, 8], [0.8, 5, 6]];
-const VENTS: [part: number, gap: number, size: number][] = [[0.45, 8, 1.2], [0.53, 10, 1], [0.66, 9, 1.4], [0.72, 7, 0.8], [0.83, 11, 1.1]];
-/** Falls of pale stone on the walls: where, and how high */
-const FLOWSTONE: [part: number, gap: number, height: number][] = [[0.36, 12, 22], [0.62, 13, 18], [0.735, 11, 27], [0.775, 13, 17]];
-const PEAK = 0.885;
+/* Inches from the middle of the land to the east and the south, and heights in inches */
+const GEYSERS: [east: number, south: number, height: number][] = [[-2371, 1499, 1000], [-2200, -1885, 1354], [-809, 2900, 1100], [-2369, 2011, 1500], [449, -3300, 1500], [-1105, 3000, 900], [-2100, -2250, 950]];
+const MOUNDS: [east: number, south: number, height: number][] = [
+  [2351, -2860, 1100], [2412, -1492, 597], [2690, -443, 500], [2550, -905, 380], [1322, 2192, 509], [1980, 1700, 420], [-1498, -3400, 1300], [-1700, -2950, 1000], [2310, 760, 420], [1700, 2300, 560], [820, 2560, 300], [2307, -2310, 540],
+];
 
 const rock = (color: number, cover?: { color: number; amount: number }, layers?: { color: number; size: number }) => addRelief(new MeshStandardMaterial({ color, roughness: 0.95 }), { contrast: 0.95, depth: 1.4, cover, layers });
 
 const isOpen = (part: number, [from, to]: SulfurField["open"]) => [part - 1, part, part + 1].some((own) => own > from && own < to);
+
+const landSpot = (land: Land, site: Site, east: number, south: number, lift = 0) => new Vector3((land.middle.x + east) * METERS, site.floor + landAt(land, east, south) * METERS + lift, (south - land.middle.y) * METERS);
 
 /** Whether a place in the game is at one of the pools on the arena picture, so that nothing tall belongs there */
 export function isAtPool(x: number, y: number, margin = 120): boolean {
@@ -105,7 +108,7 @@ function knob(seed: number): BufferGeometry {
   const random = createRandom(seed);
   return join(...Array.from({ length: 9 }, (_, index) => {
     const size = 0.8 - index * 0.058;
-    return boulder(size, size * 1.15, size, seed * 11 + index, 0.24, 4, 0.05).translate((random() - 0.5) * (1.1 - index * 0.11), 0.12 + index * 0.19, (random() - 0.5) * (1.1 - index * 0.11));
+    return boulder(size, size * 1.15, size, seed * 11 + index, 0.24, 3, 0.05).translate((random() - 0.5) * (1.1 - index * 0.11), 0.12 + index * 0.19, (random() - 0.5) * (1.1 - index * 0.11));
   }));
 }
 
@@ -119,81 +122,41 @@ function flowstone(seed: number): BufferGeometry {
     return join(...Array.from({ length: drops }, (_, drop) => {
       const up = drop / (drops - 1);
       const wide = (0.25 - up * 0.13) * (0.7 + random() * 0.6);
-      return boulder(wide, (height / drops) * 2.1, wide, seed * 7 + column * 13 + drop, 0.26, 3, 0.05).translate(x + (random() - 0.5) * 0.05, up * height, z + (random() - 0.5) * 0.05);
+      return boulder(wide, (height / drops) * 2.1, wide, seed * 7 + column * 13 + drop, 0.26, 2, 0.05).translate(x + (random() - 0.5) * 0.05, up * height, z + (random() - 0.5) * 0.05);
     }));
   }));
 }
 
-/** Ground under the walls, as there is none but clouds behind the edge */
-function buildApron({ open: [from, to] }: SulfurField, site: Site): Mesh {
-  const columns = 220;
-  const [start, end] = [to - 0.015, from + 1.015];
-  const positions: number[] = [];
-  for (let column = 0; column <= columns; column++) {
-    const angle = (start + ((end - start) * column) / columns) * Math.PI * 2;
-    const fade = Math.min(1, Math.min(column, columns - column) / (columns * 0.09));
-    for (const gap of [-4, 1 + 33 * fade]) positions.push(...site.at(angle, gap, site.floor - 0.35).toArray());
-  }
-  const indices: number[] = [];
-  for (let column = 0; column < columns; column++) {
-    const own = column * 2;
-    indices.push(own, own + 1, own + 2, own + 2, own + 1, own + 3);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const material = addRelief(new MeshStandardMaterial({ color: 0x6e5212, roughness: 1, side: DoubleSide }), { contrast: 0.9, cover: { color: 0x9a7a16, amount: 0.4 } });
-  const mesh = new Mesh(geometry, material);
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-/** The rock below the open side, and the knobs that stand along its edge */
-function buildDrop({ open: [from, to] }: SulfurField, site: Site): Group {
+/** Knobs along the edge of the open side, and high mounds at some places around the field */
+function buildKnobs({ land, open: [from, to] }: SulfurField, site: Site): Group {
   const random = createRandom(515);
-  const faces = [0, 1, 2].map(() => [] as Matrix4[]);
   const knobs = [0, 1, 2].map(() => [] as Matrix4[]);
-  const deep = site.floor - site.surface + 6;
-  for (let part = from - 0.02; part < to + 0.02; part += 0.006) {
-    const angle = part * Math.PI * 2;
-    const [height, width] = [deep * (0.6 + random() * 0.5), 5 + random() * 4];
-    /* the rock hangs just below the edge */
-    const spot = site.at(angle, -width * 0.3 + random() * 1.5, site.floor - 0.6 - height * 0.5);
-    faces[Math.floor(random() * 3)].push(placed(spot, new Quaternion().setFromAxisAngle(UP, random() * 6), 1).scale(new Vector3(width, height, width)));
-  }
   for (let part = from; part < to; part += 0.022 + random() * 0.018) {
     const size = 1.1 + random() ** 3 * 4;
     knobs[Math.floor(random() * 3)].push(placed(site.at(part * Math.PI * 2, 0.6 + random() * 1.5, site.floor - 0.5), new Quaternion().setFromAxisAngle(UP, random() * 6), size));
   }
+  MOUNDS.forEach(([east, south, height], index) => {
+    const high = height * METERS;
+    knobs[index % 3].push(placed(landSpot(land, site, east, south).setY(site.floor - 1), new Quaternion().setFromAxisAngle(UP, random() * 6), 1).scale(new Vector3(high * 0.62, high * 0.55, high * 0.62)));
+  });
   const group = new Group();
-  const wall = clearView(rock(0x7a6420, { color: 0x9a7c18, amount: 0.25 }, { color: 0x3a2c0c, size: 2.4 }), site.center);
-  const gold = clearView(rock(0xc08e1c, undefined, { color: 0x6c4e10, size: 0.7 }), site.center);
-  faces.forEach((places, variant) => group.add(repeat(crag(1, 1, 1, 820 + variant, 9, 5), wall, places)));
+  const gold = clearView(rock(0xa88f36), site.view);
   knobs.forEach((places, variant) => group.add(repeat(knob(830 + variant), gold, places, true)));
   return group;
 }
 
-/** Pools on and behind the field, and the steps of crust around them and along the walls */
+/** Pools on the field, and the steps of crust around them and along the walls */
 function buildCrust(plan: SulfurField, site: Site, lava: MeshBasicMaterial): Group {
   const random = createRandom(626);
   const group = new Group();
   const on = ([x, y]: Spot) => new Vector3((2550 + x * INCHES_PER_PIXEL) * METERS, site.floor, -(13082 - y * INCHES_PER_PIXEL) * METERS);
   for (const pool of POOLS) group.add(new Mesh(area(pool.map(on)).translate(0, site.floor + 0.06, 0), lava));
-  for (const [part, gap, radius] of OUTER_POOLS) {
-    const middle = site.at(part * Math.PI * 2, gap, site.floor + 0.1);
-    group.add(new Mesh(area(Array.from({ length: 18 }, (_, index) => {
-      const [angle, reach] = [(index / 18) * Math.PI * 2, radius * (0.6 + random() * 0.55)];
-      return new Vector3(middle.x + Math.cos(angle) * reach, 0, middle.z + Math.sin(angle) * reach);
-    })).translate(0, middle.y, 0), lava));
-  }
 
   const plates = [0, 1, 2].map(() => [] as Matrix4[]);
   const add = (spot: Vector3, wide: number, high: number) => {
     const size = new Vector3(wide * (0.7 + random() * 0.7), high, wide * (0.7 + random() * 0.7));
     plates[Math.floor(random() * 3)].push(placed(spot, new Quaternion().setFromAxisAngle(UP, random() * 6)).scale(size));
   };
-  const pooled = OUTER_POOLS.map(([part, gap, radius]) => ({ middle: site.at(part * Math.PI * 2, gap, 0), radius }));
   /* steps that get higher away from the field */
   for (let index = 0; index < 150; index++) {
     const part = (index + random()) / 150;
@@ -202,7 +165,6 @@ function buildCrust(plan: SulfurField, site: Site, lava: MeshBasicMaterial): Gro
     const wide = 2 + random() * 3.5;
     const spot = site.at(part * Math.PI * 2, 2.5 + step * 3.2 + wide * 0.4 + (random() - 0.5) * 3, site.floor - 1);
     if (isAtPool(spot.x / METERS, -spot.z / METERS, 200)) continue;
-    if (pooled.some(({ middle, radius }) => Math.hypot(spot.x - middle.x, spot.z - middle.z) < radius + wide * 0.5)) continue;
     add(spot, wide, 1.2 + step * 1.3 + random() * 1.6);
   }
   /* low rims around the pools */
@@ -215,33 +177,23 @@ function buildCrust(plan: SulfurField, site: Site, lava: MeshBasicMaterial): Gro
       }
     });
   }
-  const crust = clearView(addRelief(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { contrast: 0.9, depth: 1.3 }), site.center);
+  const crust = clearView(addRelief(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { contrast: 0.9, depth: 1.3 }), site.view);
   plates.forEach((places, variant) => group.add(repeat(shelf(900 + variant), crust, places, true)));
   return group;
 }
 
-/** Flowstone on the walls, and the peak with golden pillars at its foot */
-function buildHeights(site: Site): Group {
+/** Pillars of pale stone that water ran down */
+function buildPillars(land: Land, site: Site): Group {
   const group = new Group();
-  const streaked = (color: number) => clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.9 }), { contrast: 0.95, depth: 1.4, grain: [1, 0.3, 1] }), site.center);
-  const [pale, golden] = [streaked(0xb89c3c), streaked(0xc8901a)];
-  const add = (geometry: BufferGeometry, material: MeshStandardMaterial, at: Vector3, turn: number) => {
-    const mesh = new Mesh(geometry, material);
-    mesh.position.copy(at);
-    mesh.rotation.y = turn;
+  const pale = clearView(addRelief(new MeshStandardMaterial({ color: 0xa69a78, roughness: 0.9 }), { contrast: 0.95, depth: 1.4, grain: [1, 0.3, 1], cover: { color: 0xc09c2c, amount: 0.3, size: 3 } }), site.view);
+  GEYSERS.forEach(([east, south, height], index) => {
+    const mesh = new Mesh(flowstone(940 + index).scale(height * METERS * 0.62, height * METERS, height * METERS * 0.62), pale);
+    mesh.position.copy(landSpot(land, site, east, south)).setY(site.floor - 1);
+    /* its flat side is to the middle */
+    mesh.rotation.y = Math.atan2(-east, -south);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
-  };
-  FLOWSTONE.forEach(([part, gap, height], index) => {
-    const angle = part * Math.PI * 2;
-    add(flowstone(940 + index).scale(height * 0.6, height * 1.35, height * 0.6), pale, site.at(angle, gap + 2, site.floor - 1), Math.PI / 2 - angle);
   });
-  const angle = PEAK * Math.PI * 2;
-  const foot = site.at(angle, 34, site.floor - 14);
-  const dark = rock(0x56502e, { color: 0x7a6a1c, amount: 0.2 }, { color: 0x34301c, size: 5 });
-  add(join(crag(30, 66, 26, 951, 9, 6).translate(0, 24, 0), crag(17, 52, 17, 952, 8, 5).translate(9, 42, 4), crag(14, 34, 14, 953, 8, 5).translate(-15, 18, 2), crag(40, 22, 30, 954, 10, 5)), clearView(dark, site.center), foot, 0.6);
-  add(flowstone(961).scale(17, 27, 17), golden, site.at(angle - 0.012, 17, site.floor - 1), Math.PI / 2 - angle);
-  add(flowstone(962).scale(11, 18, 11), golden, site.at(angle + 0.045, 19, site.floor - 1), Math.PI / 2 - angle);
   return group;
 }
 
@@ -249,7 +201,7 @@ export function buildSulfurField(plan: SulfurField, site: Site): Parts {
   const map = lavaPicture();
   /* more yellow than the picture, as the tone mapping turns orange into red */
   const lava = new MeshBasicMaterial({ map, color: new Color(1.4, 1.15, 0.35), side: DoubleSide });
-  const vents: Vent[] = VENTS.map(([part, gap, size]) => ({ at: site.at(part * Math.PI * 2, gap, site.floor + 1.5), size, color: 0xf4ecd0 }));
+  const vents: Vent[] = GEYSERS.map(([east, south, height], index) => ({ at: landSpot(plan.land, site, east, south).setY(site.floor + height * METERS * 0.8), size: 0.9 + (index % 3) * 0.35, color: 0xf4ecd0 }));
   /* yellow vapor over the pools of the field */
   for (const pool of POOLS) {
     const [x, y] = [0, 1].map((axis) => pool.reduce((sum, spot) => sum + spot[axis], 0) / pool.length);
@@ -257,7 +209,7 @@ export function buildSulfurField(plan: SulfurField, site: Site): Parts {
   }
   const steam = buildSteam(vents);
   const object = new Group();
-  object.add(buildApron(plan, site), buildDrop(plan, site), buildCrust(plan, site, lava), buildHeights(site), steam.object);
+  object.add(buildKnobs(plan, site), buildCrust(plan, site, lava), buildPillars(plan.land, site), steam.object);
   return {
     object,
     update: (time) => {

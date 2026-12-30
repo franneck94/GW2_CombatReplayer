@@ -32,7 +32,11 @@ export function hideFromBehind<Kind extends Material>(material: Kind): Kind {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <fog_vertex>",
       `#include <fog_vertex>
-      mat4 piece = modelMatrix * instanceMatrix;
+      #ifdef USE_INSTANCING
+        mat4 piece = modelMatrix * instanceMatrix;
+      #else
+        mat4 piece = modelMatrix;
+      #endif
       if (dot(cameraPosition - piece[3].xyz, piece[2].xyz) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`,
     );
   };
@@ -40,28 +44,58 @@ export function hideFromBehind<Kind extends Material>(material: Kind): Kind {
   return material;
 }
 
-/** The same for things that do not face the arena: removes what the camera looks through on its way to the middle. Single pieces disappear as a whole. */
-export function clearView<Kind extends Material>(material: Kind, { x, z }: Vector3): Kind {
+/** The same for things that do not face the arena: removes what the camera looks through on its way to the middle. Single pieces disappear as a whole, also this many meters next to the camera. The middle can move. */
+export function clearView<Kind extends Material>(material: Kind, middle: Vector3, nearby = 6): Kind {
   const { onBeforeCompile } = material;
   const key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     onBeforeCompile.call(material, shader, renderer);
-    shader.uniforms.arenaCenter = { value: [x, z] };
+    shader.uniforms.arenaCenter = { value: middle };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vGroundPlace;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vGroundPlace;")
       .replace("#include <fog_vertex>", `#include <fog_vertex>
       #ifdef USE_INSTANCING
-        vGroundPlace = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+        vGroundPlace = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec3 toCamera = cameraPosition - vGroundPlace;
+        if (length(toCamera.xz) < ${nearby.toFixed(1)} && abs(toCamera.y) < 16.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       #else
-        vGroundPlace = (modelMatrix * vec4(position, 1.0)).xz;
+        vGroundPlace = (modelMatrix * vec4(position, 1.0)).xyz;
       #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vGroundPlace;\nuniform vec2 arenaCenter;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vGroundPlace;\nuniform vec3 arenaCenter;")
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-      vec2 fromCenter = vGroundPlace - arenaCenter;
-      if (dot(cameraPosition.xz - arenaCenter, normalize(fromCenter)) > length(fromCenter)) discard;`);
+      vec2 fromCenter = vGroundPlace.xz - arenaCenter.xz;
+      if (dot(cameraPosition.xz - arenaCenter.xz, normalize(fromCenter)) > length(fromCenter)) discard;`);
   };
-  material.customProgramCacheKey = () => `clear view ${key}`;
+  material.customProgramCacheKey = () => `clear view ${nearby} ${key}`;
+  return material;
+}
+
+/** Something high above an arena is only there for a camera below this height. */
+export function hideFromHigh<Kind extends Material>(material: Kind, height: number): Kind {
+  const { onBeforeCompile } = material;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    shader.vertexShader = shader.vertexShader.replace("#include <fog_vertex>", `#include <fog_vertex>
+      if (cameraPosition.y > ${height.toFixed(1)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`);
+  };
+  material.customProgramCacheKey = () => `from high ${height} ${key}`;
+  return material;
+}
+
+/** A roof disappears while the camera is above it. */
+export function hideFromAbove<Kind extends Material>(material: Kind): Kind {
+  const { onBeforeCompile } = material;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    onBeforeCompile.call(material, shader, renderer);
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying float vRoofHeight;").replace("#include <fog_vertex>", `#include <fog_vertex>
+      vRoofHeight = (modelMatrix * vec4(position, 1.0)).y;`);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vRoofHeight;").replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+      if (cameraPosition.y > vRoofHeight) discard;`);
+  };
+  material.customProgramCacheKey = () => `from above ${key}`;
   return material;
 }
 

@@ -1,5 +1,5 @@
 /* The prisoner of Deimos hangs below a cluster of stone pillars in the air. At the start four chains hold it, which break one after another. */
-import { Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3, type BufferGeometry } from "three";
+import { CatmullRomCurve3, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3, type BufferGeometry } from "three";
 import type { Fixture } from "../../../replay/model.ts";
 import { chain } from "../../actors/bosses/bones.ts";
 import { ball, boulder, box, cone, join, ring, rod, tube } from "../../figure/geometry.ts";
@@ -14,7 +14,9 @@ const VANISH_SECONDS = 0.9;
 const GRAVITY = 9.8;
 const UP = new Vector3(0, 1, 0);
 /** Where the dragons at the edge hold the chains: how much further inside and above the floor than the logged place */
-const MOUTH = { inside: 1.35, height: 2.15 };
+const MOUTH = { inside: 1.7, height: 3.4 };
+/** The ends of a chain hang around its dragon: to the side of the claws, and above the floor in meters */
+const LOOPS: [aside: number, height: number][] = [[0, 3.4], [0.7, 2.7], [1.5, 2.3], [2.1, 3], [2.4, 2.2], [2.45, 1.2]];
 
 /** From the middle: x, z, the width, the lower and the upper end, and whether there are candles on top */
 const PILLARS: [x: number, z: number, width: number, from: number, to: number, hasCandles: boolean][] = [
@@ -92,7 +94,7 @@ export const buildCage: FixtureBuilder = (fixtures) => {
 };
 
 export const buildChains: FixtureBuilder = (fixtures) => {
-  const glow = new MeshStandardMaterial({ color: 0x2f7f8c, emissive: 0x46e8ff, emissiveIntensity: 0.95, metalness: 0.4, roughness: 0.4 });
+  const glow = new MeshStandardMaterial({ color: 0x2f7f8c, emissive: 0x3cc6f4, emissiveIntensity: 0.95, metalness: 0.4, roughness: 0.4 });
   const link = new TorusGeometry(0.26, 0.085, 6, 12).scale(0.8, 1.5, 1);
   const links = fixtures.flatMap((fixture) => {
     const [x, y, z] = fixture.path.points;
@@ -103,8 +105,13 @@ export const buildChains: FixtureBuilder = (fixtures) => {
     const count = Math.round(from.distanceTo(to) / LINK);
     /* it hangs through a bit */
     const at = (index: number) => from.clone().lerp(to, index / count).add(new Vector3(0, -Math.sin((index / count) * Math.PI) * 0.7, 0));
-    return Array.from({ length: count }, (_, index) => {
-      const [start, end] = [at(index), at(index + 1)];
+    const aside = new Vector3(to.z - from.z, 0, from.x - to.x).normalize();
+    const loops = [1, -1].map((side) => new CatmullRomCurve3(LOOPS.map(([away, height]) => to.clone().addScaledVector(aside, side * away).setY(floor - 0.12 + height))));
+    const ends = loops.flatMap((loop) => {
+      const own = Math.round(loop.getLength() / LINK);
+      return Array.from({ length: own }, (_, index) => [loop.getPointAt(index / own), loop.getPointAt((index + 1) / own)]);
+    });
+    return [...Array.from({ length: count }, (_, index) => [at(index), at(index + 1)]), ...ends].map(([start, end], index) => {
       const turn = new Quaternion().setFromUnitVectors(UP, end.clone().sub(start).normalize()).multiply(new Quaternion().setFromAxisAngle(UP, (index % 2) * (Math.PI / 2)));
       return { fixture, turn, place: start.lerp(end, 0.5), floor };
     });

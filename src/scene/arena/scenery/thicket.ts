@@ -47,8 +47,8 @@ const blossoms = (random: () => number): BufferGeometry => join(...Array.from({ 
 
 export function buildThicket({ color, flowers, ferns, ground, bushes, high }: Thicket, site: Site): Parts {
   const random = createRandom(37);
-  const leaves = (tint: number) => clearView(new MeshStandardMaterial({ color: new Color(tint).multiplyScalar(1.5), roughness: 0.85, vertexColors: true, side: DoubleSide }), site.center);
-  const earth = clearView(addRelief(new MeshStandardMaterial({ color: ground, roughness: 1 }), { contrast: 1.1, cover: { color, amount: 0.6, size: 4 } }), site.center);
+  const leaves = (tint: number) => clearView(new MeshStandardMaterial({ color: new Color(tint).multiplyScalar(1.5), roughness: 0.85, vertexColors: true, side: DoubleSide }), site.view);
+  const earth = clearView(addRelief(new MeshStandardMaterial({ color: ground, roughness: 1 }), { contrast: 1.1, cover: { color, amount: 0.6, size: 4 } }), site.view);
   const foot = site.surface - 2;
   const turned = () => new Quaternion().setFromAxisAngle(UP, random() * 6);
   /** The top of the mound is below the floor, and further away it is higher. */
@@ -64,7 +64,7 @@ export function buildThicket({ color, flowers, ferns, ground, bushes, high }: Th
     return new Matrix4().compose(new Vector3(place[0] * METERS + Math.cos(angle) * away, topAt(place) - 0.4 - index * 1.1, -place[1] * METERS + Math.sin(angle) * away), turned(), new Vector3(size, size * 1.15, size));
   }));
   const tufts = high.map((place) => new Matrix4().compose(new Vector3(place[0] * METERS, topAt(place) + 0.5, -place[1] * METERS), turned(), new Vector3(place[2], place[2] * 1.2, place[2])));
-  const [green, red, bright] = [leaves(color), clearView(new MeshStandardMaterial({ color: flowers, emissive: flowers, emissiveIntensity: 0.18, roughness: 0.6 }), site.center), leaves(ferns)];
+  const [green, red, bright] = [leaves(color), clearView(new MeshStandardMaterial({ color: flowers, emissive: flowers, emissiveIntensity: 0.18, roughness: 0.6 }), site.view), leaves(ferns)];
   return still(
     repeat(mound(), earth, mounds),
     ...Array.from({ length: VARIANTS }, (_, variant) => shrubs.filter((_, index) => index % VARIANTS === variant)).flatMap((own) => [repeat(bush(random, 18, 0.6), green, own), repeat(blossoms(random), red, own)]),

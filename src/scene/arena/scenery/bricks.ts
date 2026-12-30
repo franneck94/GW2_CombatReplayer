@@ -1,5 +1,5 @@
 /* Walls of many stones: pictures of bricks that repeat, and shapes that know how large the bricks on them are */
-import { BufferAttribute, CanvasTexture, ExtrudeGeometry, MeshStandardMaterial, MirroredRepeatWrapping, Path, Shape, SRGBColorSpace, type BufferGeometry, type Texture } from "three";
+import { BufferAttribute, CanvasTexture, ExtrudeGeometry, MeshStandardMaterial, MirroredRepeatWrapping, Path, Shape, SRGBColorSpace, type BufferGeometry, type MeshStandardMaterialParameters, type Texture } from "three";
 import { addRelief, type Relief } from "../../relief.ts";
 import { Carver } from "../floors/carver.ts";
 import { createRandom } from "../random.ts";
@@ -23,13 +23,11 @@ export interface Bricks {
   isUpright?: boolean;
 }
 
-function paint({ tint, spread = 0.4, joint, length, row, gap = 0.05, size, dirt }: Bricks): [color: Texture, bump: Texture] {
+/** A square picture that repeats after so many meters, painted around its middle */
+function painted(size: number, seed: number, paint: (carver: Carver) => void): [color: Texture, bump: Texture] {
   const [color, bump] = [0, 1].map(() => new OffscreenCanvas(PIXELS, PIXELS).getContext("2d")!);
-  const carver = new Carver({ color, bump, random: createRandom(Math.round(size * 100 + row * 1000)), x: PIXELS / 2, y: PIXELS / 2, unit: PIXELS / size, radius: size });
-  carver.cover(joint, 60);
-  carver.rows({ width: size, depth: size, stone: length, row: size / Math.round(size / row), gap, tint: () => carver.tint(...tint, spread) });
-  carver.patches({ colors: ["#000000", "#ffffff"], amount: 0.8, size: size / 5, soft: 1, strength: 0.09, grain: 0.12 });
-  if (dirt) carver.patches({ ...dirt, size: size / 4, soft: 0.5, strength: 0.75, grain: 0.15 });
+  const carver = new Carver({ color, bump, random: createRandom(seed), x: PIXELS / 2, y: PIXELS / 2, unit: PIXELS / size, radius: size });
+  paint(carver);
   carver.finish();
   const texture = (context: typeof color) => {
     const result = new CanvasTexture(context.canvas);
@@ -41,15 +39,30 @@ function paint({ tint, spread = 0.4, joint, length, row, gap = 0.05, size, dirt 
   return [texture(color), texture(bump)];
 }
 
-/** For shapes from below, which have their texture coordinates in meters */
-export function brickMaterial(look: Bricks, relief: Relief = { contrast: 0.35, depth: 0.5 }): MeshStandardMaterial {
-  const [color, bump] = paint(look);
-  color.colorSpace = SRGBColorSpace;
-  for (const texture of [color, bump]) {
-    texture.repeat.setScalar(1 / look.size);
-    if (look.isUpright) texture.rotation = Math.PI / 2;
+/** For shapes that have their texture coordinates in meters. The middle of the picture is where they are 0. */
+export function paintedMaterial(size: number, seed: number, paint: (carver: Carver) => void, relief: Relief = { contrast: 0.35, depth: 0.5 }, extra: MeshStandardMaterialParameters = {}): MeshStandardMaterial {
+  const [map, bumpMap] = painted(size, seed, paint);
+  map.colorSpace = SRGBColorSpace;
+  for (const texture of [map, bumpMap]) {
+    texture.repeat.setScalar(1 / size);
+    texture.offset.setScalar(0.5);
   }
-  return addRelief(new MeshStandardMaterial({ map: color, bumpMap: bump, bumpScale: 3, roughness: 0.95 }), relief);
+  return addRelief(new MeshStandardMaterial({ map, bumpMap, bumpScale: 3, roughness: 0.95, ...extra }), relief);
+}
+
+/** For shapes from below, which have their texture coordinates in meters */
+export function brickMaterial({ tint, spread = 0.4, joint, length, row, gap = 0.05, size, dirt, isUpright }: Bricks, relief?: Relief): MeshStandardMaterial {
+  const material = paintedMaterial(size, Math.round(size * 100 + row * 1000), (carver) => {
+    carver.cover(joint, 60);
+    carver.rows({ width: size, depth: size, stone: length, row: size / Math.round(size / row), gap, tint: () => carver.tint(...tint, spread) });
+    carver.patches({ colors: ["#000000", "#ffffff"], amount: 0.8, size: size / 5, soft: 1, strength: 0.09, grain: 0.12 });
+    if (dirt) carver.patches({ ...dirt, size: size / 4, soft: 0.5, strength: 0.75, grain: 0.15 });
+  }, relief);
+  for (const texture of [material.map!, material.bumpMap!]) {
+    texture.offset.setScalar(0);
+    if (isUpright) texture.rotation = Math.PI / 2;
+  }
+  return material;
 }
 
 /** Puts a picture on all sides of a shape, in its real size */

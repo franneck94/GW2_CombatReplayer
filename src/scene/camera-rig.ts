@@ -82,12 +82,27 @@ export class CameraRig {
     this.isLeveling = true;
   }
 
+  /** The map shows the whole arena, but the free camera starts where the camera is. */
   setMode(mode: CameraMode): void {
+    const before = this.mode;
     this.mode = mode;
-    this.pan.set(0, 0, 0);
     this.destination = undefined;
+    if (mode === "free" && this.stage) {
+      if (before !== "free") this.takeOver(this.stage);
+      return;
+    }
+    this.pan.set(0, 0, 0);
     if (mode === "follow") this.isAutomatic = true;
     if (this.stage && mode !== "follow") this.fitStage(this.stage);
+  }
+
+  /** The free camera gets the place and the direction that the camera has in another view. */
+  private takeOver(stage: Stage): void {
+    const { x, y, z } = this.camera.getWorldDirection(new Vector3());
+    this.views.free.yaw = Math.atan2(x, z);
+    this.views.free.pitch = MathUtils.clamp(-Math.asin(MathUtils.clamp(y, -1, 1)), -MAX_PITCH, MAX_PITCH);
+    this.moveBy(new Vector3(), stage);
+    this.cutToPan(stage);
   }
 
   get viewpoint(): Viewpoint {

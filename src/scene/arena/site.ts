@@ -12,11 +12,16 @@ export interface EdgePlace {
   angle: number;
 }
 
+/** What the camera looks at, for all arenas that are so wide that this is often far from their middle */
+export const FOCUS = new Vector3();
+
 /** The surroundings of a platform: tells how far its ground goes in each direction. All lengths are in meters. */
 export class Site {
   /** The largest distance from the middle to the edge */
   readonly radius: number;
   readonly center: Vector3;
+  /** Nothing that stands around it may cover this place. */
+  readonly view: Vector3;
   readonly halfWidth: number;
   readonly halfDepth: number;
   readonly isRound: boolean;
@@ -33,9 +38,11 @@ export class Site {
     readonly groundAt: (x: number, z: number) => number = () => surface,
     /** That of the platform */
     readonly floorAt: (x: number, z: number) => number = () => floor,
+    isWide = false,
   ) {
     const [minX, minY, maxX, maxY] = blueprint.rect;
     this.center = new Vector3(((minX + maxX) / 2) * METERS, floor, (-(minY + maxY) / 2) * METERS);
+    this.view = isWide ? FOCUS : this.center;
     this.halfWidth = ((maxX - minX) / 2) * METERS;
     this.halfDepth = ((maxY - minY) / 2) * METERS;
     this.isRound = blueprint.circle !== undefined;

@@ -31,8 +31,8 @@ const tower = () => join(
 
 export function buildBeacons({ color, light, places }: Beacons, site: Site): Parts {
   const stands = places.map(([x, y]) => placed(new Vector3(x * METERS, site.floor, -y * METERS), new Quaternion()));
-  const stone = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.85 }), { contrast: 0.8, cover: { color: 0x39422c, amount: 0.3, size: 2 } }), site.center);
-  const shine = clearView(new MeshStandardMaterial({ color: 0x1a2424, emissive: light, emissiveIntensity: 1.1 }), site.center);
+  const stone = clearView(addRelief(new MeshStandardMaterial({ color, roughness: 0.85 }), { contrast: 0.8, cover: { color: 0x39422c, amount: 0.3, size: 2 } }), site.view);
+  const shine = clearView(new MeshStandardMaterial({ color: 0x1a2424, emissive: light, emissiveIntensity: 1.1 }), site.view);
   const beads = join(...Array.from({ length: 13 }, (_, index) => shard(0.95 - index * 0.045, 0.55, 0.95 - index * 0.045, 6).translate(0, 15.3 + index * 0.62, 0)));
   return still(repeat(tower(), stone, stands, true), repeat(beads, shine, stands));
 }

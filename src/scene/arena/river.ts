@@ -1,4 +1,4 @@
-/* The River of Souls: a band of water that flows through the air from the hall of Dhuum down to the platform of the Soulless Horror. The players walk up on it. */
+/* The River of Souls: a band of water that flows through the air from the tower of Dhuum down to the platform of the Soulless Horror. The players walk up on it. */
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, NormalBlending, Quaternion, ShaderMaterial, UniformsLib, UniformsUtils, Vector3, type Texture } from "three";
 import { crag, soften } from "../figure/geometry.ts";
 import { addRelief } from "../relief.ts";
@@ -6,6 +6,7 @@ import { METERS, toScene } from "../space.ts";
 import { combineBlueprints, outlineBlueprint, roundBlueprint, type Outline } from "./blueprint.ts";
 import type { FixtureStyle, Parts } from "./fixtures/parts.ts";
 import { Floor, type Sample } from "./heights.ts";
+import { buildLanding, LANDING, landingAt } from "./landing.ts";
 import { buildPlatform } from "./platform.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { scatter } from "./props.ts";
@@ -18,7 +19,7 @@ const PLATFORM: Disc & { z: number } = { x: -10613, y: 854, radius: 1521, z: -81
 const COURSE: Sample[] = [
   [-9300, 597, -812], [-7781, 602, -945], [-6677, 573, -1228], [-5539, 699, -1610], [-4447, 1115, -1869], [-3747, 1241, -1973], [-3041, 1100, -2071], [-2399, 784, -2113], [-1886, 280, -2082], [-1503, -313, -1984],
   [-1236, -1022, -1814], [-1022, -1806, -1587], [-870, -2494, -1433], [-572, -3144, -1379], [-148, -3716, -1457], [439, -4143, -1679], [1170, -4297, -2146], [1897, -4128, -2628], [2506, -3705, -2964], [2987, -3077, -3224],
-  [3357, -2392, -3546], [3559, -1673, -3859], [3702, -907, -4177], [3797, -145, -4520], [4155, 486, -4928], [4739, 933, -5302], [5516, 1141, -5551], [6267, 1167, -5727], [7078, 1167, -5765], [8000, 1158, -5773],
+  [3357, -2392, -3546], [3559, -1673, -3859], [3702, -907, -4177], [3797, -145, -4520], [4155, 486, -4928], [4739, 933, -5302], [5516, 1141, -5551], [6267, 1167, -5727], [7078, 1167, -5765],
 ];
 const HALF_WIDTH = 490;
 /** The parts of the way that are shown one after another */
@@ -64,7 +65,7 @@ class RiverFloor extends Floor {
   }
 
   override at(x: number, y: number): number {
-    return onPlatform(x, y) ? PLATFORM.z : nearest(x, y).height;
+    return onPlatform(x, y) ? PLATFORM.z : (landingAt(x, y) ?? nearest(x, y).height);
   }
 }
 
@@ -98,8 +99,8 @@ const FRAGMENT = /* glsl */ `
       gl_FragColor = vec4(vec3(0.16, 0.42, 0.56) * (0.35 + streaks * 1.1), (0.08 + streaks * 0.5) * vPlace.z);
     #else
       float rim = smoothstep(0.62, 0.97, side + (broad - 0.5) * 0.5);
-      vec3 water = mix(vec3(0.018, 0.045, 0.085), vec3(0.04, 0.12, 0.18), smoothstep(0.32, 0.7, broad));
-      water += vec3(0.1, 0.38, 0.52) * streaks * (0.15 + rim * 0.7) + vec3(0.6, 0.78, 0.85) * glints * 0.42 + vec3(0.03, 0.17, 0.24) * rim;
+      vec3 water = mix(vec3(0.02, 0.09, 0.14), vec3(0.055, 0.21, 0.29), smoothstep(0.32, 0.7, broad));
+      water += vec3(0.16, 0.44, 0.54) * streaks * (0.28 + rim * 0.6) + vec3(0.6, 0.78, 0.84) * glints * 0.4 + vec3(0.03, 0.17, 0.24) * rim;
       float ragged = side + (fine - 0.5) * 0.16;
       gl_FragColor = vec4(water, (0.9 + glints * 0.1) * smoothstep(1.0, 0.93, ragged));
     #endif
@@ -180,15 +181,12 @@ function planRocks(): { place: Vector3; size: Vector3; isPeak: boolean; hasTree:
         const [x, y] = [place.x / METERS, -place.z / METERS];
         const width = 15 + random() * 17 + (low > 0 ? 9 : 0);
         const height = place.y + low + random() * (high - low) - ground;
-        const isFree = nearest(x, y).distance * METERS > HALF_WIDTH * METERS + from * 0.8 + width * 0.2 && Math.hypot(x - PLATFORM.x, y - PLATFORM.y) * METERS > PLATFORM.radius * METERS + 12 + width / 2;
+        const isFree = nearest(x, y).distance * METERS > HALF_WIDTH * METERS + from * 0.8 + width * 0.2 && Math.hypot(x - PLATFORM.x, y - PLATFORM.y) * METERS > PLATFORM.radius * METERS + 12 + width / 2 && Math.hypot(x - LANDING.room.x, y - LANDING.room.y) > 4200;
         if (!isFree || height < 8) continue;
         rocks.push({ place: place.setY(ground), size: new Vector3(width, height, width * (0.7 + random() * 0.5)), isPeak: random() < 0.12, hasTree: low < 0 && random() < 0.55 });
       }
     }
   }
-  /* the cave at the end leads to the hall of Dhuum */
-  const last = beside(STEPS - 8, 0, 0);
-  for (const [across, up, width, height] of [[-17, -40, 20, 62], [17, -40, 21, 66], [0, 8.5, 34, 22], [-30, -50, 30, 96], [30, -50, 30, 104], [-8, 18, 28, 34], [12, 20, 26, 38]]) rocks.push({ place: new Vector3(last.x + 6, last.y + up, last.z + across), size: new Vector3(24, height, width), isPeak: false, hasTree: false });
   return rocks;
 }
 
@@ -200,12 +198,13 @@ function buildRocks(rooms: Disc[]): Group {
   const rocks = planRocks().map((rock) => ({ ...rock, shape: Math.floor(random() * SHAPES), turn: random() * Math.PI * 2, tint: 0.8 + random() * 0.4 }));
   const shapes = Array.from({ length: SHAPES }, (_, index) => soften(crag(1, 1, 1, 40 + index * 3, 12 + index, 9)).translate(0, 0.42, 0));
   const roomOf = ({ x, z }: Vector3) => rooms.reduce((best, room) => (Math.hypot(room.x * METERS - x, -room.y * METERS - z) < Math.hypot(best.x * METERS - x, -best.y * METERS - z) ? room : best));
-  const trees: Matrix4[] = [];
-  /* a rock disappears where the camera looks through it at the way */
+  /* a rock disappears with its tree where the camera looks through it at the way */
   for (const room of rooms) {
     const middle = toScene([room.x, room.y, 0]);
     const slate = clearView(addRelief(new MeshStandardMaterial({ color: 0x34434d, roughness: 1 }), { contrast: 0.95, depth: 1.4, grain: [1, 0.22, 1], cover: { color: 0x35401f, amount: 0.34, size: 6 } }), middle);
     const pale = clearView(addRelief(new MeshStandardMaterial({ color: 0x685b52, roughness: 1 }), { contrast: 0.9, depth: 1.4, grain: [1, 0.3, 1], cover: { color: 0xb9c8d0, amount: 0.3, size: 9 } }), middle);
+    const trees = rocks.filter((rock) => rock.hasTree && roomOf(rock.place) === room).map(({ place, size, turn }) => new Matrix4().compose(place.clone().add(new Vector3(0, size.y * 0.83, 0)), new Quaternion().setFromAxisAngle(UP, turn), new Vector3().setScalar(3.2 + (turn % 1) * 2.4)));
+    if (trees.length > 0) group.add(...scatter("deadTrees", 0xa8977a, trees, middle, random));
     for (const isPeak of [false, true]) {
       shapes.forEach((geometry, shape) => {
         const own = rocks.filter((rock) => rock.isPeak === isPeak && rock.shape === shape && roomOf(rock.place) === room);
@@ -220,8 +219,6 @@ function buildRocks(rooms: Disc[]): Group {
       });
     }
   }
-  for (const { place, size, hasTree, turn } of rocks) if (hasTree) trees.push(new Matrix4().compose(place.clone().add(new Vector3(0, size.y * 0.83, 0)), new Quaternion().setFromAxisAngle(UP, turn), new Vector3().setScalar(3.2 + (turn % 1) * 2.4)));
-  for (const mesh of scatter("deadTrees", 0xa8977a, trees, new Vector3(1e5, 0, 1e5), random)) group.add(mesh);
   return group;
 }
 
@@ -235,12 +232,12 @@ function valley(): Outline {
 
 export function planRiver(theme: Theme): StagePlan {
   const step = Math.round((ROOM_STEP * STEPS) / points.reduce((sum, _, index) => sum + (index > 0 ? length(index - 1, index) : 0), 0));
-  const rooms: Disc[] = [PLATFORM, ...points.filter((_, index) => index % step === Math.round(step * 0.55)).map(({ x, y }) => ({ x, y, radius: ROOM_RADIUS }))];
+  const rooms: Disc[] = [PLATFORM, ...points.filter((_, index) => index % step === Math.round(step * 0.55)).map(({ x, y }) => ({ x, y, radius: ROOM_RADIUS })), LANDING.room];
   const left = points.map(({ x, y }, index): [number, number] => [x + sides[index][0] * HALF_WIDTH, y + sides[index][1] * HALF_WIDTH]);
   const right = points.map(({ x, y }, index): [number, number] => [x - sides[index][0] * HALF_WIDTH, y - sides[index][1] * HALF_WIDTH]);
   const platform = roundBlueprint(PLATFORM.x, PLATFORM.y, PLATFORM.radius);
   return {
-    blueprint: combineBlueprints([platform, outlineBlueprint([...right, ...left.reverse()])]),
+    blueprint: combineBlueprints([platform, outlineBlueprint([...right, ...left.reverse()]), LANDING.blueprint]),
     surroundings: outlineBlueprint(valley()),
     theme,
     floor: new RiverFloor(),
@@ -250,7 +247,7 @@ export function planRiver(theme: Theme): StagePlan {
     buildGround: (_, style: FixtureStyle) => {
       const water = buildWater(style.detail);
       const object = new Group();
-      object.add(water.object, buildPlatform(platform, new Floor([[PLATFORM.x, PLATFORM.y, PLATFORM.z]], platform, true), theme.platform), buildRocks(rooms));
+      object.add(water.object, buildPlatform(platform, new Floor([[PLATFORM.x, PLATFORM.y, PLATFORM.z]], platform, true), theme.platform), buildRocks(rooms), buildLanding());
       return { object, update: water.update };
     },
   };

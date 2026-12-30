@@ -1,6 +1,8 @@
-/* Natural ground: the perch of Gorseval, with moss, bones and earth, and the swamp of Slothasor with a dusty path */
+/* Natural ground: the perch of Gorseval, with moss, bones and earth, the swamp of Slothasor with a dusty path, the camp of the bandits, and the way to the fortress of the White Mantle */
 import { METERS } from "../../space.ts";
 import { BONES, FLOOR, STONES, type Spot } from "../gorseval-tower.ts";
+import { CAMP_DUST, CAMP_MUD } from "../bandit-camp.ts";
+import { FORT_WAYS } from "../mantle-fort.ts";
 import { DEN_MOSS, DEN_PATH } from "../sloth-den.ts";
 import { band, Carver, circle, curve, lines, polar, type Ground, type Point } from "./carver.ts";
 
@@ -129,5 +131,42 @@ export function paintSwamp(ground: Ground): void {
   carver.patches({ colors: ["#3d5410", "#75912a"], amount: (x, y) => moss(x, y) * 0.75, size: 3.8, soft: 0.4, strength: 0.85, height: 190, grain: 0.25 });
   paintTwigs(carver, 900, radius, ["#2a221a", "#3b3126"]);
   carver.cracks({ count: 500, length: [0.4, 2.6], width: 0.06, color: "#1d1710" });
+  carver.finish();
+}
+
+/** More than 1 on a way, and 0 a bit outside of it */
+function onWays(ways: typeof CAMP_DUST): (x: number, y: number) => number {
+  const own = ways.flatMap(({ line, width }) => line.slice(1).map((end, index) => [...line[index], ...end, width].map((inches) => inches * METERS)));
+  return (x, y) => own.reduce((most, [startX, startY, endX, endY, width]) => {
+    const [alongX, alongY] = [endX - startX, endY - startY];
+    const part = Math.min(1, Math.max(0, ((x - startX) * alongX + (y - startY) * alongY) / (alongX ** 2 + alongY ** 2)));
+    return Math.max(most, 1.5 - Math.hypot(x - startX - alongX * part, y - startY - alongY * part) / width);
+  }, 0);
+}
+
+/** The ground around the fort of the bandits: grass, dust where people walk, and dark earth in the bed of a river. See bandit-camp.ts */
+export function paintCamp(ground: Ground): void {
+  const carver = new Carver(ground);
+  const [dust, mud] = [onWays(CAMP_DUST), inSpots(CAMP_MUD)];
+  carver.cover("#3f4a1d", 140);
+  carver.patches({ colors: ["#2f3a14", "#5d6b28"], amount: 0.9, size: 5, soft: 0.8, strength: 0.9, height: 145, grain: 0.5 });
+  carver.patches({ colors: ["#5a5030", "#77693f"], amount: 0.24, size: 7, soft: 0.6, strength: 0.6, grain: 0.5 });
+  carver.patches({ colors: ["#2f2820", "#54483a"], amount: (x, y) => mud(x, y) * 0.9, size: 6, soft: 0.5, strength: 0.92, height: 120, grain: 0.55 });
+  carver.patches({ colors: ["#6f5c45", "#9c8463"], amount: (x, y) => dust(x, y) * 0.85, size: 7, soft: 0.45, strength: 0.94, height: 165, grain: 0.35 });
+  carver.patches({ colors: ["#453a2d", "#5d4f3d"], amount: (x, y) => Math.max(dust(x, y), mud(x, y)) * 0.3, size: 4, soft: 0.6, strength: 0.6, grain: 0.5 });
+  carver.patches({ colors: ["#3d4a1a", "#66762c"], amount: (x, y) => 0.24 * Math.max(dust(x, y), mud(x, y)), size: 4.4, soft: 0.35, strength: 0.85, height: 175, grain: 0.4 });
+  carver.finish();
+}
+
+/** Grass and earth with an old road of gray stones on it. See mantle-fort.ts */
+export function paintRoad(ground: Ground): void {
+  const carver = new Carver(ground);
+  const road = onWays(FORT_WAYS);
+  carver.cover("#3a3f1c", 140);
+  carver.patches({ colors: ["#2b3214", "#565a24"], amount: 0.9, size: 6, soft: 0.8, strength: 0.9, height: 150, grain: 0.5 });
+  carver.patches({ colors: ["#4a3f2f", "#6a5b41"], amount: 0.3, size: 8, soft: 0.6, strength: 0.75, grain: 0.5 });
+  carver.patches({ colors: ["#40392f", "#6d6353"], amount: (x, y) => road(x, y) * 0.95, size: 6, soft: 0.45, strength: 0.94, height: 160, grain: 0.45 });
+  carver.patches({ colors: ["#4b4a48", "#77746c"], amount: (x, y) => Math.max(0, road(x, y) - 0.6) * 0.75, size: 5, soft: 0.4, strength: 0.8, height: 185, grain: 0.7 });
+  carver.patches({ colors: ["#343c18", "#5a6127"], amount: (x, y) => 0.22 * road(x, y), size: 5, soft: 0.35, strength: 0.8, height: 175, grain: 0.4 });
   carver.finish();
 }

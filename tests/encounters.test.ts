@@ -193,6 +193,22 @@ describe("Greer", () => {
   });
 });
 
+describe("River of Souls", () => {
+  const KING = 3000;
+  const withKing = (isFoe: boolean) => fight(19828, -4393).agent({ address: KING, name: "Broken King", species: 19691 }).move(START, KING, 4753, 8288, -4393)
+    .event({ time: START + 20, source: isFoe ? PLAYER : KING, target: isFoe ? KING : PLAYER, value: 5, iff: 1, skill: 9137 });
+
+  it("is the fight at a statue if the players hit its boss", () => {
+    const { bossId, encounter, bosses, actors } = buildReplay(withKing(true).read());
+    expect([bossId, encounter]).toEqual([19691, "StatueOfIce"]);
+    expect(bosses.map((id) => actors[id].speciesId)).toEqual([19691]);
+  });
+
+  it("stays the river otherwise", () => {
+    expect(buildReplay(withKing(false).read()).encounter).toBe("River");
+  });
+});
+
 describe("Dhuum", () => {
   const atThrone = () => fight(19450, -6225).move(START, BOSS, 16964, 669, -6225);
 
@@ -201,7 +217,7 @@ describe("Dhuum", () => {
     const boss = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 19450)!;
     expect([...boss.sitting!.times]).toEqual([0, 8000]);
     expect([...boss.sitting!.values]).toEqual([1, 0]);
-    expect([...boss.path.points.subarray(0, 3)]).toEqual([18070, 660, -6465]);
+    expect([...boss.path.points.subarray(0, 3)]).toEqual([18010, 623, -6465]);
     const last = [...boss.path.times].indexOf(15_000);
     expect([...boss.path.points.subarray(last * 3, last * 3 + 3)]).toEqual([16964, 669, -6225]);
   });

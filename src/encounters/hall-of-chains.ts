@@ -14,15 +14,15 @@ const ARENA_X = 14_000;
 const FLOOR = -6215;
 /**
  * Before the fight starts he sits on his throne at the east end of the hall, although the log has him on the ground in front of
- * it. The dais of the throne is 250 above the floor, see src/scene/arena/scenery/throne.ts.
+ * it. His feet are 250 above the floor there, see src/scene/arena/dhuum-hall.ts.
  */
 const LOG_SPOT: [number, number] = [16964, 669];
-const SEAT: [number, number, number] = [18070, 660, FLOOR - 250];
+const SEAT: [number, number, number] = [18010, 623, FLOOR - 250];
 /** He stands up and walks down the stairs while he casts this. */
 const STAND_UP = 47489;
 const STAND_TIME = 3000;
 /** Down the stairs, as parts of the rest of the cast */
-const WAY_DOWN: [share: number, point: [number, number, number]][] = [[0.3, [17750, 662, FLOOR - 250]], [0.65, [17340, 666, FLOOR]]];
+const WAY_DOWN: [share: number, point: [number, number, number]][] = [[0.3, [17740, 632, FLOOR - 233]], [0.65, [17300, 650, FLOOR]]];
 
 /** A player who collects souls above the arena is a spirit: the buff Mortal Coil. */
 const MORTAL_COIL = 48281;

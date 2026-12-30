@@ -87,9 +87,9 @@ function curl([x, y]: [number, number], size: number, turns = 1.15): Point[] {
   });
 }
 
-function waterMaterial(noise: Texture, fragment: string, reach: number): ShaderMaterial {
+function waterMaterial(noise: Texture, fragment: string, reach: number, color = 0x2f5f98): ShaderMaterial {
   return new ShaderMaterial({
-    uniforms: { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: noise }, time: { value: 0 }, reach: { value: reach }, deep: { value: new Color(0x2f5f98) }, foam: { value: new Color(0xe2f2fb) } },
+    uniforms: { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: noise }, time: { value: 0 }, reach: { value: reach }, deep: { value: new Color(color) }, foam: { value: new Color(0xe2f2fb) } },
     vertexShader: VERTEX, fragmentShader: fragment, fog: true, transparent: true, depthWrite: false, side: DoubleSide,
   });
 }
@@ -100,8 +100,8 @@ export interface Jets {
   update(time: number): void;
 }
 
-function jets(shape: BufferGeometry, places: Matrix4[], splashes: Matrix4[], reach: number, noise: Texture): Jets {
-  const [water, splash] = [waterMaterial(noise, FRAGMENT, reach), waterMaterial(noise, SPLASH, 1)];
+function jets(shape: BufferGeometry, places: Matrix4[], splashes: Matrix4[], reach: number, noise: Texture, color?: number): Jets {
+  const [water, splash] = [waterMaterial(noise, FRAGMENT, reach, color), waterMaterial(noise, SPLASH, 1)];
   const object = new Group();
   for (const [geometry, material, matrices] of [[shape, water, places], [new CircleGeometry(1, 24).rotateX(-Math.PI / 2), splash, splashes]] as const) {
     const mesh = new InstancedMesh(geometry, material, matrices.length);
@@ -121,6 +121,12 @@ export function buildCarriers(radius: number, height: number, noise: Texture): J
   const shape = jet(points, [1.15, 1.05, 1.1, 1.3, 1.35, 1.2, 0.95, 0.6, 0.12], 9);
   const places = Array.from({ length: CARRIERS }, (_, index) => new Matrix4().makeRotationY(((index + 0.5) / CARRIERS) * Math.PI * 2));
   return jets(shape, places, [new Matrix4().makeScale(radius * 0.5, 1, radius * 0.5).setPosition(0, -height + 0.05, 0)], height, noise);
+}
+
+/** Water that falls out of something, along points with a radius for each. The foam is where it falls into other water. */
+export function buildPours(points: Point[], radii: number[], places: Matrix4[], foam: Matrix4[], noise: Texture, color = 0x3f9aa2): Jets {
+  const shape = jet(points, radii, 10);
+  return jets(shape, places, foam, points.slice(1).reduce((sum, point, index) => sum + Math.hypot(...point.map((value, axis) => value - points[index][axis])), 0), noise, color);
 }
 
 /** Each one stands on a round plate that swims on the water. */

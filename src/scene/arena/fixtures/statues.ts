@@ -4,6 +4,7 @@ import { around, both } from "../../actors/sculpture.ts";
 import { boulder, box, cone, join, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { addRelief } from "../../relief.ts";
 import { toHeading } from "../../space.ts";
+import { hideFromBehind } from "../scenery/tools.ts";
 import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
 
 const BREAK_SECONDS = 1.6;
@@ -32,7 +33,7 @@ export const buildStatues: FixtureBuilder = (fixtures) => {
   const object = new Group();
   const shape = robedStatue();
   const statues = fixtures.map((fixture) => {
-    const stone = addRelief(new MeshStandardMaterial({ color: 0xd3d9e2, emissive: GLOW, emissiveIntensity: 0, roughness: 0.85 }), { contrast: 0.7, grain: [1, 0.35, 1] });
+    const stone = hideFromBehind(addRelief(new MeshStandardMaterial({ color: 0xa3a7b8, emissive: GLOW, emissiveIntensity: 0, roughness: 0.85 }), { contrast: 0.7, grain: [1, 0.35, 1] }));
     const mesh = new Mesh(shape, stone);
     mesh.castShadow = mesh.receiveShadow = true;
     follow(mesh, fixture, 0);

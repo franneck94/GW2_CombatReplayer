@@ -24,6 +24,8 @@ export interface Parts {
 /** A small floor high above the main one, which does not move */
 export interface Ledge {
   level: number;
+  /** If it is not flat */
+  levelAt?(x: number, y: number): number;
   contains(x: number, y: number): boolean;
 }
 
