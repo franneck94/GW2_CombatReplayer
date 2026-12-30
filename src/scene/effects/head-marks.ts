@@ -1,5 +1,5 @@
 /* A sign above the head of somebody: the large arrow that the game shows for the target of an attack, a small shard or orb. It can be seen through everything. */
-import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, type BufferGeometry, type Camera } from "three";
+import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, Vector2, type BufferGeometry, type Camera } from "three";
 import type { Actor, HeadMark } from "../../replay/model.ts";
 import type { ActorPlace } from "./skill-lights.ts";
 
@@ -12,6 +12,8 @@ const NEAR = 24;
 const SHARD_HEIGHT = 0.4;
 /** Above the name of the tank */
 const TANK_HEIGHT = 1.1;
+/** Above the icon of a skill */
+const NUMBER_HEIGHT = 1.7;
 
 /** It points down to the origin and is about 1.5 m high. */
 function arrowShape(): Shape {
@@ -59,14 +61,26 @@ function shardShape(): Shape {
   return shape;
 }
 
+/** The numbers 2 and 3, half a meter high in the middle of their disc */
+const DIGITS = {
+  two: [[0, 0], [0.5, 0], [0.5, 0.16], [0.16, 0.16], [0.16, 0.32], [0.5, 0.32], [0.5, 0.8], [0, 0.8], [0, 0.64], [0.34, 0.64], [0.34, 0.48], [0, 0.48]],
+  three: [[0, 0], [0.5, 0], [0.5, 0.8], [0, 0.8], [0, 0.64], [0.34, 0.64], [0.34, 0.48], [0.1, 0.48], [0.1, 0.32], [0.34, 0.32], [0.34, 0.16], [0, 0.16]],
+};
+const DISC = 0.42;
+const DIGIT_SCALE = 0.65;
+
+const digitGeometry = (digit: keyof typeof DIGITS) => new ShapeGeometry(new Shape(DIGITS[digit].map(([x, y]) => new Vector2(x, y)))).translate(-0.25, -0.4, 0).scale(DIGIT_SCALE, DIGIT_SCALE, 1).translate(0, DISC, 0);
+
 export class HeadMarks {
   readonly group = new Group();
   private readonly shapes: Record<NonNullable<HeadMark["symbol"]> | "arrow", BufferGeometry>;
+  /** Behind a number, as an edge around it would close its gaps */
+  private readonly disc = new CircleGeometry(DISC, 32).translate(0, DISC, 0);
   private readonly signs: { actor: number; marks: HeadMark[]; sign: Group; back: Mesh; front: Mesh; color: MeshBasicMaterial }[];
 
   constructor(actors: Actor[]) {
     const [arrow, shard] = [new ShapeGeometry(arrowShape()), new ShapeGeometry(shardShape())];
-    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()), orb: new ShapeGeometry(orbShape()) };
+    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()), orb: new ShapeGeometry(orbShape()), two: digitGeometry("two"), three: digitGeometry("three") };
     const layer = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
     const edge = new MeshBasicMaterial({ ...layer, color: "#06240c" });
     this.signs = actors.flatMap(({ id, marks }) => {
@@ -90,14 +104,16 @@ export class HeadMarks {
       if (!mark || !place) continue;
       color.color.set(mark.color);
       const symbol = mark.symbol ?? "arrow";
-      back.geometry = front.geometry = this.shapes[symbol];
+      const isNumber = symbol === "two" || symbol === "three";
+      front.geometry = this.shapes[symbol];
+      back.geometry = isNumber ? this.disc : front.geometry;
       /* the edge around the sign: the small shard needs a relatively wider one */
-      const [wide, high] = symbol === "shard" ? [1.4, 1.22] : [1.24, 1.14];
+      const [wide, high] = isNumber ? [1, 1] : symbol === "shard" ? [1.4, 1.22] : [1.24, 1.14];
       back.scale.set(wide, high, 1);
-      back.position.y = symbol === "shard" ? -0.08 : -0.1;
+      back.position.y = isNumber ? 0 : symbol === "shard" ? -0.08 : -0.1;
       const size = Math.max(1, place.position.distanceTo(camera.position) / NEAR);
       /* the arrow points at somebody and moves, the shard only stays with who carries it */
-      const above = symbol === "arrow" ? HEIGHT + (BOB * Math.sin(time / 180)) / size : symbol === "tank" ? TANK_HEIGHT : SHARD_HEIGHT;
+      const above = symbol === "arrow" ? HEIGHT + (BOB * Math.sin(time / 180)) / size : isNumber ? NUMBER_HEIGHT : symbol === "tank" ? TANK_HEIGHT : SHARD_HEIGHT;
       sign.position.copy(place.position).y += place.height + above * size;
       sign.scale.setScalar(size);
       sign.quaternion.copy(camera.quaternion);

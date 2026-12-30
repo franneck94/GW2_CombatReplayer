@@ -47,6 +47,10 @@ const CAGE = { arrow: "27563132F8532847B4DD2CA7AB5B9CE8", circle: "3A77C01985706
 const ARROW = { color: "#ffb000", start: 170, width: 200, head: 300, spacing: 170, chevron: 150 };
 /** The walls of the cages and of the ripples, as the effects draw them. They are vines. */
 const WALL = { color: "#dcff00", size: [200, 100], vines: "#5c7a1e" };
+/** Eruption of Rot: so many players have to stand in the circle around the one who has it. The effect tells how many. */
+const GREENS: Record<string, "two" | "three"> = { GreerEruptionOfRotGreen: "two", GreerEruptionOfRotGreen2: "two", GreerEruptionofRotGreen3: "three" };
+/** Filled from the start. The growing part of the circle still shows when it goes off. */
+const GREEN = { color: "#12b83a", opacity: 1 };
 /** Those who got no green circle hurt everybody near to them. */
 const INFECTION = { buffs: [74900, 74883], radius: 200 };
 /**
@@ -138,6 +142,16 @@ function arrivalOf({ times, points, jumps }: Actor["path"], visible: number): nu
   return arrival;
 }
 
+function numberGreens({ events, actorOf, guidOf }: EncounterContext): void {
+  const numbers = new Map(Object.entries(GREENS).map(([name, symbol]) => [guidOf(name), symbol]));
+  for (const { guid, time: start, end, anchor } of events.effects) {
+    const symbol = numbers.get(guid);
+    const player = symbol && actorOf(anchor);
+    /* before the others, as only the first one is shown */
+    if (player) player.marks = [{ start, end, color: "#5dff7c", symbol }, ...(player.marks ?? [])];
+  }
+}
+
 function hideHelpers(events: EncounterContext["events"], actorOf: EncounterContext["actorOf"]): void {
   for (const [agent, history] of events.histories) {
     const actor = HELPERS.has(agent.speciesId) ? actorOf(agent) : undefined;
@@ -158,9 +172,12 @@ function hideHelpers(events: EncounterContext["events"], actorOf: EncounterConte
 
 export const greer: EncounterModule = {
   effects: [SWEEP.effect, STOMP.effect, WAVE.effect, BARRIER.effect, CAGE.arrow],
+  looks: Object.fromEntries(Object.keys(GREENS).map((name) => [name, GREEN])),
 
-  adjust({ events, replay, actorOf }) {
+  adjust(context) {
+    const { events, replay, actorOf } = context;
     const { shapes } = replay;
+    numberGreens(context);
     showOrbs(replay, events.effects);
     liftLegs(replay, events.effects, actorOf);
     hideHelpers(events, actorOf);

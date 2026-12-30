@@ -57,7 +57,7 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 - **Decima, thunder:** the spreading circles (`BDF70822`, r 285) are not drawn on the players.
 - **Decima, areas:** the Aftershock circles (`B4381223`, `FBABC667`, r 200 to 320 by distance) and, in the CM, the Sparkwave cone of the Transcendent Boulder (r 6000, 120°, 1.8 s) are missing.
 - **Decima, order and rings:** Foreshock shows its three areas at once instead of one after the other (right 700 ms before the front, left 1967 ms). Seismic Crash and Reposition show one ring instead of 6 (from 300 in steps of 140). Fluxlance has no order numbers 1 to 5.
-- **Greer:** the number on a green player (2 or 3) and Aura of Corruption are missing.
+- **Greer:** Aura of Corruption is missing.
 - **Ura (LCM):** the warning of Ventshot Pressure Release (`CE91D2D4`) and its circle (r 225) are missing.
 
 ### Vloxx (CM and LCM)

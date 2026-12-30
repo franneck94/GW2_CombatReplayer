@@ -184,6 +184,16 @@ describe("Greer", () => {
     expect(head.point[1]).toBeCloseTo(-1080, 0);
   });
 
+  it("tells how many have to share a green circle, which is filled from the start", () => {
+    const green = (skill: number, time: number) => ({ time: START + time, state: StateChange.EffectAgentCreate, source: PLAYER, target: PLAYER, skill, id: skill });
+    const gone = (id: number, time: number) => ({ time: START + time, state: StateChange.EffectAgentRemove, source: PLAYER, id });
+    const log = fight(26725, -3000).event(known(1, "3E7B9E8C7FFF3A42B02F8FE8E5AC4709"), known(2, "BC9F7038322C6B4DBD8C4C4F8B68EE70"), green(1, 1000), gone(1, 3000), green(2, 4000), gone(2, 6000));
+    const { shapes, actors } = buildReplay(log.read());
+    const player = actors.find((actor) => actor.kind === "player")!;
+    expect(player.marks).toMatchObject([{ start: 4000, end: 6000, symbol: "three" }, { start: 1000, end: 3000, symbol: "two" }]);
+    expect(shapes.filter((shape) => shape.anchor === player.id)).toMatchObject([1000, 4000].map((start) => ({ start, size: [240], opacity: 1, isGrowing: true })));
+  });
+
   it("is in a bubble while it cannot be hurt", () => {
     const log = fight(26725, -3000).event(known(1, "BB1DBC24ABF7A24880A98E7696DD2010"), { time: START + 4000, state: StateChange.EffectAgentCreate, source: BOSS, target: BOSS, skill: 1, id: 1 }, { time: START + 9000, state: StateChange.EffectAgentRemove, source: BOSS, id: 1 });
     const { shapes, actors } = buildReplay(log.read());

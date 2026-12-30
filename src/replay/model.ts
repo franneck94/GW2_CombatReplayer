@@ -108,7 +108,7 @@ export interface Leap {
   height: number;
 }
 
-/** A sign above the head of somebody: an arrow for the target of an attack, a small shard for who carries one, or a diamond for the tank */
+/** A sign above the head of somebody: an arrow for the target of an attack, a small shard for who carries one, a diamond for the tank, or how many have to share an attack */
 /** Somebody is thrown around or runs in fear, and cannot do anything. */
 export interface Control {
   start: number;
@@ -121,7 +121,7 @@ export interface HeadMark {
   end: number;
   color: string;
   /** An arrow without it */
-  symbol?: "shard" | "tank" | "stun" | "orb";
+  symbol?: "shard" | "tank" | "stun" | "orb" | "two" | "three";
 }
 
 export interface Actor {

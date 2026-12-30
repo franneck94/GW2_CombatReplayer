@@ -21,6 +21,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Greer:** the green circles are filled with green from the start and still show when they go off, and a 2 or 3 above the player tells how many have to stand in them.
 - **Mount Balrior:** Greer and the helpers, Decima and Ura are 44 % smaller.
 - **Mode filter:** NM, CM and LCM are tick boxes, so legendary challenge mode can be filtered on its own.
 - **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
