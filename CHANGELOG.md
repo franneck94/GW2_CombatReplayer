@@ -18,12 +18,14 @@ What changed for each version of the GW2 Combat Replayer.
 - **Greer:** the green circles are filled with green from the start, and still show when they go off.
 - **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
 - **Arenas:** new scenery after the game, with true shapes and heights:
+  - **Training area:** the cavern of the golems with its waterfalls, shining mushrooms, the old tree and the terrace of the asura with its console, forge and holograms.
   - **Icebrood Saga:** the frozen lake of the Icebrood Construct, the hall of Voice and Claw, Fraenir and the Boneskinner, the ice cave of the Whisper of Jormag, and the battlefield of the Cold War below its broken bridge.
   - **End of Dragons:** the cave of the Aetherblade Hideout, the three rooms of the Xunlai Jade Junkyard, the roofs of Kaineng Overlook, the Harvest Temple on its tower, and Old Lion's Court.
   - **Secrets of the Obscure:** the domed hall of the Cosmic Observatory between its globes, and the cathedral around the Temple of Febe.
   - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
   - **Wintersday:** the ice cave of Freezie.
 - **Broken King:** a new model after the real one, made of loose ice crystals with a crown and a staff.
+- **Training golems:** the kitty golems look like the ones in the game, with their blue plates, ears and whiskers, and the larger ones have their real size.
 - **Mount Balrior:** Reeg, Gree and Ereg are a bit smaller and Decima is a bit larger. The fumarollers, ventshots and blight beasts are much larger, and some ventshots no longer look like fumarollers. Decima carries her arms in front of her instead of spreading them.
 - **Dhuum:** holds his scythe with both hands apart on the pole and the blade out at his side, and sweeps with it.
 - **Minions of players:** the flesh golem and the jade mech look like the ones in the game, the golem hunched with its comb and bare ribs, and the mech with its helmet, horns and jade blades.

@@ -32,7 +32,7 @@ export interface Costume {
   aura?: { color: number; shine: number };
 }
 
-export type Kind = "golem" | "beast" | "ghost" | "stone" | "orb" | "hands" | "tornado" | "none";
+export type Kind = "beast" | "ghost" | "stone" | "orb" | "hands" | "tornado" | "none";
 
 /** What the whole body does while it uses a skill, for attacks that are more than a swing. All of it happens between two parts of the cast. */
 export interface Move {

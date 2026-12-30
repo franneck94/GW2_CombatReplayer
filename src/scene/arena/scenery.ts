@@ -68,6 +68,8 @@ import { buildTemple, type Temple } from "./scenery/temple.ts";
 import { buildThicket, type Thicket } from "./scenery/thicket.ts";
 import { buildTitanGorge, type TitanGorge } from "./scenery/titan-gorge.ts";
 import { buildToadstools, type Toadstools } from "./scenery/toadstools.ts";
+import { buildTrainingFalls, type TrainingFalls } from "./scenery/training-falls.ts";
+import { buildTrainingTerrace, type TrainingTerrace } from "./scenery/training-terrace.ts";
 import { buildTreasureCave, type TreasureCave } from "./scenery/treasure-cave.ts";
 import { buildTrunks, type Trunks } from "./scenery/trunks.ts";
 import { buildValley, type Valley } from "./scenery/valley.ts";
@@ -102,7 +104,7 @@ interface Streams {
 }
 
 /** All lengths are in meters, and gaps are the distance from the edge of the platform. */
-export type Scenery = Balcony | BasaltBasin | Bastion | Beacons | Braziers | Briars | BrickHall | Brickwork | Chains | Citadel | Cliffs | Colossi | Comets | Crags | Crypt | DjinnCourt | Eye | Fallen | Flagstones | Forecourt | Gargoyles | Dais | Gatehouse | Growth | Hall | Haze | Highland | Hideout | Hollow | Icefalls | IronCamp | Isles | Islets | Koi | LargosCave | Massif | Observatory | OldTrees | Orrery | Palisade | PeerlessCourt | Plantings | RavenHall | RoofTower | Roots | Rotunda | RuinedGate | Ruins | Salon | Sanctum | Scaffolds | Shelves | Shrine | Singularity | Slabs | SoulStreams | Spears | Splinters | Stockade | StormGorge | Streams | SulfurField | Temple | Thicket | TitanGorge | Toadstools | TreasureCave | Trunks | Valley | Vault | Veil | WarBridge | Wards | Waters | Wisps | Wreckage;
+export type Scenery = Balcony | BasaltBasin | Bastion | Beacons | Braziers | Briars | BrickHall | Brickwork | Chains | Citadel | Cliffs | Colossi | Comets | Crags | Crypt | DjinnCourt | Eye | Fallen | Flagstones | Forecourt | Gargoyles | Dais | Gatehouse | Growth | Hall | Haze | Highland | Hideout | Hollow | Icefalls | IronCamp | Isles | Islets | Koi | LargosCave | Massif | Observatory | OldTrees | Orrery | Palisade | PeerlessCourt | Plantings | RavenHall | RoofTower | Roots | Rotunda | RuinedGate | Ruins | Salon | Sanctum | Scaffolds | Shelves | Shrine | Singularity | Slabs | SoulStreams | Spears | Splinters | Stockade | StormGorge | Streams | SulfurField | Temple | Thicket | TitanGorge | Toadstools | TrainingFalls | TrainingTerrace | TreasureCave | Trunks | Valley | Vault | Veil | WarBridge | Wards | Waters | Wisps | Wreckage;
 
 function buildWalls({ look, gap, isRound }: Hall, site: Site): Parts {
   const { x, z } = site.center;
@@ -195,6 +197,8 @@ const BUILDERS: { [Kind in Scenery["kind"]]: Builder<Extract<Scenery, { kind: Ki
   thicket: buildThicket,
   "titan-gorge": buildTitanGorge,
   toadstools: buildToadstools,
+  "training-falls": buildTrainingFalls,
+  "training-terrace": buildTrainingTerrace,
   "treasure-cave": buildTreasureCave,
   trunks: buildTrunks,
   valley: buildValley,

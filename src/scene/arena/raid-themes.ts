@@ -15,6 +15,7 @@ import { DECIMA_LAND } from "./lands/decima.ts";
 import { GREER_LAND } from "./lands/greer.ts";
 import { PEERLESS_LAND } from "./lands/peerless.ts";
 import { SABIR_LAND } from "./lands/sabir.ts";
+import { TRAINING_LAND } from "./lands/training.ts";
 import { URA_LAND } from "./lands/ura.ts";
 import { isPeerlessCourt } from "./scenery/peerless-court.ts";
 import { FORT_BOULDERS, FORT_CROWNS, FORT_GATES, FORT_MIDDLE, FORT_PAVINGS, FORT_PLANTS, FORT_ROCKS, FORT_SPIRES, FORT_STAIRS, FORT_TOWERS, FORT_TREES, FORT_WALLS } from "./mantle-fort.ts";
@@ -25,6 +26,7 @@ import { COURT_BASTION, COURT_DEPTH, COURT_FLAGS, COURT_GALLERIES, COURT_GROUND,
 import { DEN_GIANT_PLACES, DEN_MIDDLE, DEN_PLANTS, DEN_ROOTS, DEN_TOADSTOOLS, DEN_WALLS } from "./sloth-den.ts";
 import { DAIS_DISC, DAIS_HALL, DAIS_PEAKS, DAIS_ROCKS, DAIS_ROOTS, DAIS_SLABS, DAIS_STREAMS, DAIS_WALLS } from "./soul-dais.ts";
 import { spots, stone, type Theme } from "./theme.ts";
+import { FALLS, LAKE, mossAt, PARASOLS, rockAt, TRAINING_PLANTS, TRAINING_ROCKS, TRAINING_ROOTS, yellowAt } from "./training-grounds.ts";
 import { CASTLE_FRONT, CASTLE_ISLES, CASTLE_ROCKS } from "./twisted-castle.ts";
 import { URA_OPEN } from "./ura-wall.ts";
 import { VALE_BRIARS, VALE_DEPTH, VALE_HALL, VALE_PLANTS, VALE_ROCKS, VALE_SLABS, VALE_TREES } from "./vale-spire.ts";
@@ -714,24 +716,32 @@ const URA: Theme = {
   particles: { color: 0xffd860, size: 0.05, rise: 0.4 },
 };
 
-/* The training area at the aerodrome: a clearing in the jungle */
+/* The training area of the special forces: a cavern with sand and moss, waterfalls and mushrooms that shine blue, and a terrace of the asura. See training-grounds.ts */
 const GOLEM: Theme = {
-  platform: { floor: stone(84, 30, 24, { paving: "ground", stone: 100, markings: 0.35, moss: "#5a7a2c" }), wall: 0x55503a, depth: 60 },
-  sky: [0x2f5f86, 0xa9c4c6, 0x33452c],
-  fog: { color: 0x7f9c98, near: 45, far: 230 },
-  sun: { color: 0xfff1cf, intensity: 3, direction: [0.5, 1, 0.3] },
-  ambient: { sky: 0xb4d0dc, ground: 0x4c5a30, intensity: 1.1 },
-  below: { kind: "ground", color: 0x34491f, depth: 12 },
-  props: [
-    { kind: "palms", count: 26, color: 0x4a7a2c, distance: [2, 12] },
-    { kind: "ferns", count: 70, color: 0x5a8c34, distance: [1, 12] },
-    { kind: "rocks", count: 26, color: 0x7d705a, distance: [1, 12] },
-  ],
+  platform: { floor: stone(36, 24, 38, { paving: "ground", stone: 150, markings: 0, dirt: 0.35, layers: [
+    { colors: ["#7c684a", "#a18861"], amount: 1, size: 7, soft: 0.8, strength: 0.85, grain: 1, height: 120 },
+    { colors: ["#695438", "#86704e"], amount: 0.32, size: 5, soft: 0.7, strength: 0.45, grain: 0.8 },
+    { colors: ["#3c4a1e", "#5a6528"], amount: mossAt, size: 2.4, soft: 0.45, strength: 0.88, grain: 1, height: 170 },
+    { colors: ["#7c8430", "#9a9c3c"], amount: yellowAt, size: 2, soft: 0.5, strength: 0.7, grain: 0.9 },
+    { colors: ["#3e372c", "#5c5140"], amount: rockAt, size: 2.6, soft: 0.5, strength: 0.85, grain: 1, height: 150 },
+  ] }), wall: 0x4a4234, depth: 200 },
+  sky: [0x1c2a32, 0x3e5660, 0x1c2420],
+  cloudiness: 0.2,
+  fog: { color: 0x34464e, near: 30, far: 165 },
+  sun: { color: 0xffdca0, intensity: 2, direction: [0.35, 1, 0.3] },
+  ambient: { sky: 0x8fb0c0, ground: 0x4c4530, intensity: 0.9 },
+  below: { kind: "ground", color: 0x2c2f22, depth: 420 },
+  props: [],
   scenery: [
-    { kind: "cliffs", color: 0x6b6a5a, moss: 0x4a6a28, gap: 15, height: 26 },
-    { kind: "streams", stream: "water", color: 0xc4ecff, count: 4, gap: [14, 15], width: 8, height: 22, start: -1 },
+    { kind: "highland", land: TRAINING_LAND, rock: [0x3f3a32, 0x6e6353], ground: [0x3e4224, 0x6a6236], ledge: 5, blocks: { count: 0.8, size: 8, shape: "bulges" }, cover: { color: 0x3f5226, amount: 0.2, size: 6 } },
+    { kind: "waters", color: 0x2f5a68, pools: [{ outline: LAKE, height: -80 }], opacity: 0.8 },
+    { kind: "slabs", rocks: TRAINING_ROCKS },
+    { kind: "training-falls", water: 0x7f97a4, falls: FALLS, parasols: PARASOLS },
+    { kind: "training-terrace", middle: TRAINING_LAND.middle },
+    { kind: "briars", color: 0x968b7c, isSmooth: true, stems: TRAINING_ROOTS },
+    { kind: "plantings", plants: TRAINING_PLANTS },
   ],
-  particles: { color: 0xf0f6c0, size: 0.04, rise: 0.06 },
+  particles: { color: 0xd8f0a0, size: 0.04, rise: 0.05 },
 };
 
 export const RAID_THEMES = {

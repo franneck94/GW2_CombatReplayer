@@ -13,6 +13,7 @@ import { BASTION, bond, deimosGiant } from "./bosses/bastion.ts";
 import { DragonHead } from "./bosses/dragonvoid.ts";
 import { FRACTALS } from "./bosses/fractals.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
+import { TRAINING_GOLEMS } from "./bosses/kitty-golem.ts";
 import { MAGI } from "./bosses/magi.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
 import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
@@ -26,7 +27,7 @@ import { restlessSoul } from "./bosses/undead.ts";
 import { bloodstoneShard } from "./bosses/ura.ts";
 import { giantXera, phantomXera } from "./bosses/xera.ts";
 import type { CreatureColors } from "./creature.ts";
-import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
+import { Beast, Ghost, Hands, Orb, StandingStone, Tornado } from "./creatures.ts";
 import { dress } from "./costume.ts";
 import type { Humanoid } from "./humanoid.ts";
 import { colors, type Look, type LookTable } from "./look.ts";
@@ -57,7 +58,7 @@ const LOOKS: LookTable = [
   /* Helpers of a boss that nobody can see */
   [[16271, 16223, 16280, 17106, 21291, 21978, 21341, 22224, 22468], { kind: "none" }],
   /* Training area */
-  [[16199, 19645, 19676, 16202, 16177, 16198, 16178, 16169, 16176, 16174], { kind: "golem", ...colors(0x9aa4b2, 0x3f4650, 0x6cd8ff) }],
+  ...TRAINING_GOLEMS,
 ];
 /** For actors that only their encounter knows, see src/encounters */
 const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
@@ -136,8 +137,6 @@ function buildCreature(kind: NonNullable<Look["kind"]>, look: CreatureColors, sc
   switch (kind) {
     case "none":
       return undefined;
-    case "golem":
-      return new Golem(look, scale * 0.85);
     case "beast":
       return new Beast(look, scale);
     case "ghost":

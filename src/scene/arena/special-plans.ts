@@ -33,6 +33,7 @@ import { TEMPLE_FLOOR } from "./matthias-temple.ts";
 import type { Disc, StagePlan } from "./plans.ts";
 import { buildSinkingPlatforms, findJets, findSinkingPlatforms, WATER_LEVEL } from "./sinking-platforms.ts";
 import { findStackedPlatforms } from "./stacked-platforms.ts";
+import { TRAINING_GROUND, TRAINING_LEDGES, TRAINING_OUTLINE } from "./training-grounds.ts";
 import { buildUraWall } from "./ura-wall.ts";
 import { HIDEOUT_BLUEPRINT } from "./hideout-cave.ts";
 import { JUNKYARD_ROOMS, JUNKYARD_WALLS } from "./junkyard-walls.ts";
@@ -238,6 +239,10 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "ColdWar": {
       const [blueprint, extra] = measured(FRONT_OUTLINE, FRONT_GROUND, FRONT_GROUND.middle);
       return only(blueprint, { ...extra, isWide: true });
+    }
+    case "Golem": {
+      const [blueprint, extra] = measured(TRAINING_OUTLINE, TRAINING_GROUND, TRAINING_GROUND.middle);
+      return only(blueprint, { ...extra, isWide: true, decorate: () => ({ ...still(), ledges: TRAINING_LEDGES }) });
     }
     case "GuardiansGlade":
       return only(polygonBlueprint(GLADE_OUTLINE), { isWide: true });

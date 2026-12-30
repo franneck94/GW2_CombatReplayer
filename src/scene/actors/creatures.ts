@@ -1,54 +1,9 @@
 /* Enemies that are not like humans. They are simple, but have the size and the movement of the original. */
-import { Color, DoubleSide, Group, MeshBasicMaterial, OctahedronGeometry, RingGeometry, type Mesh, type Texture } from "three";
+import { Color, DoubleSide, Group, MeshBasicMaterial, RingGeometry, type Mesh, type Texture } from "three";
 import { createDetailTexture } from "../arena/floor-texture.ts";
 import { ball, boulder, bowl, box, cone, join, ring, rod, tube, turned } from "../figure/geometry.ts";
 import type { ActorPose } from "./body.ts";
 import { add, Creature, glowing, rough, smooth, type CreatureColors } from "./creature.ts";
-
-/** Made of rough stones that float close to each other, like the guardians, constructs and titans */
-export class Golem extends Creature {
-  private readonly arms: Group[] = [];
-  private readonly legs: Group[] = [];
-  private readonly core: Mesh;
-
-  constructor({ main, dark, glow }: CreatureColors, scale: number) {
-    super(2.15 * scale, scale);
-    const [stone, shade, light] = [rough(main), rough(dark), glowing(glow)];
-    this.use(stone, shade, light);
-    const spikes = [-0.3, -0.1, 0.12, 0.32].map((x, index) => cone(0.1, 0.42 - Math.abs(x) * 0.4, 5).rotateX(-0.55).rotateZ(-x * 1.4).translate(x, 1.92 - Math.abs(x) * 0.3, -0.24 - (index % 2) * 0.05));
-    add(this.body, join(boulder(1.12, 0.72, 0.78, 1).translate(0, 1.58, -0.03), boulder(0.62, 0.42, 0.52, 2).translate(0, 1.06, 0), ...spikes), stone);
-    add(this.body, join(boulder(0.36, 0.38, 0.4, 3).translate(0, 1.98, 0.16), boulder(0.4, 0.3, 0.36, 4).translate(0, 1.3, 0.02)), shade);
-    add(this.body, join(box(0.075, 0.035, 0.05).rotateZ(-0.25).translate(0.075, 2.0, 0.35), box(0.075, 0.035, 0.05).rotateZ(0.25).translate(-0.075, 2.0, 0.35)), light);
-    this.core = add(this.body, new OctahedronGeometry(0.15).scale(0.9, 1.25, 0.6).translate(0, 1.56, 0.38), light);
-    for (const side of [1, -1]) {
-      const arm = new Group();
-      arm.position.set(side * 0.64, 1.72, 0);
-      add(arm, join(boulder(0.5, 0.46, 0.52, 5 + side).translate(side * 0.05, 0.02, 0), boulder(0.42, 0.66, 0.46, 7 + side).translate(side * 0.1, -0.86, 0.06), ...[-0.1, 0.02, 0.13].map((x) => boulder(0.12, 0.24, 0.16, 9 + x * 50).translate(side * 0.1 + x, -1.24, 0.12))), stone);
-      add(arm, boulder(0.24, 0.42, 0.26, 11 + side).translate(side * 0.07, -0.4, 0.02), shade);
-      add(arm, ring(0.17, 0.018).rotateX(Math.PI / 2).translate(side * 0.08, -0.56, 0.03), light);
-      const leg = new Group();
-      leg.position.set(side * 0.27, 0.92, 0);
-      add(leg, join(boulder(0.36, 0.46, 0.4, 13 + side).translate(0, -0.2, 0), boulder(0.42, 0.52, 0.5, 15 + side).translate(side * 0.03, -0.66, 0.03), boulder(0.46, 0.2, 0.6, 17 + side).translate(side * 0.03, -0.84, 0.1)), stone);
-      this.arms.push(arm);
-      this.legs.push(leg);
-      this.body.add(arm, leg);
-    }
-  }
-
-  protected animate(time: number, stride: number, { action }: ActorPose): void {
-    const swing = Math.sin(stride * Math.PI);
-    this.legs.forEach((leg, index) => (leg.rotation.x = (index === 0 ? swing : -swing) * 0.55));
-    const strike = action ? Math.sin(Math.min(1, action.progress * 1.25) * Math.PI) : 0;
-    this.arms.forEach((arm, index) => {
-      const side = index === 0 ? 1 : -1;
-      arm.rotation.x = (index === 0 ? -swing : swing) * 0.4 - strike * (index === 0 ? 2.3 : 1.5) - 0.12;
-      arm.rotation.z = side * (0.12 + Math.sin(time * 1.3 + index) * 0.03);
-    });
-    this.body.position.y = Math.abs(swing) * 0.05 + Math.sin(time * 1.4) * 0.015;
-    this.body.rotation.y = strike * 0.35;
-    this.core.scale.setScalar(1 + Math.sin(time * 2.4) * 0.08);
-  }
-}
 
 /** On four legs, like the sloth and the wargs */
 export class Beast extends Creature {
