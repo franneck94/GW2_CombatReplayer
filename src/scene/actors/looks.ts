@@ -30,7 +30,8 @@ import { Beast, Ghost, Golem, Hands, Orb, StandingStone, Tornado } from "./creat
 import { dress } from "./costume.ts";
 import type { Humanoid } from "./humanoid.ts";
 import { colors, type Look, type LookTable } from "./look.ts";
-import { PETS, playerMech } from "./pets.ts";
+import { playerMech } from "./jade-mech.ts";
+import { PETS } from "./pets.ts";
 
 const HUMAN_WIDTH = 24;
 const NEUTRAL: CreatureColors = { main: 0x7a746a, dark: 0x3a3732, glow: 0xd8c89a };

@@ -37,6 +37,7 @@ What changed for each version of the GW2 Combat Replayer.
   - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
   - **Wintersday:** the ice cave of Freezie.
 - **Boss models:** new for Gorseval, MAMA and her knights, Siax, Skorvald, Whispering Shadow, Eternal Tyrant, Cerus, Deimos of the Lonely Tower and Eparch's incarnations.
+- **Minions of players:** the flesh golem and the jade mech look like the ones in the game, the golem hunched with its comb and bare ribs, and the mech with its helmet, horns and jade blades.
 
 ### Fixed
 

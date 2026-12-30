@@ -89,6 +89,12 @@ export const around = <T>(count: number, build: (angle: number, index: number) =
 export const stepping = (phase: number, reach = 0.5): Motion => (part, { stride }) => {
   part.rotation.x = Math.sin((stride + phase) * Math.PI) * reach;
 };
+/** A leg of a heavy body. It only swings while it walks, so that it stands as it was built when it stops. */
+export const trudging = (phase: number, reach: number): Motion => (part, { stride, pose }) => {
+  part.rotation.x = Math.sin((stride * 0.6 + phase) * Math.PI) * reach * Math.min(1, pose.speed / 1.5);
+};
+/** Leans forward with a skill. It sets the angle, as none of the other motions of a torso does that. */
+export const lunging = (reach: number): Motion => (part, { strike }) => void (part.rotation.x = strike * reach);
 /** The leg of a spider, which lifts off the ground and reaches to the front */
 export const crawling = (phase: number, side: 1 | -1): Motion => (part, { time, stride, strike }) => {
   const angle = stride * Math.PI * 1.6 + phase;

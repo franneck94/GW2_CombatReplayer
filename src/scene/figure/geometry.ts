@@ -89,6 +89,36 @@ export function tube(points: [x: number, y: number, z: number][], radii: number[
   }
   return geometry;
 }
+/** A place on the way, half of the width there, and half of the depth */
+export type Station = [x: number, y: number, z: number, wide: number, deep: number];
+
+/**
+ * A closed body along a smooth line through stations. The width is along x. At a quarter of the way around is the front if the line goes down, and the top if it goes to the front.
+ * A smaller number for square than 1 gives it corners. Its ends are flat, or like a part of a ball if they are round, up to 1. The skin says for an angle and a part of the way how it looks there, and how far it is from the line.
+ */
+export function loft(stations: Station[], { sides = 14, steps = 4, square = 1, round = 0, skin }: { sides?: number; steps?: number; square?: number; round?: number; skin?: (angle: number, along: number) => [color: Color, reach?: number] } = {}): BufferGeometry {
+  const line = new CatmullRomCurve3(stations.map(([x, y, z]) => new Vector3(x, y, z)), false, "catmullrom");
+  const size = new CatmullRomCurve3(stations.map(([, , , wide, deep]) => new Vector3(wide, deep, 0)), false, "catmullrom");
+  const rows = (stations.length - 1) * steps;
+  const white = new Color(0xffffff);
+  const corner = (value: number) => Math.sign(value) * Math.abs(value) ** square;
+  /* more rows at each end close it */
+  const caps = round > 0 ? 3 : 1;
+  return surface(sides, rows + caps * 2, (u, v) => {
+    const row = Math.round(v * (rows + caps * 2)) - caps;
+    const along = Math.min(1, Math.max(0, row / rows));
+    const past = row < 0 ? row / caps : Math.max(0, row - rows) / caps;
+    const angle = u * Math.PI * 2;
+    const [color, reach = 1] = skin?.(angle, along) ?? [white];
+    const open = Math.cos((past * Math.PI) / 2) * reach;
+    const forward = line.getTangent(along);
+    const side = new Vector3(1, 0, 0).addScaledVector(forward, -forward.x).normalize();
+    const { x: wide, y: deep } = size.getPoint(along);
+    const place = line.getPoint(along).addScaledVector(forward, Math.sin((past * Math.PI) / 2) * Math.min(wide, deep) * round).addScaledVector(side, corner(Math.cos(angle)) * Math.max(0, wide) * open).addScaledVector(forward.cross(side), corner(Math.sin(angle)) * Math.max(0, deep) * open);
+    return [[place.x, place.y, place.z], color];
+  });
+}
+
 /** Pointed at both ends like a crystal, with the middle at the origin */
 export function shard(width: number, height: number, depth = width, sides = 5): BufferGeometry {
   return join(new ConeGeometry(0.5, 0.62, sides).translate(0, 0.31, 0), new ConeGeometry(0.5, 0.38, sides).rotateX(Math.PI).rotateY(Math.PI).translate(0, -0.19, 0)).scale(width, height, depth);
