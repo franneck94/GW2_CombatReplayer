@@ -2,29 +2,55 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
+## 0.8.0
+
+### Added
+
+- **Damage meter:** a click on the damage of a player opens a window like that of arcdps, with a graph of their DPS, the damage of each skill, and numbers such as critical hits, flanking and cancelled skills. Another click closes it.
+- **Reports:** **Open here** next to the link of an uploaded log shows its report of dps.report in the app.
+- **Screenshots:** the 📷 in the timeline copies a picture of the window with the interface and names to the clipboard, with a small watermark of the replayer at the top.
+- **Setting:** how many seconds the arrow keys and the buttons beside play go back and forward, 5 unless changed.
+- **Greer:** a 2 or 3 above the player with a green circle tells how many have to stand in it.
+
+### Changed
+
+- **Filters:** the character or account name of a player has its own field in the filters of the list of logs, and is no longer part of the search.
+- **Greer:** the green circles are filled with green from the start, and still show when they go off.
+- **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
+- **Arenas:** new scenery after the game, with true shapes and heights:
+  - **Icebrood Saga:** the frozen lake of the Icebrood Construct, the hall of Voice and Claw, Fraenir and the Boneskinner, the ice cave of the Whisper of Jormag, and the battlefield of the Cold War below its broken bridge.
+  - **End of Dragons:** the cave of the Aetherblade Hideout, the three rooms of the Xunlai Jade Junkyard, the roofs of Kaineng Overlook, the Harvest Temple on its tower, and Old Lion's Court.
+  - **Secrets of the Obscure:** the domed hall of the Cosmic Observatory between its globes, and the cathedral around the Temple of Febe.
+  - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
+  - **Wintersday:** the ice cave of Freezie.
+- **Broken King:** a new model after the real one, made of loose ice crystals with a crown and a staff.
+- **Mount Balrior:** Reeg, Gree and Ereg are a bit smaller and Decima is a bit larger. The fumarollers, ventshots and blight beasts are much larger, and some ventshots no longer look like fumarollers. Decima carries her arms in front of her instead of spreading them.
+- **Dhuum:** holds his scythe with both hands apart on the pole and the blade out at his side, and sweeps with it.
+- **Minions of players:** the flesh golem and the jade mech look like the ones in the game, the golem hunched with its comb and bare ribs, and the mech with its helmet, horns and jade blades.
+
+### Fixed
+
+- **Samarog:** he swings his spear for Prisoner Sweep.
+- **Deimos:** the slice of Annihilate is also shown in the demonic realm, and Greed and Pride look like the ghosts that they are.
+- **Xera:** the ley lines between the platforms are straight, and her clone at the start looks like her.
+- **Matthias:** the fountains at the edge are half circles.
+
 ## 0.7.0
 
 ### Added
 
 - **Setting:** the scenery around the arena can be turned off for slower computers.
 - **Setting:** a frame rate limit from 30 to 144 pictures per second, 60 unless changed.
-- **Setting:** how many seconds the arrow keys and the buttons beside play go back and forward, 5 unless changed.
-- **Screenshots:** the 📷 in the timeline copies a picture of the window with the interface and names to the clipboard, with a small watermark of the replayer at the top.
 - **Keep Construct:** the mechanics count the white and red orbs that each player collected, and the Magic Blast of the boss for orbs that nobody collected is shown.
 - **Icon:** the app has a new icon.
-- **Filters:** logs can be filtered by the character or account name of a player.
+- **Search:** logs are also found by the character or account name of a player.
 - **Statistics:** tabs for the players, guilds, encounters and specializations of the logs that fit the search and filters. The names of guilds come from the API of Guild Wars 2.
 - **List of logs:** logs that are not in a folder with the name of the boss show the boss and its icon instead of their file name, and are found by search and filters.
-- **Damage meter:** a click on the damage of a player opens a window like that of arcdps, with a graph of their DPS, the damage of each skill, and numbers such as critical hits, flanking and cancelled skills. Another click closes it.
-- **Reports:** **Open here** next to the link of an uploaded log shows its report of dps.report in the app.
 - **Minimap:** a click on it moves the camera there, at the same height. From the views Player and Broadcast it changes to Free cam, unless the click is on a player.
 
 ### Changed
 
-- **Greer:** the green circles are filled with green from the start and still show when they go off, and a 2 or 3 above the player tells how many have to stand in them.
-- **Mount Balrior:** Greer and the helpers, Decima and Ura are 44 % smaller.
 - **Mode filter:** NM, CM and LCM are tick boxes, so legendary challenge mode can be filtered on its own.
-- **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
 - **Free cam:** the view Arena has a new name. Its camera flies freely, and starts where it was in the view before. `W` goes where it looks, `A` `S` `D` accordingly, `Space` up and `Shift` down. Dragging turns it on the spot, no longer around the arena. Play and pause is `P` there, which also works in all other views.
 - **Damage numbers:** all stacks of a condition have one number for each tick, with the icon of the condition in front, like in the game.
 - **Arenas:** new scenery after the game, with true shapes and heights:
@@ -38,24 +64,12 @@ What changed for each version of the GW2 Combat Replayer.
   - **The Key of Ahdashim:** Adina, Sabir and Qadim the Peerless.
   - **Mount Balrior:** Greer, Decima and Ura.
   - **Kinfall:** the cave of the Whispering Shadow.
-  - **Icebrood Saga:** the frozen lake of the Icebrood Construct, the hall of Voice and Claw, Fraenir and the Boneskinner, the ice cave of the Whisper of Jormag, and the battlefield of the Cold War below its broken bridge.
-  - **End of Dragons:** the cave of the Aetherblade Hideout, the three rooms of the Xunlai Jade Junkyard, the roofs of Kaineng Overlook, the Harvest Temple on its tower, and Old Lion's Court.
-  - **Secrets of the Obscure:** the domed hall of the Cosmic Observatory between its globes, and the cathedral around the Temple of Febe.
-  - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
-  - **Wintersday:** the ice cave of Freezie.
 - **Boss models:** new for Gorseval, MAMA and her knights, Siax, Skorvald, Whispering Shadow, Eternal Tyrant, Cerus, Deimos of the Lonely Tower and Eparch's incarnations.
-- **Broken King:** a new model after the real one, made of loose ice crystals with a crown and a staff.
-- **Sizes of the titans:** Greer with Reeg, Gree and Ereg, Decima and Ura are about as large as in the game, nearly twice as large as before. So are the fumarollers, ventshots and blight beasts, and some ventshots no longer look like fumarollers. Decima carries her arms in front of her instead of spreading them.
-- **Dhuum:** holds his scythe with both hands apart on the pole and the blade out at his side, and sweeps with it.
-- **Minions of players:** the flesh golem and the jade mech look like the ones in the game, the golem hunched with its comb and bare ribs, and the mech with its helmet, horns and jade blades.
 
 ### Fixed
 
 - **Sabetha:** she turns with her flamethrower.
-- **Samarog:** the court is a bit darker, and he swings his spear for Prisoner Sweep.
-- **Deimos:** the slice of Annihilate is also shown in the demonic realm, and Greed and Pride look like the ghosts that they are.
-- **Xera:** the ley lines between the platforms are straight, and her clone at the start looks like her.
-- **Matthias:** the fountains at the edge are half circles.
+- **Samarog:** the court is a bit darker.
 - **Broken King, Eater of Souls and Eyes:** a log of them that arcdps saved as River of Souls shows the right boss and the right place, no longer an empty space.
 - **Minister Li:** the Enforcer, Mindblade, Ritualist, Mech Rider and Sniper vanish when they are defeated.
 
