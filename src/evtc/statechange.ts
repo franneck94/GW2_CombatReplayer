@@ -28,6 +28,8 @@ export const StateChange = {
   MapId: 25,
   /** Which stack of a buff that stacks in duration runs from now on */
   StackActive: 27,
+  /** The guild an agent represents, its id in the 16 bytes from the target on */
+  Guild: 29,
   BuffInfo: 30,
   DefianceState: 34,
   DefiancePercent: 35,

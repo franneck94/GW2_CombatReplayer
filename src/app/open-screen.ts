@@ -8,18 +8,19 @@ import { bossOf } from "./log-boss.ts";
 import { categoryOf, LogFilters } from "./log-filters.ts";
 import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
+import { StatisticsView } from "./statistics-view.ts";
 import { Uploads } from "./uploads.ts";
 
 /** The latest days are open until they have this many logs, older ones are closed */
 const OPEN_LOGS = 150;
 /** While logs are read for the filter, the list is built again this often. In milliseconds */
 const FILTER_REFRESH = 1000;
-/** The legendary challenge mode counts as one */
-const FILTERS = [
-  { label: "All", title: "Every log", fits: () => true },
-  { label: "NM", title: "Only fights in normal mode", fits: (mode?: string) => mode === "NM" },
-  { label: "CM", title: "Only fights in challenge mode, also the legendary one", fits: (mode?: string) => mode === "CM" || mode === "LCM" },
+const MODES = [
+  { mode: "NM", title: "Fights in normal mode" },
+  { mode: "CM", title: "Fights in challenge mode" },
+  { mode: "LCM", title: "Fights in legendary challenge mode" },
 ];
+const TABS = ["Logs", "Players", "Guilds", "Statistics"];
 const PASTE_LINK = "Paste a link from Wingman or dps.report";
 const LOG_NAME = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
 
@@ -107,8 +108,12 @@ export class OpenScreen {
   private readonly uploads = new Uploads();
   /** The paths of the logs whose players are shown, so that they stay open when the list is built again */
   private readonly expanded = new Set<string>();
-  private filter = FILTERS[0];
+  /** With all of them ticked, fights without a mode are listed too */
+  private readonly modes = new Set(MODES.map(({ mode }) => mode));
   private hideFailed = false;
+  private tab = TABS[0];
+  private readonly tabs = element(".mode-filter.tabs");
+  private readonly statistics = new StatisticsView();
   private readonly filters = element(".log-filters");
   private readonly more = new LogFilters(() => this.showLogs());
   private refresh: number | undefined;
@@ -131,16 +136,18 @@ export class OpenScreen {
     this.filters.hidden = true;
     const modes = element(
       ".mode-filter",
-      ...FILTERS.map((filter) => {
-        const choice = element("button", filter.label);
-        choice.title = filter.title;
-        choice.setAttribute("aria-pressed", String(filter === this.filter));
-        choice.onclick = () => {
-          this.filter = filter;
-          for (const other of modes.children) other.setAttribute("aria-pressed", String(other === choice));
+      ...MODES.map(({ mode, title }) => {
+        const input = element("input");
+        input.type = "checkbox";
+        input.checked = true;
+        input.onchange = () => {
+          if (input.checked) this.modes.add(mode);
+          else this.modes.delete(mode);
           this.showLogs();
         };
-        return choice;
+        const label = element("label", input, mode);
+        label.title = title;
+        return label;
       }),
     );
     const kills = element("button", "Hide failed");
@@ -152,6 +159,20 @@ export class OpenScreen {
       this.showLogs();
     };
     this.filters.append(element(".kill-filter", this.more.button), element(".kill-filter", kills), modes);
+
+    this.tabs.hidden = true;
+    this.tabs.append(
+      ...TABS.map((tab) => {
+        const choice = element("button", tab);
+        choice.setAttribute("aria-pressed", String(tab === this.tab));
+        choice.onclick = () => {
+          this.tab = tab;
+          for (const other of this.tabs.children) other.setAttribute("aria-pressed", String(other === choice));
+          this.showLogs();
+        };
+        return choice;
+      }),
+    );
 
     this.search.type = "search";
     this.search.placeholder = PASTE_LINK;
@@ -168,9 +189,11 @@ export class OpenScreen {
       this.folder.root,
       this.filters,
       this.more.panel,
+      this.tabs,
       this.note,
       this.list,
-      element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser. They are not uploaded, unless you click on ⬆ next to one."),
+      this.statistics.root,
+      element("footer", "You can also drop a .zevtc file anywhere on this page. Logs are only read in your browser. They are not uploaded, unless you click on ⬆ next to one. The names of guilds are asked from the API of Guild Wars 2."),
     );
     this.showSettings();
   }
@@ -182,7 +205,7 @@ export class OpenScreen {
   }
 
   async load(): Promise<void> {
-    const folder = await loadLogFolder();
+    const [folder] = await Promise.all([loadLogFolder(), this.details.ready]);
     if (folder) this.showFolder(folder);
   }
 
@@ -198,6 +221,7 @@ export class OpenScreen {
   private showFolder(folder: LogFolder): void {
     this.reload.hidden = false;
     this.filters.hidden = false;
+    this.tabs.hidden = false;
     this.folder.show(folder);
     this.logs = (folder.logs ?? []).map(describe);
     this.more.show(this.logs.map((log) => log.category));
@@ -220,7 +244,11 @@ export class OpenScreen {
     const query = this.search.value.trim().toLowerCase();
     /* not the query, as links depend on capital letters */
     const report = parseReportLink(this.search.value);
-    if (report || timeOfLink(query)) {
+    const isLink = Boolean(report || timeOfLink(query));
+    const isList = isLink || this.tab === TABS[0];
+    this.list.hidden = !isList;
+    this.statistics.root.hidden = isList;
+    if (isLink) {
       const log = findByLink(this.logs, query) as ListedLog | undefined;
       setText(this.note, noteFor(log, report));
       this.list.replaceChildren(...(log ? [this.buildRow(log)] : []), ...(report ? [this.buildReportRow(report)] : []));
@@ -235,8 +263,18 @@ export class OpenScreen {
     };
     const listed = this.logs.filter((log) => this.more.fits(log));
     /* names, the mode and the result are only known from reading the logs */
-    const isFiltered = searches.length > 0 || this.filter !== FILTERS[0] || this.hideFailed;
+    const isFiltered = !isList || searches.length > 0 || this.modes.size < MODES.length || this.hideFailed;
     const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
+    if (!isList) {
+      this.statistics.show(
+        this.tab,
+        found.flatMap((log) => {
+          const detail = this.details.peek(log);
+          return detail ? [{ bossName: log.bossName, detail }] : [];
+        }),
+      );
+      return;
+    }
     const byDay = new Map<string, ListedLog[]>();
     for (const log of found) {
       const day = dayFormat.format(log.date);
@@ -263,7 +301,7 @@ export class OpenScreen {
     };
     const found = logs.filter((log) => {
       const detail = this.details.peek(log);
-      return matches(log) && this.filter.fits(detail?.mode) && (!this.hideFailed || detail?.isKill === true);
+      return matches(log) && (this.modes.size === MODES.length || this.modes.has(detail?.mode ?? "")) && (!this.hideFailed || detail?.isKill === true);
     });
     showNote(found.length);
     for (const log of unread) {

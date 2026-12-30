@@ -1,5 +1,6 @@
 /* Reads one log after the other for the list of logs, to say which mode each one is, how long it took, whether it was a kill and who was in it */
-import { readLog } from "../evtc/reader.ts";
+import { readLog, type RawLog } from "../evtc/reader.ts";
+import { StateChange } from "../evtc/statechange.ts";
 import { aliasesOf, buyersOf } from "../hud/names.ts";
 import { assembleReplay } from "../replay/build/build.ts";
 import { collectEvents } from "../replay/build/events.ts";
@@ -12,6 +13,8 @@ export interface LogPlayer {
   profession: string;
   /** The name of the elite specialization, or of the profession */
   spec: string;
+  /** The id of the guild as the API of the game writes it, empty without one */
+  guild: string;
 }
 
 export interface LogDetail {
@@ -22,10 +25,30 @@ export interface LogDetail {
   isKill: boolean;
 }
 
-/** Undefined if the log cannot be read. The players are not kept in the browser, as they would fill its storage. */
+/** By account, the guild that each player represented */
+function guildsOf(log: RawLog): Map<string, string> {
+  const accounts = new Map(log.agents.filter((agent) => agent.account).map((agent) => [agent.address, agent.account]));
+  const guilds = new Map<string, string>();
+  for (const event of log.events) {
+    if (event.stateChange !== StateChange.Guild) continue;
+    const account = accounts.get(event.source);
+    if (account) guilds.set(account, guildId(event.guid(16)));
+  }
+  return guilds;
+}
+
+/** The first three parts of a GUID are stored with their bytes the other way round. */
+export function guildId(hex: string): string {
+  if (/^0*$/.test(hex)) return "";
+  const reversed = (part: string) => part.match(/../g)!.reverse().join("");
+  return [reversed(hex.slice(0, 8)), reversed(hex.slice(8, 12)), reversed(hex.slice(12, 16)), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+/** Undefined if the log cannot be read */
 export type DetailAnswer = (LogDetail & { players: LogPlayer[] }) | undefined;
 
-self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
+/* the tests import this file outside of a worker */
+if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
   let detail: DetailAnswer;
   try {
     const log = readLog(data);
@@ -35,9 +58,10 @@ self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
     const replay = assembleReplay(events, log);
     const aliases = aliasesOf(replay.actors);
     const buyers = buyersOf(replay.actors);
+    const guilds = guildsOf(log);
     const players = replay.actors
       .filter((actor) => actor.kind === "player" && actor.side !== "enemy")
-      .map(({ id, name, account, subgroup, profession, spec }) => ({ ...(buyers.has(id) ? { name: aliases.get(id)!, account: "" } : { name, account }), subgroup, profession, spec }))
+      .map(({ id, name, account, subgroup, profession, spec }) => ({ ...(buyers.has(id) ? { name: aliases.get(id)!, account: "", guild: "" } : { name, account: account.replace(/^:/, ""), guild: guilds.get(account.replace(/^:/, "")) ?? "" }), subgroup, profession, spec }))
       .sort((a, b) => a.subgroup - b.subgroup || a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
     detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, players };
   } catch {

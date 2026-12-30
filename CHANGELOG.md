@@ -15,6 +15,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Version:** the title of the desktop app shows its version.
 - **Search:** several bosses at once, separated by commas, such as `deimos, samarog`.
 - **Search:** logs are also found by the character or account name of a player.
+- **Statistics:** tabs for the players, guilds, encounters and specializations of the logs that fit the search and filters.
 - **Upload:** the ⬆ next to a log uploads it to dps.report and shows the link to share.
 - **Broadcast:** a new view in which the camera always follows the player with the highest DPS of the last 10 seconds.
 - **Invulnerability:** the health bar of the target turns into striped steel with a golden glow while it takes no damage.
@@ -24,6 +25,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Mode filter:** NM, CM and LCM are tick boxes, so legendary challenge mode can be filtered on its own.
 - **Free cam:** the view Arena has a new name. Its camera flies freely, and starts where it was in the view before. `W` goes where it looks, `A` `S` `D` accordingly, `Space` up and `Shift` down. Dragging turns it on the spot, no longer around the arena. Play and pause is `P` there, which also works in all other views.
 - **Damage numbers:** skills that hit again and again, like Whirling Defense or Hundred Blades, have one number that counts up.
 - **Damage numbers:** all stacks of a condition have one number for each tick, with the icon of the condition in front, like in the game.

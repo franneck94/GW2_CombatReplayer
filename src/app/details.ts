@@ -1,30 +1,36 @@
-/* The mode, the length and the result of the logs in the list, and who was in them for the search. Each log has to be read for them, so they come one after the other and are kept in the browser. */
+/*
+ * The mode, the length, the result and the players of the logs, for the list, its search and the statistics.
+ * Each log has to be read for them, so what was read is kept in the browser. Only that is kept, and everything
+ * else is added up from it when it is shown.
+ */
 import type { DetailAnswer, LogDetail, LogPlayer } from "./details-worker.ts";
 import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
-const STORE = "log-details-3";
+const DATABASE = "log-details-4";
+const STORE = "logs";
+/** How many logs are read at once */
+const READERS = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
 
-/** `who` are positions in the list of names, so that a name is stored only once and the storage does not fill up */
-type KnownDetail = LogDetail & { who: number[] };
-interface Stored {
-  names: string[];
-  logs: Record<string, KnownDetail | null>;
-}
+export type KnownDetail = LogDetail & { players: LogPlayer[] };
 
 export class LogDetails {
   /** By path and size, null for a log that cannot be read */
-  private readonly stored = load();
-  private queue: [log: LocalLog, show: (detail: LogDetail | null) => void][] = [];
-  private worker: Worker | undefined;
-  private isBusy = false;
-  /** Of the logs that were read since the page was opened */
-  private readonly players = new Map<string, Promise<LogPlayer[]>>();
+  private readonly known = new Map<string, KnownDetail | null>();
+  private readonly names = new Map<string, string>();
+  private readonly reading = new Map<string, Promise<KnownDetail | null>>();
+  private queue: [log: LocalLog, show: (detail: KnownDetail | null) => void][] = [];
+  private readers = 0;
+  private database: IDBDatabase | undefined;
+  /** Resolves once what was kept is loaded */
+  readonly ready: Promise<void>;
 
   /** `onLost` hears why, if the logs cannot be loaded anymore. */
   constructor(private readonly onLost: (message: string) => void) {
-    localStorage.removeItem("log-details");
-    localStorage.removeItem("log-details-2");
+    for (const old of ["log-details", "log-details-2", "log-details-3"]) localStorage.removeItem(old);
+    this.ready = this.load().catch(() => {
+      /* without a database the logs are read again the next time */
+    });
   }
 
   /** Forgets what was not read yet, as the list has changed */
@@ -34,79 +40,83 @@ export class LogDetails {
 
   /** Undefined if it was not read yet, null if it cannot be read */
   peek(log: LocalLog): KnownDetail | null | undefined {
-    return this.stored.logs[keyOf(log)];
+    return this.known.get(keyOf(log));
   }
 
   /** The character and account names of a log in lower case, empty if it was not read yet */
   namesOf(log: LocalLog): string {
-    return this.peek(log)?.who.map((index) => this.stored.names[index]).join("\n") ?? "";
+    const key = keyOf(log);
+    let names = this.names.get(key);
+    if (names === undefined) {
+      const detail = this.known.get(key);
+      if (!detail) return "";
+      names = detail.players.flatMap(({ name, account }) => [name, account]).join("\n").toLowerCase();
+      this.names.set(key, names);
+    }
+    return names;
   }
 
   /** `show` is called now or later, with null for a log that cannot be read. */
-  ask(log: LocalLog, show: (detail: LogDetail | null) => void): void {
+  ask(log: LocalLog, show: (detail: KnownDetail | null) => void): void {
     const known = this.peek(log);
     if (known !== undefined) {
       show(known);
       return;
     }
     this.queue.push([log, show]);
-    void this.run();
+    while (this.readers < Math.min(READERS, this.queue.length)) void this.run();
   }
 
   /** Who was in the log. It does not wait for the other logs of the list. */
-  playersOf(log: LocalLog): Promise<LogPlayer[]> {
-    const key = keyOf(log);
-    let players = this.players.get(key);
-    if (!players) {
-      players = this.readPlayers(log);
-      this.players.set(key, players);
-      /* it is tried again the next time */
-      players.catch(() => this.players.delete(key));
+  async playersOf(log: LocalLog): Promise<LogPlayer[]> {
+    await this.ready;
+    const known = this.peek(log);
+    if (known !== undefined) {
+      if (!known) throw new Error("The log could not be read.");
+      return known.players;
     }
-    return players;
-  }
-
-  private async readPlayers(log: LocalLog): Promise<LogPlayer[]> {
-    const buffer = await downloadLocalLog(log.path);
     const worker = createWorker();
     try {
-      const answer = await read(worker, buffer);
-      if (!answer) throw new Error("The log could not be read.");
-      return answer.players;
+      const detail = await this.read(log, () => worker);
+      if (!detail) throw new Error("The log could not be read.");
+      return detail.players;
     } finally {
       worker.terminate();
     }
   }
 
-  private indexOf(name: string): number {
-    const index = this.stored.names.indexOf(name);
-    return index < 0 ? this.stored.names.push(name) - 1 : index;
+  /** A log that is already being read is not read a second time. */
+  private read(log: LocalLog, worker: () => Worker): Promise<KnownDetail | null> {
+    const key = keyOf(log);
+    let detail = this.reading.get(key);
+    if (!detail) {
+      detail = downloadLocalLog(log.path)
+        .then((buffer) => parse(worker(), buffer))
+        .then((answer) => {
+          this.keep(key, answer ?? null);
+          return answer ?? null;
+        })
+        .finally(() => this.reading.delete(key));
+      this.reading.set(key, detail);
+    }
+    return detail;
   }
 
   private async run(): Promise<void> {
-    if (this.isBusy) return;
-    this.isBusy = true;
+    this.readers++;
+    await this.ready;
+    let worker: Worker | undefined;
     let next;
     while ((next = this.queue.shift())) {
       const [log, show] = next;
-      /* it can have been asked for again while it was read */
+      /* it can have been kept, or asked for again while it was read */
       const known = this.peek(log);
       if (known !== undefined) {
         show(known);
         continue;
       }
       try {
-        const buffer = await downloadLocalLog(log.path);
-        const answer = await read((this.worker ??= createWorker()), buffer);
-        let detail: KnownDetail | null = null;
-        if (answer) {
-          const { players, ...rest } = answer;
-          this.players.set(keyOf(log), Promise.resolve(players));
-          detail = { ...rest, who: players.flatMap(({ name, account }) => [name, account.replace(/^:/, "")]).filter(Boolean).map((name) => this.indexOf(name.toLowerCase())) };
-        }
-        this.stored.logs[keyOf(log)] = detail;
-        keep(this.stored);
-        show(detail);
+        show(await this.read(log, () => (worker ??= createWorker())));
       } catch (error) {
         /* none of the others could be loaded either */
         if (error instanceof NoServer) {
@@ -114,17 +124,39 @@ export class LogDetails {
           this.onLost(error.message);
         }
         /* it is tried again the next time */
-        this.worker?.terminate();
-        this.worker = undefined;
+        worker?.terminate();
+        worker = undefined;
       }
     }
-    this.isBusy = false;
+    worker?.terminate();
+    this.readers--;
   }
+
+  private keep(key: string, detail: KnownDetail | null): void {
+    this.known.set(key, detail);
+    this.database?.transaction(STORE, "readwrite").objectStore(STORE).put(detail, key);
+  }
+
+  private async load(): Promise<void> {
+    const open = indexedDB.open(DATABASE);
+    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
+    this.database = await done(open);
+    const store = this.database.transaction(STORE).objectStore(STORE);
+    const [keys, values] = await Promise.all([done(store.getAllKeys()), done(store.getAll())]);
+    keys.forEach((key, index) => this.known.set(String(key), values[index] as KnownDetail | null));
+  }
+}
+
+function done<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
 
 const createWorker = () => new Worker(new URL("./details-worker.ts", import.meta.url), { type: "module" });
 
-function read(worker: Worker, buffer: ArrayBuffer): Promise<DetailAnswer> {
+function parse(worker: Worker, buffer: ArrayBuffer): Promise<DetailAnswer> {
   return new Promise((resolve, reject) => {
     worker.onmessage = ({ data }: MessageEvent<DetailAnswer>) => resolve(data);
     worker.onerror = () => reject(new Error("The log could not be read."));
@@ -133,21 +165,3 @@ function read(worker: Worker, buffer: ArrayBuffer): Promise<DetailAnswer> {
 }
 
 const keyOf = ({ path, size }: LocalLog) => `${path}|${size}`;
-
-function load(): Stored {
-  try {
-    const stored = localStorage.getItem(STORE);
-    if (stored) return JSON.parse(stored) as Stored;
-  } catch {
-    /* then the logs are read again */
-  }
-  return { names: [], logs: {} };
-}
-
-function keep(stored: Stored): void {
-  try {
-    localStorage.setItem(STORE, JSON.stringify(stored));
-  } catch {
-    /* then they are read again the next time */
-  }
-}

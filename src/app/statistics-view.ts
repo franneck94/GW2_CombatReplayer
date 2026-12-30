@@ -1,0 +1,169 @@
+/* The tables of the statistics, of the logs that fit the search and the filters */
+import { PROFESSION_COLORS } from "../data/index.ts";
+import { element } from "../hud/dom.ts";
+import { encountersOf, guildsOf, playersOf, specializationsOf, type StatisticsLog } from "./statistics.ts";
+
+const GUILD_API = "https://api.guildwars2.com/v2/guild/";
+const GUILD_STORE = "guild-names";
+/* shortcut: longer tables are cut off, add paging if somebody needs the rows below */
+const SHOWN_ROWS = 500;
+
+interface Column {
+  label: string;
+  /** Turns a number into its text */
+  format?: (value: number) => string;
+}
+interface Row {
+  cells: (string | number)[];
+  /** For the filter, in lower case */
+  text: string;
+  color?: string;
+}
+interface Table {
+  columns: Column[];
+  rows: Row[];
+  /** The column that is sorted by at first */
+  sorted: number;
+}
+type Guild = { name: string; tag: string };
+
+function duration(milliseconds: number): string {
+  const seconds = Math.round(milliseconds / 1000);
+  const two = (value: number) => String(value).padStart(2, "0");
+  const days = Math.floor(seconds / 86400);
+  return `${days ? `${days}d ` : ""}${two(Math.floor(seconds / 3600) % 24)}h ${two(Math.floor(seconds / 60) % 60)}m ${two(seconds % 60)}s`;
+}
+const percent = (share: number) => share.toLocaleString(undefined, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const textOf = (...parts: Iterable<string>[]) => parts.flatMap((part) => [...part]).join("\n").toLowerCase();
+
+export class StatisticsView {
+  readonly root = element(".statistics");
+  private readonly filter = element("input.search");
+  private readonly kinds = element(".mode-filter");
+  private readonly body = element(".statistics-table");
+  private tab = "Players";
+  private kind = "Encounters";
+  private logs: StatisticsLog[] = [];
+  /** By table, the column it is sorted by and whether upwards */
+  private readonly order = new Map<string, [column: number, isUp: boolean]>();
+  private readonly guilds: Record<string, Guild> = JSON.parse(localStorage.getItem(GUILD_STORE) ?? "{}") as Record<string, Guild>;
+  private readonly asked = new Set<string>();
+  private asking = Promise.resolve();
+
+  constructor() {
+    this.filter.type = "search";
+    this.filter.oninput = () => this.draw();
+    for (const kind of ["Encounters", "Specializations"]) {
+      const button = element("button", kind);
+      button.setAttribute("aria-pressed", String(kind === this.kind));
+      button.onclick = () => {
+        this.kind = kind;
+        for (const other of this.kinds.children) other.setAttribute("aria-pressed", String(other === button));
+        this.draw();
+      };
+      this.kinds.append(button);
+    }
+    this.root.hidden = true;
+    this.root.append(this.kinds, this.filter, this.body);
+  }
+
+  show(tab: string, logs: StatisticsLog[]): void {
+    this.tab = tab;
+    this.logs = logs;
+    this.kinds.hidden = tab !== "Statistics";
+    this.filter.placeholder = tab === "Players" ? "Filter by character or account name" : tab === "Guilds" ? "Filter by guild or member name" : "Filter by name";
+    this.draw();
+  }
+
+  private draw(): void {
+    const name = this.tab === "Statistics" ? this.kind : this.tab;
+    const table = this.tableOf(name);
+    const [sorted, isUp] = this.order.get(name) ?? [table.sorted, false];
+    const query = this.filter.value.trim().toLowerCase();
+    const rows = table.rows
+      .filter((row) => row.text.includes(query))
+      .sort((a, b) => {
+        const [x, y] = [a.cells[sorted], b.cells[sorted]];
+        return (typeof x === "number" ? x - (y as number) : x.localeCompare(y as string)) * (isUp ? 1 : -1);
+      });
+    const head = table.columns.map((column, index) => {
+      const button = element("button", column.label);
+      button.onclick = () => {
+        this.order.set(name, [index, index === sorted ? !isUp : typeof table.rows[0]?.cells[index] === "string"]);
+        this.draw();
+      };
+      const cell = element("th", button);
+      if (index === sorted) cell.setAttribute("aria-sort", isUp ? "ascending" : "descending");
+      return cell;
+    });
+    const body = rows.slice(0, SHOWN_ROWS).map((row) => {
+      const cells = row.cells.map((value, index) => element("td", typeof value === "number" ? (table.columns[index].format?.(value) ?? value.toLocaleString()) : value));
+      if (row.color) cells[0].style.color = row.color;
+      return element("tr", ...cells);
+    });
+    this.body.replaceChildren(
+      element("table", element("thead", element("tr", ...head)), element("tbody", ...body)),
+      ...(rows.length > SHOWN_ROWS ? [element("p.note", `The first ${SHOWN_ROWS} of ${rows.length.toLocaleString()} rows`)] : []),
+    );
+  }
+
+  private tableOf(name: string): Table {
+    if (name === "Players") {
+      return {
+        columns: [{ label: "Account name" }, { label: "Log count" }, { label: "Characters" }],
+        sorted: 1,
+        rows: playersOf(this.logs).map(({ account, logs, characters }) => ({ cells: [account, logs, characters.size], text: textOf([account], characters) })),
+      };
+    }
+    if (name === "Guilds") {
+      const guilds = guildsOf(this.logs).sort((a, b) => b.logs - a.logs);
+      this.askNames(guilds.map(({ id }) => id));
+      return {
+        columns: [{ label: "Tag" }, { label: "Name" }, { label: "Logs" }, { label: "Players" }, { label: "Characters" }],
+        sorted: 2,
+        rows: guilds.map(({ id, logs, players, characters }) => {
+          const { tag, name: title } = id ? (this.guilds[id] ?? { tag: "", name: id }) : { tag: "", name: "No guild" };
+          return { cells: [tag, title, logs, players.size, characters.size], text: textOf([tag, title], players, characters) };
+        }),
+      };
+    }
+    if (name === "Encounters") {
+      const time = (label: string) => ({ label, format: duration });
+      return {
+        columns: [{ label: "Encounter name" }, { label: "Logs" }, time("Total time"), { label: "Successes" }, time("Time in successes"), time("Average success time"), { label: "Failures" }, time("Time in failures"), time("Average failure time"), { label: "Success rate", format: percent }],
+        sorted: 1,
+        rows: encountersOf(this.logs).map(({ name: boss, successes, successTime, failures, failureTime }) => {
+          const logs = successes + failures;
+          return { cells: [boss, logs, successTime + failureTime, successes, successTime, successTime / (successes || 1), failures, failureTime, failureTime / (failures || 1), successes / logs], text: textOf([boss]) };
+        }),
+      };
+    }
+    const specs = specializationsOf(this.logs);
+    const total = specs.reduce((sum, { logs }) => sum + logs, 0);
+    return {
+      columns: [{ label: "Specialization" }, { label: "Profession" }, { label: "Times played" }, { label: "Share", format: percent }, { label: "Players" }],
+      sorted: 2,
+      rows: specs.map(({ spec, profession, logs, players }) => ({ cells: [spec, profession, logs, logs / total, players.size], text: textOf([spec, profession]), color: PROFESSION_COLORS[profession] })),
+    };
+  }
+
+  /** Logs only have the ids of guilds, their names come from the API of the game, one after the other. */
+  private askNames(ids: string[]): void {
+    for (const id of ids) {
+      if (!id || this.guilds[id] || this.asked.has(id)) continue;
+      this.asked.add(id);
+      this.asking = this.asking.then(async () => {
+        try {
+          const response = await fetch(GUILD_API + id);
+          if (!response.ok) return;
+          const { name, tag } = (await response.json()) as Guild;
+          this.guilds[id] = { name, tag };
+          localStorage.setItem(GUILD_STORE, JSON.stringify(this.guilds));
+          if (this.tab === "Guilds" && !this.root.hidden) this.draw();
+        } catch {
+          /* then the id stays */
+        }
+      });
+    }
+  }
+}
