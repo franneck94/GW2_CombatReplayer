@@ -4,15 +4,18 @@
  */
 import { join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, Menu, net, protocol, shell } from "electron";
+import { app, BrowserWindow, Menu, net, protocol, session, shell } from "electron";
 import { answerArenaRequest, ROUTE as ARENA_ROUTE } from "../server/arena-cache.ts";
 import { answerLogRequest, defaultLogFolder, FolderSetting, ROUTE, SETTINGS_FILE } from "../server/local-logs.ts";
+import { withoutFrameBan } from "./frames.ts";
 
 const SCHEME = "replayer";
 /* The settings of the page are stored for this address, so it must stay the same. */
 const PAGE = `${SCHEME}://app/`;
 /** The reports of uploaded logs, the only links that open in the browser */
 const REPORT_PAGE = /^https:\/\/(?:b\.)?(?:dps|wvw)\.report\/[\w-]+$/;
+/** These are also shown in a frame of the page. */
+const REPORT_FRAMES = { urls: ["https://dps.report/*", "https://b.dps.report/*", "https://wvw.report/*"], types: ["subFrame" as const] };
 const PAGE_FOLDER = join(import.meta.dirname, "..", "dist");
 
 async function answerLogs(request: Request, path: string, setting: FolderSetting): Promise<Response> {
@@ -68,6 +71,7 @@ function start(): void {
     const isLogs = path === ROUTE || path.startsWith(`${ROUTE}/`);
     return isLogs ? answerLogs(request, path.slice(ROUTE.length), setting) : answerPage(path);
   });
+  session.defaultSession.webRequest.onHeadersReceived(REPORT_FRAMES, ({ responseHeaders = {} }, answer) => answer({ responseHeaders: withoutFrameBan(responseHeaders) }));
   openWindow();
 }
 

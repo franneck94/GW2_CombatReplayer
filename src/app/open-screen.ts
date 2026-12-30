@@ -82,6 +82,8 @@ export interface OpenActions {
   openLocal(path: string): void;
   openReport(link: ReportLink): void;
   openFlames(path: string): void;
+  /** The page of dps.report for an uploaded log */
+  openPage(link: string): void;
 }
 
 /** The first page: the logs of this computer, and a place to drop others */
@@ -105,7 +107,7 @@ export class OpenScreen {
     this.setStatus(message, true);
     setText(this.note, "");
   });
-  private readonly uploads = new Uploads();
+  private readonly uploads = new Uploads((link) => this.actions.openPage(link));
   /** The paths of the logs whose players are shown, so that they stay open when the list is built again */
   private readonly expanded = new Set<string>();
   /** With all of them ticked, fights without a mode are listed too */

@@ -36,7 +36,7 @@ You can also open or drop the `.json` file that Elite Insights writes.
 
 ### Upload to dps.report
 
-The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then shows the link below it, to open or copy. This can take some minutes. The link is kept in your browser, so it is still there the next time.
+The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then shows the link below it, to open or copy. **Open here** shows the report in the app, with the names of all players. This can take some minutes. The link is kept in your browser, so it is still there the next time.
 
 ## Controls
 
@@ -116,7 +116,7 @@ A report contains less than a log. Positions, health, boons, conditions, casts, 
 
 Logs are read on your computer. They are only uploaded if you click on the ⬆ next to one, which sends this log to dps.report. Everybody with the link then sees the names of all players in it, also if **Hide names of others** is on. The list of local logs is only available on this computer.
 
-Only if you open the report of a link, it is loaded from Wingman or dps.report, which then see which log you open.
+Only if you open the report of a link, it is loaded from Wingman or dps.report, which then see which log you open. **Open here** next to an uploaded log shows the page of dps.report itself, which also loads scripts from other websites. It cannot read your logs or settings.
 
 The page loads icons, map pictures and descriptions of skills from the internet: from the servers of Guild Wars 2 and its wiki, from Imgur, and a few icons from i.postimg.cc and assets.gw2dat.com. They can see which pictures and skills are requested, but no names from the log.
 

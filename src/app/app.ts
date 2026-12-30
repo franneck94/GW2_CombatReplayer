@@ -4,16 +4,19 @@ import { FlameScreen } from "./flame-screen.ts";
 import { downloadLocalLog, downloadReport, linkOf, parseFlames, parseLog, parseReportLink, type ReportLink } from "./logs.ts";
 import { OpenScreen } from "./open-screen.ts";
 import { ReplayScreen } from "./replay-screen.ts";
+import { buildReportScreen } from "./report-screen.ts";
 import { loadSettings } from "./settings.ts";
+import { REPORT_PAGE } from "./uploads.ts";
 
 const waitingFor = ({ website }: ReportLink) => `Waiting for the report of ${website}, this can take half a minute`;
 
-/** Shows either the list of logs or one of them, as a replay or with its flames. The address contains the open log, so that it can be reloaded. */
+/** Shows either the list of logs or one of them, as a replay, with its flames or as the page of dps.report. The address contains the open log, so that it can be reloaded. */
 export class App {
   private readonly openScreen: OpenScreen;
   private readonly loading = element(".loading", element(".spinner"), element("span"));
   private replayScreen: ReplayScreen | undefined;
   private flameScreen: FlameScreen | undefined;
+  private reportScreen: HTMLElement | undefined;
   /** Changes with everything that is opened or closed, so that a slow log does not appear after that. */
   private current = 0;
 
@@ -23,6 +26,7 @@ export class App {
       openLocal: (path) => void this.openLocal(path),
       openReport: (link) => void this.openReport(link),
       openFlames: (path) => void this.openFlames(path),
+      openPage: (link) => this.openPage(link),
     });
     this.loading.hidden = true;
     container.append(this.openScreen.root, this.loading);
@@ -50,9 +54,11 @@ export class App {
     const path = parameters.get("log");
     const flames = parameters.get("flames");
     const report = parseReportLink(parameters.get("report") ?? "");
+    const page = parameters.get("page") ?? "";
     if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
     else if (flames && hasFlameRules) await this.showFlames(flames);
     else if (report) await this.open(waitingFor(report), () => downloadReport(report), time, linkOf(report));
+    else if (REPORT_PAGE.test(page)) this.showPage(page);
     else this.close();
   }
 
@@ -75,6 +81,19 @@ export class App {
   private async openReport(report: ReportLink): Promise<void> {
     history.pushState(undefined, "", `#report=${encodeURIComponent(linkOf(report))}`);
     await this.open(waitingFor(report), () => downloadReport(report), 0, linkOf(report));
+  }
+
+  private openPage(link: string): void {
+    history.pushState(undefined, "", `#page=${encodeURIComponent(link)}`);
+    this.showPage(link);
+  }
+
+  private showPage(link: string): void {
+    this.close();
+    this.reportScreen = buildReportScreen(link, () => this.showLogs());
+    this.container.append(this.reportScreen);
+    this.openScreen.root.hidden = true;
+    document.title = "Report · Combat Replayer";
   }
 
   private open(message: string, load: () => Promise<ArrayBuffer>, time = 0, keepAs?: string): Promise<void> {
@@ -140,6 +159,8 @@ export class App {
     this.replayScreen = undefined;
     this.flameScreen?.root.remove();
     this.flameScreen = undefined;
+    this.reportScreen?.remove();
+    this.reportScreen = undefined;
     this.openScreen.root.hidden = false;
     this.openScreen.showSettings();
     document.title = "Combat Replayer";

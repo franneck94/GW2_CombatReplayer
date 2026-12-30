@@ -4,7 +4,7 @@ import { downloadLocalLog } from "./logs.ts";
 /* the second one is for those who cannot reach the first */
 const UPLOAD_HOSTS = ["https://dps.report", "https://b.dps.report"];
 /** Fights of World vs. World get a link to wvw.report. */
-const REPORT_PAGE = /^https:\/\/(?:b\.)?(?:dps|wvw)\.report\/[\w-]+$/;
+export const REPORT_PAGE = /^https:\/\/(?:b\.)?(?:dps|wvw)\.report\/[\w-]+$/;
 const STORE = "uploaded-logs";
 /** How long the button says that the link was copied. In milliseconds */
 const COPIED_TIME = 1500;
@@ -67,6 +67,8 @@ export class Uploads {
   private readonly views = new Map<string, UploadView>();
   private readonly links = loadLinks();
 
+  constructor(private readonly openPage: (link: string) => void) {}
+
   viewOf(path: string, label: string): UploadView {
     const known = this.views.get(path);
     if (known) return known;
@@ -103,6 +105,9 @@ export class Uploads {
     page.href = link;
     page.target = "_blank";
     page.rel = "noreferrer";
+    const open = element("button", "Open here");
+    open.title = "Shows the report in this window, with the names of all players";
+    open.onclick = () => this.openPage(link);
     const copy = element("button", "Copy");
     copy.onclick = async () => {
       const isCopied = await navigator.clipboard.writeText(link).then(
@@ -112,6 +117,6 @@ export class Uploads {
       setText(copy, isCopied ? "Copied" : "Could not be copied");
       setTimeout(() => setText(copy, "Copy"), COPIED_TIME);
     };
-    result.replaceChildren(page, copy);
+    result.replaceChildren(page, open, copy);
   }
 }

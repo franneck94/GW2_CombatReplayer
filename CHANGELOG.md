@@ -16,6 +16,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Statistics:** tabs for the players, guilds, encounters and specializations of the logs that fit the search and filters. The names of guilds come from the API of Guild Wars 2.
 - **List of logs:** logs that are not in a folder with the name of the boss show the boss and its icon instead of their file name, and are found by search and filters.
 - **Damage meter:** a click on the damage of a player opens a window like that of arcdps, with a graph of their DPS, the damage of each skill, and numbers such as critical hits, flanking and cancelled skills. Another click closes it.
+- **Reports:** **Open here** next to the link of an uploaded log shows its report of dps.report in the app.
 - **Minimap:** a click on it moves the camera there, at the same height. From the views Player and Broadcast it changes to Free cam, unless the click is on a player.
 
 ### Changed
