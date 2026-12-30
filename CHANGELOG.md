@@ -21,7 +21,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
-- **Mount Balrior:** Greer and the helpers, Decima and Ura are 30 % smaller.
+- **Mount Balrior:** Greer and the helpers, Decima and Ura are 44 % smaller.
 - **Mode filter:** NM, CM and LCM are tick boxes, so legendary challenge mode can be filtered on its own.
 - **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
 - **Free cam:** the view Arena has a new name. Its camera flies freely, and starts where it was in the view before. `W` goes where it looks, `A` `S` `D` accordingly, `Space` up and `Shift` down. Dragging turns it on the spot, no longer around the arena. Play and pause is `P` there, which also works in all other views.
