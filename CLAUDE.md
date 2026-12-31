@@ -7,6 +7,9 @@
 - `npm run check` checks the types, `npm test` runs the tests. Run both after a change.
 - `npm run dev` starts the page. The `screenshot` skill shows how something looks.
 
+- To see the page, use the `screenshot` skill. Use Playwright for the console, the DOM or longer interaction; hide player names there too.
+- For how code connects (callers, impact, tests), ask the graphify graph first. It only knows what is pushed, so check recent changes in the files.
+
 ## Layout
 
 | Folder | |
