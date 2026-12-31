@@ -53,6 +53,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Mursaat Overseer:** in CM, the four blue tiles of the selected player, and on the timeline when they show and explode.
 - **Mursaat Overseer:** the timeline marks where Protect was put down.
 - **Icebrood Construct:** wind turns around it while its ice circles it, and the timeline shows when (Spinning Ice).
+- **Conjured Amalgamate:** an arm slam colors the whole quarter of the platform where the hand comes down, in place of a growing circle.
 
 ### Changed
 

@@ -456,7 +456,7 @@ export class GroundShapes {
     const isLong = shape.kind === "rectangle" || shape.kind === "arrow";
     const outer = (isLong ? first / 2 : isRound ? radiusAt(shape, time) : edge) * METERS;
     const halfHeight = isLong ? (second / 2) * METERS : outer;
-    const inner = hole * METERS;
+    const inner = (shape.kind === "pie" ? (shape.size[2] ?? 0) : hole) * METERS;
     this.size.setXYZW(index, outer, halfHeight, inner, shape.kind === "pie" ? (second * Math.PI) / 360 : 0);
 
     const color = this.colorOf(shape.color);

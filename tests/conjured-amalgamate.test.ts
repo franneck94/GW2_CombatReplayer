@@ -127,3 +127,16 @@ describe("the arms of the Conjured Amalgamate", () => {
     expect(arm.clickable.visible).toBe(false);
   });
 });
+
+describe("Conjured Amalgamate, the arm slam", () => {
+  it("colors the quarter of the platform where the arm comes down", () => {
+    const smash = "C3B3FFF1000000000000000000000000";
+    /* the two middle quarters, at the places where the logs have the slams */
+    const { shapes } = buildReplay(fight().event(known(4, smash), effect(4, 5000, -4290, -13440), effect(4, 9000, -4360, -12520)).read());
+    const quarters = shapes.filter((shape) => shape.kind === "pie");
+    expect(quarters.map(({ start, end }) => [start, end])).toEqual([[5000, 6722], [6722, 7922], [6722, 7922], [9000, 10_722], [10_722, 11_922], [10_722, 11_922]]);
+    expect(quarters[0].size.map(Math.round)).toEqual([1768, 45, 744]);
+    expect(Number(quarters[0].rotation)).toBeCloseTo(-2.68, 1);
+    expect(Math.cos(Number(quarters.at(-1)!.rotation) - 2.81)).toBeCloseTo(1, 2);
+  });
+});

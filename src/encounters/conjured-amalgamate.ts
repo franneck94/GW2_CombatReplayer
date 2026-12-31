@@ -1,6 +1,6 @@
 /* Mythwright Gambit: Conjured Amalgamate. Elite Insights only knows its shields, so the sizes of its attacks are measured from the hits. */
 import type { Events } from "../replay/build/events.ts";
-import type { Actor, ActorLook, Link, OrbLook, Replay, StateTrack, Thrown } from "../replay/model.ts";
+import type { Actor, ActorLook, GroundShape, Link, OrbLook, Replay, StateTrack, Thrown } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
 import { area, isNear, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -42,8 +42,13 @@ const Effect = {
   Wall: "9884E51C",
   RupturedGround: "A02A8002",
 };
-/** The arm hits a circle, and the ground trembles around it. */
-const SMASH = { hit: 1722, radius: 540, tremor: 1570, flash: 500 };
+/** The arm hits the quarter of the platform where it comes down, and the ground trembles around it. `radius` is that of the dust. */
+const SMASH = { hit: 1722, radius: 540, tremor: 1570, flash: 500, lit: 1200 };
+/**
+ * The platform is half a ring around a place west of the boss, which golden bands cut into quarters. The sizes are those of the painted floor.
+ * `west` is the direction of the middle band, and `step` the angle from one band to the next.
+ */
+const PLATFORM = { middle: [-3193, -12896], inner: 744, outer: 1768, west: -3.077, step: 0.79 };
 /** The radius belongs to the scale 1. */
 const JUNK = { hit: 3000, radius: 340, flash: 700 };
 const WALL = { parts: 5, rowTime: 560 };
@@ -157,6 +162,14 @@ function addSlashes(events: Events, replay: Replay, effects: Events["effects"], 
   });
 }
 
+/** The quarter of the platform in which a place is, as a sector of the ring */
+function quarterAt([x, y, z]: Point): Pick<GroundShape, "kind" | "size" | "rotation" | "point"> {
+  const [middleX, middleY] = PLATFORM.middle;
+  const turn = Math.atan2(y - middleY, x - middleX) - PLATFORM.west;
+  const index = Math.max(-2, Math.min(1, Math.floor(Math.atan2(Math.sin(turn), Math.cos(turn)) / PLATFORM.step)));
+  return { kind: "pie", size: [PLATFORM.outer, (PLATFORM.step * 180) / Math.PI, PLATFORM.inner], rotation: PLATFORM.west + (index + 0.5) * PLATFORM.step, point: [middleX, middleY, z] };
+}
+
 /** The shots of each scepter become one beam. */
 function addScepterBeams(replay: Replay): void {
   const running = new Map<string, Link>();
@@ -204,7 +217,10 @@ export const conjuredAmalgamate: EncounterModule = {
       const hit = time + SMASH.hit;
       const tremor = { kind: "doughnut" as const, size: [SMASH.radius, SMASH.tremor], point };
       replay.shapes.push(
-        area({ size: [SMASH.radius], point, start: time, end: hit, color: WARNING, opacity: 0.6, isGrowing: true }),
+        area({ ...quarterAt(point), start: time, end: hit, color: WARNING, opacity: 0.5, isGrowing: true }),
+        /* two layers, as one is hardly seen on the gold */
+        area({ ...quarterAt(point), start: hit, end: hit + SMASH.lit, color: "#ff2a10", opacity: 1, style: "energy" }),
+        area({ ...quarterAt(point), start: hit, end: hit + SMASH.lit, color: "#ff2a10", opacity: 1 }),
         area({ size: [SMASH.radius], point, start: hit, end: hit + SMASH.flash, color: DUST, opacity: 0.8, style: "shards" }),
         area({ ...tremor, start: hit, end: hit + SMASH.flash, color: DUST, opacity: 0.25 }),
       );

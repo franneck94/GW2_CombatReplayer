@@ -225,8 +225,10 @@ export class Minimap {
     }
     else if (shape.kind === "pie") {
       const half = (shape.size[1] * Math.PI) / 360;
-      context.moveTo(0, 0);
+      const hole = (shape.size[2] ?? 0) * this.view.scale;
+      if (hole === 0) context.moveTo(0, 0);
       context.arc(0, 0, first, -half, half);
+      if (hole > 0) context.arc(0, 0, hole, half, -half, true);
     } else if (shape.kind === "doughnut") {
       const [inner, outer] = doughnutAt(shape, time).map((radius) => radius * this.view.scale);
       context.arc(0, 0, outer, 0, Math.PI * 2);
