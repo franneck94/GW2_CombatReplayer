@@ -202,3 +202,22 @@ To add the mechanics of another boss, write an `EncounterModule` in `src/encount
 ## License
 
 [MIT](LICENSE). The data, the figures and the fonts of others are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Guild Wars 2 belongs to ArenaNet and NCSOFT, this project has no connection to them.
+
+<details>
+<summary>What the log database stores</summary>
+
+The list, the search and the statistics use a database in the browser (IndexedDB, its name is `DATABASE` in `src/app/details.ts`). It has one record for each log, by path and size, which is empty if the log could not be read. `LogDetail` and `LogPlayer` in `src/app/details-worker.ts` define it.
+
+| Of | Stored |
+| --- | --- |
+| The log | Mode (if the fight has modes), length in milliseconds, kill or not |
+| Each player of the squad | Character name, account, subgroup, profession, specialization, guild id. Buyers have an alias instead of their name, and no account or guild. |
+| The player who recorded it | Account, profession, specialization, damage per second against the bosses, the Quickness or Alacrity given to their own subgroup (whichever is more, in percent, and which of the two), and one total of how often they were hit or chosen by mechanics |
+
+Path, size, time of the file and boss are not in the database, as the list of files gives them each time. The settings, the names of guilds and the links of uploads are kept separately in `localStorage`.
+
+Everything that follows from these values can be added without reading the logs again, such as kill rates, clear times, who you play with, or your damage over time.
+
+Anything else needs all logs to be read again, for example damage, boons or mechanics of other players, power and condition damage, CC, downs and deaths, single mechanics, the times of phases, the health of the boss after a wipe, or the start time from inside the log. The same is true for a fix to how a stored value is computed. Change the name of the database for that, best once for all new values.
+
+</details>
