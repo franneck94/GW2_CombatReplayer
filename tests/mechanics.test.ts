@@ -80,7 +80,12 @@ describe("mechanics", () => {
   });
 
   it("has nothing to count in a fight without such mechanics", () => {
-    expect(buildReplay(fight(17172, 0).read()).mechanics).toBeUndefined();
+    expect(buildReplay(fight(16199, 0).read()).mechanics).toBeUndefined();
+  });
+
+  it("counts the tears that are collected at Deimos", () => {
+    const log = fight(17154, -4013).event(gain(PLAYER, 37733, 2000, 6000));
+    expect(counted(buildReplay(log.read())).Tears).toEqual([[2000, 0]]);
   });
 
   it("counts the orbs of Keep Construct for those of their color", () => {

@@ -8,6 +8,7 @@ import type { RawHit } from "../replay/build/events.ts";
 import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mechanic } from "../replay/model.ts";
 import { indexAt, positionAt, valueAt } from "../replay/tracks.ts";
 import { greensOf } from "./cairn.ts";
+import { ANNIHILATE } from "./deimos.ts";
 import { SHACKLES } from "./hall-of-chains.ts";
 import { MUSHROOM_HEALTH, MUSHROOM_SIZE } from "./salvation-pass.ts";
 import { greensOfGuardian, PRISON } from "./spirit-vale.ts";
@@ -333,6 +334,28 @@ const MAGIC_SPIKES = [31392, 31860];
 /** Not evaded, blocked or taken by invulnerability */
 const landed = ({ kind }: RawHit) => kind !== HitKind.Block && kind !== HitKind.Evade && kind !== HitKind.Absorb && kind !== HitKind.Miss;
 
+/** Whoever has this can use Claim of the Mursaat Overseer. */
+const CLAIM = 37779;
+const DISPEL_MISSILE = 37904;
+const TEAR_INSTABILITY = 37733;
+
+/** A claim has no hit, only a marker on the ground, so it goes to whoever can use it then. */
+const claimed: Rule = (context) => {
+  const { events, guidOf } = context;
+  if (events.isSummary) return undefined;
+  const marker = guidOf("MursaarOverseerClaimMarker");
+  return events.effects.flatMap(({ guid, time }) => {
+    const player = guid === marker ? playersOf(context).find((one) => timesWith(one, CLAIM).some(({ start, end }) => time >= start && time <= end)) : undefined;
+    return player ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+};
+
+const dispelled: Rule = (context) => {
+  if (context.events.isSummary) return undefined;
+  const players = new Set(playersOf(context).map(({ id }) => id));
+  return context.replay.missiles.flatMap(({ skill, source, start }) => (skill === DISPEL_MISSILE && players.has(source) ? [{ time: start, player: source, amount: 1 }] : []));
+};
+
 const CAIRN_GREENS = [37611, 37629, 37642, 37673, 38074, 38302];
 /** Displacement of Cairn, which teleports whom it hits */
 const DISPLACEMENT = 38113;
@@ -522,7 +545,13 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Waves", title: "Hit by a shock wave", find: hitBy([SHOCKWAVE], 500, landed) },
     { name: "Swings", title: "Hit by a swing of his spear (Prisoner Sweep, Bludgeon)", find: hitBy(SPEAR_SWINGS, 1000, landed) },
   ],
+  MursaatOverseer: [
+    { name: "Claim", title: "Claimed a tile (Claim)", find: claimed },
+    { name: "Dispel", title: "Removed the shield of a Jade Scout (Dispel)", find: dispelled },
+  ],
   Deimos: [
+    { name: "Tears", title: "Collected a tear (Tear Instability)", find: gained([TEAR_INSTABILITY]) },
+    { name: "Pizza", title: "Knocked back by a pizza slice (Annihilate)", find: hitBy(ANNIHILATE, 1000, (hit, player) => landed(hit) && withoutStability(hit, player)) },
     {
       name: "Black",
       title: "Triggered a black oil",

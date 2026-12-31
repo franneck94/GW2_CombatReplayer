@@ -46,7 +46,7 @@ const isInRealm = (z: number) => Math.abs(z - REALM_HEIGHT) < 1500;
 const MAX_REALM_GAP = 1500;
 
 /** The one of the boss, and the one of him before the fight */
-const ANNIHILATE = [38208, 37929];
+export const ANNIHILATE = [38208, 37929];
 const ANNIHILATE_DURATION = 4750;
 const SLICE_EFFECT = "DeimosAnnihilateSliceIndicator";
 /** In the demonic realm there is only one slice, and its effect stays longer than until the hit. */
