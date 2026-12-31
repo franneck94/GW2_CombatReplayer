@@ -4,7 +4,7 @@ import { glowing, rough, smooth } from "../creature.ts";
 import { colors, type Look, type LookTable } from "../look.ts";
 import { around, floating, Sculpture, turning, type Limb } from "../sculpture.ts";
 import { keepConstruct } from "./keep-construct.ts";
-import { XERA } from "./xera-human.ts";
+import { XERA, XERA_MOVES } from "./xera-human.ts";
 
 /** A large ball of white light in a violet shell, with rings that turn around it. It is pushed into the rifts, so it has to be seen from far away. */
 function constructCore(scale: number): Sculpture {
@@ -83,7 +83,7 @@ export const STRONGHOLD: LookTable = [
   [[16259], { outfit: "Mesmer", ...colors(0xffffff, 0xcfc8d8, 0xffffff), weapons: ["Sword", ""], opacity: 0.6 }],
   [[16237], { costume: XERA, weapons: ["", ""], opacity: 0.6 }],
   [[16289], { costume: XERA, weapons: ["", ""], scale: 1 }],
-  [[16246, 16286], { costume: XERA, weapons: ["", ""], scale: 1.6 }],
+  [[16246, 16286], { costume: XERA, weapons: ["", ""], scale: 1.6, moves: XERA_MOVES }],
   [[16232], { kind: "orb", ...colors(0xffc8f4, 0xc86ad0, 0xff9cf0), scale: 0.9 }],
   [[16253, 16241, 16234], { ...WHITE_MANTLE, weapons: ["Hammer", ""], scale: 1.4 }],
   [[16220, 16265, 16281, 16272, 16288, 16240, 16287, 16221, 16251, 16283, 16226, 16238], WHITE_MANTLE],

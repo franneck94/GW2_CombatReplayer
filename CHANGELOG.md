@@ -19,6 +19,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Sabir:** the lightning stripes of the knockback disappear when the next ones are shown.
 - **Keep Construct:** he leaps and slams down for Tower Drop, and stretches out his arms and turns with the blades for Phantasmal Blades.
 - **Sabetha:** for her wall of flames she takes out a flamethrower and braces herself behind it.
+- **Xera:** she gathers and throws up both arms for Summon Fragment.
 - **Matthias:** both of his forms have own movements for Oppressive Gaze, Blood Shards, Shards of Rage and Unstable.
 - **Gorseval:** the Mechanics tab counts how often each player was knocked down.
 - **Sabetha:** the Mechanics tab counts how often each player was hit by the timed bomb of another one (Nuked).

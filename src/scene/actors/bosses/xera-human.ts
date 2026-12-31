@@ -7,7 +7,7 @@ import { ball, plate, ring, rod, shard, tube } from "../../figure/geometry.ts";
 import { blend, bump, curve, limit, line, lit, mix, once, painting, paintedWith, rgb, smooth, spots, type Rgb, type Texel } from "../../figure/painting.ts";
 import { createRandom } from "../../arena/random.ts";
 import type { BufferGeometry } from "three";
-import type { Costume } from "../look.ts";
+import type { Costume, Hands, Move } from "../look.ts";
 
 const [SKIN, WHITE, LILAC, RED, CREAM, BLACK, SILVER, GOLD, BRONZE] = [0xcf9a80, 0xe0d6d2, 0x9c8ea8, 0x5c0b14, 0xc8bb9a, 0x17141a, 0xb9b4a6, 0xc9a04a, 0x9c7a48].map(rgb);
 const [GOLDEN, STEEL] = [0xd0a548, 0xb4b0a6];
@@ -333,4 +333,22 @@ export const XERA: Costume = {
   openHands: 0.6,
   parts: [],
   skins: [...head, ...upperBody, ...arms, ...lowerBody],
+};
+
+/* ---- her skills ---- */
+
+const bothHands = (hand: Hands[number]): Hands => [hand, hand];
+const [GATHERED, RAISED, WIDE]: Hands[number][] = [[-0.3, -0.3, 0.45], [0.6, 0.8, 0.1], [1, 0.05, 0.15]];
+
+export const XERA_MOVES: Record<number, Move> = {
+  /* Summon Fragment: the first one appears after 0.5 s and the next one 3 s later, so her arms fly up both times. */
+  34887: {
+    upper: "Spell_Simple_Idle_Loop",
+    keys: [
+      [0.2, { hands: bothHands(GATHERED), lean: 0.3 }], [0.55, { hands: bothHands(RAISED), lean: -0.25 }],
+      [1.6, { hands: bothHands(RAISED), lean: -0.2, shakes: 0.015 }], [2.4, { hands: bothHands(WIDE), lean: 0 }],
+      [3.1, { hands: bothHands(GATHERED), lean: 0.3 }], [3.55, { hands: bothHands(RAISED), lean: -0.25 }],
+      [5.2, { hands: bothHands(RAISED), lean: -0.2, shakes: 0.015 }], [5.7, {}],
+    ],
+  },
 };
