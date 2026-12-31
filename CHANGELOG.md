@@ -2,6 +2,22 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
+## 0.9.0
+
+### Added
+
+- **Raids:** more mechanics at Cairn, Samarog, Keep Construct, Dhuum, Conjured Amalgamate, Twin Largos, Qadim, Sabir and Qadim the Peerless, mostly of the challenge modes.
+- **Challenge mode:** a replay shows CM or LCM next to the name of the boss.
+- **Dhuum:** the mechanics count the shackles of each player.
+
+### Changed
+
+- **Qadim the Peerless:** the mechanics call the collected orbs **Golden orbs**.
+
+### Fixed
+
+- **Dhuum:** the soul splits on the timeline are now those of the suck in, no longer the players who go up to collect souls.
+
 ## 0.8.0
 
 ### Added
@@ -10,16 +26,12 @@ What changed for each version of the GW2 Combat Replayer.
 - **Reports:** **Open here** shows the dps.report of an uploaded log in the app.
 - **Screenshots:** 📷 in the timeline copies the window to the clipboard.
 - **Setting:** how far the arrow keys skip.
-- **Raids:** more mechanics at Cairn, Samarog, Keep Construct, Dhuum, Conjured Amalgamate, Twin Largos, Qadim, Sabir and Qadim the Peerless, mostly of the challenge modes.
-- **Challenge mode:** a replay shows CM or LCM next to the name of the boss.
 
 ### Changed
 
 - **Skills:** skillbar tooltips look like in the game.
 - **Filters:** player names have their own field and are no longer part of the standard log search.
 - **Arenas:** updated training area, Icebrood Construct, Voice and Claw, Fraenir, Boneskinner, Whisper of Jormag, Cold War, Aetherblade Hideout, Xunlai Jade Junkyard, Kaineng Overlook, Harvest Temple, Old Lion's Court, Cosmic Observatory, Temple of Febe, Guardian's Glade and Freezie.
-- **Dhuum:** the mechanics count the shackles of each player, and the soul splits on the timeline are now those of the suck in, no longer the players who go up to collect souls.
-- **Qadim the Peerless:** the mechanics call the collected orbs **Golden orbs**.
 - **Bosses:** updated Samarog, Deimos, Broken King, Dhuum, Matthias, Xera, Greer, Decima, the training golems, flesh golem and jade mech.
 
 ## 0.7.0
