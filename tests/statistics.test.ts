@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guildId } from "../src/app/details-worker.ts";
-import { boxOf, durationsOf, encountersOf, guildsOf, playersOf, type StatisticsLog } from "../src/app/statistics.ts";
+import { boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, type StatisticsLog } from "../src/app/statistics.ts";
 
 const player = (account: string, name: string, guild = "") => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand" });
 const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { mode: "NM", isKill, length, players } });
@@ -26,6 +26,13 @@ describe("statistics", () => {
   it("give the durations of kills", () => {
     expect(durationsOf([log(true, 30, []), log(true, 10, []), log(false, 5, [])])).toEqual({ kills: 2, failures: 1, best: 10, median: 20, average: 20 });
     expect(durationsOf([]).best).toBeUndefined();
+  });
+
+  it("count the logs by patch, with those without logs in between", () => {
+    const patches = [["2025-01-01", "A"], ["2025-02-11", "B"], ["2025-03-11", "C"], ["2025-04-15", "D"], ["2025-06-03", "E"]];
+    const at = (month: number, day: number, isKill: boolean) => ({ ...log(isKill, 1, []), date: new Date(2025, month - 1, day) });
+    expect(patchesOf([at(2, 11, true), at(4, 20, false)], patches)).toEqual([{ name: "B", kills: 1, failures: 0 }, { name: "C", kills: 0, failures: 0 }, { name: "D", kills: 0, failures: 1 }]);
+    expect(patchesOf([], patches)).toEqual([]);
   });
 
   it("give the quarters of a box plot", () => {

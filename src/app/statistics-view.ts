@@ -1,7 +1,8 @@
 /* The tables of the statistics, of the logs that fit the search and the filters */
 import { PROFESSION_COLORS } from "../data/index.ts";
+import patches from "../data/patches.json" with { type: "json" };
 import { element } from "../hud/dom.ts";
-import { encountersOf, guildsOf, ownSpecsOf, playersOf, specializationsOf, type StatisticsLog } from "./statistics.ts";
+import { encountersOf, guildsOf, ownSpecsOf, patchesOf, playersOf, specializationsOf, type StatisticsLog } from "./statistics.ts";
 
 const GUILD_API = "https://api.guildwars2.com/v2/guild/";
 const GUILD_STORE = "guild-names";
@@ -59,7 +60,7 @@ export class StatisticsView {
   constructor() {
     this.filter.type = "search";
     this.filter.oninput = () => this.draw();
-    for (const kind of ["Encounters", "Specializations"]) {
+    for (const kind of ["Encounters", "Specializations", "Patches"]) {
       const button = element("button", kind);
       button.setAttribute("aria-pressed", String(kind === this.kind));
       button.onclick = () => {
@@ -89,6 +90,11 @@ export class StatisticsView {
   private draw(): void {
     const kind = this.tab === "Statistics" ? this.kind : this.tab;
     this.ownOption.hidden = kind !== "Specializations";
+    this.filter.hidden = kind === "Patches";
+    if (kind === "Patches") {
+      this.body.replaceChildren(this.patchChart());
+      return;
+    }
     const name = kind === "Specializations" && this.own.checked ? "OwnSpecs" : kind;
     const table = this.tableOf(name);
     const [sorted, isUp] = this.order.get(name) ?? [table.sorted, false];
@@ -125,6 +131,26 @@ export class StatisticsView {
       ...(isTop ? [element("p.note", `The ${TOP_ROWS} of ${table.rows.length.toLocaleString()} ${name.toLowerCase()} in the most logs, search to find the others`)] : []),
       ...(rows.length > SHOWN_ROWS ? [element("p.note", `The first ${SHOWN_ROWS} of ${rows.length.toLocaleString()} rows`)] : []),
     );
+  }
+
+  /** A bar for the logs of each balance patch, the kills below the failures */
+  private patchChart(): HTMLElement {
+    const counts = patchesOf(this.logs, patches);
+    if (counts.length === 0) return element("p.note", "No logs");
+    const most = Math.max(...counts.map(({ kills, failures }) => kills + failures));
+    const columns = counts.map(({ name, kills, failures }) => {
+      const part = (kind: string, count: number) => {
+        const bar = element(`i.${kind}`);
+        bar.style.height = `${(count / most) * 100}%`;
+        return bar;
+      };
+      const logs = kills + failures;
+      const column = element(".patch", element("b", logs.toLocaleString()), element(".bars", part("failures", failures), part("kills", kills)), element("small", name));
+      column.title = `${name}: ${logs.toLocaleString()} logs, ${kills.toLocaleString()} kills, ${failures.toLocaleString()} failures`;
+      return column;
+    });
+    const legend = element(".patch-legend", element("span.kills", "Kills"), element("span.failures", "Failures"));
+    return element("div", legend, element(".patch-chart", ...columns));
   }
 
   private tableOf(name: string): Table {

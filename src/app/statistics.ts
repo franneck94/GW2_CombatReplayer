@@ -5,6 +5,8 @@ export interface StatisticsLog {
   bossName: string;
   /** Of the file, to open it */
   path?: string;
+  /** When it was recorded */
+  date?: Date;
   detail: KnownDetail;
 }
 
@@ -59,6 +61,23 @@ export function encountersOf(logs: StatisticsLog[]) {
     }
   }
   return [...encounters.values()];
+}
+
+/**
+ * Kills and failures by balance patch, from the patch of the oldest log to that of the newest, also those without logs.
+ * `patches` are the first day and the name of each, the oldest one first.
+ */
+export function patchesOf(logs: StatisticsLog[], patches: string[][]) {
+  const counts = patches.map(([, name]) => ({ name, kills: 0, failures: 0 }));
+  for (const { date, detail } of logs) {
+    if (!date) continue;
+    const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const patch = counts[patches.findLastIndex(([from]) => from <= day)];
+    if (patch) patch[detail.isKill ? "kills" : "failures"]++;
+  }
+  const has = ({ kills, failures }: (typeof counts)[number]) => kills + failures > 0;
+  const first = counts.findIndex(has);
+  return first < 0 ? [] : counts.slice(first, counts.findLastIndex(has) + 1);
 }
 
 /** `logs` counts each time a specialization was played, so several per log */

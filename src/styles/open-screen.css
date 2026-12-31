@@ -693,6 +693,61 @@ button.primary:hover {
   background: rgba(255, 240, 210, 0.035);
 }
 
+.patch-chart {
+  display: flex;
+  justify-content: safe center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.patch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 56px;
+  max-width: 110px;
+  text-align: center;
+}
+
+.patch .bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 260px;
+  margin: 4px 10px;
+}
+
+.patch small {
+  /* so that the bars of all patches end at the same height */
+  height: 4.2em;
+  color: var(--muted);
+}
+
+.patch-legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.patch .kills,
+.patch-legend .kills::before {
+  background: #3aa32a;
+}
+
+.patch .failures,
+.patch-legend .failures::before {
+  background: #c4423f;
+}
+
+.patch-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+}
+
 /* the tables are wider than the list */
 .statistics {
   margin-inline: calc(50% - min(660px, 50vw - 24px));

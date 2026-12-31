@@ -66,7 +66,7 @@ Click a boss to see its health, armor, defiance bar and hitbox, your success rat
 
 ![The statistics of the encounters as a sortable table](docs/screenshots/statistics.png)
 
-**Players** and **Guilds** list the 100 who are in the most logs, without your own accounts; the search finds all of them. **Statistics** adds up the fights by encounter and by specialization, at first only your own. All of these follow the filters of the list, and every column can be sorted by a click on its head.
+**Players** and **Guilds** list the 100 who are in the most logs, without your own accounts; the search finds all of them. **Statistics** adds up the fights by encounter and by specialization, at first only your own, and draws the kills and failures of each balance patch. All of these follow the filters of the list, and every column can be sorted by a click on its head.
 
 ## The replay
 

@@ -296,7 +296,7 @@ export class OpenScreen {
     const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
     const read = found.flatMap((log) => {
       const detail = this.details.peek(log);
-      return detail ? [{ bossName: log.bossName, path: log.path, detail }] : [];
+      return detail ? [{ bossName: log.bossName, path: log.path, date: log.date, detail }] : [];
     });
     if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length));
     else this.boss.root.hidden = true;

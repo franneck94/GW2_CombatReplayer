@@ -1,6 +1,7 @@
 /*
  * The numbers of the bosses, as the API of the game does not have them: the health is read from the local logs,
  * armor, defiance bar, hitbox, attack delay and the order of the bosses are those that gw2wingman shows.
+ * Its list of balance patches is kept for the statistics.
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -73,3 +74,13 @@ for (const [id, boss] of Object.entries(bosses)) {
 
 writeFileSync(new URL("../src/data/boss-stats.json", import.meta.url), `{\n${Object.entries(stats).map(([id, entry]) => `"${id}":${JSON.stringify(entry)}`).join(",\n")}\n}\n`);
 console.log(`${Object.keys(stats).length} bosses`);
+
+const PATCHES = "https://gw2wingman.nevermindcreations.de/api/patches";
+const answer = await fetch(PATCHES);
+if (!answer.ok) throw new Error(`${PATCHES} answered ${answer.status}`);
+const { patches } = (await answer.json()) as { patches: { from: string; name: string }[] };
+const kept = patches
+  .filter(({ name }) => name !== "All Eras" && !name.startsWith("GLITCHED"))
+  .map(({ from, name }) => [from, name.replace(/^Balance Patch /, "")])
+  .sort(([a], [b]) => a.localeCompare(b));
+writeFileSync(new URL("../src/data/patches.json", import.meta.url), `[\n${kept.map((patch) => JSON.stringify(patch)).join(",\n")}\n]\n`);

@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Statistics:** a chart of the kills and failures in each balance patch.
 - **Start page:** a button next to the settings deletes what was read from the logs and reads them all again, after asking.
 - **Statistics:** the specializations show only your own at first, with how often you played each. Untick "Only mine" for those of everyone.
 - **Start page:** a bar of raid, strike and fractal bosses, each with its numbers, your own statistics and a link to gw2wingman.
