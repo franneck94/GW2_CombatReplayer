@@ -2,6 +2,18 @@
 
 Watch [arcdps](https://www.deltaconnected.com/arcdps/) logs of Guild Wars 2 as a 3D replay with the interface of the game. Click on a player to see the fight from behind them, with their skill bar, casts, cooldowns, boons and damage.
 
+![A replay of a fight, with the squad, the damage meter, the skill bar, the minimap and the timeline](docs/screenshots/replay.png)
+
+## Features
+
+- [3D replay](#the-replay) from the view of any player, a broadcast camera, a free camera or a map
+- [Damage, CC, boons, uptimes and mechanics](#damage-meter) up to the moment of the replay
+- [A list of your logs](#start-page) with mode, length and result
+- [Numbers of each boss](#bosses), with your best, median and slowest kill
+- [Players, guilds and statistics](#players-guilds-and-statistics) over all your logs
+- [Flames](#flames): who did what wrong or well
+- Links from Wingman and dps.report, and uploads to dps.report
+
 ## Getting started
 
 ### Desktop app for Windows
@@ -38,7 +50,27 @@ You can also open or drop the `.json` file that Elite Insights writes.
 
 The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then shows the link below it, to open or copy. **Open here** shows the report in the app, with the names of all players. This can take some minutes. The link is kept in your browser, so it is still there the next time.
 
-## Controls
+## Start page
+
+![The start page with the bosses, the search and the list of logs](docs/screenshots/start.png)
+
+The logs are listed by day, with their mode, length and result. Search for a boss or a date, narrow the list with **Filters** (days, player, wings), hide failed fights or a mode, and click a log to watch it. The ▸ shows who was in it. **Rescan logs**, next to the settings, deletes what was read from the logs and reads them all again, which can take a long time.
+
+## Bosses
+
+![The page of Deimos with its facts, the durations of the kills, the success rate and the professions](docs/screenshots/boss.png)
+
+Click a boss to see its health, armor, defiance bar and hitbox, your success rate, what you played, and your damage with each class. A click on the best, median or slowest kill opens its replay.
+
+## Players, guilds and statistics
+
+![The statistics of the encounters as a sortable table](docs/screenshots/statistics.png)
+
+**Players** and **Guilds** list the 100 who are in the most logs, without your own accounts; the search finds all of them. **Statistics** adds up the fights by encounter and by specialization, at first only your own. All of these follow the filters of the list, and every column can be sorted by a click on its head.
+
+## The replay
+
+### Controls
 
 | Input | Action |
 | --- | --- |
@@ -61,6 +93,8 @@ The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then sh
 
 In the view **Broadcast**, the camera chooses the player by itself: it follows whoever has the highest damage per second over the last 10 seconds, on the bosses or on everything, as chosen in the damage meter. It stays with a player for at least 4 seconds, unless they die. Hidden and dead players are left out. Selecting a player goes back to the view Player.
 
+### Interface
+
 The timeline shows the phases, the health of the boss, and who was downed or died. For some bosses it also marks their mechanics, like the black oils of Deimos, the greens of Cairn or the dips of Dhuum; hovering over a mark says what it is. The settings are behind the gear at the top right.
 
 The 📷 at the right end of the timeline copies a picture of the window to the clipboard, with the interface and the names of players. In a browser you have to allow the capture each time. A small line at the top says that it was made with the GW2 Combat Replayer.
@@ -69,15 +103,21 @@ At the start of a fight, a picture of the boss is shown for two seconds.
 
 The current target has a red outline, which can be turned off in the settings. Clicking somebody other than a boss makes them the target and also draws their hitbox on the ground.
 
+### Damage meter
+
 The damage meter below the squad list on the left shows the damage, the damage per second since the start of the fight and the share of each player up to the moment of the replay, on the bosses or on everything. Its CC view shows the damage on defiance bars in the same way. It counts like [Elite Insights](https://github.com/baaron4/GW2-Elite-Insights-Parser), and can be closed there or in the settings.
 
 A click on the damage of a player opens a window like that of arcdps: the damage per second over the whole fight with a line at the moment of the replay, and up to that moment the damage of each skill and numbers such as critical hits, flanking and cancelled skills. The bright part of a bar is the damage on the bosses. Another click closes it. A report only tells the damage of each second, so the skills and most numbers are missing there.
 
 Its Boons view shows who gave each subgroup Quickness and Alacrity: how much of the fight up to the moment of the replay each of its players had it from this player, for the own subgroup like the group generation of Elite Insights. Who gave a subgroup the most is highlighted. A report does not tell that over time, so the view is only there for logs.
 
-Its Gear view shows how long each player had the buffs of their relics, sigils and runes, up to the moment of the replay and without the time that they were dead. For buffs that stack it is the average number of stacks. Only buffs that somebody had in the fight are there.
+![The Boons view, with the Quickness and Alacrity given to each subgroup](docs/screenshots/boons.png)
 
-In fights with such mechanics, a third view counts for each player how often they were hit or chosen: for example the black oils at Deimos, the bombs at Sabetha and Dhuum, or the bubbles, rings and geysers at Ura. Hovering over a number shows when. The window can be dragged by its head to another place, which is kept for the next time; a double click puts it back.
+Its Uptimes view shows how long each player had the buffs of their relics, sigils and runes, up to the moment of the replay and without the time that they were dead. For buffs that stack it is the average number of stacks. For a Masterful writ it is how long its bonus worked, above 90% health. Only buffs that somebody had in the fight are there.
+
+![The Uptimes view](docs/screenshots/uptimes.png)
+
+In fights with such mechanics, a Mechanics view counts for each player how often they were hit or chosen: for example the black oils at Deimos, the bombs at Sabetha and Dhuum, or the bubbles, rings and geysers at Ura. Hovering over a number shows when. The window can be dragged by its head to another place, which is kept for the next time; a double click puts it back.
 
 ## Flames
 

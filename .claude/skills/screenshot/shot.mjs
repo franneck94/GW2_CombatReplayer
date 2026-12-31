@@ -13,6 +13,7 @@ const { values, positionals } = parseArgs({
     hash: { type: "string", default: "" }, // log=<path>&t=<seconds>, or flames=<path>
     click: { type: "string", multiple: true, default: [] }, // CSS selectors, one after the other
     key: { type: "string", multiple: true, default: [] }, // such as h or v
+    eval: { type: "string", multiple: true, default: [] }, // scripts for the page, after the clicks and keys
     wait: { type: "string", default: "8" }, // seconds after loading
     size: { type: "string", default: "1600,900" },
     names: { type: "boolean", default: false }, // show the names of other players
@@ -71,6 +72,10 @@ try {
     await send("Input.dispatchKeyEvent", { type: "keyDown", key, code });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key, code });
     await sleep(1);
+  }
+  for (const script of values.eval) {
+    await run(script);
+    await sleep(3);
   }
   await writeFile(out, Buffer.from((await send("Page.captureScreenshot")).data, "base64"));
   console.log(out);

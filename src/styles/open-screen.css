@@ -28,7 +28,7 @@
 
 .open-settings .rescan {
   padding: 0 12px;
-  align-self: stretch;
+  height: 36px;
 }
 
 .open-settings .rescan:hover,

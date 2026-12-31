@@ -16,6 +16,7 @@ It starts its own Vite server and a headless Edge or Chrome, and stops both. Sav
 | `--hash "log=<path>&t=<seconds>"` | Opens a log. The path is relative to the log folder, URL encoded. `flames=<path>` opens its flames |
 | `--click "<css>"` | Clicks, can be given several times |
 | `--key h` | Presses a key: `h` hides the interface, `v` changes the view. Can be given several times |
+| `--eval "<script>"` | Runs a script in the page after the clicks and keys, can be given several times |
 | `--wait <seconds>` | After loading, default 8 (the boss picture takes 2) |
 | `--size 1600,900` | Size of the window |
 | `--names` | Shows the names of other players. Without it, replays and flames hide them; the list of players on the start page always shows them |
