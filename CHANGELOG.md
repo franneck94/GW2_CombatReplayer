@@ -20,6 +20,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Gorseval:** the Mechanics tab counts how often each player was knocked down.
 - **Sabetha:** the Mechanics tab counts how often each player was hit by the timed bomb of another one (Nuked).
 - **Slothasor:** the timeline shows when it sleeps with a defiance bar.
+- **Matthias:** the timeline shows Blood Shards, and the Mechanics tab counts the hits of fire tornadoes, spirits, and the poison and bombs of others. The CC on sacrificed players is no longer listed.
 - **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.
 
 ### Changed

@@ -141,19 +141,14 @@ function oilMarks(context: EncounterContext): Highlight[] {
 
 const SACRIFICE = 34442;
 
-/** The CC that players do on the one who is sacrificed, which frees them */
-const sacrificeCc: Rule = (context) => {
-  const { events, actorOf } = context;
-  if (events.isSummary) return undefined;
-  const sacrifices = new Map(playersOf(context).map((player) => [player, timesWith(player, SACRIFICE)]));
-  const found = events.hits.flatMap(({ kind, source, target, time, amount }) => {
-    const [from, to] = [actorOf(source), actorOf(target)];
-    if (kind !== HitKind.Defiance || !isPlayer(from) || !isPlayer(to) || from === to) return [];
-    const isSacrificed = sacrifices.get(to)!.some(({ start, end }) => time >= start && time <= end);
-    /* the log has CC in tenths */
-    return isSacrificed ? [{ time, player: from.id, amount: amount / 10 }] : [];
-  });
-  return found.sort((a, b) => a.time - b.time);
+/** Hits of a skill on players who do not carry its buff themselves, while somebody else does */
+const fromOthers = (skill: number, buff: number): Rule => (context) => {
+  const carried = playersOf(context).flatMap((player) => timesWith(player, buff).map((span) => ({ ...span, player })));
+  /* the last hits come a moment after the buff */
+  return hitBy([skill], 2000, ({ time }, player) => {
+    const now = carried.filter(({ start, end }) => time >= start - 200 && time <= end + 1500);
+    return now.length > 0 && !now.some((span) => span.player === player);
+  })(context);
 };
 
 /* ---------------------------------------------------------------- Sabir */
@@ -513,7 +508,10 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   ],
   Matthias: [
     { name: "Sacrif.", title: "Sacrificed", find: gained([SACRIFICE]) },
-    { name: "CC", title: "CC on those who were sacrificed", isAmount: true, find: sacrificeCc },
+    { name: "Tornado", title: "Hit by a fire tornado (Fiery Vortex)", find: hitBy([34466], 2000) },
+    { name: "Spirits", title: "Walked into a spirit (Surrender)", find: hitBy([34413], 1000) },
+    { name: "Poison", title: "Hit by the poison of another player (Corruption)", find: fromOthers(34473, 34416) },
+    { name: "Bombed", title: "Hit by the bomb of another player (Zealous Benediction)", find: fromOthers(34528, 34511) },
   ],
   Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken(greensOf) }, { name: "Ported", title: "Teleported (Displacement)", find: hitBy([DISPLACEMENT], 500) }],
   Samarog: [
@@ -615,6 +613,8 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   Deimos: oilMarks,
   Sabir: sabirMarks,
   Xera: portMarks,
+  /* players put up reflects against these */
+  Matthias: (context) => castMarks(context, "Projectiles (Blood Shards)", "#ff5a8a", { 34480: undefined, 34440: undefined }),
   /* asleep with a defiance bar */
   Slothasor: (context) => castMarks(context, "Defiance bar (Narcolepsy)", "#5fe8ec", { 34515: undefined }),
   /* until the circles trigger, see src/encounters/cairn.ts */
