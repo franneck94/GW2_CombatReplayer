@@ -157,7 +157,8 @@ export class Timeline {
           if (state === LifeState.Alive) return [];
           const mark = element(`.mark.${state === LifeState.Dead ? "dead" : "down"}`);
           setStyle(mark, "left", `${this.toPart(time) * 100}%`);
-          mark.title = `${actor.spec} ${state === LifeState.Dead ? "died" : "is downed"} at ${formatTime(time)}`;
+          /* read at the pointing, as names can be hidden later in the settings */
+          mark.onpointerenter = () => (mark.title = `${this.nameOf(actor.id)} (${actor.spec}) ${state === LifeState.Dead ? "died" : "is downed"} at ${formatTime(time)}`);
           return [mark];
         }),
       );
