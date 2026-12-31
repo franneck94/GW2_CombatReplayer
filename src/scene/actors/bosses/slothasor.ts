@@ -322,6 +322,15 @@ const stepping = (phase: number, reach: number, bend: number, strikes = 0, stanc
   part.rotation.x = stance + swing * reach + lift * bend + moment.strike * strikes;
 };
 
+/** Tantrum Start and Tantrum, in which he stamps with his forefeet */
+const TANTRUMS = [34547, 34479];
+/** Of each forefoot, in a second */
+const STAMPS = 3;
+
+/** In a tantrum, what a part does with a strike follows the stamping instead of the one slow strike of a skill. */
+const inTantrum = (motion: Motion, strike: (time: number) => number): Motion => (part, moment) =>
+  motion(part, TANTRUMS.includes(moment.pose.action?.skill ?? 0) ? { ...moment, strike: strike(moment.time) } : moment);
+
 export function slothasor(scale: number): Sculpture {
   const horn = painted({ roughness: 0.38 }, { contrast: 0.35, depth: 0.35 });
   const limb = jointed<Surface>({ horn, eye: glowing(0xe00808, 1.1), hair: smooth(0x2a1c0c, { roughness: 0.9 }) });
@@ -345,12 +354,14 @@ export function slothasor(scale: number): Sculpture {
 
   const arms = both((side) => {
     const phase = side > 0 ? 0 : 1;
-    const arm = limb(at(SHOULDER, side), stepping(phase, 0.3, -0.1, -0.75, side * -0.11), none, at(CHEST));
-    const lower = limb(at(ELBOW, side), stepping(phase, 0.05, -0.45, -0.35, side * 0.05), small({
+    /* one foot is up while the other one is down */
+    const stamping = (motion: Motion) => inTantrum(motion, (time) => Math.max(0, side * Math.sin(time * STAMPS * Math.PI * 2)) * 0.8);
+    const arm = limb(at(SHOULDER, side), stamping(stepping(phase, 0.3, -0.1, -0.75, side * -0.11)), none, at(CHEST));
+    const lower = limb(at(ELBOW, side), stamping(stepping(phase, 0.05, -0.45, -0.35, side * 0.05)), small({
       horn: [spike(on(side, [[1.72, 3.04, 0.22], [2.02, 3.14, -0.08], [2.32, 3.55, -0.45], [2.48, 4.08, -0.68], [2.53, 4.62, -0.78]]), [0.34, 0.3, 0.2, 0.11, 0.006], HORN, 14)],
       hair: hairs([1.5, 2.5, 0.3], [1.2, 2.1, 0.62], 7, 0.5, side),
     }), at(SHOULDER, side));
-    const hand = limb(at(WRIST, side), stepping(phase, -0.2, 0.7, 0.5, side * 0.06), small({
+    const hand = limb(at(WRIST, side), stamping(stepping(phase, -0.2, 0.7, 0.5, side * 0.06)), small({
       horn: [
         spike(on(side, [[1.02, 0.24, 1.36], [1.02, 0.22, 1.04], [1.0, 0.44, 0.78], [0.99, 0.84, 0.7], [1.0, 1.26, 0.85]]), [0.19, 0.18, 0.15, 0.1, 0.006], CLAW, 12),
         spike(on(side, [[0.6, 0.32, 1.34], [0.57, 0.34, 1.08], [0.6, 0.55, 1.02], [0.68, 0.7, 1.14]]), [0.16, 0.14, 0.09, 0.006], CLAW),
@@ -378,7 +389,8 @@ export function slothasor(scale: number): Sculpture {
     return leg;
   });
 
-  const chest = limb(at(CHEST), (part, { time, strike }) => void (part.rotation.x = Math.sin(time * 1.4) * 0.012 - strike * 0.16), none);
+  /* a little raised, so that his forefeet have room */
+  const chest = limb(at(CHEST), inTantrum((part, { time, strike }) => void (part.rotation.x = Math.sin(time * 1.4) * 0.012 - strike * 0.16), () => 0.3), none);
   chest.limbs = [head, ...arms];
   const tail = limb(at(TAIL[1]), (part, { time }) => void (part.rotation.z = Math.sin(time * 1.2) * 0.12), none);
 
