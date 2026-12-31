@@ -288,6 +288,8 @@ export const deimos: EncounterModule = {
     addGreenTeleports(context);
     /* in the last phase everybody is there */
     addPorts(context, lastPhase ?? end);
+    /* only now, so that their time does not count as one in the demonic realm */
+    replay.phases = replay.phases.filter(({ name }) => name !== "Thief" && name !== "Gambler");
     finishAnnihilate(context);
     addSlices(context);
     addHands(context);
