@@ -66,6 +66,12 @@ describe("mechanics", () => {
     expect(counted(buildReplay(log.read())).Ported).toEqual([[3000, 0], [9000, 0]]);
   });
 
+  it("marks the defiance bar of a Largos until she dies, and says whose it is", () => {
+    const bar = (time: number, value: number) => ({ time: START + time, state: StateChange.DefianceState, source: BOSS, value });
+    const log = fight(21105, 0).event(bar(5000, 0), { time: START + 8000, state: StateChange.ChangeDead, source: BOSS }, bar(9000, 0));
+    expect(buildReplay(log.read()).highlights).toMatchObject([{ name: "Defiance bar (Nikare)", start: 5000, end: 8000 }]);
+  });
+
   it("counts whom the Echo of Dhuum picks up, only when he is there", () => {
     const picks = [gain(PLAYER, 49125, 3000, 2000), gain(PLAYER, 49125, 3120, 2000), { ...gain(PLAYER, 49125, 4000, 0), buffRemove: 1 }, gain(PLAYER, 49125, 12_000, 2000)];
     const withEcho = fight(19450, 0).agent({ address: 3000, name: "Ender's Echo", species: 19628 }).move(START + 1000, 3000, 0, 0, 0).event(...picks).move(START + 20_000, 3000, 0, 0, 0);

@@ -9,6 +9,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Samarog and Xera:** the timeline shows when their defiance bar is up.
 - **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
 - **Slothasor:** players knocked by Tantrum have no stars above their head anymore.
+- **Twin Largos:** the timeline shows when the defiance bar of Nikare or Kenut is up.
 - **Vale Guardian and Gorseval:** the timeline shows when each guardian or soul of a split phase is killed.
 - **Skill bar:** the mantras of Mesmers show their charged skill and how many charges are left.
 - **Timeline:** pointing at a defiance bar shows how long it was up.

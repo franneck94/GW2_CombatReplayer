@@ -11,8 +11,9 @@ import { greensOf } from "./cairn.ts";
 import { ANNIHILATE } from "./deimos.ts";
 import { SHACKLES } from "./hall-of-chains.ts";
 import { MUSHROOM_HEALTH, MUSHROOM_SIZE } from "./salvation-pass.ts";
+import { goneAt, mergeSpans } from "./phases/tools.ts";
 import { greensOfGuardian, PRISON } from "./spirit-vale.ts";
-import { findGadgets, timesIn, timesWith } from "./tools.ts";
+import { barTimes, findGadgets, timesIn, timesWith } from "./tools.ts";
 import type { EncounterContext } from "./types.ts";
 
 export type Found = Mechanic["events"];
@@ -679,11 +680,22 @@ function killMarks({ replay }: EncounterContext): Highlight[] {
   });
 }
 
+/** The defiance bars of those named here, by species, until their death. Several of a kind have one mark. */
+function barMarks(names: Record<number, string>) {
+  return ({ replay }: EncounterContext): Highlight[] =>
+    Object.values(names).flatMap((name) => {
+      const bars = replay.actors.filter((actor) => names[actor.speciesId] === name).flatMap((actor) => barTimes(actor, goneAt(actor)));
+      const color = bars[0]?.color;
+      return mergeSpans(bars.filter(({ start, end }) => end > start)).map(({ start, end }) => ({ name: `Defiance bar (${name})`, start, end, color }));
+    });
+}
+
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
   Deimos: oilMarks,
   Gorseval: killMarks,
+  TwinLargos: barMarks({ 21105: "Nikare", 21089: "Kenut" }),
   ValeGuardian: killMarks,
   Sabir: sabirMarks,
   Xera: portMarks,
