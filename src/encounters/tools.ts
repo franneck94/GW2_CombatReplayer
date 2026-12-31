@@ -1,7 +1,7 @@
 /* What the modules of several bosses need */
 import type { Agent } from "../replay/build/agents.ts";
 import type { AgentHistory, Events } from "../replay/build/events.ts";
-import type { Actor, Fixture, FixtureKind, GroundShape, StateTrack } from "../replay/model.ts";
+import { DefianceState, type Actor, type Fixture, type FixtureKind, type GroundShape, type Highlight, type StateTrack } from "../replay/model.ts";
 import { buffAt } from "../replay/tracks.ts";
 import type { EncounterContext } from "./types.ts";
 
@@ -101,3 +101,8 @@ export const area = (shape: Partial<GroundShape> & Pick<GroundShape, "size" | "s
   isPlayerSkill: false,
   ...shape,
 });
+
+/** For the timeline: when the defiance bar can be broken */
+export function barTimes({ defianceState: { times, values } }: Actor, end: number): Highlight[] {
+  return [...times].flatMap((start, index) => (values[index] === DefianceState.Active ? [{ name: "Defiance bar", start: Math.max(0, start), end: Math.min(end, times[index + 1] ?? end), color: "#49d6da" }] : []));
+}

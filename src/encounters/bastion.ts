@@ -1,8 +1,8 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
-import { DefianceState, LifeState, type Actor, type Highlight } from "../replay/model.ts";
+import { LifeState, type Actor, type Highlight } from "../replay/model.ts";
 import { positionAt, valueAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, markTank, npcsOf } from "./casts.ts";
-import { area, findGadgets, standing, timesIn, timesWith, type TimeSpan } from "./tools.ts";
+import { area, barTimes, findGadgets, standing, timesIn, type TimeSpan, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const TILE = 628;
@@ -300,11 +300,6 @@ function addHelperAttacks({ events, replay }: EncounterContext): void {
       area({ size: [BOLT.radius], start: end, end: end + BOLT.flash, color: "#c9a4ff", opacity: 0.8, style: "burst", point }),
     );
   }
-}
-
-/** For the timeline: when his defiance bar can be broken */
-function barTimes({ defianceState: { times, values } }: Actor, end: number): Highlight[] {
-  return [...times].flatMap((start, index) => (values[index] === DefianceState.Active ? [{ name: "Defiance bar", start: Math.max(0, start), end: Math.min(end, times[index + 1] ?? end), color: "#49d6da" }] : []));
 }
 
 export const samarog: EncounterModule = {

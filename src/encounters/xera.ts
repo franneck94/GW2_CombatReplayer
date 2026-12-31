@@ -3,7 +3,7 @@ import type { Agent } from "../replay/build/agents.ts";
 import type { Events } from "../replay/build/events.ts";
 import type { Actor, Fixture } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
-import { area, findGadgets, isNear, standing, timesIn, toFixture, type Gadget, type TimeSpan } from "./tools.ts";
+import { area, barTimes, findGadgets, isNear, standing, timesIn, toFixture, type Gadget, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 /** Her clone on the first platform. The fight starts when it is defeated. */
@@ -180,5 +180,7 @@ export const xera: EncounterModule = {
     showGiants(context);
     addOpening(context);
     addAttacks(context);
+    const { replay } = context;
+    replay.highlights = replay.actors.filter((actor) => FIGHTING.includes(actor.speciesId)).flatMap((actor) => barTimes(actor, replay.end));
   },
 };
