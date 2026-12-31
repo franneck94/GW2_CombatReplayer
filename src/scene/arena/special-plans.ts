@@ -80,6 +80,10 @@ const SABETHA_FLOOR = -2457;
 /** The size of the round plates at the sides, in meters */
 const PLATE = 4.3;
 
+/** Small and large tornadoes of Cardinal Sabir, and the height of the first large platform */
+const TORNADOES = [21961, 21957];
+const FIRST_LEVEL = -2300;
+
 function planDeimos(stages: Sample[][]): StagePlan[] {
   return stages.map((samples): StagePlan => {
     const isRealm = samples[0][2] < -9000;
@@ -176,7 +180,9 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "TwinLargos":
       return picture && [planLargos(replay, theme, samples, picture)];
     case "Sabir": {
-      const winds = replay.fixtures.filter(({ kind }) => kind === "updraft").map(({ path: { points: [x, y, z] } }): Sample => [x, y, z]);
+      /* tornadoes also stand on platforms where nobody stays. Those below the first large one are only there against falling. */
+      const tornadoes = replay.actors.filter(({ speciesId, path: { points } }) => TORNADOES.includes(speciesId) && points[2] < FIRST_LEVEL && picture && points[0] > picture.rect[0] && points[0] < picture.rect[2]);
+      const winds = [...replay.fixtures.filter(({ kind }) => kind === "updraft"), ...tornadoes].map(({ path: { points: [x, y, z] } }): Sample => [x, y, z]);
       const { large, small } = picture ? findStackedPlatforms(samples, picture, winds) : { large: [], small: [] };
       const decorate = () => {
         const [minX, minY, maxX, maxY] = large[0].blueprint.rect;
