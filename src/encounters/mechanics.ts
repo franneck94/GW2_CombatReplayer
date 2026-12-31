@@ -696,6 +696,8 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   Deimos: oilMarks,
   Gorseval: killMarks,
   TwinLargos: barMarks({ 21105: "Nikare", 21089: "Kenut" }),
+  /* others have a bar all the time, which is not one to break */
+  Qadim: barMarks({ 20934: "Qadim", 21285: "Hydra", 21218: "Reaper of Flesh", 21073: "Apocalypse Bringer", 21183: "Wyvern Patriarch" }),
   ValeGuardian: killMarks,
   Sabir: sabirMarks,
   Xera: portMarks,

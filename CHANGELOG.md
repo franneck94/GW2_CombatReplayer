@@ -10,6 +10,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
 - **Slothasor:** players knocked by Tantrum have no stars above their head anymore.
 - **Twin Largos:** the timeline shows when the defiance bar of Nikare or Kenut is up.
+- **Qadim:** the timeline shows when the defiance bar of Qadim or one of his enemies is up, and when the lamp is open.
 - **Vale Guardian and Gorseval:** the timeline shows when each guardian or soul of a split phase is killed.
 - **Skill bar:** the mantras of Mesmers show their charged skill and how many charges are left.
 - **Timeline:** pointing at a defiance bar shows how long it was up.
@@ -179,6 +180,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Slothasor:** a speech bubble while he sleeps.
 - **Deimos:** Mind Crush with its shield and swinging maces.
 - **Twin Largos:** the water of Aquatic Domain spreads over the platform, and the tornadoes stay on it.
+- **Qadim:** his sword blows leave no fire behind, the large orb of the challenge mode flies, a green circle leads out of the lamp, and the walls are farther from the platforms.
 - **Qadim the Peerless:** the wave while he changes pylons.
 - **Cerus:** he is gone from the arena during his splits.
 - **Greer:** the orbs, and a leg that is lifted for each stomp.

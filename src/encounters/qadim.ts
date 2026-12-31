@@ -198,7 +198,10 @@ export const qadim: EncounterModule = {
   adjust({ events, replay }) {
     replay.fixtures.push(...placeFixtures(events, "triangle", PLATFORMS));
     addAttacks(events, replay);
-    replay.shapes.push(...lampCircles(events));
+    const circles = lampCircles(events);
+    replay.shapes.push(...circles);
+    /* the circle only fills before the lamp is there */
+    replay.highlights = circles.filter(({ isGrowing }) => !isGrowing).map(({ start, end, color }) => ({ name: "Lamp opened", start, end, color }));
     if (replay.mode === "CM") {
       for (const { id, speciesId, start, end } of replay.actors) if (speciesId === PYRE.species) replay.shapes.push(area({ size: [PYRE.radius], start: start + PYRE.delay, end, color: "#ff5a1a", opacity: 0.5, style: "fire", anchor: id }));
     }
