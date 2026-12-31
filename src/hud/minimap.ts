@@ -266,12 +266,28 @@ export class Minimap {
     context.fillStyle = "#e0301e";
     context.strokeStyle = "#2a0705";
     context.lineWidth = 1.5;
+    const size = 7 * this.grow;
+    context.save();
+    context.translate(x, y);
+    /* on a large map one corner of the square looks where the boss does, and is white */
+    if (this.showsAll) context.rotate(-view.place.facing);
     context.beginPath();
-    for (let corner = 0; corner < 4; corner++) context.lineTo(x + Math.cos((corner * Math.PI) / 2) * 7 * this.grow, y + Math.sin((corner * Math.PI) / 2) * 7 * this.grow);
+    for (let corner = 0; corner < 4; corner++) context.lineTo(Math.cos((corner * Math.PI) / 2) * size, Math.sin((corner * Math.PI) / 2) * size);
     context.closePath();
     context.fill();
+    if (this.showsAll) {
+      context.fillStyle = "#ffffff";
+      context.beginPath();
+      context.moveTo(size, 0);
+      context.lineTo(size / 2, size / 2);
+      context.lineTo(size / 2, -size / 2);
+      context.fill();
+    }
+    context.beginPath();
+    for (let corner = 0; corner < 4; corner++) context.lineTo(Math.cos((corner * Math.PI) / 2) * size, Math.sin((corner * Math.PI) / 2) * size);
+    context.closePath();
     context.stroke();
-    if (this.showsAll) this.drawFacing(x, y, view.place.facing, 7 * this.grow, "#ffffff");
+    context.restore();
     context.globalAlpha = 1;
   }
 
