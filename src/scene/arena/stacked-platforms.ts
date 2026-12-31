@@ -37,9 +37,12 @@ export function splitLayers(samples: Sample[]): Sample[][] {
   return layers.filter((layer) => layer.length >= MIN_SAMPLES);
 }
 
-/** The lowest of the large platforms is the first one. The small ones are on the way between them. */
-export function findStackedPlatforms(samples: Sample[], picture: Blueprint): { large: StackedPlatform[]; small: StackedPlatform[] } {
-  const layers = splitLayers(samples);
+/**
+ * The lowest of the large platforms is the first one. The small ones are on the way between them. Each wind to the next one blows from
+ * a platform, also from one that nobody stood on for long.
+ */
+export function findStackedPlatforms(samples: Sample[], picture: Blueprint, winds: Sample[] = []): { large: StackedPlatform[]; small: StackedPlatform[] } {
+  const layers = splitLayers([...samples, ...winds.flatMap((wind) => Array<Sample>(MIN_SAMPLES).fill(wind))]);
   const [large, small]: StackedPlatform[][] = [[], []];
   const inside = (blueprint: Blueprint, layer: number) => layers[layer].filter(([x, y]) => blueprint.isGround(x, y));
   /** Takes the samples out of their layer, also those of players who are just leaving the platform. */

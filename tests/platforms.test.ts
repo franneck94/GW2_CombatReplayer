@@ -26,6 +26,11 @@ describe("platforms above each other", () => {
     expect(small[1].blueprint.circle).toBeDefined();
   });
 
+  it("are under every wind, also where nobody stood for long", () => {
+    const { small } = findStackedPlatforms(crowd(-12089, 2396, -6544, 300), pictureOf([]), [[-11030, 1530, -940]]);
+    expect(small).toHaveLength(1);
+  });
+
   it("are not where somebody only flew past", () => {
     expect(splitLayers([...crowd(0, 0, -5000, 30), ...crowd(0, 0, -4500, 5)])).toHaveLength(1);
   });

@@ -6,8 +6,7 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Reported on 31 December
 
-- **Mursaat Overseer:** the blue field mechanic is not shown.
-- **Sabir, arena:** a pillar with a cage stands where there is none in the game, and a platform is missing.
+- **Mursaat Overseer:** the blue field mechanic is not shown. It is not clear which one is meant: the replay draws the protect bubble, and the checked log has only one.
 
 ## Causes shared by many effects
 

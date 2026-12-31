@@ -176,7 +176,8 @@ export function planSpecial(replay: Replay, theme: Theme, stages: Sample[][], pi
     case "TwinLargos":
       return picture && [planLargos(replay, theme, samples, picture)];
     case "Sabir": {
-      const { large, small } = picture ? findStackedPlatforms(samples, picture) : { large: [], small: [] };
+      const winds = replay.fixtures.filter(({ kind }) => kind === "updraft").map(({ path: { points: [x, y, z] } }): Sample => [x, y, z]);
+      const { large, small } = picture ? findStackedPlatforms(samples, picture, winds) : { large: [], small: [] };
       const decorate = () => {
         const [minX, minY, maxX, maxY] = large[0].blueprint.rect;
         const center = new Vector3(((minX + maxX) / 2) * METERS, 0, (-(minY + maxY) / 2) * METERS);
