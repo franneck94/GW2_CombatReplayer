@@ -36,8 +36,6 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 
 ### Raids
 
-- **Qadim the Peerless (CM), safe circle:** effect `1BB84634` (7 s, about r 150) in the south is missing. It belongs to a helper gadget (species 56378 or 50542, 14940 health) that is kept as a hostile stone.
-- **Qadim the Peerless, meteors:** a meteor that Unleash destroys (effect `30E3BE75`) is not shown, and the golden orbs (`ED04DA4F`) can hardly be seen.
 - **Sabir (CM), minor:** the slow revive (buff 56294, 6 s) on downed players is not shown.
 
 ### Mount Balrior

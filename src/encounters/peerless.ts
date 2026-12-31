@@ -3,7 +3,7 @@ import type { Events } from "../replay/build/events.ts";
 import type { Actor, Cast, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { markTank } from "./casts.ts";
-import { area, findGadgets, isNear, timesWith } from "./tools.ts";
+import { area, findGadgets, isNear, standing, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const PYLON = 21996;
@@ -43,6 +43,11 @@ const ENERGY_ORB = { species: 21946, radius: 200 };
 const TWISTER = { species: 21987, radius: 450 };
 /** This module shows them itself. The cone of Ether Strikes is much too short for him. */
 const EFFECTS = { rain: "D8259BFD4E6B8348AF15D862F7DBC8FA", magma: "E269977C2FC9474EAAD1051CDAFAD653", strikes: "ECD550A176BD9249A6925E8C2DD0CA30" };
+/** Challenge mode: the one place that is safe from Force of Retaliation. The effect is at a helper that is no actor. */
+const SAFE_PLACE = { effect: "1BB84634DF17ED45A29EF440DACF5EFD", radius: 150, color: "#3be04a" };
+/** Challenge mode: the golden orbs that players collect, and the meteor in the sky that they destroy with Unleash */
+const GOLDEN_ORB = { effect: "ED04DA4F2B31D74CBEF501CAFFDAFAAD", radius: 38, above: 60, color: "#ffb400", veins: "#fff0a0" };
+const METEOR = { effect: "30E3BE75DBB76D4882B51EC64838E5A7", radius: 700, lasts: 1600 };
 const LIGHTNING = "#ffb4dc";
 const FIRE = "#ff6a0a";
 
@@ -99,6 +104,22 @@ function addEffects({ effects }: Events, { shapes }: Replay): void {
       const hit = time + ETHER_STRIKES.delay;
       shapes.push(area({ ...cone, start: time, end: hit, color: "#ff8a30", isGrowing: true }), area({ ...cone, start: hit, end: time + ETHER_STRIKES.duration, color: "#d79aff", opacity: 0.6, style: "energy" }));
     }
+  }
+}
+
+function addMeteors({ effects, histories }: Events, { shapes, fixtures }: Replay): void {
+  for (const { guid, time: start, end, point, anchor } of effects) {
+    const at = guid === SAFE_PLACE.effect && anchor ? histories.get(anchor)?.pathPoints : undefined;
+    if (at && at.length >= 3) {
+      const place = { start, end, point: [at[0], at[1], at[2]] as [number, number, number], color: SAFE_PLACE.color, size: [SAFE_PLACE.radius] };
+      shapes.push(area({ ...place, opacity: 0.35, isGrowing: true }), area({ ...place, opacity: 0.95, isOutline: true }));
+    }
+    if (guid === GOLDEN_ORB.effect) {
+      const states = { times: [start, end], names: ["on", "off"] };
+      fixtures.push({ kind: "orb", ...standing([point[0], point[1], point[2] - GOLDEN_ORB.above]), states, radius: GOLDEN_ORB.radius, color: GOLDEN_ORB.color, secondColor: GOLDEN_ORB.veins });
+      shapes.push(area({ start, end, size: [GOLDEN_ORB.radius * 1.6], color: GOLDEN_ORB.color, opacity: 0.9, isOutline: true, point }));
+    }
+    if (guid === METEOR.effect) shapes.push(area({ start, end: start + METEOR.lasts, size: [METEOR.radius], startRadius: 120, growsFor: 500, color: "#ffb03c", opacity: 0.8, style: "sphere", point }));
   }
 }
 
@@ -160,7 +181,7 @@ export const qadimThePeerless: EncounterModule = {
   ],
 
   bosses: [GIANT],
-  effects: Object.values(EFFECTS),
+  effects: [...Object.values(EFFECTS), SAFE_PLACE.effect, GOLDEN_ORB.effect, METEOR.effect],
 
   adjust({ events, replay }) {
     const gadgets = findGadgets(events, ({ history }) => history.maxHealth === PYLON_HEALTH && history.states.times.length > 0);
@@ -173,6 +194,7 @@ export const qadimThePeerless: EncounterModule = {
     }
     addEffects(events, replay);
     addPylonRanges(events, replay);
+    addMeteors(events, replay);
     addCircles(replay);
     markTank(replay, FIXATED);
     const boss = replay.actors.find((actor) => actor.speciesId === PEERLESS);
