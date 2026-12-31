@@ -1079,6 +1079,22 @@ details.boss-card {
   background: rgba(96, 66, 34, 0.8);
 }
 
+.boss-compare {
+  white-space: nowrap;
+  align-self: flex-start;
+  padding: 6px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.boss-compare:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .boss-source {
   display: block;
   margin-top: 8px;

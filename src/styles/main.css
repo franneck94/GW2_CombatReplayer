@@ -3,6 +3,7 @@
 @import "./report-screen.css";
 @import "./hud.css";
 @import "./skill-bar.css";
+@import "./compare-screen.css";
 
 :root {
   --text: #f3ead8;

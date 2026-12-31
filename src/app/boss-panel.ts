@@ -1,4 +1,5 @@
 /* The bar of all bosses, and what is known about the chosen one */
+import { comparableOf, openCompareDialog } from "./compare-dialog.ts";
 import statsData from "../data/boss-stats.json" with { type: "json" };
 import { encounters, PROFESSION_COLORS, specIcon } from "../data/index.ts";
 import { element, formatTime, icon } from "../hud/dom.ts";
@@ -89,11 +90,12 @@ export class BossPanel {
   /** Of the numbers of the chosen boss */
   private mode = MODE_CHOICES[0];
   private logs: StatisticsLog[] = [];
+  private hidesFailed = false;
   private reading = "";
   private readonly modes = element(".boss-modes");
   private readonly back = element("button.boss-back", "← All bosses");
 
-  constructor(private readonly onSelect: () => void, private readonly onOpen: (path: string) => void) {
+  constructor(private readonly onSelect: () => void, private readonly onOpen: (path: string) => void, private readonly onCompare: (left: string, right: string) => void) {
     this.back.title = "Remove the choice of the boss and show all logs again";
     this.back.onclick = () => this.select(undefined);
     this.modes.setAttribute("aria-label", "Mode of the numbers");
@@ -173,7 +175,8 @@ export class BossPanel {
   }
 
   /** `logs` are those of the chosen boss that were read so far, `reading` says if there are more */
-  show(logs: StatisticsLog[], reading: string): void {
+  show(logs: StatisticsLog[], reading: string, hidesFailed: boolean): void {
+    this.hidesFailed = hidesFailed;
     this.logs = logs;
     this.reading = reading;
     this.draw();
@@ -214,6 +217,12 @@ export class BossPanel {
       link.rel = "noopener noreferrer";
       head.append(link);
     }
+    const compared = this.hidesFailed ? this.logs.filter(({ detail }) => detail.isKill) : this.logs;
+    const compare = element("button.boss-compare", "Compare two logs");
+    compare.disabled = comparableOf(compared).size === 0;
+    compare.title = compare.disabled ? "Needs two logs of the same mode" : "Both on their map, side by side";
+    compare.onclick = () => openCompareDialog(boss.name, compared, this.onCompare);
+    head.append(compare);
     const notice = reading ? [element("p.boss-reading", reading)] : [];
     if (logs.length === 0) {
       this.root.replaceChildren(this.back, this.modes, head, ...notice);

@@ -13,8 +13,6 @@ const FAR = 500;
 const INTERVAL = 400;
 /** The picture shows more than it has to, so that it still fits when the map moves. */
 const RESERVE = 1.35;
-/** In pixels of the page */
-const SIZE = 400;
 
 /** A square in the game, given by its middle */
 export interface MapArea {
@@ -40,6 +38,8 @@ export class ArenaMap {
     private readonly scene: Scene,
     private readonly arena: Arena,
     private readonly environment: Environment,
+    /** Of the picture, in pixels of the page */
+    private readonly pixels = 400,
   ) {
     for (const part of [arena.group, ...environment.lights]) part.traverse((object) => object.layers.enable(LAYER));
     this.camera.layers.set(LAYER);
@@ -72,7 +72,7 @@ export class ArenaMap {
     const { renderer, camera, environment, arena } = this;
     const canvas = renderer.domElement;
     const ratio = renderer.getPixelRatio();
-    const size = Math.floor(Math.min(SIZE * window.devicePixelRatio, canvas.width, canvas.height));
+    const size = Math.floor(Math.min(this.pixels * window.devicePixelRatio, canvas.width, canvas.height));
     if (size < 1) return;
     const reach = (area.length / 2) * METERS;
     Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach });

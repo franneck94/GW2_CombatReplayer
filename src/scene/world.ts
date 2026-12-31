@@ -9,6 +9,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { hitboxBorder, MIN_RADIUS } from "../replay/build/borders.ts";
 import type { ActorRole, GroundShape, Replay } from "../replay/model.ts";
 import { ActorView } from "./actors/actor-view.ts";
+import { idleActorsOf } from "./actors/presence.ts";
 import { ArenaMap } from "./arena-map.ts";
 import { Arena } from "./arena/arena.ts";
 import { Environment } from "./arena/environment.ts";
@@ -116,10 +117,9 @@ export class World {
     this.markers = new SquadMarkers(replay.squadMarkers);
     this.scene.add(arena.group, this.environment.group, this.markers.group, this.shapes.mesh, this.shapes.vines.group, this.links.mesh, this.lights.mesh, this.orbs.mesh, this.selection, this.targetRing, this.domes.group, this.portals.mesh, this.headMarks.group);
 
-    const active = new Set<number>([...replay.hits.sources, ...replay.hits.targets, ...replay.bosses]);
+    const idle = idleActorsOf(replay);
     this.views = replay.actors.map((actor) => {
-      const isActive = active.has(actor.id) || actor.casts.length > 0 || actor.side !== "enemy" || actor.maxHealth > 0;
-      return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), actor.kind !== "player" && !isActive);
+      return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), idle.has(actor.id));
     });
     for (const boss of replay.bosses) this.views[boss]?.prepare();
     this.skillLights = new SkillLights(replay, this.lights, this.orbs, (actor) => this.views[actor]?.place, (actor) => this.showsEffectsOf(actor), (...effect) => arena.sinkAt(...effect));

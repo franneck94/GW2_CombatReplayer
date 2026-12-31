@@ -92,6 +92,7 @@ function buildStanding({ isFastest, isMostDps, grades }: Standing): HTMLElement[
 }
 
 export interface OpenActions {
+  openCompare(left: string, right: string): void;
   openFile(file: File): void;
   openLocal(path: string): void;
   openReport(link: ReportLink): void;
@@ -108,7 +109,7 @@ export class OpenScreen {
     /* the search is not on the page while a boss is chosen */
     this.search.value = "";
     this.showLogs();
-  }, (path) => this.actions.openLocal(path));
+  }, (path) => this.actions.openLocal(path), (left, right) => this.actions.openCompare(left, right));
   private readonly settings = element(".open-settings");
   /** Like the reload, only there with a folder */
   private readonly rescan = element("button.rescan", "Rescan logs");
@@ -314,7 +315,7 @@ export class OpenScreen {
       });
     const read = readOf(found);
     this.standings = new Map([...standingsOf(readOf(this.logs))].map(([log, standing]) => [log.path!, standing]));
-    if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length));
+    if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length), this.hideFailed && this.modes.size > 0);
     else this.boss.root.hidden = true;
     if (!isList) {
       this.statistics.show(this.tab, read);

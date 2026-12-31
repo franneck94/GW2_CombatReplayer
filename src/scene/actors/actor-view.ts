@@ -1,5 +1,5 @@
 import { Vector3, type Raycaster, type Scene } from "three";
-import { smoothValueAt, valueAt } from "../../replay/tracks.ts";
+import { smoothValueAt } from "../../replay/tracks.ts";
 import type { Actor } from "../../replay/model.ts";
 import type { ActorPlace } from "../effects/skill-lights.ts";
 import type { FigureModel } from "../figure/figure.ts";
@@ -9,12 +9,9 @@ import { throwAround } from "./knocked.ts";
 import { Humanoid } from "./humanoid.ts";
 import { buildBody, buildPlayer, type BuiltBody } from "./looks.ts";
 import { heldAt, PoseReader } from "./pose.ts";
+import { presenceOf } from "./presence.ts";
 
 const FADE_SPEED = 5;
-/** Dead enemies stay for a moment. */
-const CORPSE_SECONDS = 3.5;
-/** For bosses that the recording player could not see */
-const LOST_OPACITY = 0.35;
 const PLAYER_HEIGHT = 1.94;
 const LARGE_BODY = 3;
 /** How long somebody takes to grow, in milliseconds */
@@ -71,7 +68,8 @@ export class ActorView {
 
   /** The time is in milliseconds, the elapsed time in seconds. After a jump in time nothing fades. */
   update(time: number, elapsed: number, isJump: boolean): void {
-    const target = this.isHidden || !this.isWanted ? 0 : this.targetOpacity(time);
+    let target = 0;
+    if (!this.isHidden && this.isWanted) ({ opacity: target, isPresent: this.isPresent } = presenceOf(this.actor, time, this.isBoss));
     this.pose = target > 0 ? this.reader.read(time) : undefined;
     const goal = this.pose && !this.isConcealed ? target : 0;
     this.opacity = isJump ? goal : this.opacity + Math.sign(goal - this.opacity) * Math.min(Math.abs(goal - this.opacity), elapsed * FADE_SPEED);
@@ -146,18 +144,5 @@ export class ActorView {
     }
     if (this.body?.loose) this.body.loose.visible = true;
     return this.built?.body;
-  }
-
-  private targetOpacity(time: number): number {
-    const { actor } = this;
-    this.isPresent = valueAt(actor.presence, time, 0) === 1;
-    if (actor.kind === "player") return 1;
-    if (time < actor.start || time > actor.end + 300) return 0;
-    if (actor.absent && valueAt(actor.absent, time, 0) === 1) return 0;
-    const isDead = valueAt(actor.life, time, 0) === 2;
-    if (isDead && time - actor.life.times[actor.life.times.length - 1] > CORPSE_SECONDS * 1000) return 0;
-    if (this.isPresent) return 1;
-    const comesBack = time < (actor.presence.times.at(-1) ?? 0);
-    return this.isBoss && comesBack ? LOST_OPACITY : 0;
   }
 }

@@ -1,0 +1,155 @@
+.compare-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #0e1212;
+}
+
+.compare-screen button,
+.compare-screen select,
+.compare-dialog button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel-solid);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.compare-controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+}
+
+.compare-controls .close {
+  margin-right: auto;
+}
+
+.compare-controls .play {
+  width: 44px;
+}
+
+.compare-sides {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+
+.compare-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.compare-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* the largest square that fits */
+.compare-map {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.compare-map .minimap {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+
+.compare-side .timeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+}
+
+/* both are played by the buttons above */
+.compare-side .timeline .controls button,
+.compare-side .timeline .controls select {
+  display: none;
+}
+
+.compare-side .timeline .controls:last-child {
+  display: none;
+}
+
+.compare-dialog {
+  max-height: 85vh;
+  overflow: hidden auto;
+  padding: 20px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--panel-solid);
+  color: var(--text);
+}
+
+.compare-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.compare-dialog h2 {
+  margin-top: 0;
+}
+
+.compare-modes,
+.compare-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compare-actions {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.compare-dialog [aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.compare-dialog button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.compare-columns {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.compare-columns fieldset {
+  max-height: 50vh;
+  overflow: hidden auto;
+  min-width: max-content;
+  padding-right: 28px;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--edge);
+}
+
+.compare-columns label {
+  display: flex;
+  gap: 10px;
+  padding: 3px 0;
+  white-space: nowrap;
+}
+
+.compare-columns label:has(:disabled) {
+  opacity: 0.4;
+}

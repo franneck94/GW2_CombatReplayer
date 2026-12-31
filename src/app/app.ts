@@ -1,5 +1,6 @@
 import { hasFlameRules, loadFlameRules } from "../flames/domain.ts";
 import { element } from "../hud/dom.ts";
+import { CompareScreen } from "./compare-screen.ts";
 import { FlameScreen } from "./flame-screen.ts";
 import { downloadLocalLog, downloadReport, linkOf, parseFlames, parseLog, parseReportLink, type ReportLink } from "./logs.ts";
 import { OpenScreen } from "./open-screen.ts";
@@ -16,6 +17,7 @@ export class App {
   private readonly loading = element(".loading", element(".spinner"), element("span"));
   private replayScreen: ReplayScreen | undefined;
   private flameScreen: FlameScreen | undefined;
+  private compareScreen: CompareScreen | undefined;
   private reportScreen: HTMLElement | undefined;
   /** Changes with everything that is opened or closed, so that a slow log does not appear after that. */
   private current = 0;
@@ -27,6 +29,7 @@ export class App {
       openReport: (link) => void this.openReport(link),
       openFlames: (path) => void this.openFlames(path),
       openPage: (link) => this.openPage(link),
+      openCompare: (left, right) => void this.openCompare(left, right),
     });
     this.loading.hidden = true;
     container.append(this.openScreen.root, this.loading);
@@ -55,7 +58,9 @@ export class App {
     const flames = parameters.get("flames");
     const report = parseReportLink(parameters.get("report") ?? "");
     const page = parameters.get("page") ?? "";
-    if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
+    const [left, right] = [parameters.get("compare"), parameters.get("with")];
+    if (left && right) await this.showCompare(left, right);
+    else if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
     else if (flames && hasFlameRules) await this.showFlames(flames);
     else if (report) await this.open(waitingFor(report), () => downloadReport(report), time, linkOf(report));
     else if (REPORT_PAGE.test(page)) this.showPage(page);
@@ -81,6 +86,30 @@ export class App {
   private async openReport(report: ReportLink): Promise<void> {
     history.pushState(undefined, "", `#report=${encodeURIComponent(linkOf(report))}`);
     await this.open(waitingFor(report), () => downloadReport(report), 0, linkOf(report));
+  }
+
+  private async openCompare(left: string, right: string): Promise<void> {
+    history.pushState(undefined, "", `#compare=${encodeURIComponent(left)}&with=${encodeURIComponent(right)}`);
+    await this.showCompare(left, right);
+  }
+
+  private showCompare(left: string, right: string): Promise<void> {
+    return this.present("Reading both logs", async (isOutdated) => {
+      const read = async (path: string) => parseLog(await downloadLocalLog(path));
+      const replays = await Promise.all([read(left), read(right)]);
+      if (isOutdated()) return;
+      const screen = await CompareScreen.create(replays, () => this.showLogs(), (percent) => {
+        if (!isOutdated()) this.loading.lastElementChild!.textContent = `Building the arenas ${percent}%`;
+      });
+      if (isOutdated()) {
+        screen.close();
+        return;
+      }
+      this.compareScreen = screen;
+      this.container.append(screen.root);
+      this.openScreen.root.hidden = true;
+      document.title = `Compare ${replays[0].name} · Combat Replayer`;
+    });
   }
 
   private openPage(link: string): void {
@@ -159,6 +188,8 @@ export class App {
     this.loading.hidden = true;
     this.replayScreen?.close();
     this.replayScreen = undefined;
+    this.compareScreen?.close();
+    this.compareScreen = undefined;
     this.flameScreen?.root.remove();
     this.flameScreen = undefined;
     this.reportScreen?.remove();
