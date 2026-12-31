@@ -19,6 +19,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
 - **Cerus:** the large orbs in logs without missile data, such as older CM and LCM logs. These show only the orbs that somebody caught.
 - **Cerus:** a burst on him or an embodiment when a large orb reaches them and gives stacks. In older logs, an orb that nobody touched shows only this burst.
+- **Cerus:** the orbs in logs with missile data are clearly visible, the large ones apart from the small ones, and stop where they were caught instead of flying on to him.
 
 ### Changed
 

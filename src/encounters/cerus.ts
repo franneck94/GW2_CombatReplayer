@@ -46,11 +46,12 @@ const LARGE_ORBS: { casts: number[]; isPermanent?: boolean; delays: Record<numbe
   /* the permanent Gluttony casts, but the hits say Cerus and the orbs fly to him */
   { casts: [72261, 72321], isPermanent: true, delays: { 72344: 80, 72351: 1080, 72348: 2080 } },
 ];
-/** The orbs fly level and straight to the caster at this speed, this far above his feet. */
-const ORB = { speed: 200, height: 56, longestFlight: 14_000 };
+/** The orbs fly level and straight to the caster at this speed, this far above his feet. The small ones are faster. */
+const ORB = { speed: 200, smallSpeed: 350, height: 56, longestFlight: 14_000 };
 /** Where they start, around the middle of the arena. A start outside of this is a wrong guess, like after a teleport. */
 const ARENA = { x: -6, y: -4059, nearest: 1700, farthest: 2100 };
 const LARGE_ORB_LOOK: OrbLook = { style: "ball", color: "#e0203c", radius: 45 };
+const SMALL_ORB_LOOK: OrbLook = { style: "ball", color: "#ff5a3c", radius: 15 };
 /**
  * An orb that nobody stopped gives whoever called it the charges it has left as Empowered, together with this effect.
  * In challenge mode it has one charge for each of three players, and it arrives this far from the middle of the caster.
@@ -136,6 +137,30 @@ function addSmashes(actor: Actor, shapes: GroundShape[]): void {
   }
 }
 
+/**
+ * The log aims an orb at its caster, but whoever touches it stops it, and those of a killable Gluttony fly on past it.
+ * So each one flies its own speed for as long as it lived.
+ */
+function aimOrbs({ replay }: EncounterContext): void {
+  const place = { x: 0, y: 0, z: 0 };
+  for (const missile of replay.missiles) {
+    const caster = replay.actors[missile.source];
+    if (caster?.speciesId !== CERUS && caster?.speciesId !== GLUTTONY) continue;
+    const isLarge = LARGE_ORBS.some(({ delays }) => missile.skill in delays);
+    if (!isLarge && !INSATIABLE_HUNGER.includes(missile.skill)) continue;
+    const { from, to, start, end } = missile;
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (length === 0) continue;
+    const share = ((isLarge ? ORB.speed : ORB.smallSpeed) * (end - start)) / 1000 / length;
+    positionAt(caster.path, start, place);
+    const height = place.z - ORB.height;
+    missile.from = [from[0], from[1], height];
+    missile.to = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, height];
+    missile.target = -1;
+    missile.look = isLarge ? LARGE_ORB_LOOK : SMALL_ORB_LOOK;
+  }
+}
+
 /** Older logs have no missiles, so the orbs are only known where players caught them: on their way from the edge to the caster. */
 function addCaughtOrbs({ events, replay, actorOf }: EncounterContext): CaughtOrb[] {
   const isCaster = (species: number | undefined) => species === CERUS || species === GLUTTONY;
@@ -215,7 +240,7 @@ function addArrivals({ events, replay, actorOf }: EncounterContext, orbs: Caught
     replay.shapes.push(area({ ...look, start: time - ARRIVAL_LOOK.closing, end: time, startRadius: ARRIVAL_LOOK.radius, kind: "doughnut", size: [ARRIVAL_LOOK.inner, ARRIVAL_LOOK.inner + ARRIVAL_LOOK.band], opacity: 0.9 }));
     replay.shapes.push(area({ ...look, start: time, end: time + ARRIVAL_LOOK.burst, startRadius: ARRIVAL_LOOK.inner, size: [ARRIVAL_LOOK.radius], opacity: 0.9, style: "burst" }));
     /* the burst is nearly white, so this gives it the colour of the orb */
-    replay.shapes.push(area({ ...look, start: time, end: time + ARRIVAL_LOOK.burst, startRadius: ARRIVAL_LOOK.inner, size: [ARRIVAL_LOOK.radius], opacity: 0.5 }));
+    replay.shapes.push(area({ ...look, start: time, end: time + ARRIVAL_LOOK.burst, startRadius: ARRIVAL_LOOK.inner, size: [ARRIVAL_LOOK.radius], opacity: 0.9 }));
   }
 }
 
@@ -237,6 +262,7 @@ export const cerus: EncounterModule = {
 
   adjust(context) {
     const { events, replay, guidOf } = context;
+    aimOrbs(context);
     addArrivals(context, addCaughtOrbs(context));
     const indicators = effectsOf(events, guidOf("TempleOfFebeEnviousGazeIndicator"));
     const walls = effectsOf(events, guidOf("TempleOfFebeEnviousGazeWall1"));

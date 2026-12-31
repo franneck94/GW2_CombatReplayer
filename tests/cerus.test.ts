@@ -81,8 +81,37 @@ describe("Cerus, orbs in logs without missiles", () => {
   });
 });
 
+describe("Cerus, orbs in logs with missiles", () => {
+  /** One that starts 1900 inches east of him, is aimed at him and is removed after a while */
+  const missile = (skill: number, lived = 5000): TestEvent[] => {
+    const common = { source: BOSS, skill, id: 1 };
+    const [from, to] = [[X + 1900, Y, Z - 90], [X, Y, Z - 90]].map((point) => point.map((value) => value / 10));
+    return [
+      { ...common, time: START + 6000, state: StateChange.MissileCreate, shorts: [24, ...from] },
+      { ...common, time: START + 6000, state: StateChange.MissileLaunch, target: BOSS, shorts: [24, ...to, ...from] },
+      { ...common, time: START + 6000 + lived, state: StateChange.MissileRemove },
+    ];
+  };
+
+  it("stops a large orb where it was caught and not at the caster", () => {
+    const [orb] = orbsOf(fight(1116).event(...missile(ORB)));
+    expect(orb).toMatchObject({ target: -1, start: 6000, end: 11_000, look: { radius: 45 } });
+    expect([orb.from, orb.to].map((point) => point.map(Math.round))).toEqual([[X + 1900, Y, Z - 56], [X + 900, Y, Z - 56]]);
+  });
+
+  it("lets a small orb fly its own speed, past the caster", () => {
+    const [orb] = orbsOf(fight(1116).event(...missile(72261, 6000)));
+    expect(orb.look?.radius).toBe(15);
+    expect(orb.to.map(Math.round)).toEqual([X - 200, Y, Z - 56]);
+  });
+
+  it("leaves other missiles alone", () => {
+    expect(orbsOf(fight(1116).event(...missile(9137))).map(({ look }) => look)).toEqual([undefined]);
+  });
+});
+
 /* the arena has a border of its own */
-const bursts = (shapes: { style?: string; color: string }[]) => shapes.filter(({ color }) => color === "#e0203c");
+const bursts = <T extends { color: string }>(shapes: T[]) => shapes.filter(({ color }) => color === "#e0203c");
 
 /** The effect on the caster and the charges of Empowered that an orb gives him when it arrives */
 const arrival = (time: number, charges: number, from = BOSS): TestEvent[] => [
