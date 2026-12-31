@@ -81,6 +81,7 @@ describe("Sabetha", () => {
   ])("shows %s", (_, buff, isGrowing, atTheEnd) => {
     const { shapes } = buildReplay(fight(15375).event(gain(PLAYER, buff, 2000, 3000), { ...gain(PLAYER, buff, 5000, 0), buffRemove: 1 }).read());
     expect(shapes.find((shape) => shape.start === 2000)!.isGrowing ?? false).toBe(isGrowing);
-    expect(shapes.filter((shape) => shape.start === 5000).map((shape) => shape.style)).toEqual(atTheEnd);
+    /* the blast starts when the circle is 90 % full */
+    expect(shapes.filter((shape) => shape.start === (isGrowing ? 4700 : 5000)).map((shape) => shape.style)).toEqual(atTheEnd);
   });
 });

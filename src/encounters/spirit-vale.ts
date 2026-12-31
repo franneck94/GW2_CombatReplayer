@@ -219,7 +219,8 @@ export const sabetha: EncounterModule = {
           /* no arrow for the sapper bomb, its circle is enough */
           if (!isExploding) continue;
           (player.marks ??= []).push({ start, end, color });
-          addExplosion(replay, player, end, radius, 2);
+          /* the blast starts when the circle is 90 % full */
+          addExplosion(replay, player, start + (end - start) * 0.9, radius, 2);
         }
       }
     }
