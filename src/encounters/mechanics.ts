@@ -661,10 +661,22 @@ function sacrificeMarks({ replay }: EncounterContext): Highlight[] {
   return replay.actors.flatMap((actor) => (actor.kind === "player" ? timesWith(actor, SACRIFICE).map(({ start, end }) => ({ name: "Defiance bar (Sacrifice)", start, end, color: "#5fe8ec", players: [actor.id] })) : []));
 }
 
+/** The ghosts of the split phases of Gorseval */
+const CHARGED_SOUL = 15434;
+
+/** When each of them was killed */
+function soulMarks({ replay }: EncounterContext): Highlight[] {
+  return replay.actors.flatMap(({ speciesId, life: { times, values } }) => {
+    const time = speciesId === CHARGED_SOUL ? times[values.indexOf(LifeState.Dead)] : undefined;
+    return time === undefined ? [] : [{ name: "Soul killed", start: time, end: time, color: "#ff9a3c" }];
+  });
+}
+
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
   Deimos: oilMarks,
+  Gorseval: soulMarks,
   Sabir: sabirMarks,
   Xera: portMarks,
   KeepConstruct: constructMarks,
