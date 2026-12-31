@@ -6,41 +6,17 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
-- **Damage meter:** a click on the damage of a player opens a window like that of arcdps, with a graph of their DPS, the damage of each skill, and numbers such as critical hits, flanking and cancelled skills. Another click closes it.
-- **Reports:** **Open here** next to the link of an uploaded log shows its report of dps.report in the app.
-- **Screenshots:** the 📷 in the timeline copies a picture of the window with the interface and names to the clipboard, with a small watermark of the replayer at the top.
-- **Setting:** how many seconds the arrow keys and the buttons beside play go back and forward, 5 unless changed.
-- **Greer:** a 2 or 3 above the player with a green circle tells how many have to stand in it.
+- **Damage meter:** click a player's damage for a detail window like in arcdps.
+- **Reports:** **Open here** shows the dps.report of an uploaded log in the app.
+- **Screenshots:** 📷 in the timeline copies the window to the clipboard.
+- **Setting:** how far the arrow keys skip.
 
 ### Changed
 
-- **Skills:** the tooltip of a skill looks like in the game, with the symbol of each fact, what boons and conditions do, and healing and barrier. The damage is that of all hits together, still as a factor, and all texts are in English.
-- **Filters:** the character or account name of a player has its own field in the filters of the list of logs, and is no longer part of the search.
-- **Greer:** the green circles are filled with green from the start, and still show when they go off.
-- **Broken King:** the circles of Hailstorm that players stand in are green, and the icy Numbing Breach is blue.
-- **Arenas:** new scenery after the game, with true shapes and heights:
-  - **Training area:** the cavern of the golems with its waterfalls, shining mushrooms, the old tree and the terrace of the asura with its console, forge and holograms.
-  - **Icebrood Saga:** the frozen lake of the Icebrood Construct, the hall of Voice and Claw, Fraenir and the Boneskinner, the ice cave of the Whisper of Jormag, and the battlefield of the Cold War below its broken bridge.
-  - **End of Dragons:** the cave of the Aetherblade Hideout, the three rooms of the Xunlai Jade Junkyard, the roofs of Kaineng Overlook, the Harvest Temple on its tower, and Old Lion's Court.
-  - **Secrets of the Obscure:** the domed hall of the Cosmic Observatory between its globes, and the cathedral around the Temple of Febe.
-  - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
-  - **Wintersday:** the ice cave of Freezie.
-- **Broken King:** a new model after the real one, made of loose ice crystals with a crown and a staff.
-- **Deimos:** a new model after the real one, in its true size: he crouches under a mane of bony plates with four horns and lanterns, the arms of prisoners hold on to his chest, and he swings two spiked maces. The giant of the last phase looks like him, and the one in the Lonely Tower has his two long arms with claws.
-- **Deimos:** for Annihilate he bends far back, leaps ahead and slams both maces down when the slices hit, like in the game.
-- **Training golems:** the kitty golems look like the ones in the game, with their blue plates, ears and whiskers, and the larger ones have their real size.
-- **Mount Balrior:** Reeg, Gree and Ereg are a bit smaller and Decima is a bit larger. The fumarollers, ventshots and blight beasts are much larger, and some ventshots no longer look like fumarollers. Decima carries her arms in front of her instead of spreading them.
-- **Dhuum:** holds his scythe with both hands apart on the pole and the blade out at his side, and sweeps with it.
-- **Minions of players:** the flesh golem and the jade mech look like the ones in the game, the golem hunched with its comb and bare ribs, and the mech with its helmet, horns and jade blades.
-
-### Fixed
-
-- **Samarog:** he swings his spear for Prisoner Sweep.
-- **Deimos:** the slice of Annihilate is also shown in the demonic realm, and Greed and Pride look like the ghosts that they are.
-- **Deimos:** in the last phase the damage numbers are in front of him and no longer below the platform.
-- **Deimos:** the cage in the middle disappears when the last chain breaks, and Saul stands there from then on.
-- **Xera:** the ley lines between the platforms are straight, and her clone at the start looks like her.
-- **Matthias:** the fountains at the edge are half circles.
+- **Skills:** skillbar tooltips look like in the game.
+- **Filters:** player names have their own field and are no longer part of the standard log search.
+- **Arenas:** updated training area, Icebrood Construct, Voice and Claw, Fraenir, Boneskinner, Whisper of Jormag, Cold War, Aetherblade Hideout, Xunlai Jade Junkyard, Kaineng Overlook, Harvest Temple, Old Lion's Court, Cosmic Observatory, Temple of Febe, Guardian's Glade and Freezie.
+- **Bosses:** updated Samarog, Deimos, Broken King, Dhuum, Matthias, Xera, Greer, Decima, the training golems, flesh golem and jade mech.
 
 ## 0.7.0
 
