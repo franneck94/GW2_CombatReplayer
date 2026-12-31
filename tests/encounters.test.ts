@@ -279,6 +279,11 @@ describe("Dhuum", () => {
     expect([...boss.path.points.subarray(last * 3, last * 3 + 3)]).toEqual([16964, 669, -6225]);
   });
 
+  it("has wind rushing into him for as long as his Cataclysmic Cycle", () => {
+    const { fixtures } = buildReplay(atThrone().event(...cast(48398, 20_000, 33_500)).read());
+    expect(fixtures.filter((fixture) => fixture.kind === "inflow").map((fixture) => fixture.states)).toEqual([{ times: [20_000, 33_500], names: ["on", "off"] }]);
+  });
+
   it("shows the bomb above the head until it goes off", () => {
     const { actors } = buildReplay(atThrone().event(gain(PLAYER, 47646, 2000, 13_000), lose(PLAYER, 47646, 9000)).read());
     expect(actors.find((actor) => actor.kind === "player")!.countdowns).toEqual([{ start: 2000, end: 9000, zero: 15_000, title: "Bomb" }]);

@@ -11,6 +11,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Dhuum:** in the challenge mode, the timeline shows when Ender's Echo picks up a player, until the ritual at 15 %.
 - **Adina:** the timeline shows while her walls of stone rotate.
 - **Dhuum:** he sinks into the ground and comes out again for Death Mark.
+- **Dhuum:** wind rushes into him during Cataclysmic Cycle.
 - **Samarog and Xera:** the timeline shows when their defiance bar is up.
 - **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
 - **Slothasor:** players knocked by Tantrum have no stars above their head anymore.

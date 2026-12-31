@@ -39,6 +39,9 @@ const BLAST = { radius: 720, duration: 700 };
 /** The soul leaves or comes back this long before or after the buff, to take the place of the body from there. */
 const SPLIT = { before: 600, duration: 1600, radius: 110, width: 34, color: "#7dffd2" };
 
+/** Cataclysmic Cycle: he pulls everybody in. The radius is how far the wind is drawn, not how far it pulls. */
+const SUCK = { skill: 48398, radius: 1500 };
+
 /** It walks through the hall and picks up whoever gets too near. The radius is from Elite Insights. */
 const ECHO = { species: 19628, radius: 120, pickup: 49125, color: "#5cffc8" };
 /** Two players who are chained together, in three steps */
@@ -110,6 +113,17 @@ function addPillar(replay: Replay): void {
   if (spans.length === 0) return;
   const states = { times: spans.flatMap(({ start, end }) => [start, end]), names: spans.flatMap(() => ["on", "off"]) };
   replay.fixtures.push({ kind: "pillar", ...standing(PILLAR), to: [PILLAR[0], PILLAR[1], PILLAR_TOP], radius: PILLAR_RADIUS, states });
+}
+
+function addSuck(replay: Replay): void {
+  const place = { x: 0, y: 0, z: 0 };
+  for (const boss of replay.actors.filter((actor) => actor.speciesId === DHUUM)) {
+    for (const { skill, start, end } of boss.casts) {
+      if (skill !== SUCK.skill || !positionAt(boss.path, start, place)) continue;
+      const states = { times: [start, end], names: ["on", "off"] };
+      replay.fixtures.push({ kind: "inflow", ...standing([place.x, place.y, place.z]), radius: SUCK.radius, states });
+    }
+  }
 }
 
 function addBombs(replay: Replay): void {
@@ -189,6 +203,7 @@ export const dhuum: EncounterModule = {
     replay.bosses = replay.bosses.filter((id) => replay.actors[id].speciesId !== REAPER);
     addThrone(replay);
     addPillar(replay);
+    addSuck(replay);
     addBombs(replay);
     addEcho(replay);
     addMessengerLinks(context);
