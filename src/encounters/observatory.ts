@@ -1,7 +1,7 @@
 /* The strike of Secrets of the Obscure in the Cosmic Observatory: Dagda */
 import type { Actor, Replay } from "../replay/model.ts";
 import { areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
-import { area, timesWith } from "./tools.ts";
+import { area, findGadgets, standing, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const DAGDA = 25705;
@@ -22,6 +22,30 @@ const ON_PLAYERS = new Map([
   ["BDF708225224C64183BA3CE2A609D37F", { radius: 285, duration: 5000, color: "#ff6400" }],
   ["3EEDE16455C8C8449237BCC77F107548", { radius: 160, duration: 6250, color: "#2fc45a" }],
 ]);
+
+/** The balls of light that players pick up, and throw with the special action key. One that nobody takes goes out after about 11 s. */
+const LIGHT = { width: 8, health: 14_940, longest: 20_000, radius: 32, color: "#fff3b0", veins: "#ffd24a" };
+/** Challenge mode: the players who are chosen get a number, in the order in which the attack goes for them. */
+const TARGET_ORDER = [
+  [65869, "one"], [65088, "two"], [64377, "three"], [64999, "four"], [65717, "five"],
+] as const;
+
+function showLights({ events, replay }: EncounterContext): void {
+  for (const { agent, point } of findGadgets(events, ({ agent, history }) => agent.hitboxWidth === LIGHT.width && history.maxHealth === LIGHT.health)) {
+    const [start, end] = [agent.start - events.origin, agent.end - events.origin];
+    if (end - start > LIGHT.longest) continue;
+    replay.fixtures.push({ kind: "orb", ...standing(point), states: { times: [start, end], names: ["on", "off"] }, radius: LIGHT.radius, color: LIGHT.color, secondColor: LIGHT.veins });
+    replay.shapes.push(area({ start, end, size: [LIGHT.radius * 2], color: LIGHT.veins, opacity: 0.8, isOutline: true, point }));
+  }
+}
+
+function showTargetOrder({ replay }: EncounterContext): void {
+  for (const player of playersOf(replay)) {
+    for (const [buff, symbol] of TARGET_ORDER) {
+      for (const span of timesWith(player, buff)) (player.marks ??= []).push({ ...span, color: "#ffb02a", symbol });
+    }
+  }
+}
 
 function showCircles({ events, replay, actorOf }: EncounterContext): void {
   for (const { guid, anchor, time, end } of events.effects) {
@@ -76,6 +100,8 @@ export const cosmicObservatory: EncounterModule = {
       showNebula(context.replay, dagda);
     }
     showCircles(context);
+    showLights(context);
+    showTargetOrder(context);
     showStars(context);
   },
 };

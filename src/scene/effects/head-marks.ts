@@ -61,10 +61,13 @@ function shardShape(): Shape {
   return shape;
 }
 
-/** The numbers 2 and 3, half a meter high in the middle of their disc */
+/** The numbers 1 to 5, half a meter high in the middle of their disc */
 const DIGITS = {
+  one: [[0.15, 0], [0.37, 0], [0.37, 0.8], [0.22, 0.8], [0.06, 0.66], [0.15, 0.55]],
   two: [[0, 0], [0.5, 0], [0.5, 0.16], [0.16, 0.16], [0.16, 0.32], [0.5, 0.32], [0.5, 0.8], [0, 0.8], [0, 0.64], [0.34, 0.64], [0.34, 0.48], [0, 0.48]],
   three: [[0, 0], [0.5, 0], [0.5, 0.8], [0, 0.8], [0, 0.64], [0.34, 0.64], [0.34, 0.48], [0.1, 0.48], [0.1, 0.32], [0.34, 0.32], [0.34, 0.16], [0, 0.16]],
+  four: [[0.32, 0], [0.5, 0], [0.5, 0.8], [0.32, 0.8], [0.32, 0.48], [0.16, 0.48], [0.16, 0.8], [0, 0.8], [0, 0.32], [0.32, 0.32]],
+  five: [[0, 0], [0.5, 0], [0.5, 0.48], [0.16, 0.48], [0.16, 0.64], [0.5, 0.64], [0.5, 0.8], [0, 0.8], [0, 0.32], [0.34, 0.32], [0.34, 0.16], [0, 0.16]],
 };
 const DISC = 0.42;
 const DIGIT_SCALE = 0.65;
@@ -80,7 +83,7 @@ export class HeadMarks {
 
   constructor(actors: Actor[]) {
     const [arrow, shard] = [new ShapeGeometry(arrowShape()), new ShapeGeometry(shardShape())];
-    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()), orb: new ShapeGeometry(orbShape()), two: digitGeometry("two"), three: digitGeometry("three") };
+    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()), orb: new ShapeGeometry(orbShape()), one: digitGeometry("one"), two: digitGeometry("two"), three: digitGeometry("three"), four: digitGeometry("four"), five: digitGeometry("five") };
     const layer = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
     const edge = new MeshBasicMaterial({ ...layer, color: "#06240c" });
     this.signs = actors.flatMap(({ id, marks }) => {
@@ -104,7 +107,7 @@ export class HeadMarks {
       if (!mark || !place) continue;
       color.color.set(mark.color);
       const symbol = mark.symbol ?? "arrow";
-      const isNumber = symbol === "two" || symbol === "three";
+      const isNumber = symbol in DIGITS;
       front.geometry = this.shapes[symbol];
       back.geometry = isNumber ? this.disc : front.geometry;
       /* the edge around the sign: the small shard needs a relatively wider one */

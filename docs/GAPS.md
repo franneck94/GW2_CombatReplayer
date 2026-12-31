@@ -6,7 +6,6 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Reported on 31 December
 
-- **Dagda:** the items that players pick up and throw with the special action key are not shown. In the CM the number mechanic is not seen.
 - **Greer, mechanics:** the spread with the red circle (corruption) is not counted.
 - **Deimos:** in the last phase there are no damage numbers.
 - **Mursaat Overseer:** the blue field mechanic is not shown.

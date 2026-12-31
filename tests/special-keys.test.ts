@@ -36,3 +36,11 @@ describe("special action keys", () => {
     expect(keysOf(fight(15438))).toBeUndefined();
   });
 });
+
+describe("Dagda", () => {
+  it("numbers the players in the order of the target buffs", () => {
+    const buff = { source: BOSS, target: PLAYER, skill: 65088, buff: 1, id: 65088, value: 8000 };
+    const replay = buildReplay(fight(25705).event({ ...buff, time: START + 2000 }, { ...buff, source: PLAYER, time: START + 9000, value: 0, buffRemove: 1 }).read());
+    expect(replay.actors.find((actor) => actor.kind === "player")!.marks).toMatchObject([{ start: 2000, end: 9000, symbol: "two" }]);
+  });
+});

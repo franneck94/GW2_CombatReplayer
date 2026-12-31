@@ -25,6 +25,7 @@ const RULES: Record<string, Rule[] | undefined> = {
   ConjuredAmalgamate: [{ skill: 52325, buff: 52667 }, { skill: 52780, name: "Conjured Protection", buff: 52754 }],
   Sabir: [{ skill: 0, name: "Flash Discharge", buff: 56123 }],
   QadimThePeerless: [{ skill: 56201, buff: 56434 }, { skill: 56333, buff: 56243 }, { skill: 56168, onlyUsers: true }],
+  CosmicObservatory: [{ skill: 70607, name: "Purifying Light", buff: 70525 }],
   UraTheSteamshrieker: [{ skill: 74788, name: "Special action", onlyUsers: true }],
 };
 
