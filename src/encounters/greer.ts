@@ -1,7 +1,7 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
 import type { RawEffect } from "../replay/build/events.ts";
 import type { Actor, GroundShape, Missile, OrbLook, Replay } from "../replay/model.ts";
-import { facingAt, indexAt, StepTrackBuilder } from "../replay/tracks.ts";
+import { facingAt, indexAt, positionAt, StepTrackBuilder } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
 import { area, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -96,13 +96,22 @@ function flownBy({ from, to, start, end }: Missile, speed: number): Missile["to"
   return from.map((value, axis) => value + (to[axis] - value) * part) as Missile["to"];
 }
 
+/** The log has them at the height of the body that sends them out, but they fly along the ground. */
+function skimGround(missile: Missile, caster: Actor | undefined): void {
+  missile.look = LOOKS.miasma;
+  const feet = { x: 0, y: 0, z: 0 };
+  if (!caster || !positionAt(caster.path, missile.start, feet)) return;
+  const height = feet.z - LOOKS.miasma.radius * 2;
+  [missile.from, missile.to] = [[missile.from[0], missile.from[1], height], [missile.to[0], missile.to[1], height]];
+}
+
 function showOrbs(replay: Replay, effects: RawEffect[]): void {
   replay.missiles = replay.missiles.filter(({ skill, target }) => !BLOBS.includes(skill) || target >= 0);
   for (const missile of replay.missiles) {
     if (missile.skill === EMPOWERING.skill) Object.assign(missile, { look: LOOKS.empowering, to: flownBy(missile, EMPOWERING.speed), target: -1 });
     else if (BLOBS.includes(missile.skill)) missile.look = LOOKS.blob;
     else if (SEEDS.includes(missile.skill)) missile.look = LOOKS.seed;
-    else if (MIASMA.includes(missile.skill)) missile.look = LOOKS.miasma;
+    else if (MIASMA.includes(missile.skill)) skimGround(missile, replay.actors[missile.source]);
   }
   for (const { guid, time, end, point: [x, y, z] } of effects) {
     if (guid !== SOURCE_BLOB.effect || end <= time) continue;
