@@ -25,9 +25,6 @@ electronLanguages: en-US
 win:
   icon: desktop/icon.png
   target:
-    - nsis
     - portable
-nsis:
-  artifactName: GW2-Combat-Replayer-Setup.${ext}
 portable:
   artifactName: GW2-Combat-Replayer-Portable.${ext}

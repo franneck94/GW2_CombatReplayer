@@ -127,3 +127,47 @@ export function ownSpecsOf(logs: StatisticsLog[]) {
   }
   return [...specs.values()];
 }
+
+/** With fewer kills to compare with, there is no grade */
+const GRADED_KILLS = 5;
+/** Who gave less than this did not play for the boons, in percent */
+const BOON_ROLE = 10;
+
+export interface Standing {
+  /** The fastest kill of this boss in this mode */
+  isFastest?: boolean;
+  /** The most damage per second of the kills of this boss in this mode with this specialization */
+  isMostDps?: boolean;
+  /** Among the own kills that compare, the share that is at least this good, from 0 to 1 */
+  grades: { name: "DPS" | "Boons" | "Mechanics"; share: number; kills: number }[];
+}
+
+/** Records and grades of the kills, compared only with the other logs that are given */
+export function standingsOf(logs: StatisticsLog[]): Map<StatisticsLog, Standing> {
+  const kills = logs.filter(({ detail }) => detail.isKill);
+  const standings = new Map(kills.map((log) => [log, { grades: [] } as Standing]));
+  /* `valueOf` is higher for better, undefined to leave a log out. `use` gets how many are better. */
+  const rank = (keyOf: (log: StatisticsLog) => string | undefined, valueOf: (log: StatisticsLog) => number | undefined, use: (standing: Standing, better: number, count: number) => void) => {
+    const groups = new Map<string, [StatisticsLog, number][]>();
+    for (const log of kills) {
+      const [key, value] = [keyOf(log), valueOf(log)];
+      if (key !== undefined && value !== undefined) entry(groups, key, (): [StatisticsLog, number][] => []).push([log, value]);
+    }
+    for (const group of groups.values()) {
+      const values = group.map(([, value]) => value).sort((a, b) => b - a);
+      for (const [log, value] of group) use(standings.get(log)!, values.indexOf(value), values.length);
+    }
+  };
+  const boss = ({ bossName, detail }: StatisticsLog) => `${bossName}|${detail.mode}`;
+  const spec = (log: StatisticsLog) => (log.detail.own ? `${boss(log)}|${log.detail.own.spec}` : undefined);
+  const grade = (name: Standing["grades"][number]["name"]) => (standing: Standing, better: number, count: number) => {
+    if (count >= GRADED_KILLS) standing.grades.push({ name, share: (better + 1) / count, kills: count });
+  };
+  /* the only kill is not a record */
+  rank(boss, ({ detail }) => -detail.length, (standing, better, count) => (standing.isFastest = better === 0 && count > 1));
+  rank(spec, ({ detail }) => detail.own?.dps, (standing, better, count) => (standing.isMostDps = better === 0 && count > 1));
+  rank(spec, ({ detail }) => detail.own?.dps, grade("DPS"));
+  rank(spec, ({ detail }) => (detail.own && detail.own.boons >= BOON_ROLE ? detail.own.boons : undefined), grade("Boons"));
+  rank(boss, ({ detail }) => (detail.own?.mechanics === undefined ? undefined : -detail.own.mechanics), grade("Mechanics"));
+  return standings;
+}

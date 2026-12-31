@@ -10,6 +10,7 @@ import { categoryOf, LogFilters } from "./log-filters.ts";
 import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 import { StatisticsView } from "./statistics-view.ts";
+import { standingsOf, type Standing } from "./statistics.ts";
 import { Uploads } from "./uploads.ts";
 
 /** The latest days are open until they have this many logs, older ones are closed */
@@ -79,6 +80,17 @@ function buildSquad(players: LogPlayer[]): HTMLElement[] {
   });
 }
 
+/** The records of a kill and its best grade, the others are in the tooltip */
+function buildStanding({ isFastest, isMostDps, grades }: Standing): HTMLElement[] {
+  const top = (share: number) => `top ${Math.max(1, Math.round(share * 100))} %`;
+  const records = [...(isFastest ? ["★ Time"] : []), ...(isMostDps ? ["★ DPS"] : [])].map((text) => element("span.record", text));
+  if (grades.length === 0) return records;
+  const best = grades.reduce((a, b) => (b.share < a.share ? b : a));
+  const grade = element("span.grade", `${best.name} ${top(best.share)}`);
+  grade.title = ["Compared with your own kills of this boss in this mode:", ...grades.map(({ name, share, kills }) => `${name}: ${top(share)} of ${kills}${name === "Mechanics" ? " (fewer hits and picks are better)" : " with this specialization"}`)].join("\n");
+  return [...records, grade];
+}
+
 export interface OpenActions {
   openFile(file: File): void;
   openLocal(path: string): void;
@@ -110,6 +122,8 @@ export class OpenScreen {
     this.showFolder(folder);
   });
   private logs: ListedLog[] = [];
+  /** By path, of all logs that were read so far */
+  private standings = new Map<string, Standing>();
   /** The days that were opened or closed by hand */
   private readonly openDays = new Map<string, boolean>();
   private readonly details = new LogDetails((message) => {
@@ -291,13 +305,15 @@ export class OpenScreen {
       return searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
     };
     const listed = this.logs.filter((log) => this.more.fits(log) && (!hasBoss || this.boss.fits(log.bossId)) && (this.modes.size > 0 || log.category === "Golems"));
-    /* names, the mode and the result are only known from reading the logs */
-    const isFiltered = !isList || hasBoss || searches.length > 0 || player !== "" || this.modes.size < MODES.length || this.hideFailed;
-    const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
-    const read = found.flatMap((log) => {
-      const detail = this.details.peek(log);
-      return detail ? [{ bossName: log.bossName, path: log.path, date: log.date, detail }] : [];
-    });
+    /* all of them are read, as records and grades compare with the other logs */
+    const found = this.filterByDetail(listed, matches);
+    const readOf = (logs: ListedLog[]) =>
+      logs.flatMap((log) => {
+        const detail = this.details.peek(log);
+        return detail ? [{ bossName: log.bossName, path: log.path, date: log.date, detail }] : [];
+      });
+    const read = readOf(found);
+    this.standings = new Map([...standingsOf(readOf(this.logs))].map(([log, standing]) => [log.path!, standing]));
     if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length));
     else this.boss.root.hidden = true;
     if (!isList) {
@@ -313,7 +329,7 @@ export class OpenScreen {
     }
     /* while logs are still read, the note says so */
     const onlyFailed = found.length > 0 && shown.length === 0;
-    if (!isFiltered || onlyFailed) setText(this.note, this.logs.length > 0 && shown.length === 0 ? "No log fits your search." : "");
+    if (onlyFailed) setText(this.note, "No log fits your search.");
     let before = 0;
     const days = [...byDay].flatMap(([day, logs]) => {
       const isOpen = this.openDays.get(day) ?? before < OPEN_LOGS;
@@ -377,7 +393,8 @@ export class OpenScreen {
     const mode = element("span.mode");
     const length = element("span.length");
     length.title = "Length of the fight";
-    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.bossName), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
+    const standing = this.standings.get(log.path);
+    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.bossName), ...(standing ? buildStanding(standing) : []), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     this.details.ask(log, (detail) => {
       if (!detail) return;
       const { mode: name, length: milliseconds, isKill } = detail;

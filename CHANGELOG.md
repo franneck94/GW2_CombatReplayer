@@ -7,6 +7,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Added
 
 - **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.
+- **Start page:** kills with your fastest time or highest damage per second get a ★, and others a grade among your own kills, for damage, boons or mechanics. The logs are read once more for this.
 - **Statistics:** a chart of the kills and failures in each balance patch.
 - **Start page:** a button next to the settings deletes what was read from the logs and reads them all again, after asking.
 - **Statistics:** the specializations show only your own at first, with how often you played each. Untick "Only mine" for those of everyone.
@@ -16,10 +17,12 @@ What changed for each version of the GW2 Combat Replayer.
 - **Replay:** CM or LCM next to the boss, its health on the timeline, and the progress while the arena is built.
 - **Flames:** also shows the table of the Mechanics tab.
 - **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
+- **Cerus:** the large orbs in logs without missile data, such as older CM and LCM logs. These show only the orbs that somebody caught.
+- **Cerus:** a burst on him or an embodiment when a large orb reaches them and gives stacks. In older logs, an orb that nobody touched shows only this burst.
 
 ### Changed
 
-- **Desktop app:** the names of the `.exe` files have no version number anymore.
+- **Desktop app:** there is only the portable version anymore, without an installer, and the name of its `.exe` file has no version number.
 
 - **Start page:** the duration of a boss also shows the slowest kill, and a click on the best, median or slowest kill opens its replay.
 - **Players and guilds:** list the 100 who are in the most logs, without your own accounts. The search still finds all of them. The logs are read once more for this.

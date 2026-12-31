@@ -547,6 +547,22 @@ button.primary:hover {
   font-weight: 500;
 }
 
+/* your own records and grades of a kill */
+.log .record,
+.log .grade {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.log .record {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.log .grade {
+  color: var(--muted);
+}
+
 /* the mode of the fight, empty until the log was read */
 .log .mode {
   width: 42px;

@@ -1,9 +1,9 @@
 /* Temple of Febe: Cerus and his embodiments, who all use the same attacks */
 import type { Events, RawEffect } from "../replay/build/events.ts";
-import type { Actor, Cast, GroundShape, Link, StateTrack } from "../replay/model.ts";
-import { facingAt } from "../replay/tracks.ts";
+import type { Actor, Cast, GroundShape, Link, Missile, OrbLook, StateTrack } from "../replay/model.ts";
+import { facingAt, positionAt } from "../replay/tracks.ts";
 import { area, timesWith } from "./tools.ts";
-import type { EncounterModule } from "./types.ts";
+import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const ENVIOUS_GAZE = [69814, 70790];
 const ENVIOUS_GAZE_EMPOWERED = [69601, 70538];
@@ -25,6 +25,8 @@ const STATES: [name: string, skills: number[]][] = [
 ];
 
 const CERUS = 25989;
+/** The embodiment whose orbs a player can catch, too */
+const GLUTTONY = 25677;
 /** He has this while the embodiments are there instead of him (Invulnerability). */
 const SPLIT = 69722;
 /** He and his embodiments */
@@ -34,6 +36,37 @@ const EMBODIMENTS = new Set([CERUS, 25967, 26049, 26034, 25677, 25700, 25686]);
 const WALL = { length: 2030, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
 const RAGE = { hit: 5520, radius: 1000, empoweredRadius: 1250, burst: 650, waves: 3 };
 const SMASH = { hit: 765, radius: 2050, burst: 700 };
+
+/** A player has it after they caught one of the large orbs. */
+const INSATIABLE = 70253;
+/** When each large orb of a cast starts, in ms after the start of the cast, measured in logs with missile events. */
+const LARGE_ORBS: { casts: number[]; isPermanent?: boolean; delays: Record<number, number> }[] = [
+  { casts: [70385, 71224], delays: { 70792: 80, 70091: 1080, 69544: 2080 } },
+  { casts: [69728, 69538], delays: { 70503: 80, 70031: 840, 69861: 1600, 70880: 2360, 70384: 3080 } },
+  /* the permanent Gluttony casts, but the hits say Cerus and the orbs fly to him */
+  { casts: [72261, 72321], isPermanent: true, delays: { 72344: 80, 72351: 1080, 72348: 2080 } },
+];
+/** The orbs fly level and straight to the caster at this speed, this far above his feet. */
+const ORB = { speed: 200, height: 56, longestFlight: 14_000 };
+/** Where they start, around the middle of the arena. A start outside of this is a wrong guess, like after a teleport. */
+const ARENA = { x: -6, y: -4059, nearest: 1700, farthest: 2100 };
+const LARGE_ORB_LOOK: OrbLook = { style: "ball", color: "#e0203c", radius: 45 };
+/**
+ * An orb that nobody stopped gives whoever called it the charges it has left as Empowered, together with this effect.
+ * In challenge mode it has one charge for each of three players, and it arrives this far from the middle of the caster.
+ */
+const ARRIVAL = { effect: "D8674E088ABB26409F0137230C524D29", empowered: 69550, charges: 3, distance: 90, tolerance: 500 };
+/** A ring that closes in on the caster, and then a burst */
+const ARRIVAL_LOOK = { closing: 700, burst: 600, radius: 600, inner: 100, band: 80 };
+
+interface CaughtOrb {
+  missile: Missile;
+  catches: number;
+  /** When it would reach the caster */
+  arrival: number;
+  /** Where it is at a time */
+  placeAt: (time: number) => [number, number, number];
+}
 
 const isOneOf = (cast: Cast, ...lists: number[][]) => lists.some((list) => list.includes(cast.skill));
 
@@ -103,6 +136,89 @@ function addSmashes(actor: Actor, shapes: GroundShape[]): void {
   }
 }
 
+/** Older logs have no missiles, so the orbs are only known where players caught them: on their way from the edge to the caster. */
+function addCaughtOrbs({ events, replay, actorOf }: EncounterContext): CaughtOrb[] {
+  const isCaster = (species: number | undefined) => species === CERUS || species === GLUTTONY;
+  if (events.missiles.some(({ source }) => isCaster(source?.speciesId))) return [];
+  const hits = events.hits.filter(({ source, skill }) => isCaster(source?.speciesId) && LARGE_ORBS.some(({ delays }) => skill in delays));
+  if (hits.length === 0) return [];
+  const casts = replay.actors.filter(({ speciesId }) => isCaster(speciesId)).flatMap((actor) => actor.casts.map((cast) => ({ actor, cast })));
+  const at = (actor: Actor, time: number) => {
+    const point = { x: 0, y: 0, z: 0 };
+    positionAt(actor.path, time, point);
+    return point;
+  };
+
+  /* one orb for each skill of a cast, which up to three players catch one after another */
+  const orbs = new Map<string, { source: Actor; skill: number; launch: number; centre: ReturnType<typeof at>; catches: { x: number; y: number; time: number }[] }>();
+  for (const { buff, time, target } of events.buffApplies) {
+    if (buff !== INSATIABLE) continue;
+    const hit = hits.find((entry) => entry.target === target && Math.abs(entry.time - time) <= 5);
+    const [player, source] = [actorOf(target), actorOf(hit?.source)];
+    if (!hit || !player || !source) continue;
+    const table = LARGE_ORBS.find(({ delays }) => hit.skill in delays)!;
+    const delay = table.delays[hit.skill];
+    const found = casts
+      .filter(({ actor, cast }) => (table.isPermanent ? actor.speciesId === GLUTTONY : actor === source) && table.casts.includes(cast.skill))
+      .filter(({ cast }) => cast.start + delay <= time && cast.start + delay + ORB.longestFlight >= time)
+      .sort((a, b) => b.cast.start - a.cast.start)[0];
+    if (!found) continue;
+    const key = `${hit.skill} ${source.id} ${found.cast.start}`;
+    let orb = orbs.get(key);
+    if (!orb) orbs.set(key, (orb = { source, skill: hit.skill, launch: found.cast.start + delay, centre: at(source, time), catches: [] }));
+    const { x, y } = at(player, time);
+    orb.catches.push({ x: x - orb.centre.x, y: y - orb.centre.y, time });
+  }
+
+  const drawn: CaughtOrb[] = [];
+  for (const { source, skill, launch, centre, catches } of orbs.values()) {
+    /* the sum, so that those far from the caster say more about the direction than those next to him */
+    const [sumX, sumY] = catches.reduce(([x, y], entry) => [x + entry.x, y + entry.y], [0, 0]);
+    const length = Math.hypot(sumX, sumY) || 1;
+    const [wayX, wayY] = [sumX / length, sumY / length];
+    const distance = catches.reduce((sum, { x, y, time }) => sum + x * wayX + y * wayY + (ORB.speed * (time - launch)) / 1000, 0) / catches.length;
+    const place = (away: number): [number, number, number] => [centre.x + wayX * away, centre.y + wayY * away, centre.z - ORB.height];
+    const from = place(distance);
+    const fromMiddle = Math.hypot(from[0] - ARENA.x, from[1] - ARENA.y);
+    if (fromMiddle < ARENA.nearest || fromMiddle > ARENA.farthest) continue;
+    const end = Math.max(...catches.map(({ time }) => time));
+    const placeAt = (time: number) => place(distance - (ORB.speed * (time - launch)) / 1000);
+    const missile: Missile = { source: source.id, skill, target: -1, start: launch, end, from, to: placeAt(end), look: LARGE_ORB_LOOK };
+    replay.missiles.push(missile);
+    drawn.push({ missile, catches: catches.length, arrival: launch + ((distance - ARRIVAL.distance) / ORB.speed) * 1000, placeAt });
+  }
+  replay.missiles.sort((a, b) => a.start - b.start);
+  return drawn;
+}
+
+/** An orb that nobody stopped: the burst on the caster is known, and where players caught it before, its way there too. */
+function addArrivals({ events, replay, actorOf }: EncounterContext, orbs: CaughtOrb[]): void {
+  const unused = new Set(orbs);
+  for (const { guid, time, anchor } of events.effects) {
+    if (guid !== ARRIVAL.effect || (anchor?.speciesId !== CERUS && anchor?.speciesId !== GLUTTONY)) continue;
+    /* only his own: a Malicious Shadow that reaches him gives Empowered too */
+    const charges = events.buffApplies.filter((entry) => entry.buff === ARRIVAL.empowered && entry.target === anchor && entry.source === anchor && Math.abs(entry.time - time) <= 20).length;
+    const actor = actorOf(anchor);
+    if (charges === 0 || !actor) continue;
+
+    const offBy = (orb: CaughtOrb) => Math.abs(orb.arrival - time);
+    const [orb] = [...unused]
+      .filter((entry) => entry.missile.source === actor.id && entry.catches + charges === ARRIVAL.charges && offBy(entry) <= ARRIVAL.tolerance)
+      .sort((a, b) => offBy(a) - offBy(b));
+    if (orb) {
+      unused.delete(orb);
+      orb.missile.end = time;
+      orb.missile.to = orb.placeAt(time);
+    }
+
+    const look = { anchor: actor.id, color: LARGE_ORB_LOOK.color };
+    replay.shapes.push(area({ ...look, start: time - ARRIVAL_LOOK.closing, end: time, startRadius: ARRIVAL_LOOK.radius, kind: "doughnut", size: [ARRIVAL_LOOK.inner, ARRIVAL_LOOK.inner + ARRIVAL_LOOK.band], opacity: 0.9 }));
+    replay.shapes.push(area({ ...look, start: time, end: time + ARRIVAL_LOOK.burst, startRadius: ARRIVAL_LOOK.inner, size: [ARRIVAL_LOOK.radius], opacity: 0.9, style: "burst" }));
+    /* the burst is nearly white, so this gives it the colour of the orb */
+    replay.shapes.push(area({ ...look, start: time, end: time + ARRIVAL_LOOK.burst, startRadius: ARRIVAL_LOOK.inner, size: [ARRIVAL_LOOK.radius], opacity: 0.5 }));
+  }
+}
+
 function effectsOf(events: Events, guid: string | undefined): (species: number, start: number, end: number) => RawEffect[] {
   const effects = guid === undefined ? [] : events.effects.filter((effect) => effect.guid === guid);
   return (species, start, end) => effects.filter(({ source, time }) => source?.speciesId === species && time >= start && time <= end);
@@ -119,7 +235,9 @@ export const cerus: EncounterModule = {
     TempleOfFebePoolOfDespairEmpowered: { style: "petals", color: "#ff5a30", opacity: 0.9 },
   },
 
-  adjust({ events, replay, guidOf }) {
+  adjust(context) {
+    const { events, replay, guidOf } = context;
+    addArrivals(context, addCaughtOrbs(context));
     const indicators = effectsOf(events, guidOf("TempleOfFebeEnviousGazeIndicator"));
     const walls = effectsOf(events, guidOf("TempleOfFebeEnviousGazeWall1"));
     for (const actor of replay.actors.filter(({ speciesId }) => EMBODIMENTS.has(speciesId))) {

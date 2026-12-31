@@ -18,12 +18,9 @@ Watch [arcdps](https://www.deltaconnected.com/arcdps/) logs of Guild Wars 2 as a
 
 ### Desktop app for Windows
 
-Nothing else has to be installed. There are two versions:
+Nothing has to be installed. `GW2-Combat-Replayer-Portable.exe` runs without an installation, but unpacks itself at every start, which takes some seconds.
 
-- `GW2-Combat-Replayer-Setup.exe` installs the app and starts quickly.
-- `GW2-Combat-Replayer-Portable.exe` runs without an installation, but unpacks itself at every start, which takes some seconds.
-
-The files are not signed, so Windows may warn about an unknown publisher. Click on **More info** and then **Run anyway**.
+The file is not signed, so Windows may warn about an unknown publisher. Click on **More info** and then **Run anyway**.
 
 ### In the browser
 
@@ -65,7 +62,7 @@ The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then sh
 
 ![The start page with the bosses, the search and the list of logs](docs/screenshots/start.png)
 
-The logs are listed by day, with their mode, length and result. Search for a boss or a date, narrow the list with **Filters** (days, player, wings), hide failed fights or a mode, and click a log to watch it. The ▸ shows who was in it. **Rescan logs**, next to the settings, deletes what was read from the logs and reads them all again, which can take a long time.
+The logs are listed by day, with their mode, length and result. Search for a boss or a date, narrow the list with **Filters** (days, player, wings), hide failed fights or a mode, and click a log to watch it. Kills with your fastest time or your highest damage per second get a ★, and from 5 kills on, a log shows your best grade among your own kills, for damage, boons or mechanics; point at it for all of them. The ▸ shows who was in it. **Rescan logs**, next to the settings, deletes what was read from the logs and reads them all again, which can take a long time.
 
 ## Bosses
 
@@ -182,7 +179,7 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `npm run build` | Builds the page into `dist`. It works on any web server, but there only opened or dropped files can be watched. |
 | `npm run preview` | Shows the built page together with the local logs |
 | `npm run desktop` | Builds the desktop app and starts it |
-| `npm run package` | Builds the two `.exe` files of the desktop app into `release`, and removes older ones there |
+| `npm run package` | Builds the portable `.exe` of the desktop app into `release`, and removes older builds there |
 | `npm run update-heights` | Updates the heights of the floors in `src/data`, which replays from a report need, from the logs on this computer. Nothing about the players gets into it. |
 | `npm run update-data` | Updates `src/data` from the GW2 API and the source of Elite Insights, after a balance patch or for new bosses. It needs git. |
 

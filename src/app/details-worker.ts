@@ -2,6 +2,7 @@
 import { readLog, type RawLog } from "../evtc/reader.ts";
 import { StateChange } from "../evtc/statechange.ts";
 import { aliasesOf, buyersOf } from "../hud/names.ts";
+import { generationAt } from "../replay/boons.ts";
 import { assembleReplay } from "../replay/build/build.ts";
 import { damageAt, perSecond } from "../replay/damage.ts";
 import { collectEvents } from "../replay/build/events.ts";
@@ -25,7 +26,16 @@ export interface LogDetail {
   length: number;
   isKill: boolean;
   /** Of the player who recorded the log, with the damage per second against the bosses */
-  own?: { account: string; spec: string; profession: string; dps: number };
+  own?: {
+    account: string;
+    spec: string;
+    profession: string;
+    dps: number;
+    /** The Quickness or Alacrity given to the own subgroup, whichever is more, in percent */
+    boons: number;
+    /** How often hit or chosen by a mechanic, undefined if the fight has none */
+    mechanics?: number;
+  };
 }
 
 /** By account, the guild that each player represented */
@@ -68,7 +78,19 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
       .sort((a, b) => a.subgroup - b.subgroup || a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
     const recorder = replay.actors.find((actor) => actor.isRecorder);
     const damage = replay.damage.find((sum) => sum.player === recorder?.id);
-    const own = recorder ? { account: recorder.account.replace(/^:/, ""), spec: recorder.spec, profession: recorder.profession, dps: damage ? Math.round(perSecond(damageAt(damage, replay.end, "boss"), replay.end)) : 0 } : undefined;
+    const given = replay.boons?.filter((sum) => sum.player === recorder?.id && sum.group === recorder.subgroup) ?? [];
+    /* amounts like CC are not something that happens to a player */
+    const counted = replay.mechanics?.filter((mechanic) => !mechanic.isAmount) ?? [];
+    const own = recorder
+      ? {
+          account: recorder.account.replace(/^:/, ""),
+          spec: recorder.spec,
+          profession: recorder.profession,
+          dps: damage ? Math.round(perSecond(damageAt(damage, replay.end, "boss"), replay.end)) : 0,
+          boons: Math.max(0, ...given.map((sum) => generationAt(sum, replay.end) * 100)),
+          mechanics: counted.length ? counted.reduce((sum, { events }) => sum + events.filter((event) => event.player === recorder.id).length, 0) : undefined,
+        }
+      : undefined;
     detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, own, players };
   } catch {
     /* then there is neither */

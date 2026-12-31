@@ -7,7 +7,7 @@ import type { DetailAnswer, LogDetail, LogPlayer } from "./details-worker.ts";
 import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
-const DATABASE = "log-details-6";
+const DATABASE = "log-details-7";
 const STORE = "logs";
 /** How many logs are read at once */
 const READERS = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
