@@ -1,4 +1,4 @@
-/* Two logs of the same boss side by side, each on its map with its own timeline. Both run at their own length. */
+/* Two logs of the same boss side by side, each on its map with its own timeline. Both run at their own length, and are sought together. */
 import type { WebGLRenderer } from "three";
 import { DamageMeter, type MeterValue } from "../hud/damage-meter.ts";
 import { DamageWindow } from "../hud/damage-window.ts";
@@ -96,6 +96,13 @@ export class CompareScreen {
     const nameOf = (actor: Actor) => (hidesNames || buyers.has(actor.id) ? aliases.get(actor.id) : undefined) ?? actor.name;
     const timeline = new Timeline(replay, player, (actor) => nameOf(replay.actors[actor]));
     timeline.setSkip(this.skip / 1000);
+    /* a click or a drag on one takes the other one to the same second, at most to its end. The timeline has sought by then. */
+    const follow = ({ buttons }: PointerEvent) => {
+      if (buttons === 0) return;
+      for (const { player: other } of this.sides) if (other !== player) other.seek(other.start + player.time - player.start);
+    };
+    timeline.root.addEventListener("pointerdown", follow);
+    timeline.root.addEventListener("pointermove", follow);
 
     const damageWindow = new DamageWindow(replay, nameOf);
     let value: MeterValue = "damage";
