@@ -1,5 +1,5 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
-import { LifeState, type Actor, type Highlight } from "../replay/model.ts";
+import { DefianceState, LifeState, type Actor, type Highlight } from "../replay/model.ts";
 import { positionAt, valueAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, markTank, npcsOf } from "./casts.ts";
 import { area, findGadgets, standing, timesIn, timesWith, type TimeSpan } from "./tools.ts";
@@ -302,6 +302,11 @@ function addHelperAttacks({ events, replay }: EncounterContext): void {
   }
 }
 
+/** For the timeline: when his defiance bar can be broken */
+function barTimes({ defianceState: { times, values } }: Actor, end: number): Highlight[] {
+  return [...times].flatMap((start, index) => (values[index] === DefianceState.Active ? [{ name: "Defiance bar", start: Math.max(0, start), end: Math.min(end, times[index + 1] ?? end), color: "#49d6da" }] : []));
+}
+
 export const samarog: EncounterModule = {
   effects: [SPEAR_RETURN.effect],
 
@@ -313,6 +318,7 @@ export const samarog: EncounterModule = {
     addSpears(context);
     for (const boss of replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === SAMAROG)) {
       boss.states = brutalizeStates(boss);
+      replay.highlights = barTimes(boss, replay.end);
       addMoves(boss, "sweep", castsOf([boss], PRISONER_SWEEP).map(({ cast }) => cast.start), SWEEP);
       /* the stomp with both spears from which each shock wave comes */
       addMoves(boss, "slam", context.events.effects.filter((effect) => effect.guid.startsWith(WAVE_EFFECT)).map((effect) => effect.time), SLAM);
