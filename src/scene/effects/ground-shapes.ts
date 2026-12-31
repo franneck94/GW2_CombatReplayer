@@ -461,7 +461,7 @@ export class GroundShapes {
 
     const color = this.colorOf(shape.color);
     const fade = Math.min(1, (time - shape.start) / FADE + 0.15, (shape.end - time) / FADE);
-    this.tint.setXYZW(index, color.r, color.g, color.b, Math.max(0, fade));
+    this.tint.setXYZW(index, color.r, color.g, color.b, Math.max(0, fade) * (shape.dim ?? 1));
     this.look.setXYZW(index, KINDS[shape.kind], STYLES[shape.style ?? "default"], shape.isGrowing ? progress : -1, rotation);
     const [middleX, middleY, reach] = shape.limit ?? [0, 0, 0];
     this.limit.setXYZ(index, middleX * METERS, -middleY * METERS, reach * METERS);

@@ -70,7 +70,7 @@ describe("Minister Li", () => {
 describe("Dhuum", () => {
   it("shows an explosion where the bomb went off", () => {
     const { shapes } = buildReplay(fight(19450).event(gain(PLAYER, 47646, 2000, 13_000), { ...gain(PLAYER, 47646, 9000, 0), buffRemove: 1 }).read());
-    expect(shapes.filter((shape) => shape.start === 9000).map((shape) => shape.style)).toEqual(["burst", "dome", "shockwave"]);
+    expect(shapes.filter((shape) => shape.start === 9000).map((shape) => shape.style)).toEqual(["shockwave"]);
   });
 });
 

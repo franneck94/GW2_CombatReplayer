@@ -347,6 +347,8 @@ export interface GroundShape {
   end: number;
   color: string;
   opacity: number;
+  /** A share of its brightness, for styles that do not use the opacity, like a shockwave */
+  dim?: number;
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;

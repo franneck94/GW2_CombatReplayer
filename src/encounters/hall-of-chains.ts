@@ -1,7 +1,6 @@
 /* Hall of Chains: Dhuum */
 import { positionAt, StepTrackBuilder } from "../replay/tracks.ts";
 import type { Actor, PathTrack, Replay } from "../replay/model.ts";
-import { addExplosion } from "./casts.ts";
 import { area, findGadgets, standing, timesWith, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -35,8 +34,8 @@ const PILLAR_TOP = FLOOR - 2700;
 /** The player with the bomb sets it off with the special action key, or it goes off by itself. */
 const ARCING_AFFLICTION = 47646;
 const BOMB_TIME = 13_000;
-/** The size is a guess. */
-const BLAST_RADIUS = 240;
+/** The ring of the bomb when it goes off. The radius in inches is a guess, the duration in milliseconds as for other bombs. */
+const BLAST = { radius: 720, duration: 700 };
 /** The soul leaves or comes back this long before or after the buff, to take the place of the body from there. */
 const SPLIT = { before: 600, duration: 1600, radius: 110, width: 34, color: "#7dffd2" };
 
@@ -117,8 +116,15 @@ function addBombs(replay: Replay): void {
   for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
     const bombs = timesWith(player, ARCING_AFFLICTION);
     if (bombs.length > 0) player.countdowns = bombs.map(({ start, end }) => ({ start, end, zero: start + BOMB_TIME, title: "Bomb" }));
-    for (const { end } of bombs) addExplosion(replay, player, end, BLAST_RADIUS);
+    for (const { end } of bombs) addBlast(replay, player, end);
   }
+}
+
+/** Only a ring that runs out over the ground, without the ball of other bombs */
+function addBlast(replay: Replay, player: Actor, time: number): void {
+  const place = { x: 0, y: 0, z: 0 };
+  if (time >= replay.end || !positionAt(player.path, time, place)) return;
+  replay.shapes.push(area({ point: [place.x, place.y, place.z], start: time, end: time + BLAST.duration, size: [BLAST.radius], startRadius: 60, color: "#ffe0a0", style: "shockwave", dim: 0.5 }));
 }
 
 /** Smoke where the body is left, and a strand from there to the soul that flies up, and the other way around when it comes back */

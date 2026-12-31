@@ -47,6 +47,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Dhuum:** the timed bomb goes off as a ring twice as large and half as bright, without the ball of fire.
 - **Camera:** the "Behind" button is gone for now. The C key still does the same.
 - **Sabetha:** the circle and blast of the timed bomb are a quarter smaller, and the blast starts a little earlier and is twice as fast. Sapper bombs have no arrow above the player anymore.
 - **Twin Largos:** the phases are Nikare alone, then Kenut alone, then the two together, instead of overlapping phases of each.
