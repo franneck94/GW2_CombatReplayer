@@ -33,6 +33,7 @@ export class Humanoid implements Body {
   readonly root: Group;
   readonly height: number;
   private weapon = "";
+  private offHand = "";
   private time = 0;
   private lean = 0;
 
@@ -52,6 +53,7 @@ export class Humanoid implements Body {
 
   hold(mainHand: string, offHand: string): void {
     this.weapon = mainHand;
+    this.offHand = offHand;
     this.figure.hold(mainHand, offHand);
   }
 
@@ -64,12 +66,16 @@ export class Humanoid implements Body {
     const isFloating = this.floats !== undefined && pose.life !== "dead";
     const [height, lean] = isFloating ? [this.floats! + Math.sin(this.time * 1.4) * FLOAT_MOVE, Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06)] : [0, 0];
     const move = isUp ? this.moveOf(pose.action) : undefined;
+    this.figure.hold(move?.weapon ?? this.weapon, move?.weapon ? "" : this.offHand);
     if (!move) return this.figure.lift(height, lean);
-    const { during: [from, to] = [0, 1], turns = 0, swings = 0, rises = 0, bends = 0, trembles = false } = move;
+    const { during: [from, to] = [0, 1], turns = 0, swings = 0, rises = 0, bends = 0, trembles = false, braces } = move;
     const part = Math.min(1, Math.max(0, (pose.action!.progress - from) / (to - from)));
     const smooth = part * part * (3 - 2 * part);
-    const shake = trembles ? Math.sin(this.time * 47) * 0.02 : 0;
-    this.figure.lift(height + Math.sin(Math.min(1, part * 1.15) * Math.PI) * rises, lean + Math.max(0, Math.sin((part - 0.35) * 1.54 * Math.PI)) * bends + shake, -smooth * turns * Math.PI * 2 + Math.sin(part * Math.PI * 2) * swings);
+    /* it takes half a second to get into the stance and out of it */
+    const since = pose.action!.since ?? 0;
+    const brace = braces ? Math.max(0, Math.min(1, (since - braces[0]) * 2 + 1, (braces[1] - since) * 2 + 1)) : 0;
+    const shake = Math.sin(this.time * 47) * (trembles ? 0.02 : brace * 0.012);
+    this.figure.lift(height + Math.sin(Math.min(1, part * 1.15) * Math.PI) * rises + brace * 0.03, lean + Math.max(0, Math.sin((part - 0.35) * 1.54 * Math.PI)) * bends + brace * 0.14 + shake, -smooth * turns * Math.PI * 2 + Math.sin(part * Math.PI * 2) * swings);
   }
 
   private moveOf(action: ActorPose["action"]): Move | undefined {

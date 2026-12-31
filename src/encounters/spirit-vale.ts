@@ -61,7 +61,7 @@ const [KERNAN, KNUCKLES, KARDE, ARSONIST] = [15372, 15404, 15430, 15421];
 const CANNON_HEALTH = 74_700;
 const TURRET_HEALTH = 67_230;
 /** A wall of flames that starts where she looks and turns once around her. The numbers follow from the hits in many logs. */
-const FLAME_WALL = { skill: 31332, warning: 2780, duration: 9520, length: 1300, width: 60, spin: (Math.PI * 2) / 9.52 };
+export const FLAME_WALL = { skill: 31332, warning: 2780, duration: 9520, length: 1300, width: 60, spin: (Math.PI * 2) / 9.52 };
 /** The timed bomb goes off when its buff ends. The sapper bomb does not: its player carries it until they throw it with the special action key. */
 const BOMBS = [
   { buff: 31485, radius: 280, color: "#ff4a2a", isExploding: true },

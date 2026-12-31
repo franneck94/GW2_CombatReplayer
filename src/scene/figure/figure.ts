@@ -184,6 +184,10 @@ const BLADE = new Vector3(-0.53, -0.848, 0);
 const POLE_TURN = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(BLADE, ALONG, BLADE.clone().cross(ALONG))).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -BLADE_TURN));
 const UPPER_GRIP = new Vector3(-0.49, 0.13, 0.5);
 const LOWER_GRIP = new Vector3(0, -0.47, 0);
+/** The flamethrower is held at the right hip, where the wall of flames starts: its grip from the chest, and its front handle from there. */
+const UP = new Vector3(0, 1, 0);
+const HIP_GRIP = new Vector3(-0.17, -0.3, 0.17);
+const FRONT_GRIP = new Vector3(0, 0, 0.24);
 
 /** The axes of a weapon in the rest pose, where the arms point to the sides and the thumbs to the front */
 function weaponMatrix(hold: Hold, isRight: boolean): Matrix4 {
@@ -224,7 +228,7 @@ export class Figure {
   /** The main weapon while it stands beside somebody who sits */
   private resting?: Object3D;
   private legTurn = 0;
-  /** From 0 to 1, how much both hands are on a long pole */
+  /** From 0 to 1, how much both hands are on a long pole or a flamethrower */
   private grip = 0;
   /** The bones of the legs in the rest pose, for those who keep their legs together */
   private readonly straight = new Map<Object3D, Quaternion>();
@@ -397,9 +401,10 @@ export class Figure {
     this.gripPole(pose, blend);
   }
 
-  /** No animation has the hands apart on a pole, so the arms are bent to it and the fists are closed around it. */
+  /** No animation has the hands apart on a pole or low at the hip, so the arms are bent to it and the fists are closed around it. */
   private gripPole({ upper }: FigurePose, blend: number): void {
-    const isGripping = this.held.startsWith("Soulscythe") && !this.resting && upper === "Pistol_Idle_Loop";
+    const isThrower = this.held.startsWith("Flamethrower");
+    const isGripping = (isThrower || this.held.startsWith("Soulscythe")) && !this.resting && upper === "Pistol_Idle_Loop";
     this.grip += ((isGripping ? 1 : 0) - this.grip) * blend;
     const [pole] = this.weapons;
     if (this.grip < 0.01 || !pole) return;
@@ -407,10 +412,12 @@ export class Figure {
     const model = this.model.getWorldQuaternion(new Quaternion());
     const size = this.model.getWorldScale(new Vector3());
     const chest = this.bones.get("spine003")!.getWorldPosition(new Vector3());
-    const along = ALONG.clone().applyQuaternion(model);
-    this.grasp("R", chest.add(UPPER_GRIP.clone().multiply(size).applyQuaternion(model)), model.clone().multiply(POLE_TURN), pole);
+    /* the front handle of the flamethrower stands upright, and the weapon points to where the figure looks */
+    const along = (isThrower ? UP : ALONG).clone().applyQuaternion(model);
+    const turn = isThrower ? model.clone() : model.clone().multiply(POLE_TURN);
+    this.grasp("R", chest.add((isThrower ? HIP_GRIP : UPPER_GRIP).clone().multiply(size).applyQuaternion(model)), turn, pole);
     /* the left hand lies on the pole like the right one, with its fingers away from the shoulder */
-    const lower = pole.localToWorld(LOWER_GRIP.clone());
+    const lower = pole.localToWorld((isThrower ? FRONT_GRIP : LOWER_GRIP).clone());
     const out = lower.clone().sub(this.bones.get("upper_armL")!.getWorldPosition(new Vector3()));
     out.addScaledVector(along, -out.dot(along)).normalize();
     const palm = new Object3D();

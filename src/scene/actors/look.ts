@@ -48,6 +48,10 @@ export interface Move {
   bends?: number;
   /** It trembles with its strength. */
   trembles?: boolean;
+  /** Holds against a jet between these seconds since the cast started: leans into it and trembles. In seconds, as a cast may end early. */
+  braces?: [from: number, to: number];
+  /** What it holds during the skill, instead of its own weapons */
+  weapon?: string;
   upper?: UpperAnimation;
 }
 

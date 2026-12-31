@@ -1,11 +1,12 @@
 /* Sabetha, after docs/bosses/real_pics/Sabetha.png: long black waves, a red top above a corset with straps and buckles, a black plate with golden edges on her
  * right shoulder, strapped sleeves and pointed bracers, a red ball on a chain, boots up to over the knees, and a long leather coat that is open at the front. */
 import type { BufferGeometry } from "three";
+import { FLAME_WALL } from "../../../encounters/spirit-vale.ts";
 import { arm, cloth, flipped, hand, leg, ofArm, ofBone, ofLeg, ofSkirt, ofTorso, onArm, onTorso, pinned, shoe, torso, WOMAN, type Point, type Skin, type Weigh } from "../../figure/anatomy.ts";
 import { fabric, folded, leather, merged, metal, metalwork, solid, strap, twice } from "../../figure/garments.ts";
 import { ball, box, join, plate, ring, rod, tube } from "../../figure/geometry.ts";
 import { blend, bump, curve, limit, line, lit, mix, once, painting, paintedWith, rgb, smooth, spots, type Rgb, type Texel } from "../../figure/painting.ts";
-import type { Costume } from "../look.ts";
+import type { Costume, Move } from "../look.ts";
 import { both } from "../sculpture.ts";
 import { chain } from "./bones.ts";
 import { SABETHA_HEAD } from "./sabetha-head.ts";
@@ -287,6 +288,9 @@ const lowerBody: Skin[] = [
     ...twice([solid([[diamond(0.01).rotateY(0).translate(0.089, 0.655, 0.074), 0x9a7a50]], pinned(ofLeg, [0.089, 0.65, 0]))]),
   ]),
 ];
+
+/** For Firestorm she takes out her flamethrower. */
+export const SABETHA_MOVES: Record<number, Move> = { [FLAME_WALL.skill]: { upper: "Pistol_Idle_Loop", weapon: "Flamethrower", braces: [FLAME_WALL.warning / 1000, (FLAME_WALL.warning + FLAME_WALL.duration) / 1000] } };
 
 export const SABETHA: Costume = {
   colors: { body: 0xcd9676, joints: 0xcd9676, armor: 0xffffff, cloth: 0xffffff, accent: 0x4a1518, glow: GOLDEN, shine: 0.1 },

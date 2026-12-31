@@ -6,7 +6,7 @@ import { boots, eyes, top, trousers } from "./clothes.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
 import { around, both, Sculpture } from "../sculpture.ts";
 import { gorseval } from "./gorseval.ts";
-import { SABETHA } from "./sabetha.ts";
+import { SABETHA, SABETHA_MOVES } from "./sabetha.ts";
 import { seeker, splitGuardian, valeGuardian } from "./vale-guardian.ts";
 
 /** Lost souls: rags around a cold light */
@@ -66,7 +66,7 @@ export const SPIRIT_VALE: LookTable = [
   [[15429], { build: gorseval, scale: 3.1 }],
   [[15434], { costume: CHARGED_SOUL, scale: 1.5, opacity: 0.85 }],
   [[16024, 16005, 15414, 15410, 15389, 15409, 15390, 15425], SPIRIT],
-  [[15375], { costume: SABETHA, weapons: ["", ""], scale: 1.35 }],
+  [[15375], { costume: SABETHA, weapons: ["", ""], scale: 1.35, moves: SABETHA_MOVES }],
   [[15430], { outfit: "Engineer", weapons: ["Pistol", "Pistol"], scale: 1.2 }],
   [[15372], { ...BANDIT, scale: 1.2 }],
   [[15404], { outfit: "Warrior", weapons: ["Hammer", ""], scale: 1.6 }],

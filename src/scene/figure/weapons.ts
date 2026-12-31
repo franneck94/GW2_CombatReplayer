@@ -101,6 +101,17 @@ const MODELS: Record<string, WeaponModel> = {
     ],
     glow: () => rod(0.009, 0.009, 0.09, 8).rotateX(Math.PI / 2).translate(0, 0.084, 0.075),
   },
+  /* that of Sabetha: a thick barrel with a wide mouth and a small flame below it, and a red tank of fuel behind the hand */
+  Flamethrower: {
+    hold: "aim",
+    dyed: [
+      [0x4e535a, 0.7, () => join(rod(0.032, 0.032, 0.46, 10).rotateX(Math.PI / 2).translate(0, 0.07, 0.24), rod(0.058, 0.036, 0.09, 12).rotateX(Math.PI / 2).translate(0, 0.07, 0.5), box(0.045, 0.06, 0.2).translate(0, 0.045, 0.03), box(0.026, 0.09, 0.03).translate(0, -0.005, 0.24))],
+      [0xb98a48, 0.7, () => join(...[0.12, 0.28, 0.44].map((z) => ring(0.036, 0.007).translate(0, 0.07, z)), tube([[0.04, -0.02, -0.06], [0.06, -0.04, 0.08], [0.04, 0.03, 0.2]], [0.01, 0.01, 0.01], 6))],
+      [0x761905, 0.3, () => join(rod(0.062, 0.062, 0.24, 12).rotateX(Math.PI / 2).translate(0, -0.03, -0.14), ball(0.062, 2).translate(0, -0.03, -0.26))],
+      [0x5a3a1c, 0.05, () => box(0.032, 0.12, 0.045).rotateX(-0.3).translate(0, -0.02, -0.01)],
+    ],
+    glow: () => ball(0.022, 1).translate(0, 0.02, 0.5),
+  },
   /* the axes of Kanaxai: two crescents of dark steel at each side of the shaft, with blue feathers and bands of embers */
   Emberaxe: {
     hold: "grip",
