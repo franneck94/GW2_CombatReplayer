@@ -252,7 +252,8 @@ function assembleFight(events: Events, given: LogInfo): EncounterContext {
   const actors = agents.map((agent, id): Actor => {
     const history = events.histories.get(agent) ?? new AgentHistory();
     const actor = buildActor(id, agent, history, participants.sideOf(agent), events);
-    const skillBar = agent.kind === "player" ? buildSkillBar(actor, history.casts, actor.weaponSet, actor.buffs, (skill) => nameOf(skill, log)) : undefined;
+    const petCasts = () => agents.filter((pet) => pet.master === agent).flatMap((pet) => events.histories.get(pet)?.casts ?? []);
+    const skillBar = agent.kind === "player" ? buildSkillBar(actor, history.casts, actor.weaponSet, actor.buffs, (skill) => nameOf(skill, log), petCasts()) : undefined;
     if (agent.kind === "player") {
       actor.controls = buildControls(events.controls, agent, actor.buffs);
       actor.marks = actor.controls.map(({ start, end, kind }) => ({ start, end, color: CONTROL_COLORS[kind], symbol: "stun" }));

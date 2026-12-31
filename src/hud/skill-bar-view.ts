@@ -62,6 +62,8 @@ class SlotHistory {
   private static keyOf(slot: number, bar: SkillBar, time: number): string {
     if (slot < Slot.Heal) return `${valueAt(bar.mode, time, 0)} ${slot}`;
     if (slot < Slot.Profession) return `u${valueAt(bar.utilitySet, time, 0)} ${slot}`;
+    /* F1 to F3 of soulbeasts are other skills with each pet, while F5 is one recharge for entering and leaving */
+    if (bar.beast && slot < Slot.Profession + 3) return `f${valueAt(bar.beast.set, time, 0)} ${slot}`;
     return `f ${slot}`;
   }
 
@@ -126,7 +128,6 @@ export class SkillBarView {
     this.others.setActor(actor);
     this.strip.setActor(this.actor);
     this.professionRow.dataset.profession = this.actor.profession;
-    this.actor.skillBar!.profession.forEach((skill, index) => (this.slots[Slot.Profession + index].root.hidden = skill === 0));
   }
 
   update(time: number): void {
@@ -150,11 +151,17 @@ export class SkillBarView {
   /** What is in the bar before anything of a chain was used */
   private skillsAt(bar: SkillBar, time: number, isDown: boolean): number[] {
     const weapon = isDown ? [...bar.downed, 0] : (bar.modes[valueAt(bar.mode, time, 0)]?.skills ?? []);
-    return [...weapon, ...bar.utilitySets[valueAt(bar.utilitySet, time, 0)], ...bar.profession];
+    return [...weapon, ...bar.utilitySets[valueAt(bar.utilitySet, time, 0)], ...this.professionAt(bar, time).map((skill) => skill ?? 0)];
+  }
+
+  /** F1 and so on, undefined where there is no skill */
+  private professionAt(bar: SkillBar, time: number): (number | undefined)[] {
+    return bar.beast ? bar.beast.sets[valueAt(bar.beast.set, time, 0)] : bar.profession.map((skill) => skill || undefined);
   }
 
   private updateSlots(bar: SkillBar, time: number, active: Cast | undefined, isDown: boolean): void {
     const base = this.skillsAt(bar, time, isDown);
+    this.professionAt(bar, time).forEach((skill, index) => (this.slots[Slot.Profession + index].root.hidden = skill === undefined));
     this.slots.forEach((view, slot) => {
       const last = this.history!.last(slot, bar, time);
       const isActive = active !== undefined && active.slot === slot && !active.isInstant;

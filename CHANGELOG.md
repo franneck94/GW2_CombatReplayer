@@ -14,6 +14,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Vale Guardian and Gorseval:** the timeline shows when each guardian or soul of a split phase is killed.
 - **Skill bar:** the mantras of Mesmers show their charged skill and how many charges are left.
 - **Timeline:** the marks of downed and dead players are easier to point at.
+- **Skill bar:** Soulbeasts show F1 to F3 of their pet while merged with it, and Leave Beastmode. Without the merge they show the skill of the pet and Beastmode with its recharge.
 - **Timeline:** pointing at a defiance bar shows how long it was up.
 - **Timeline:** the mouse wheel zooms in and out, with Shift it scrolls. Zoomed in, it goes along with the playback.
 - **Timeline:** pointing at the mark of a downed or dead player shows their name.

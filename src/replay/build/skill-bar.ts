@@ -4,7 +4,7 @@
  */
 import { legends, professions, skills, type SkillInfo } from "../../data/index.ts";
 import { Slot, type BuffTrack, type SkillBar, type StepTrack, type WeaponMode } from "../model.ts";
-import { buffAt, StepTrackBuilder, valueAt } from "../tracks.ts";
+import { buffAt, indexAt, StepTrackBuilder, valueAt } from "../tracks.ts";
 import type { RawCast } from "./events.ts";
 
 const ALACRITY = 30328;
@@ -50,11 +50,20 @@ const BANDAGE = 1175;
 /** They have other skills in the place of the toolbelt. */
 const SPECS_WITHOUT_TOOLBELT = ["Mechanist", "Amalgam"];
 
+const BEASTMODE = 42944;
+const LEAVE_BEASTMODE = 43014;
+/**
+ * While soulbeasts are merged with their pet, they have the buff of its archetype, which also decides their F3:
+ * Ferocious, Stout, Deadly, Versatile and Supportive. F1 and F2 depend on the family of the pet.
+ */
+const MERGE_BUFFS: Record<number, number> = { 41720: 40729, 40272: 45797, 44932: 40588, 44693: 43375, 40069: 44626 };
+const SOULBEAST = 55;
+
 /**
  * The recharge of a shroud starts when it is left. From the skill that leaves it to the one that enters it:
- * Death Shroud, Reaper's, Harbinger and Ritualist's Shroud, and Shadow Shroud
+ * Death Shroud, Reaper's, Harbinger and Ritualist's Shroud, Shadow Shroud, and Beastmode, which works the same
  */
-const SHROUD_EXITS: Record<number, number> = { 10585: 10574, 30961: 30792, 62540: 62567, 76933: 77238, 63251: 63155 };
+const SHROUD_EXITS: Record<number, number> = { 10585: 10574, 30961: 30792, 62540: 62567, 76933: 77238, 63251: 63155, [LEAVE_BEASTMODE]: BEASTMODE };
 const SHROUD_ENTRIES = Object.values(SHROUD_EXITS);
 
 /** Berserkers cannot go berserk again before it is over. */
@@ -167,6 +176,7 @@ class SkillBarBuilder {
     private readonly weaponSet: StepTrack,
     private readonly buffTracks: BuffTrack[],
     private readonly nameOf: (skill: number) => string,
+    private readonly petCasts: RawCast[],
   ) {
     this.casts = casts.map((raw) => ({ skill: withSlot(raw.skill, profession, nameOf(raw.skill)), start: raw.start, raw }));
     this.alacrity = buffTracks.find((track) => track.buff === ALACRITY);
@@ -184,6 +194,7 @@ class SkillBarBuilder {
     const bar: SkillBar = { modes, mode, utilitySets, utilitySet, profession: professionSkills, downed: this.findDownedSkills() };
     const berserk = this.spec === BERSERK.spec ? this.buffTracks.find((track) => track.buff === BERSERK.buff) : undefined;
     if (berserk) bar.blocked = { slot: BERSERK.slot, buff: berserk };
+    if (this.spec === "Soulbeast") bar.beast = this.findBeastSets(start, professionSkills);
     this.placeCasts(bar);
     return bar;
   }
@@ -332,7 +343,8 @@ class SkillBarBuilder {
     if (this.spec === "Amalgam") this.findMorphs().forEach((skill, index) => place(1 + index, skill));
     /* the toolbelt is in the order of the heal, the utilities and the elite */
     if (this.profession === "Engineer" && !SPECS_WITHOUT_TOOLBELT.includes(this.spec)) utilities.forEach((skill, index) => place(index, skills[skill]?.toolbelt ?? 0));
-    for (const skill of [...this.mostUsed("Toolbelt"), ...this.mostUsed("Pet")]) {
+    /* those of soulbeasts change, see findBeastSets */
+    for (const skill of [...this.mostUsed("Toolbelt"), ...(this.spec === "Soulbeast" ? [] : this.mostUsed("Pet"))]) {
       if (!slots.includes(skill)) place(slots.indexOf(0), skill);
     }
     return slots;
@@ -349,6 +361,46 @@ class SkillBarBuilder {
     for (const { skill } of this.casts) if (MORPHS_ANYWHERE.includes(skill) && !places.includes(skill)) others.add(skill);
     for (const skill of others.sorted()) if (places.includes(0)) places[places.indexOf(0)] = skill;
     return places;
+  }
+
+  /**
+   * F1 to F3 are the skills of the merged pet, or without a merge the one skill of the pet that the log shows.
+   * Pets can only be changed without a merge, so each merge has its own, if it used any.
+   */
+  private findBeastSets(start: number, profession: number[]): SkillBar["beast"] {
+    const tracks = this.buffTracks.filter((track) => track.buff in MERGE_BUFFS);
+    const changes = tracks.flatMap((track) => [...track.times]).filter((time) => time > start);
+    const times = Int32Array.from(new Set([start, ...changes])).sort();
+    const buffs = Array.from(times, (time) => tracks.find((track) => buffAt(track, time))?.buff);
+    const petCasts = [...this.casts, ...this.petCasts].filter((cast) => skills[cast.skill]?.slot === "Pet");
+    /* the most used of this interval, or else of all like it */
+    const find = (casts: { skill: number; start: number }[], interval: number) => {
+      const here = new Votes<number>();
+      const alike = new Votes<number>();
+      for (const { skill, start } of casts) {
+        const index = indexAt(times, start);
+        if (index === interval) here.add(skill);
+        if (buffs[index] === buffs[interval]) alike.add(skill);
+      }
+      return here.sorted()[0] ?? alike.sorted()[0] ?? 0;
+    };
+    const family = [1, 2].map((place) => this.casts.filter(({ skill }) => skills[skill]?.slot === `Profession_${place}` && skills[skill]?.spec === SOULBEAST));
+
+    const sets: (number | undefined)[][] = [];
+    const keys: string[] = [];
+    const track = new StepTrackBuilder();
+    buffs.forEach((buff, interval) => {
+      const set: (number | undefined)[] = profession.map((skill) => skill || undefined);
+      set.splice(0, 3, ...(buff ? [...family.map((casts) => find(casts, interval)), MERGE_BUFFS[buff]] : [undefined, find(petCasts, interval), undefined]));
+      set[4] = buff ? LEAVE_BEASTMODE : BEASTMODE;
+      let index = keys.indexOf(String(set));
+      if (index < 0) {
+        index = keys.push(String(set)) - 1;
+        sets.push(set);
+      }
+      track.push(times[interval], index);
+    });
+    return { sets, set: track.build() };
   }
 
   private findDownedSkills(): number[] {
@@ -390,6 +442,7 @@ class SkillBarBuilder {
     const utility = utilities.indexOf(base);
     if (utility >= 0) return Slot.Heal + utility;
     const slot = skills[cast.skill]?.slot;
+    if (slot === "Pet" && bar.beast) return Slot.Profession + 1;
     if (slot === "Heal") return Slot.Heal;
     if (slot === "Elite") return Slot.Elite;
     const profession = /^Profession_(\d)$/.exec(slot ?? "")?.[1] ?? PROFESSION_SLOTS[cast.skill];
@@ -420,6 +473,7 @@ export function buildSkillBar(
   weaponSet: StepTrack,
   buffTracks: BuffTrack[],
   nameOf: (skill: number) => string,
+  petCasts: RawCast[] = [],
 ): SkillBar {
-  return new SkillBarBuilder(player.profession, player.spec, casts, weaponSet, buffTracks, nameOf).build(player.start);
+  return new SkillBarBuilder(player.profession, player.spec, casts, weaponSet, buffTracks, nameOf, petCasts).build(player.start);
 }

@@ -76,6 +76,11 @@ export interface SkillBar {
   utilitySet: StepTrack;
   profession: number[];
   downed: number[];
+  /**
+   * Soulbeasts have other skills on F1 to F5 while merged with their pet, so theirs are here instead of in `profession`.
+   * A slot without a skill is undefined, one with an unknown skill 0.
+   */
+  beast?: { sets: (number | undefined)[][]; set: StepTrack };
   /** A skill that cannot be used while this buff is there, although it may be ready */
   blocked?: { slot: number; buff: BuffTrack };
 }
