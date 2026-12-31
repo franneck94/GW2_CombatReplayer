@@ -17,6 +17,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Sabir:** the Mechanics tab counts the tornadoes that each player took.
 - **Sabir:** there is a platform under every wind and tornado, among them the long one, and the pillar that is not in the game is gone.
 - **Sabir:** the lightning stripes of the knockback disappear when the next ones are shown.
+- **Gorseval:** the Mechanics tab counts how often each player was knocked down.
 - **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.
 
 ### Changed
