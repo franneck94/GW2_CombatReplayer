@@ -18,8 +18,8 @@ What changed for each version of the GW2 Combat Replayer.
 - **Replay:** CM or LCM next to the boss, its health on the timeline, and the progress while the arena is built.
 - **Flames:** also shows the table of the Mechanics tab.
 - **Greer:** the sign of the game with 2 or 3 heads over a green circle, in place of the number.
-- **Greer:** the sign of the game with 2 or 3 heads over a green circle, in place of the number.
 - **Greer:** the area of Infectious Rot and Plague Rot around a player is filled red.
+- **Greer:** the timeline marks when the defiance bar is up, instead of the health ranges, and the part below 10% in CM is Phase 4.
 - **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
 - **Cerus:** in CM and Legendary CM the embodiments of the whole fight only show around their attacks.
 - **Cerus:** the large orbs in logs without missile data, such as older CM and LCM logs. These show only the orbs that somebody caught.

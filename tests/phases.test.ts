@@ -137,17 +137,17 @@ describe("phases of the raids", () => {
     ]);
   });
 
-  it("have the health of Greer inside of the phases", () => {
-    const log = fight(26725, [[0, 100], [10_000, 80], [20_000, 65], [30_000, 64]])
+  it("have the defiance bar of Greer inside of the phases, and a Phase 3 below 10 %", () => {
+    const bar = ([[10_000, 0], [15_000, 3]] as const).map(([time, value]) => ({ time: START + time, state: StateChange.DefianceState, source: BOSS, value }));
+    const log = fight(26725, [[0, 100]])
       .cast(START + 20_000, START + 30_000, BOSS, 75042)
-      .event(...buff(65716, 10_000, 15_000));
+      .event(...bar, ...buff(75754, 50_000, 55_000));
     expect(phasesOf(log)).toEqual([
       ["Phase 1", 0, 20_000],
       ["Split 1", 20_000, 30_000],
-      ["Phase 2", 30_000, 60_000],
-      ["100% - 80%", 0, 10_000],
-      ["80% - 65%", 15_000, 20_000],
-      ["65% - 50%", 30_000, 60_000],
+      ["Phase 2", 30_000, 50_000],
+      ["Phase 3", 50_000, 60_000],
+      ["CC", 10_000, 15_000],
     ]);
   });
 

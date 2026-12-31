@@ -1,7 +1,7 @@
 /* Phases of the bosses of The Key of Ahdashim and Mount Balrior */
 import { healthPhases, phasesFrom, splitPhases } from "../../replay/build/phases.ts";
-import type { Actor, Phase } from "../../replay/model.ts";
-import { positionAt, valueAt } from "../../replay/tracks.ts";
+import { DefianceState, type Actor, type Phase } from "../../replay/model.ts";
+import { positionAt } from "../../replay/tracks.ts";
 import { npcsOf } from "../casts.ts";
 import { timesWith, type TimeSpan } from "../tools.ts";
 import { castsBy, goneAt, isExtra, mergeSpans, timesWithAny, untargetableGaps } from "./tools.ts";
@@ -90,34 +90,26 @@ const cerus: PhaseRule = ({ replay }, boss) => {
 /** Greer goes into a bubble with this, sometimes twice in a row. */
 const INVULNERABLE_BARRIER = 75042;
 const DOUBLE_CAST = 3000;
-/** Greer cannot be hurt at certain amounts of health, and below 20 % of the challenge mode again and again. */
-const [IMMUNITY, OTHER_IMMUNITY, FINAL_IMMUNITY] = [65716, 75368, 75754];
-/** A part of the fight is named by the health at its start, between these. */
-const GREER_HEALTH = [100, 80, 65, 50, 35, 20, 0];
+/** In the challenge mode Greer cannot be hurt again and again below 10 %, first with this. */
+const FINAL_IMMUNITY = 75754;
 
 const greer: PhaseRule = ({ replay }, boss) => {
   const bubbles = mergeSpans(castsBy(boss, INVULNERABLE_BARRIER), DOUBLE_CAST);
-  const mains = splitPhases(Math.max(0, boss.start), replay.end, bubbles, (index) => `Phase ${index + 1}`, (index) => `Split ${index + 1}`);
-  const immunity = timesWithAny(boss, IMMUNITY, OTHER_IMMUNITY);
-  const final = timesWith(boss, FINAL_IMMUNITY);
-  const finalStart = final[0]?.start ?? replay.end;
-
-  const parts = mains
-    .filter((phase) => phase.name.startsWith("Phase"))
-    .flatMap((phase) => splitPhases(phase.start, Math.min(phase.end, finalStart), immunity, () => ""))
-    .map((part) => {
-      /* a new phase starts a bit below the threshold, at which the shield took no damage */
-      const health = valueAt(boss.health, part.start, 100);
-      const lower = GREER_HEALTH.findIndex((limit, index) => index > 0 && health > limit + 1);
-      const index = lower < 0 ? GREER_HEALTH.length - 1 : lower;
-      return { ...part, name: `${GREER_HEALTH[index - 1]}% - ${GREER_HEALTH[index]}%` };
-    });
-  if (final.length > 0) {
-    const last = parts.at(-1);
-    if (last?.name === "20% - 0%") last.name = "20% - 10%";
-    parts.push(...splitPhases(finalStart, replay.end, final, (index) => `Below 10% ${index}`, (index) => `Proto Greer ${index + 1}`));
+  const phases = splitPhases(Math.max(0, boss.start), replay.end, bubbles, (index) => `Phase ${index + 1}`, (index) => `Split ${index + 1}`);
+  const [final] = timesWith(boss, FINAL_IMMUNITY);
+  const last = phases.at(-1);
+  if (final && last && final.start > last.start) {
+    last.end = final.start;
+    phases.push({ name: `Phase ${phases.filter((phase) => phase.name.startsWith("Phase")).length + 1}`, start: final.start, end: replay.end });
   }
-  return [...mains, ...isExtra(parts)];
+  /* marked where the defiance bar can be broken */
+  const { times, values } = boss.defianceState;
+  const bars = [...times].flatMap((time, index) => {
+    const start = Math.max(time, boss.start);
+    const end = Math.min(times[index + 1] ?? replay.end, replay.end);
+    return values[index] === DefianceState.Active && end > start ? [{ name: "CC", start, end }] : [];
+  });
+  return [...phases, ...isExtra(bars)];
 };
 
 /** The shield of Decima, in the normal and in the challenge mode */
