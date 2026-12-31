@@ -54,7 +54,10 @@ function addStorms(replay: Replay, { skill, start, end }: Cast, anchor: number):
 export const sabir: EncounterModule = {
   adjust({ events, replay }) {
     const [length, width] = STRIPES.size;
-    for (const { guid, time, end, point: [x, y, z], rotation } of events.effects) {
+    const warnings = events.effects.filter(({ guid }) => guid === STRIPES.shown).map(({ time }) => time);
+    for (const { guid, time, end: logged, point: [x, y, z], rotation } of events.effects) {
+      /* a stripe goes when the next ones are shown, though its effect lasts longer */
+      const end = guid === STRIPES.shown || guid === STRIPES.strike ? Math.min(logged, ...warnings.filter((next) => next > time + 500)) : logged;
       if (guid === UPDRAFT) replay.fixtures.push({ kind: "updraft", ...standing([x, y, z]), states: { times: [0, time, end], names: ["off", "on", "off"] } });
       if (guid === SPARK.shown) replay.shapes.push(area({ size: [SPARK.radius], start: time, end, color: ORANGE, opacity: 0.4, isGrowing: true, point: [x, y, z] }));
       if (guid === SPARK.strike) replay.shapes.push(area({ size: [SPARK.radius], start: time, end, color: LIGHTNING, opacity: 0.9, style: "energy", point: [x, y, z] }));
