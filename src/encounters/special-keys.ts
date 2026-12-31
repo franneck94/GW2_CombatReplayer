@@ -20,6 +20,7 @@ interface Rule {
 const RULES: Record<string, Rule[] | undefined> = {
   Cairn: [{ skill: 37924 }],
   SoullessHorror: [{ skill: 46947, onlyUsers: true }],
+  Slothasor: [{ skill: 34387, buff: 34387 }],
   Matthias: [{ skill: 34336, buff: 34450 }],
   Sabetha: [{ skill: 31488, name: "Sapper Bomb", buff: 31473 }],
   Dhuum: [{ skill: 48121, buff: 47646 }],

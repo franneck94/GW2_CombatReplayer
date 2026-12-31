@@ -24,6 +24,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Keep Construct:** the timeline shows the green circles and the collecting of orbs.
 - **Xera:** the plates of the towers are buttons, and the Mechanics tab counts the hits of the red orbs.
 - **Timeline:** pointing at it also shows the health of the boss at that time.
+- **Slothasor:** the Mechanics tab counts how often each player got the poison and was the tank, and the skill bar shows the special action key for the poison.
 - **Loading:** shows in percent how far the arena is built.
 - **Mechanics:** Mursaat Overseer counts uses of Claim and Dispel. Deimos counts collected tears and knockbacks by the pizza slices.
 - **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.

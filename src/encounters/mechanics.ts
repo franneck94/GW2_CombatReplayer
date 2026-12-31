@@ -501,6 +501,8 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Darkness", title: "Hit when it leaps and puts out the torches (Douse in Darkness)", find: hitBy([58809], 3000, landed) },
   ],
   Slothasor: [
+    { name: "Poison", title: "Got the poison to drop with the special action key (Volatile Poison)", find: gained([34387]) },
+    { name: "Tank", title: "Was the one he is after (Fixated)", find: gained([34508]) },
     { name: "Shrooms", title: "Ate a poisonous mushroom as a slubling", find: eatenMushrooms },
     { name: "Knocked", title: "Knocked down or launched", find: controlled(["knockdown", "launch", "float"]) },
     { name: "Feared", title: "Feared", find: controlled(["fear"]) },
