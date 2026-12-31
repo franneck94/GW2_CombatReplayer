@@ -354,7 +354,7 @@ export interface GroundShape {
   rotation: number | "facing";
   /** Turns it by this many radians in a second */
   spin?: number;
-  /** It ends at the edge of a round floor: the middle and the radius of it, in the game */
+  /** It ends at the edge of the floor: the middle and the radius of it, in the game. A negative radius is a hexagon with corners to the east and west. */
   limit?: [x: number, y: number, radius: number];
   isPlayerSkill: boolean;
   /** It reflects or stops missiles, so it matters to everybody and stays while the effects of others are hidden. */

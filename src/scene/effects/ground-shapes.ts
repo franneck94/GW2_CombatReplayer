@@ -123,6 +123,10 @@ const FRAGMENT = /* glsl */ `
   void main() {
     float d = edgeDistance(vPlace);
     if (vLimit.z > 0.0) d = max(d, distance(vGround, vLimit.xy) - vLimit.z);
+    else if (vLimit.z < 0.0) {
+      vec2 away = abs(vGround - vLimit.xy);
+      d = max(d, max(away.y, away.x * 0.866 + away.y * 0.5) + vLimit.z * 0.866);
+    }
     float soft = max(fwidth(d), 0.01);
     float inside = 1.0 - smoothstep(-soft, soft, d);
     if (inside < 0.01) discard;

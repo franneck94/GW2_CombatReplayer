@@ -77,6 +77,12 @@ describe("Twin Largos", () => {
     const { shapes } = buildReplay(fight(21089).cast(START + 5000, START + 5000 + length, BOSS, 53018).read());
     expect(shapes.filter((shape) => shape.style === "shockwave")).toMatchObject([{ start, size: [1200] }]);
   });
+
+  it("spins the Largos while the wave runs", () => {
+    const { actors } = buildReplay(fight(21089).cast(START + 5000, START + 6040, BOSS, 53018).read());
+    const { times } = actors.find((actor) => actor.speciesId === 21089)!.facing;
+    expect([...times].filter((time) => time >= 5960 && time <= 8960).length).toBeGreaterThan(20);
+  });
 });
 
 describe("Qadim", () => {

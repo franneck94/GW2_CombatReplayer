@@ -180,7 +180,13 @@ export class Minimap {
     if (shape.limit) {
       const [x, y, radius] = shape.limit;
       context.beginPath();
-      context.arc(...this.view.toMap(x, y), radius * this.view.scale, 0, Math.PI * 2);
+      if (radius > 0) context.arc(...this.view.toMap(x, y), radius * this.view.scale, 0, Math.PI * 2);
+      else {
+        for (let corner = 0; corner < 6; corner++) {
+          const angle = (corner * Math.PI) / 3;
+          context.lineTo(...this.view.toMap(x - Math.cos(angle) * radius, y - Math.sin(angle) * radius));
+        }
+      }
       context.clip();
     }
     context.translate(...this.view.toMap(shape.point[0], shape.point[1]));

@@ -83,7 +83,22 @@ const DOMAIN_HITS = [52005, 52779];
 const DOMAIN = { radius: 1100, after: 1500, wave: 700, color: "#5fd8ff" };
 
 /** Kenut's shock wave runs over the platform. The hits fit a front of 400 inches in a second. */
-const SEA_SWELL = { skill: 53018, starts: 960, shortest: 600, lasts: 3000, radius: 1200, color: "#7fdcff" };
+const SEA_SWELL = { skill: 53018, starts: 960, shortest: 600, lasts: 3000, radius: 1200, color: "#7fdcff", cmColor: "#ffaa2a" };
+/** From the middle of a platform to a corner, as the arena draws it. The corners are to the east and west. */
+const PLATFORM_CORNER = 740;
+/** The Largos turns around itself while its wave runs. A turn takes this long, and it is followed in these steps. */
+const SPIN = { turn: 1000, step: 100 };
+
+function spin(actor: Actor, start: number, end: number): void {
+  const { times, values } = actor.facing;
+  const from = facingAt(actor.facing, start, 0);
+  const added: [number, number][] = [];
+  for (let time = start; time < end; time += SPIN.step) added.push([time, from + ((time - start) / SPIN.turn) * Math.PI * 2]);
+  added.push([end, facingAt(actor.facing, end, 0)]);
+  const kept = Array.from(times, (time, index): [number, number] => [time, values[index]]).filter(([time]) => time < start || time > end);
+  const all = [...kept, ...added].sort((a, b) => a[0] - b[0]);
+  actor.facing = { times: Int32Array.from(all, ([time]) => time), values: Float32Array.from(all, ([, value]) => value) };
+}
 
 function addSeaSwells(replay: Replay): void {
   const place = { x: 0, y: 0, z: 0 };
@@ -92,7 +107,12 @@ function addSeaSwells(replay: Replay): void {
     /* in some logs the cast begins late, but the wave still comes with its end */
     const start = Math.min(cast.start + SEA_SWELL.starts, cast.end);
     if (!positionAt(actor.path, start, place)) continue;
-    replay.shapes.push(area({ size: [SEA_SWELL.radius], startRadius: 60, start, end: start + SEA_SWELL.lasts, color: SEA_SWELL.color, opacity: 0.95, style: "shockwave", point: [place.x, place.y, place.z] }));
+    const away = ({ path }: Fixture) => Math.hypot(path.points[0] - place.x, path.points[1] - place.y);
+    const [platform] = replay.fixtures.filter(({ kind }) => kind === "sinking").sort((a, b) => away(a) - away(b));
+    const limit: [number, number, number] | undefined = platform && [platform.path.points[0], platform.path.points[1], -PLATFORM_CORNER];
+    const color = replay.mode === "CM" ? SEA_SWELL.cmColor : SEA_SWELL.color;
+    replay.shapes.push(area({ size: [SEA_SWELL.radius], startRadius: 60, start, end: start + SEA_SWELL.lasts, color, opacity: 0.95, style: "shockwave", point: [place.x, place.y, place.z], limit }));
+    spin(actor, start, start + SEA_SWELL.lasts);
   }
 }
 

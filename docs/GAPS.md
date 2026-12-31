@@ -6,7 +6,6 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Reported on 31 December
 
-- **Twin Largos, Sea Swell (CM):** the wave is orange to yellow, the bosses spin while they send it, and it only fills the platform, so it is cut to its six corners.
 - **Dagda:** the items that players pick up and throw with the special action key are not shown. In the CM the number mechanic is not seen.
 - **Greer, mechanics:** the spread with the red circle (corruption) is not counted.
 - **Deimos:** in the last phase there are no damage numbers.
