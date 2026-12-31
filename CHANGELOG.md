@@ -10,6 +10,8 @@ What changed for each version of the GW2 Combat Replayer.
 - **Reports:** **Open here** shows the dps.report of an uploaded log in the app.
 - **Screenshots:** 📷 in the timeline copies the window to the clipboard.
 - **Setting:** how far the arrow keys skip.
+- **Raids:** more mechanics at Cairn, Samarog, Keep Construct, Dhuum, Conjured Amalgamate, Twin Largos, Qadim, Sabir and Qadim the Peerless, mostly of the challenge modes.
+- **Challenge mode:** a replay shows CM or LCM next to the name of the boss.
 
 ### Changed
 

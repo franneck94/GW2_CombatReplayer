@@ -20,6 +20,8 @@ const UPDRAFT = "072068C443852F4B9A49741209F5C302";
 const WALLOPING_WIND = { skill: 56094, hit: 1400, radius: 420 };
 /** The lightning of the wisps on the way up */
 const SPARK = { shown: "D2F1933F9E1EDA4E8842F6C752022FE7", strike: "7ABE54B2772ABE4684693040E8E67308", radius: 120 };
+/** Challenge mode: whoever is downed gets up by themselves when this is over. */
+const STASIS_CAGE = { buff: 56294, time: 6000, radius: 55 };
 const VENOMOUS_VOLTAGE = 56340;
 /** Storm's Edge, the blows of both hands, and their many projectiles are not shown. Nor is the field around him that throws everybody back until his bar is broken (56403). */
 const HIDDEN_BLOWS = [56620, 56307];
@@ -70,6 +72,10 @@ export const sabir: EncounterModule = {
     }
     for (const actor of replay.actors) {
       for (const span of timesWith(actor, BOLT_BREAK.buff)) replay.shapes.push(area({ ...span, size: [BOLT_BREAK.radius], color: ORANGE, isGrowing: true, anchor: actor.id }));
+      for (const span of timesWith(actor, STASIS_CAGE.buff)) {
+        replay.shapes.push(area({ ...span, size: [STASIS_CAGE.radius], color: LIGHTNING, opacity: 0.45, style: "sphere", anchor: actor.id }));
+        (actor.countdowns ??= []).push({ ...span, zero: span.start + STASIS_CAGE.time, title: "Revive" });
+      }
       const radius = TORNADOES[actor.speciesId];
       if (radius) replay.shapes.push(area({ size: [radius], start: actor.start, end: actor.end, color: "#ffd0ea", opacity: 0.16, anchor: actor.id }));
     }

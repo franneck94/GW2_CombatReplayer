@@ -34,10 +34,6 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 - **Areas on agents and turned areas:** `scripts/lib/elite-insights.mjs` sets `onAgent` and the turn only if the connector is written inside the decoration call. Decorations from helpers, casts and buffs are not extracted, radii that are multiplied by a scale come out as 0 or as a fixed size, and an effect without an entry of its own borrows that of another boss.
 - **Attacks of minions are hidden:** `replay/build/shapes.ts` counts every effect of an agent with a master as a player skill, so the setting for player skills hides it. The kind of the owner should decide.
 
-### Raids
-
-- **Sabir (CM), minor:** the slow revive (buff 56294, 6 s) on downed players is not shown.
-
 ### Mount Balrior
 
 - **Decima, areas:** the Aftershock circles (`B4381223`, `FBABC667`, r 200 to 320 by distance) and, in the CM, the Sparkwave cone of the Transcendent Boulder (r 6000, 120°, 1.8 s) are missing.
@@ -74,5 +70,5 @@ These were found by reading code only, not in logs.
 
 1. What misleads: the false failure circle at Vloxx, and the hidden attacks of minions.
 2. The shared cause in the extraction of effects, as it may settle many entries at once.
-3. Core mechanics of challenge modes: Cairn countdown, Vloxx stacks, the safe circle at the Peerless, the Aetherblade bomb puzzle (needs a log).
+3. Core mechanics of challenge modes: Vloxx stacks, the Aetherblade bomb puzzle (needs a log).
 4. The rest.
