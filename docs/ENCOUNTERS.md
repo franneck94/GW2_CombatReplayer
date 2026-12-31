@@ -37,7 +37,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | Encounter        | Boss model | Arena model | Mechanics | Animations | Overall |
 | ---------------- | ---------- | ----------- | --------- | ---------- | ------- |
 | Cairn            | 7          | 8           | 7         | 5          | 7       |
-| Mursaat Overseer | 7          | 7           | 7         | 6          | 7       |
+| Mursaat Overseer | 7          | 7           | 8         | 6          | 7       |
 | Samarog          | 7          | 7           | 8         | 6          | 7       |
 | Deimos           | 8          | 8           | 8         | 7          | 8       |
 
@@ -50,7 +50,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | Statue of Ice (Broken King)      | 5          | 6           | 5         | 4          | 5       |
 | Statue of Death (Eater of Souls) | 4          | 5           | 3         | 3          | 4       |
 | Statue of Darkness (Eyes)        | 4          | 5           | 3         | 3          | 4       |
-| Dhuum                            | 7          | 8           | 7         | 6          | 7       |
+| Dhuum                            | 7          | 8           | 8         | 7          | 8       |
 
 ### Wing 6
 
@@ -65,15 +65,15 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | Encounter          | Boss model | Arena model | Mechanics | Animations | Overall |
 | ------------------ | ---------- | ----------- | --------- | ---------- | ------- |
 | Cardinal Adina     | 7          | 7           | 7         | 5          | 7       |
-| Cardinal Sabir     | 6          | 7           | 7         | 5          | 6       |
+| Cardinal Sabir     | 6          | 7           | 8         | 5          | 6       |
 | Qadim the Peerless | 6          | 7           | 7         | 5          | 6       |
 
 ### Wing 8
 
 | Encounter | Boss model | Arena model | Mechanics | Animations | Overall |
 | --------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Greer     | 8          | 7           | 6         | 4          | 6       |
-| Decima    | 7          | 7           | 5         | 4          | 6       |
+| Greer     | 8          | 7           | 7         | 4          | 6       |
+| Decima    | 7          | 7           | 6         | 4          | 6       |
 | Ura       | 7          | 7           | 7         | 5          | 6       |
 
 ## Strikes
@@ -82,8 +82,8 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 
 | Encounter          | Boss model | Arena model | Mechanics | Animations | Overall |
 | ------------------ | ---------- | ----------- | --------- | ---------- | ------- |
-| Icebrood Construct | 7          | 6           | 7         | 5          | 6       |
-| Voice and Claw     | 5          | 5           | 5         | 4          | 5       |
+| Icebrood Construct | 7          | 6           | 7         | 6          | 6       |
+| Voice and Claw     | 5          | 5           | 5         | 5          | 5       |
 | Fraenir of Jormag  | 7          | 6           | 6         | 5          | 6       |
 | Boneskinner        | 7          | 6           | 6         | 5          | 6       |
 | Whisper of Jormag  | 4          | 5           | 3         | 3          | 4       |
@@ -102,15 +102,15 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | Aetherblade Hideout  | 7          | 6           | 5         | 5          | 6       |
 | Xunlai Jade Junkyard | 6          | 6           | 6         | 5          | 6       |
 | Kaineng Overlook     | 5          | 6           | 6         | 4          | 5       |
-| Harvest Temple       | 6          | 6           | 5         | 4          | 5       |
+| Harvest Temple       | 6          | 6           | 6         | 4          | 5       |
 | Old Lion's Court     | 4          | 6           | 5         | 4          | 5       |
 
 ### Secrets of the Obscure
 
 | Encounter                  | Boss model | Arena model | Mechanics | Animations | Overall |
 | -------------------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Cosmic Observatory (Dagda) | 6          | 6           | 6         | 4          | 6       |
-| Temple of Febe (Cerus)     | 7          | 6           | 6         | 5          | 6       |
+| Cosmic Observatory (Dagda) | 6          | 7           | 6         | 4          | 6       |
+| Temple of Febe (Cerus)     | 7          | 6           | 7         | 5          | 6       |
 
 ### Visions of Eternity
 
