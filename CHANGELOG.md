@@ -28,6 +28,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Timeline:** pointing at a defiance bar shows how long it was up.
 - **Timeline:** the mouse wheel zooms in and out, with Shift it scrolls. Zoomed in, it goes along with the playback.
 - **Timeline:** pointing at the mark of a downed or dead player shows their name.
+- **Sabir:** Fury of the Storm fills the square platform, and shows the two safe bubbles in its corners.
 - **Start page:** the filters have one for the specialization, your own or that of the player you search for.
 - **Compare:** with a boss chosen on the start page, two logs of the same mode can be watched side by side from above, each with its own timeline and damage meter. A click on a player shows who it is.
 - **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.

@@ -12,6 +12,10 @@ const STORM_RADIUS = 1200;
 const [TEMPEST, FURY, CHAIN_LIGHTNING] = [56643, 56372, 56629];
 const TEMPEST_DELAY = 3000;
 const TEMPEST_WAVE = 2000;
+/** The square platform on which he casts Fury of the Storm, see src/scene/arena/stacked-platforms.ts */
+const PLATFORM_SIZE = 1640;
+/** Fury of the Storm spares who stands in one of the two bubbles in opposite corners. This effect is in their middle. The radius is from where players stood. */
+const SAFE_BUBBLE = { guid: "F131E7CF1E210E4BB410BCA55D0FA89D", radius: 240, color: "#8fffd0" };
 /** How fast Fury of the Storm bursts over the platform that it has filled */
 const FURY_BLAST = 400;
 const BOLT_BREAK = { buff: 56394, radius: 180 };
@@ -47,9 +51,10 @@ function addStorms(replay: Replay, { skill, start, end }: Cast, anchor: number):
   }
   if (skill === FURY) {
     /* dim on purpose: it covers the whole platform, so anything bright hides the fight */
-    const blast = { size: [STORM_RADIUS], start: end, end: end + FURY_BLAST, color: STORM_BLUE, isGrowing: true, anchor };
+    const platform = { kind: "rectangle" as const, size: [PLATFORM_SIZE, PLATFORM_SIZE], color: STORM_BLUE, isGrowing: true, anchor };
+    const blast = { ...platform, start: end, end: end + FURY_BLAST };
     replay.shapes.push(
-      area({ size: [STORM_RADIUS], start, end, color: STORM_BLUE, opacity: 0.3, isGrowing: true, anchor }),
+      area({ ...platform, start, end, opacity: 0.3 }),
       area({ ...blast, opacity: 0.45 }),
       area({ ...blast, opacity: 0.8, isOutline: true }),
     );
@@ -74,6 +79,13 @@ export const sabir: EncounterModule = {
       else replay.shapes.push(area({ ...stripe, color: ORANGE, opacity: 0.5 }), area({ ...stripe, color: YELLOW, opacity: 0.95, isOutline: true }));
     }
     const boss = replay.actors.find((actor) => actor.speciesId === SABIR);
+    for (const cast of boss?.casts.filter(({ skill }) => skill === FURY) ?? []) {
+      for (const { guid, time, point } of events.effects) {
+        if (guid !== SAFE_BUBBLE.guid || time < cast.start || time > cast.end) continue;
+        const bubble = { size: [SAFE_BUBBLE.radius], start: time, end: cast.end + FURY_BLAST, color: SAFE_BUBBLE.color, point };
+        replay.shapes.push(area({ ...bubble, opacity: 0.5, style: "dome" }), area({ ...bubble, opacity: 0.9, isOutline: true }));
+      }
+    }
     for (const cast of boss?.casts ?? []) {
       addStorms(replay, cast, boss!.id);
       addBlows(replay, boss!, cast);
