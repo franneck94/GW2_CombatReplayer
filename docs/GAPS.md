@@ -6,7 +6,6 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Reported on 31 December
 
-- **Deimos:** in the last phase there are no damage numbers.
 - **Mursaat Overseer:** the blue field mechanic is not shown.
 - **Keep Construct:** in the phase with the three green circles the boss has to be gone.
 - **Sabir, mechanics:** the updrafts that each player took are not counted.

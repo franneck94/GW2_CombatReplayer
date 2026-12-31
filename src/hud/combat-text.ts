@@ -12,6 +12,8 @@ export type CombatTextMode = "selected" | "off";
 
 const DURATION = 1100;
 const MAX_NUMBERS = 90;
+/** Higher up than this share of the screen, numbers would fly behind the health bar of the boss. */
+const TOP = 0.37;
 
 /** The number of a condition is on a brush stroke with its icon. It is small and soon gone, as measured in videos of the game. */
 const FLOATER = { duration: 550, fade: 100, rise: 40, font: 16, width: 77, height: 38.5, text: 24 };
@@ -91,7 +93,12 @@ export class CombatText {
     const place = this.world.views[this.replay.hits.targets[index]]?.place;
     if (!text || !place?.isVisible) return false;
     this.point.copy(place.position).y += numberHeight(place.height, (this.world.views[selected]?.place.position.y ?? 0) - place.position.y);
-    if (!this.world.project(this.point, this.pixel)) return false;
+    if (!this.world.project(this.point, this.pixel)) {
+      /* a giant can reach far above the screen, then they start at the height of the players */
+      this.point.y = (this.world.views[selected]?.place.position.y ?? place.position.y) + 1.5;
+      if (!this.world.project(this.point, this.pixel)) return false;
+    }
+    this.pixel.y = Math.max(this.pixel.y, this.world.canvas.clientHeight * TOP);
 
     const floater = isTotal && kind === HitKind.Condition ? FLOATERS[this.replay.hits.skills[index]] : undefined;
     if (floater) return this.drawFloater(index, age * DURATION, isIncoming);
