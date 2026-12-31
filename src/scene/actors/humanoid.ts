@@ -90,7 +90,7 @@ export class Humanoid implements Body {
     this.figure.rest(pose.isSitting === true && pose.life === "alive");
     this.time += elapsed;
     if (this.glider) return this.glide(this.glider, pose, elapsed);
-    const isUp = pose.life === "alive";
+    const isUp = pose.life === "alive" && pose.lyingFor === undefined;
     const isFloating = this.floats !== undefined && pose.life !== "dead";
     const [height, lean] = isFloating ? [this.floats! + Math.sin(this.time * 1.4) * FLOAT_MOVE, Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06)] : [0, 0];
     const move = isUp ? this.moveOf(pose.action) : undefined;
@@ -132,10 +132,12 @@ export class Humanoid implements Body {
     this.figure.setOpacity(opacity);
   }
 
-  private toFigurePose({ speed, moveAngle, life, lifeTime, control, action, isFighting, isFalling, isGliding, isSitting }: ActorPose): FigurePose {
+  private toFigurePose({ speed, moveAngle, life, lifeTime, control, action, isFighting, isFalling, isGliding, isSitting, lyingFor }: ActorPose): FigurePose {
     /* large figures make larger steps */
     const pace = speed / this.root.scale.x;
     const base = { speed: pace, moveAngle };
+    /* before death, so that whoever dies while lying does not fall a second time */
+    if (lyingFor !== undefined) return { ...base, speed: 0, body: "Death01", bodyProgress: Math.min(1, lyingFor / DEATH_SECONDS) };
     if (life === "dead") return { ...base, body: "Death01", bodyProgress: Math.min(1, lifeTime / DEATH_SECONDS) };
     if (life === "down") return { ...base, speed: 0, body: action ? "Downed_Throw" : "Downed_Loop", bodyProgress: action?.progress };
     /* lying on the ground or in the air, the legs do not walk */

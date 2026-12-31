@@ -182,6 +182,8 @@ export interface Actor {
   gliding?: StepTrack;
   /** 1 while it sits on something. Only for those whose encounter knows that */
   sitting?: StepTrack;
+  /** 1 while it lies on the ground without being dead. Only for those whose encounter knows that */
+  lying?: StepTrack;
   /** It has its health above its head although it is not an enemy, like the reapers at Dhuum */
   showsHealth?: boolean;
   /** Under this title, the health is shown in a bar on the screen */

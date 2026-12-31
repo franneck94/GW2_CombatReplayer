@@ -107,6 +107,16 @@ function joined(spans: TimeSpan[]): TimeSpan[] {
   return result;
 }
 
+/** In the ritual at the end he lies on the ground until the fight is over. */
+function layDown(replay: Replay): void {
+  const ritual = replay.phases.find(({ name }) => name === "Ritual");
+  const boss = replay.actors.find((actor) => actor.speciesId === DHUUM);
+  if (!ritual || !boss) return;
+  const track = new StepTrackBuilder(true);
+  track.push(ritual.start, 1);
+  boss.lying = track.build();
+}
+
 function addPillar(replay: Replay): void {
   const players = replay.actors.filter((actor) => actor.kind === "player");
   const spans = joined(players.flatMap((player) => timesWith(player, MORTAL_COIL)));
@@ -202,6 +212,7 @@ export const dhuum: EncounterModule = {
     for (const actor of replay.actors.filter(isReaper)) actor.showsHealth = true;
     replay.bosses = replay.bosses.filter((id) => replay.actors[id].speciesId !== REAPER);
     addThrone(replay);
+    layDown(replay);
     addPillar(replay);
     addSuck(replay);
     addBombs(replay);

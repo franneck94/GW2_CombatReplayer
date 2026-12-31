@@ -99,6 +99,7 @@ export class PoseReader {
       isFalling: !isTeleport && (Math.abs(z) * METERS) / seconds > FALL_SPEED,
       isGliding: actor.gliding !== undefined && valueAt(actor.gliding, time, 0) === 1,
       isSitting: actor.sitting !== undefined && valueAt(actor.sitting, time, 0) === 1,
+      lyingFor: actor.lying && valueAt(actor.lying, time, 0) === 1 ? (time - actor.lying.times[indexAt(actor.lying.times, time)]) / 1000 : undefined,
       leap,
     };
   }

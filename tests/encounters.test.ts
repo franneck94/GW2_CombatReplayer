@@ -284,6 +284,13 @@ describe("Dhuum", () => {
     expect(fixtures.filter((fixture) => fixture.kind === "inflow").map((fixture) => fixture.states)).toEqual([{ times: [20_000, 33_500], names: ["on", "off"] }]);
   });
 
+  it("lies on the ground from the start of the ritual", () => {
+    const log = atThrone().event(...cast(47396, 200_000, 220_000), ...cast(47304, 220_000, 240_000));
+    const boss = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 19450)!;
+    expect([...boss.lying!.times]).toEqual([220_000]);
+    expect([...boss.lying!.values]).toEqual([1]);
+  });
+
   it("shows the bomb above the head until it goes off", () => {
     const { actors } = buildReplay(atThrone().event(gain(PLAYER, 47646, 2000, 13_000), lose(PLAYER, 47646, 9000)).read());
     expect(actors.find((actor) => actor.kind === "player")!.countdowns).toEqual([{ start: 2000, end: 9000, zero: 15_000, title: "Bomb" }]);
