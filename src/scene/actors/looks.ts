@@ -102,6 +102,9 @@ const GADGETS: Record<string, Look | undefined> = {
 };
 const looksById = new Map(LOOKS.flatMap(([ids, look]) => ids.map((id) => [id, look] as const)));
 
+/** The mannequin is 1.83 m tall, a human man in the game 1.94 m */
+const PLAYER_SCALE = 1.06;
+
 /** A wide hitbox means a large body, but titans are not quite as large as their hitbox. */
 function scaleOf(actor: Actor): number {
   return Math.min(13, Math.max(0.75, (Math.max(HUMAN_WIDTH, actor.hitboxWidth) / HUMAN_WIDTH) ** 0.85));
@@ -109,7 +112,7 @@ function scaleOf(actor: Actor): number {
 
 function lookOfMinion(actor: Actor): Look {
   const { name, role } = actor;
-  if (role === "illusion") return { outfit: "Mesmer", weapons: ["Sword", ""], opacity: 0.55 };
+  if (role === "illusion") return { outfit: "Mesmer", weapons: ["Sword", ""], scale: PLAYER_SCALE, opacity: 0.55 };
   if (/Elemental/i.test(name)) return { kind: "ghost", ...colors(0x8a4a2a, 0x361c10, 0xff9a4a), scale: 0.9 };
   if (/\bMech\b/i.test(name)) return { build: playerMech, scale: 1 };
   if (role === "spirit") return { kind: "ghost", ...colors(0x3f7a78, 0x173433, 0x7af0dc), scale: 0.75, opacity: 0.6 };
@@ -169,5 +172,5 @@ export function buildBody(actor: Actor, model: FigureModel): BuiltBody | undefin
 
 export function buildPlayer(actor: Actor, model: FigureModel): Humanoid {
   const colors = PALETTES[actor.profession] ?? PALETTES.Warrior;
-  return dress(model, { colors, parts: outfitOf(actor.profession) }, 1, undefined, undefined, actor.gliding && new Glider(colors.armor, colors.accent));
+  return dress(model, { colors, parts: outfitOf(actor.profession) }, PLAYER_SCALE, undefined, undefined, actor.gliding && new Glider(colors.armor, colors.accent));
 }

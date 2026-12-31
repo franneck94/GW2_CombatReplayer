@@ -4,7 +4,8 @@ import { glowing, rough, smooth } from "../creature.ts";
 import { colors, type LookTable } from "../look.ts";
 import { around, Sculpture, turning, waving, type Limb } from "../sculpture.ts";
 import { Matthias } from "./matthias.ts";
-import { slothasor, slubling } from "./slothasor.ts";
+import { slothasor } from "./slothasor.ts";
+import { slubling } from "./slubling.ts";
 
 /** A flower with a thick stem that spits at everybody */
 function plant(scale: number): Sculpture {
@@ -36,7 +37,8 @@ function stormCloud(scale: number): Sculpture {
 }
 
 export const SALVATION_PASS: LookTable = [
-  [[16123], { build: slothasor, scale: 2.7 }],
+  /* 15 % smaller than in the game, where his scale is 3: at full size he looks too tall here */
+  [[16123], { build: slothasor, scale: 2.55 }],
   [[16071, 16104, 16077, 16064], { build: slubling, scale: 1.3 }],
   [[16088], { outfit: "Warrior", weapons: ["Hammer", ""], scale: 1.6 }],
   [[16137], { outfit: "Ranger", weapons: ["Rifle", ""], scale: 1.4 }],
