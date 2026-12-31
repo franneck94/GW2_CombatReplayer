@@ -1,6 +1,6 @@
 /* Mythwright Gambit: Conjured Amalgamate. Elite Insights only knows its shields, so the sizes of its attacks are measured from the hits. */
 import type { Events } from "../replay/build/events.ts";
-import type { Actor, ActorLook, OrbLook, Replay, StateTrack, Thrown } from "../replay/model.ts";
+import type { Actor, ActorLook, Link, OrbLook, Replay, StateTrack, Thrown } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
 import { area, isNear, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -64,6 +64,10 @@ const HANDS = [["amalgamate-left", -13349], ["amalgamate-right", -12465]].map(([
   const out = Math.sign(Number(y) + 12914);
   return { look, raised: [-2960, Number(y) + out * 270, FLOOR - 960] as Point, release: [-3350, Number(y) + out * 230, FLOOR - 740] as Point };
 });
+
+/** Challenge mode: whoever is locked on gets the beams of all four scepters when the time is up. The log has a beam as shots after each other. */
+const LOCKED_ON = { buff: 53075, time: 10_000 };
+const SCEPTER_BEAM = { skill: 51937, pause: 1000, lasts: 280, width: 44, color: "#ff3a6a" };
 
 const WARNING = "#ff4a12";
 const DUST = "#c9a466";
@@ -153,6 +157,31 @@ function addSlashes(events: Events, replay: Replay, effects: Events["effects"], 
   });
 }
 
+/** The shots of each scepter become one beam. */
+function addScepterBeams(replay: Replay): void {
+  const running = new Map<string, Link>();
+  for (const { skill, source, target, start, from } of replay.missiles) {
+    if (skill !== SCEPTER_BEAM.skill || target < 0) continue;
+    const key = `${source} ${target}`;
+    const beam = running.get(key);
+    if (beam && start < beam.end + SCEPTER_BEAM.pause) {
+      beam.end = start + SCEPTER_BEAM.lasts;
+      continue;
+    }
+    const next: Link = { kind: "beam", from, to: target, start, end: start + SCEPTER_BEAM.lasts, color: SCEPTER_BEAM.color, width: SCEPTER_BEAM.width };
+    running.set(key, next);
+    replay.links.push(next);
+  }
+  replay.links.sort((a, b) => a.start - b.start);
+  replay.missiles = replay.missiles.filter(({ skill }) => skill !== SCEPTER_BEAM.skill);
+  for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
+    for (const { start, end } of timesWith(player, LOCKED_ON.buff)) {
+      (player.marks ??= []).push({ start, end, color: SCEPTER_BEAM.color });
+      (player.countdowns ??= []).push({ start, end, zero: start + LOCKED_ON.time, title: "Scepter beams" });
+    }
+  }
+}
+
 export const conjuredAmalgamate: EncounterModule = {
   adjust({ events, replay, actorOf }) {
     for (const actor of replay.actors.filter((entry) => entry.kind === "gadget")) {
@@ -168,6 +197,7 @@ export const conjuredAmalgamate: EncounterModule = {
     }
     for (const missile of replay.missiles) missile.look = ORBS[missile.skill];
     addShields(replay);
+    addScepterBeams(replay);
 
     const effects = (id: string) => events.effects.filter(({ guid }) => guid.startsWith(id));
     for (const { time, point } of effects(Effect.SmashWarning)) {
