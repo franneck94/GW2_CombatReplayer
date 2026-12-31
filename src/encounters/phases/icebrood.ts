@@ -1,5 +1,5 @@
 /* Phases of the bosses of The Icebrood Saga and festival fights. Those of Boneskinner are not from Elite Insights, which has none. */
-import { phasesFrom, splitPhases } from "../../replay/build/phases.ts";
+import { invulnerablePhases, phasesFrom, splitPhases } from "../../replay/build/phases.ts";
 import { npcsOf } from "../casts.ts";
 import { timesWith } from "../tools.ts";
 import { castsBy, isExtra, mergeSpans } from "./tools.ts";
@@ -23,8 +23,11 @@ const fraenir: PhaseRule = ({ replay }, boss) => {
   );
   /* the construct has a split of its own */
   const splits = npcsOf(replay, CONSTRUCT).flatMap((construct) => timesWith(construct, INVULNERABILITY).slice(0, 1));
-  return [...mains, ...isExtra(splits.map(({ start, end }) => ({ name: "Split", start, end: Math.min(end, replay.end) })))];
+  return [...mains, ...isExtra(splits.map(({ start, end }) => ({ name: "Invulnerable", start, end: Math.min(end, replay.end) })))];
 };
+
+/** The strike itself: as without a rule, but the time in which it cannot be hurt is called as such */
+const icebroodConstruct: PhaseRule = ({ replay }, boss) => invulnerablePhases(boss, replay.end).map((phase) => (phase.name === "Split" ? { ...phase, name: "Invulnerable" } : phase));
 
 const [VOICE, VOICE_AND_CLAW] = [22343, 22315];
 const KODAN_TELEPORT = 58382;
@@ -78,6 +81,7 @@ const boneskinner: PhaseRule = ({ replay }, boss) => {
 export const icebrood: PhaseRules = {
   Boneskinner: boneskinner,
   FraenirOfJormag: fraenir,
+  IcebroodConstruct: icebroodConstruct,
   SuperKodanBrothers: voiceAndClaw,
   WhisperOfJormag: whisperOfJormag,
 };

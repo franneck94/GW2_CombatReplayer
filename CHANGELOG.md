@@ -64,6 +64,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Replay:** the Gear tab is now called Uptimes and also shows how long the bonus of a writ worked.
 - **Start page:** failed fights are hidden at first. With NM, CM and LCM unticked, only golem logs are listed.
 - **Players:** 6 % taller, as in the game.
+- **Icebrood Construct:** the split phase is called the invulnerable phase.
 
 ### Fixed
 

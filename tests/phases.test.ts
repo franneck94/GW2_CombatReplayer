@@ -160,7 +160,7 @@ describe("phases of the raids", () => {
 describe("phases of the strikes", () => {
   it("have the construct in the middle of Fraenir, with its split", () => {
     const log = addEnemy(fight(22492, [[0, 100]]), 3000, 22436, 20_000).event(...buff(762, 20_000, 50_000), ...buff(757, 30_000, 35_000, 3000));
-    expect(phasesOf(log)).toEqual([["Fraenir", 0, 20_000], ["Icebrood Construct", 20_000, 50_000], ["Fraenir 2", 50_000, 60_000], ["Split", 30_000, 35_000]]);
+    expect(phasesOf(log)).toEqual([["Fraenir", 0, 20_000], ["Icebrood Construct", 20_000, 50_000], ["Fraenir 2", 50_000, 60_000], ["Invulnerable", 30_000, 35_000]]);
   });
 
   it("have the positions of the Kodan and the times in which they fight as one", () => {
@@ -202,5 +202,23 @@ describe("phases of the Twin Largos", () => {
       ...buff(762, 38_000, 45_000, 3000),
     );
     expect(phasesOf(log)).toEqual([["Nikare P1", 0, 10_000], ["Kenut P1", 15_000, 25_000], ["Nikare P2 + Kenut P2", 28_000, 40_000], ["Nikare P3 + Kenut P3", 45_000, 60_000]]);
+  });
+});
+
+describe("the Icebrood Construct", () => {
+  const determined = { source: BOSS, target: BOSS, skill: 757, buff: 1, id: 1 };
+  const log = fight(22154, [[0, 100], [30_000, 40], [50_000, 1], [55_100, 100]]).event(
+    { ...determined, time: START + 20_000, value: 60_000 },
+    { ...determined, time: START + 30_000, buffRemove: 1, value: 50_000 },
+    { time: START + 55_000, state: StateChange.ChangeDead, source: BOSS },
+  );
+
+  it("calls the time in which it cannot be hurt as such", () => {
+    expect(phasesOf(log)).toEqual([["Phase 1", 0, 20_000], ["Invulnerable", 20_000, 30_000], ["Phase 2", 30_000, 60_000]]);
+  });
+
+  it("does not take the health that the log has after its death", () => {
+    const replay = buildReplay(log.read());
+    expect([...replay.actors[replay.bosses[0]].health.values]).toEqual([100, 40, 1]);
   });
 });
