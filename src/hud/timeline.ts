@@ -8,6 +8,9 @@ const CHART_HEIGHT = 34;
 /** As a part of the fight, how close the mouse has to be to a mark of a single moment */
 const POINT_REACH = 0.004;
 
+/** How long a defiance bar was up, behind its name */
+const withDuration = ({ name, start, end }: { name: string; start: number; end: number }) => `${name} (${((end - start) / 1000).toFixed(1)} s)`;
+
 /** The bar at the bottom with the phases, the health of the boss, its weaknesses and mechanics, and who was down when */
 export class Timeline {
   readonly root: HTMLElement;
@@ -83,7 +86,7 @@ export class Timeline {
       const time = timeAt(event);
       const phase = this.replay.phases.findLast((entry) => entry.start <= time && time <= entry.end);
       const health = bossHealthAt(this.replay, time);
-      setText(this.hint, [formatTime(time), health === undefined ? undefined : `${health.toFixed(1)}%`, phase?.name, ...this.highlightsAt(time)].filter(Boolean).join(" · "));
+      setText(this.hint, [formatTime(time), health === undefined ? undefined : `${health.toFixed(1)}%`, phase && (phase.name === "CC" ? withDuration(phase) : phase.name), ...this.highlightsAt(time)].filter(Boolean).join(" · "));
       setStyle(this.hint, "left", `${this.toPart(time) * 100}%`);
       if (isDragging) this.player.seek(time);
     };
@@ -94,7 +97,11 @@ export class Timeline {
   private highlightsAt(time: number): string[] {
     const reach = (this.replay.end - this.replay.start) * POINT_REACH;
     const isNear = ({ start, end }: Highlight) => (start === end ? Math.abs(time - start) <= reach : start <= time && time <= end);
-    const texts = (this.replay.highlights ?? []).filter(isNear).map(({ name, players }) => (players ? `${name}: ${players.map(this.nameOf).join(", ")}` : name));
+    const texts = (this.replay.highlights ?? []).filter(isNear).map((highlight) => {
+      const { name, players } = highlight;
+      if (players) return `${name}: ${players.map(this.nameOf).join(", ")}`;
+      return name.startsWith("Defiance bar") ? withDuration(highlight) : name;
+    });
     return [...new Set(texts)];
   }
 
