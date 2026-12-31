@@ -4,6 +4,18 @@ Only what is still open. Remove an entry when it is done.
 
 Found by reading code, not checked in logs. Sizes and ids are those of Elite Insights. Some gaps are in normal mode too.
 
+## Reported on 31 December
+
+- **Twin Largos, Sea Swell (CM):** the wave is orange to yellow, the bosses spin while they send it, and it only fills the platform, so it is cut to its six corners.
+- **All bosses:** the special action key is not shown in the skillbar at bosses that give one.
+- **Dagda:** the items that players pick up and throw with the special action key are not shown. In the CM the number mechanic is not seen.
+- **Greer, mechanics:** the spread with the red circle (corruption) is not counted.
+- **Deimos:** in the last phase there are no damage numbers.
+- **Mursaat Overseer:** the blue field mechanic is not shown.
+- **Keep Construct:** in the phase with the three green circles the boss has to be gone.
+- **Sabir, mechanics:** the updrafts that each player took are not counted.
+- **Sabir, arena:** a pillar with a cage stands where there is none in the game, and a platform is missing.
+
 ## Causes shared by many effects
 
 - **Areas on agents and turned areas:** `scripts/lib/elite-insights.mjs` sets `onAgent` and the turn only if the connector is written inside the decoration call. Decorations from helpers, casts and buffs are not extracted, radii that are multiplied by a scale come out as 0 or as a fixed size, and an effect without an entry of its own borrows that of another boss.
