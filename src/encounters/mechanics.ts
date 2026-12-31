@@ -648,16 +648,8 @@ function portMarks(context: EncounterContext): Highlight[] {
 
 /** While it is cast, he throws everybody back until his defiance bar is broken. */
 const ELECTRICAL_REPULSION = 56403;
-/** They come to the corners of the last platform, one after the other. */
-const PARALYZING_WISP = 21955;
-
-/** His defiance bar, and each wisp that comes to a corner */
 function sabirMarks(context: EncounterContext): Highlight[] {
-  const wisps = context.replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === PARALYZING_WISP);
-  return [
-    ...castMarks(context, "Defiance bar (Electrical Repulsion)", "#5fe8ec", { [ELECTRICAL_REPULSION]: undefined }),
-    ...wisps.map(({ start }) => ({ name: "Corner (Paralyzing Wisp)", start, end: start, color: "#c98aff" })),
-  ];
+  return castMarks(context, "Defiance bar (Electrical Repulsion)", "#5fe8ec", { [ELECTRICAL_REPULSION]: undefined });
 }
 
 /** The construct is gone while the green circles are there, and players have the colour of their orbs while they collect them. */

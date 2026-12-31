@@ -14,8 +14,8 @@ const TEMPEST_DELAY = 3000;
 const TEMPEST_WAVE = 2000;
 /** The square platform on which he casts Fury of the Storm, see src/scene/arena/stacked-platforms.ts */
 const PLATFORM_SIZE = 1640;
-/** Fury of the Storm spares who stands in one of the two bubbles in opposite corners. This effect is in their middle. The radius is from where players stood. */
-const SAFE_BUBBLE = { guid: "F131E7CF1E210E4BB410BCA55D0FA89D", radius: 240, color: "#8fffd0" };
+/** Fury of the Storm spares who stands in one of the two circles in opposite corners. This effect is in their middle. The radius is from where players stood. */
+const SAFE_CIRCLE = { guid: "F131E7CF1E210E4BB410BCA55D0FA89D", radius: 240, color: "#8fffd0" };
 /** How fast Fury of the Storm bursts over the platform that it has filled */
 const FURY_BLAST = 400;
 const BOLT_BREAK = { buff: 56394, radius: 180 };
@@ -81,9 +81,9 @@ export const sabir: EncounterModule = {
     const boss = replay.actors.find((actor) => actor.speciesId === SABIR);
     for (const cast of boss?.casts.filter(({ skill }) => skill === FURY) ?? []) {
       for (const { guid, time, point } of events.effects) {
-        if (guid !== SAFE_BUBBLE.guid || time < cast.start || time > cast.end) continue;
-        const bubble = { size: [SAFE_BUBBLE.radius], start: time, end: cast.end + FURY_BLAST, color: SAFE_BUBBLE.color, point };
-        replay.shapes.push(area({ ...bubble, opacity: 0.5, style: "dome" }), area({ ...bubble, opacity: 0.9, isOutline: true }));
+        if (guid !== SAFE_CIRCLE.guid || time < cast.start || time > cast.end) continue;
+        const circle = { size: [SAFE_CIRCLE.radius], start: time, end: cast.end + FURY_BLAST, color: SAFE_CIRCLE.color, point };
+        replay.shapes.push(area({ ...circle, opacity: 0.35 }), area({ ...circle, opacity: 0.9, isOutline: true }));
       }
     }
     for (const cast of boss?.casts ?? []) {
