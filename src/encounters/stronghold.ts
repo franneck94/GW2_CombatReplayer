@@ -56,6 +56,12 @@ const BLADE_RADIUS = 1300;
 const BLADE_DELAY = 150;
 const MAX_BLADES = 9;
 
+/**
+ * Spatial Denial (34899) hurts whoever is farther from the middle than this: for the whole fight in the challenge mode, and otherwise while
+ * the core is out. Of 48 logs, nobody stood beyond 1060 unhurt at those times.
+ */
+const BORDER = { radius: 1000, width: 14, color: "#ff3a5a" };
+
 const ORBS: Record<number, string> = { 34914: "#ffffff", 34972: "#ff1c2c" };
 
 /** The spirit is only there after its statue broke, and it comes down from the ledge. */
@@ -159,6 +165,7 @@ export const keepConstruct: EncounterModule = {
     /* they would only be seen by their health bars */
     for (const actor of replay.actors) if (actor.speciesId === XERAS_ENERGY) actor.side = "friendly";
     if (boss) addAttacks(context, boss);
+    for (const { start, end } of replay.mode === "CM" ? [replay] : cores) replay.shapes.push(area({ kind: "doughnut", size: [BORDER.radius, BORDER.radius + BORDER.width], start, end, color: BORDER.color, opacity: 0.8, point: [CENTER[0], CENTER[1], HEIGHT] }));
     replay.links.sort((a, b) => a.start - b.start);
   },
 };

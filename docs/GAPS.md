@@ -36,7 +36,6 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 
 ### Raids
 
-- **Keep Construct (CM), border:** the outer edge that pulses for the whole fight is missing. Its radius (about 1000–1100) is a guess and has to be measured.
 - **Dhuum, Ender's Echo:** actor 19628 has no ring (r 120), and the players that it holds (buff 49125) are not marked.
 - **Dhuum, links:** shackles (47335, 48591, 48042) and the fixation of the messenger (47702) have no tether.
 - **Dhuum, own soul:** the soul that a player has to collect (gadget 59513 "Your Soul", buff 48773) has no marker, tether or countdown.
