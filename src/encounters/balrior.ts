@@ -1,7 +1,7 @@
 /* Decima, a titan with lightning */
 import type { Actor, StateTrack } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
-import { area, timesWith } from "./tools.ts";
+import { area, barTimes, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 /* Each with the buffs of the normal and of the challenge mode */
@@ -55,6 +55,7 @@ export const decima: EncounterModule = {
       if (beam && start && end) replay.links.push({ kind: "beam", from: pointOf(start, time - 500), to: pointOf(end, time + 500), start: time, end: time + 1000, color: beam.color, width: beam.width * 1.6 });
     }
     replay.links.sort((a, b) => a.start - b.start);
+    replay.highlights = replay.bosses.flatMap((id) => barTimes(replay.actors[id], replay.end));
 
     const chorus = guidOf(CHORUS.effect);
     /* on players, and on the conduits that are charged */
