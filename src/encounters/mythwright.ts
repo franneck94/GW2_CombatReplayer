@@ -82,6 +82,20 @@ const AQUATIC_DOMAIN = 52374;
 const DOMAIN_HITS = [52005, 52779];
 const DOMAIN = { radius: 1100, after: 1500, wave: 700, color: "#5fd8ff" };
 
+/** Kenut's shock wave runs over the platform. The hits fit a front of 400 inches in a second. */
+const SEA_SWELL = { skill: 53018, starts: 960, shortest: 600, lasts: 3000, radius: 1200, color: "#7fdcff" };
+
+function addSeaSwells(replay: Replay): void {
+  const place = { x: 0, y: 0, z: 0 };
+  for (const { actor, cast } of castsOf(npcsOf(replay, ...LARGOS), SEA_SWELL.skill)) {
+    if (cast.end - cast.start < SEA_SWELL.shortest) continue;
+    /* in some logs the cast begins late, but the wave still comes with its end */
+    const start = Math.min(cast.start + SEA_SWELL.starts, cast.end);
+    if (!positionAt(actor.path, start, place)) continue;
+    replay.shapes.push(area({ size: [SEA_SWELL.radius], startRadius: 60, start, end: start + SEA_SWELL.lasts, color: SEA_SWELL.color, opacity: 0.95, style: "shockwave", point: [place.x, place.y, place.z] }));
+  }
+}
+
 function addDomains({ events, replay, actorOf }: EncounterContext): void {
   const place = { x: 0, y: 0, z: 0 };
   for (const { actor, cast } of castsOf(npcsOf(replay, ...LARGOS), AQUATIC_DOMAIN)) {
@@ -166,6 +180,7 @@ export const twinLargos: EncounterModule = {
     addSpouts(replay);
     addBubbleWarnings(context);
     addDomains(context);
+    addSeaSwells(replay);
     const place = { x: 0, y: 0, z: 0 };
     for (const player of playersOf(replay)) {
       for (const span of timesWith(player, TIDAL_POOL)) {
