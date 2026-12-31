@@ -1206,6 +1206,18 @@
   transform: rotate(45deg);
 }
 
+/* the marks are small, so more around them can be pointed at */
+.track .mark::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.track .mark:hover {
+  z-index: 1;
+  scale: 1.5;
+}
+
 .track .head {
   position: absolute;
   top: -5px;

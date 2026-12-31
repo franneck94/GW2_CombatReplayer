@@ -210,6 +210,11 @@ export const qadim: EncounterModule = {
     if (visits.length === 0) return;
     const trips = tripsOf(visits);
     replay.shapes.push(...exitCircles(players, trips));
+    /* from the first one who came out to the last one */
+    for (const trip of trips) {
+      const left = visits.filter(({ to, end }) => to && end >= trip.start && end <= trip.end).map(({ end }) => end);
+      if (left.length > 0) replay.highlights.push({ name: "Lamp left", start: Math.min(...left), end: Math.max(...left), color: PULL.color });
+    }
     const walls = findWalls(events, trips);
     replay.fixtures.push(...(walls.length > 0 ? walls : guessWalls(players, trips)), ...findPassages(visits));
   },

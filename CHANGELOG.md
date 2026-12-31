@@ -10,9 +10,10 @@ What changed for each version of the GW2 Combat Replayer.
 - **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
 - **Slothasor:** players knocked by Tantrum have no stars above their head anymore.
 - **Twin Largos:** the timeline shows when the defiance bar of Nikare or Kenut is up.
-- **Qadim:** the timeline shows when the defiance bar of Qadim or one of his enemies is up, and when the lamp is open.
+- **Qadim:** the timeline shows when the defiance bar of Qadim or one of his enemies is up, and when the lamp is open and is left.
 - **Vale Guardian and Gorseval:** the timeline shows when each guardian or soul of a split phase is killed.
 - **Skill bar:** the mantras of Mesmers show their charged skill and how many charges are left.
+- **Timeline:** the marks of downed and dead players are easier to point at.
 - **Timeline:** pointing at a defiance bar shows how long it was up.
 - **Timeline:** the mouse wheel zooms in and out, with Shift it scrolls. Zoomed in, it goes along with the playback.
 - **Timeline:** pointing at the mark of a downed or dead player shows their name.
