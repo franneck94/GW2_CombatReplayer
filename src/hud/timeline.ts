@@ -99,8 +99,8 @@ export class Timeline {
     const isNear = ({ start, end }: Highlight) => (start === end ? Math.abs(time - start) <= reach : start <= time && time <= end);
     const texts = (this.replay.highlights ?? []).filter(isNear).map((highlight) => {
       const { name, players } = highlight;
-      if (players) return `${name}: ${players.map(this.nameOf).join(", ")}`;
-      return name.startsWith("Defiance bar") ? withDuration(highlight) : name;
+      const text = name.startsWith("Defiance bar") ? withDuration(highlight) : name;
+      return players ? `${text}: ${players.map(this.nameOf).join(", ")}` : text;
     });
     return [...new Set(texts)];
   }

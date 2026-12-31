@@ -656,6 +656,11 @@ function constructMarks({ replay }: EncounterContext): Highlight[] {
   return [...greens, ...orbs].sort((a, b) => a.start - b.start);
 }
 
+/** Who is sacrificed hangs there with a defiance bar, which the others have to break */
+function sacrificeMarks({ replay }: EncounterContext): Highlight[] {
+  return replay.actors.flatMap((actor) => (actor.kind === "player" ? timesWith(actor, SACRIFICE).map(({ start, end }) => ({ name: "Defiance bar (Sacrifice)", start, end, color: "#5fe8ec", players: [actor.id] })) : []));
+}
+
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
@@ -664,7 +669,7 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   Xera: portMarks,
   KeepConstruct: constructMarks,
   /* players put up reflects against these */
-  Matthias: (context) => castMarks(context, "Projectiles (Blood Shards)", "#ff5a8a", { 34480: undefined, 34440: undefined }),
+  Matthias: (context) => [...castMarks(context, "Projectiles (Blood Shards)", "#ff5a8a", { 34480: undefined, 34440: undefined }), ...sacrificeMarks(context)],
   /* asleep with a defiance bar */
   Slothasor: (context) => castMarks(context, "Defiance bar (Narcolepsy)", "#5fe8ec", { 34515: undefined }),
   /* until the circles trigger, see src/encounters/cairn.ts */

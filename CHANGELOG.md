@@ -7,6 +7,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Added
 
 - **Samarog and Xera:** the timeline shows when their defiance bar is up.
+- **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
 - **Timeline:** pointing at a defiance bar shows how long it was up.
 - **Compare:** with a boss chosen on the start page, two logs of the same mode can be watched side by side from above, each with its own timeline and damage meter. A click on a player shows who it is.
 - **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.
