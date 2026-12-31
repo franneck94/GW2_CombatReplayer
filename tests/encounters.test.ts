@@ -77,6 +77,23 @@ describe("Deimos", () => {
     );
     expect(ofBoss(buildReplay(log.read()).shapes)).toMatchObject([{ kind: "pie", size: [900, 36], start: 2000, end: 3500 }]);
   });
+
+  it("frees Saul when the last chain breaks", () => {
+    const [chains, prisoner] = [[[-8368, 4256], [-8447, 1882], [-7237, 3035], [-9611, 3119]], 4000];
+    /* "off", with five bits for each letter */
+    const off = 15 + 6 * 32 + 6 * 1024;
+    const log = fight(17154, -4013).agent({ address: prisoner, name: "Shackled Prisoner", species: 500, isGadget: true }).move(START, prisoner, -8412, 3089, -4110)
+      .event({ time: START, state: StateChange.MaxHealth, source: prisoner, target: 1_000_980 }, { time: START + 20, source: PLAYER, target: prisoner, value: 5, iff: 1, skill: 9137 });
+    chains.forEach(([x, y], index) => {
+      const address = 5000 + index;
+      log.agent({ address, name: "Chain", species: 600 + index, isGadget: true }).move(START, address, x, y, -4011)
+        .event({ time: START + 6000 + index * 1000, state: StateChange.GadgetAnimation, source: address, target: off });
+    });
+    const { fixtures, actors } = buildReplay(log.read());
+    expect(fixtures.find(({ kind }) => kind === "cage")!.states).toEqual({ times: [9000], names: ["off"] });
+    const saul = actors.find(({ look }) => look === "saul")!;
+    expect([saul.name, saul.presence.times[0], saul.presence.values[0]]).toEqual(["Saul D'Alessio", 9000, 1]);
+  });
 });
 
 describe("Samarog", () => {

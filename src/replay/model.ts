@@ -84,7 +84,7 @@ export const DefianceState = { Active: 0, Recover: 1, Immune: 2, None: 3 } as co
 
 /** The names of bodies that only their encounter knows */
 export type ActorLook =
-  | "hidden" | "bond" | "deimos-giant" | "cannon" | "spear"
+  | "hidden" | "bond" | "saul" | "deimos-giant" | "cannon" | "spear"
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
   | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "bloodstone-shard"

@@ -26,6 +26,8 @@ What changed for each version of the GW2 Combat Replayer.
   - **Visions of Eternity:** the beach of the Guardian's Glade between its cliffs.
   - **Wintersday:** the ice cave of Freezie.
 - **Broken King:** a new model after the real one, made of loose ice crystals with a crown and a staff.
+- **Deimos:** a new model after the real one, in its true size: he crouches under a mane of bony plates with four horns and lanterns, the arms of prisoners hold on to his chest, and he swings two spiked maces. The giant of the last phase looks like him, and the one in the Lonely Tower has his two long arms with claws.
+- **Deimos:** for Annihilate he bends far back, leaps ahead and slams both maces down when the slices hit, like in the game.
 - **Training golems:** the kitty golems look like the ones in the game, with their blue plates, ears and whiskers, and the larger ones have their real size.
 - **Mount Balrior:** Reeg, Gree and Ereg are a bit smaller and Decima is a bit larger. The fumarollers, ventshots and blight beasts are much larger, and some ventshots no longer look like fumarollers. Decima carries her arms in front of her instead of spreading them.
 - **Dhuum:** holds his scythe with both hands apart on the pole and the blade out at his side, and sweeps with it.
@@ -35,6 +37,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Samarog:** he swings his spear for Prisoner Sweep.
 - **Deimos:** the slice of Annihilate is also shown in the demonic realm, and Greed and Pride look like the ghosts that they are.
+- **Deimos:** in the last phase the damage numbers are in front of him and no longer below the platform.
+- **Deimos:** the cage in the middle disappears when the last chain breaks, and Saul stands there from then on.
 - **Xera:** the ley lines between the platforms are straight, and her clone at the start looks like her.
 - **Matthias:** the fountains at the edge are half circles.
 

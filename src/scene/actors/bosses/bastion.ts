@@ -4,16 +4,18 @@ import { outfitOf } from "../../figure/armor.ts";
 import { ring, rod, shard, tube } from "../../figure/geometry.ts";
 import type { Body } from "../body.ts";
 import { glowing, metal } from "../creature.ts";
-import { colors, type Costume, type LookTable } from "../look.ts";
+import { colors, type Costume, type Look, type LookTable } from "../look.ts";
 import { Sculpture } from "../sculpture.ts";
 import { cairn } from "./cairn.ts";
 import { DeimosBody } from "./deimos.ts";
 import { jadeScout, overseer } from "./overseer.ts";
 import { samarog } from "./samarog.ts";
 
-export const deimos = (scale: number): Body => new DeimosBody(scale, { skin: 0x6e3a30, quills: 0x3c3834 });
+export const deimos = (scale: number): Body => new DeimosBody(scale);
+/** In the Lonely Tower */
+export const clawedDeimos = (scale: number): Body => new DeimosBody(scale, 0, 0, true);
 /** Next to the platform in the last phase. His feet are below the ground. */
-export const deimosGiant = (scale: number): Body => new DeimosBody(scale, { skin: 0xb0683a, quills: 0x402819 }, 19.7);
+export const deimosGiant = (scale: number): Body => new DeimosBody(scale, 19.7, 0.1);
 
 /** Holds one of the chains of the prisoner */
 export function bond(scale: number): Sculpture {
@@ -34,6 +36,8 @@ const SIN: Costume = {
   parts: outfitOf("Thief"), openHands: 0.6, aura: { color: 0x5cc8ff, shine: 1.6 },
 };
 
+export const SAUL: Look = { outfit: "Guardian", ...colors(0xe0d4b8, 0x5a4a34, 0xffd884), weapons: ["", ""], scale: 1.1 };
+
 export const BASTION: LookTable = [
   [[17194], { build: cairn, scale: 1.9 }],
   [[17172], { build: overseer, scale: 2.55 }],
@@ -41,8 +45,8 @@ export const BASTION: LookTable = [
   [[17188], { build: samarog, scale: 2.1 }],
   [[17208], { outfit: "Warrior", weapons: ["Axe", "Axe"], scale: 2.2 }],
   [[17124], { outfit: "Thief", weapons: ["Dagger", "Dagger"], scale: 1.3 }],
-  [[17154, 17133], { build: deimos, scale: 3 }],
-  [[17126], { outfit: "Guardian", ...colors(0xe0d4b8, 0x5a4a34, 0xffd884), weapons: ["", ""], scale: 1.1 }],
+  [[17154, 17133], { build: deimos, scale: 1 }],
+  [[17126], SAUL],
   [[17206, 17335, 17163, 17161, 17355], { outfit: "Revenant", ...colors(0x5a2a30, 0x1e0f12, 0xff4a30), weapons: ["Sword", "Dagger"], scale: 2 }],
   [[17213, 17233], { costume: SIN, opacity: 0.6, scale: 1.05 }],
   [[17221], { kind: "hands", ...colors(0x0f0b0c, 0x050404, 0xff2a3c), scale: 1.15 }],

@@ -4,7 +4,7 @@ import { glowing, rough } from "../creature.ts";
 import { colors, type Costume, type LookTable } from "../look.ts";
 import { around, both, floating, nodding, Sculpture, stepping, striking, type Limb } from "../sculpture.ts";
 import type { Body } from "../body.ts";
-import { deimos } from "./bastion.ts";
+import { clawedDeimos } from "./bastion.ts";
 import { cerus } from "./cerus.ts";
 import { ensolyss } from "./ensolyss.ts";
 import { eparch } from "./eparch.ts";
@@ -74,7 +74,7 @@ export const FRACTALS: LookTable = [
   [[27010], { build: whisperingShadow, scale: 3 }],
   /* Lonely Tower: Cerus and Deimos, and Eparch with his incarnations of cruelty, judgment and spite */
   [[26257], { build: cerus, scale: 2.6 }],
-  [[26226], { build: deimos, scale: 2.6 }],
+  [[26226], { build: clawedDeimos, scale: 0.75 }],
   [[26231], { build: eparch, scale: 2.4 }],
   [[26270], { build: cruelty, scale: 1.8 }],
   [[26260], { build: judgment, scale: 1.8 }],

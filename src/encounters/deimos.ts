@@ -45,6 +45,9 @@ const isInRealm = (z: number) => Math.abs(z - REALM_HEIGHT) < 1500;
 /** Those who are there at nearly the same time are together. */
 const MAX_REALM_GAP = 1500;
 
+/** The one of the boss, and the one of him before the fight */
+const ANNIHILATE = [38208, 37929];
+const ANNIHILATE_DURATION = 4750;
 const SLICE_EFFECT = "DeimosAnnihilateSliceIndicator";
 /** In the demonic realm there is only one slice, and its effect stays longer than until the hit. */
 const REALM_SLICE_EFFECT = "A94E1EFBE56CA2469D137736D58A3146";
@@ -63,7 +66,7 @@ const STRIKE_BEFORE = 1700;
 const STRIKE_AFTER = 900;
 const DEMONIC_CENTER = { x: -8092.6, y: 4177 };
 /** So that his arms do not cover the players */
-const GIANT_DISTANCE = 300;
+const GIANT_DISTANCE = 480;
 
 /** The prisoner hangs above the platform, and at first a chain for each of the bonds holds him. */
 const CAGE: [number, number, number] = [-8412, 3089, -4110];
@@ -150,17 +153,23 @@ function addPorts({ replay }: EncounterContext, end: number): void {
   replay.phases.push(...groups.filter((group) => !isNamed(group)).map((group) => ({ name: "Demonic Realm", ...group, isExtra: true })));
 }
 
-function addCage({ events, replay }: EncounterContext, boss: Actor | undefined): void {
+/** The cage goes when the last chain breaks. Then Saul stands there: first as the gadget with his health, and later in the log he is somebody else. */
+function addCage({ events, replay }: EncounterContext, boss: Actor | undefined, prisoner: Actor | undefined, saul: Actor | undefined): void {
   const chains = placeFixtures(events, "chain", CHAINS).map((chain) => ({ ...chain, to: CAGE }));
   /* without the states of the chains, all of them break when the boss appears */
-  const start = boss?.health.times[0] ?? 0;
+  const start = boss ? boss.health.times[0] ?? 0 : Infinity;
   for (const chain of chains) {
     /* another gadget at the same place has other states */
     const broken = chain.states.names.indexOf("off");
     chain.states = { times: [broken >= 0 ? chain.states.times[broken] : start], names: ["off"] };
   }
-  /* he stays there until he gets free for the last phase */
-  replay.fixtures.push(...chains, ...placeFixtures(events, "cage", [{ point: CAGE }]));
+  const freed = Math.max(...chains.map(({ states }) => states.times[0]));
+  replay.fixtures.push(...chains, { kind: "cage", ...standing(CAGE), states: { times: [freed], names: ["off"] } });
+  if (!prisoner || freed === Infinity || (saul && saul.start <= freed)) return;
+  prisoner.look = "saul";
+  prisoner.name = NAMES[SAUL];
+  prisoner.path = standing(SAFE_DOME).path;
+  prisoner.presence = { times: Int32Array.of(freed, saul?.start ?? prisoner.end), values: Float32Array.of(1, 0) };
 }
 
 /** The pizza slices of Annihilate, ten of them on the platform. The black oil comes from the effects that are known by their size. */
@@ -169,6 +178,15 @@ function addSlices({ events, replay, guidOf }: EncounterContext): void {
   for (const { guid, time: start, end, point, rotation } of events.effects) {
     if (guid !== slices && guid !== REALM_SLICE_EFFECT) continue;
     replay.shapes.push(area({ kind: "pie", size: [SLICE_RADIUS, SLICE_ANGLE], start, end: Math.min(end, start + SLICE_DURATION), color: "#ff9a18", opacity: guid === slices ? 0.14 : 0.3, isGrowing: true, point, rotation: rotation + NORTH }));
+  }
+}
+
+/** Some logs say that he stops at once, but he always goes on until the slices hit and he stands again. */
+function finishAnnihilate({ replay }: EncounterContext): void {
+  for (const cast of replay.actors.flatMap((actor) => actor.kind === "npc" ? actor.casts : [])) {
+    if (!ANNIHILATE.includes(cast.skill)) continue;
+    cast.end = Math.max(cast.end, cast.start + ANNIHILATE_DURATION);
+    [cast.duration, cast.isCancelled] = [cast.end - cast.start, false];
   }
 }
 
@@ -265,11 +283,12 @@ export const deimos: EncounterModule = {
     replay.bosses = [boss, giant, ...adds, ...bonds].filter((actor) => actor !== undefined).map((actor) => actor.id);
     replay.phases = findPhases(boss, lastPhase, adds, end);
     replay.highlights = findSignets([boss, giant].filter((actor) => actor !== undefined));
-    addCage(context, boss);
+    addCage(context, boss, prisoner, saul);
     if (boss) addMindCrush(context, boss);
     addGreenTeleports(context);
     /* in the last phase everybody is there */
     addPorts(context, lastPhase ?? end);
+    finishAnnihilate(context);
     addSlices(context);
     addHands(context);
   },

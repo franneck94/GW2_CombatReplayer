@@ -9,7 +9,7 @@ import { ANKKA_ADDS } from "./bosses/ankka.ts";
 import { amalgamate, AmalgamateArm } from "./bosses/amalgamate.ts";
 import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
-import { BASTION, bond, deimosGiant } from "./bosses/bastion.ts";
+import { BASTION, bond, deimosGiant, SAUL } from "./bosses/bastion.ts";
 import { DragonHead } from "./bosses/dragonvoid.ts";
 import { FRACTALS } from "./bosses/fractals.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
@@ -64,7 +64,8 @@ const LOOKS: LookTable = [
 const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   hidden: { kind: "none" },
   bond: { build: bond, scale: 1.6 },
-  "deimos-giant": { build: deimosGiant, scale: 17 },
+  saul: SAUL,
+  "deimos-giant": { build: deimosGiant, scale: 4 },
   cannon: { build: cannon, scale: 1.3 },
   spear: { build: spear, scale: 1.8 },
   amalgamate: { build: () => amalgamate() },

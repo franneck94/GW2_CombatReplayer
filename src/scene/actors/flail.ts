@@ -1,6 +1,7 @@
-/* An iron lantern with burning eyes on a chain. It hangs from a hand and swings with it. */
+/* A mace like an iron bell with burning eyes, on a chain. It hangs from a hand and swings with it. */
 import { Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material, type Object3D } from "three";
 import { cone, join, plate, ring, rod } from "../figure/geometry.ts";
+import { curved } from "./bosses/bones.ts";
 
 const LINKS = 10;
 const STIFFNESS = 26;
@@ -24,22 +25,22 @@ export class Flail {
     metal: Material,
     glow: Material,
   ) {
-    const sides = [0, 1, 2, 3].map((side) => (side * Math.PI) / 2);
-    const quarter = Math.PI / 4;
-    const eighths = Array.from({ length: 8 }, (_, index) => (index * quarter));
+    /* a crown above, a body with six sides that gets wider below, and horns all around its rim */
+    const six = Array.from({ length: 6 }, (_, index) => (index * Math.PI) / 3);
     const core = new Mesh(join(
-      /* a round body with eight sides, wider below */
-      rod(1.08, 0.86, 1.0, 8), rod(0.92, 1.04, 0.26, 8).translate(0, 0.6, 0), rod(0.66, 0.66, 0.3, 8).translate(0, 0.84, 0), rod(0.24, 0.16, 0.4, 6).translate(0, 1.3, 0),
-      rod(1.34, 1.2, 0.28, 8).translate(0, -0.6, 0), rod(0.45, 1.1, 0.4, 8).translate(0, -0.9, 0),
-      /* a crown of points above, and spikes all around the rim */
-      ...eighths.flatMap((turn) => [cone(0.14, 0.52, 4).rotateZ(-0.35).translate(0.88, 0.98, 0).rotateY(turn), cone(0.18, 0.72, 4).rotateZ(-Math.PI / 2 - 0.22).translate(1.58, -0.66, 0).rotateY(turn + quarter / 2), cone(0.1, 0.34, 4).rotateZ(Math.PI).translate(1.0, -0.9, 0).rotateY(turn)]),
+      rod(1.02, 0.78, 1.15, 6).translate(0, 0.02, 0), rod(0.78, 1.0, 0.26, 6).translate(0, 0.72, 0), rod(1.02, 0.96, 0.18, 6).translate(0, 0.94, 0), rod(0.6, 0.3, 0.2, 6).translate(0, 1.12, 0), ring(0.17, 0.06).translate(0, 1.36, 0),
+      rod(1.16, 1.12, 0.26, 6).translate(0, -0.62, 0), rod(0.6, 1.1, 0.3, 6).translate(0, -0.88, 0),
+      ...six.flatMap((turn) => [
+        curved([[0.9, 0.86, 0], [1.14, 1.06, 0], [1.16, 1.36, 0], [1.0, 1.62, 0]], 0.14, 5).rotateY(turn), cone(0.13, 0.42, 4).translate(0.9, 1.18, 0).rotateY(turn + Math.PI / 6), cone(0.12, 0.4, 4).rotateZ(-Math.PI / 2).translate(1.02, 0.5, 0).rotateY(turn),
+        curved([[1.0, -0.62, 0], [1.42, -0.76, 0], [1.76, -0.62, 0], [1.96, -0.26, 0]], 0.24, 6).rotateY(turn), curved([[0.95, -0.7, 0], [1.2, -0.94, 0], [1.32, -1.1, 0], [1.34, -1.32, 0]], 0.16, 5).rotateY(turn + Math.PI / 6), cone(0.12, 0.46, 4).rotateZ(Math.PI).translate(0.66, -1.14, 0).rotateY(turn),
+      ]),
     ), metal);
     core.castShadow = true;
-    const eyes = sides.flatMap((side) => [1, -1].map((x) => plate([[x * 0.1, -0.12], [x * 0.46, 0.18], [x * 0.42, -0.06], [x * 0.24, -0.2]], 0.05).translate(0, 0.02, 1.0).rotateY(side)));
+    const eyes = six.map((turn) => plate([[-0.24, 0.13], [0, 0.03], [0.24, 0.13], [0.1, -0.08], [0, -0.18], [-0.1, -0.08]], 0.04).rotateX(-0.21).translate(0, 0.02, 0.84).rotateY(turn));
     this.weight.add(core, new Mesh(join(...eyes), glow));
     this.weight.scale.setScalar(radius);
     const link = radius * 0.26;
-    this.chain = new InstancedMesh(ring(link, link * 0.32).scale(1, 1.5, 1), metal, LINKS);
+    this.chain = new InstancedMesh(join(ring(link, link * 0.32).scale(1, 1.5, 1), ...[1, -1].map((side) => cone(link * 0.34, link * 0.9, 4).rotateZ((-side * Math.PI) / 2).translate(side * link * 1.5, 0, 0))), metal, LINKS);
     this.chain.castShadow = true;
     this.chain.frustumCulled = false;
     this.group.add(this.weight, this.chain);

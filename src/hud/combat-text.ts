@@ -26,6 +26,9 @@ const FLOATERS: Record<number, { picture: string; x: number; y: number } | undef
 };
 const WORDS: Partial<Record<number, string>> = { [HitKind.Block]: "Block", [HitKind.Evade]: "Evade", [HitKind.Miss]: "Miss", [HitKind.Absorb]: "Invulnerable", [HitKind.Interrupt]: "Interrupt" };
 
+/** At the chest, but near the players if somebody is very tall. Some giants stand far below the platform of the players, and higher up the numbers would be behind the health bar. All in meters. */
+export const numberHeight = (height: number, playerAbove: number): number => Math.min(height * 0.62, Math.max(5, playerAbove + 1.5));
+
 export class CombatText {
   readonly root = element("canvas.combat-text");
   mode: CombatTextMode = "selected";
@@ -74,11 +77,11 @@ export class CombatText {
       const isIncoming = targets[index] === selected && source.side === "enemy";
       /* with their pets and other minions */
       if ((owner !== selected && !isIncoming) || kinds[index] === HitKind.Defiance) continue;
-      if (this.draw(index, (time - times[index]) / DURATION, amounts[index], kinds[index], isIncoming)) count++;
+      if (this.draw(index, selected, (time - times[index]) / DURATION, amounts[index], kinds[index], isIncoming)) count++;
     }
   }
 
-  private draw(index: number, age: number, amount: number, kind: number, isIncoming: boolean): boolean {
+  private draw(index: number, selected: number, age: number, amount: number, kind: number, isIncoming: boolean): boolean {
     const { totals, replacedAt, first } = this.accumulated;
     const isTotal = totals[index] > 0;
     const isCritical = kind === HitKind.Critical;
@@ -87,7 +90,7 @@ export class CombatText {
     const text = number && isCritical ? `${number}!` : number;
     const place = this.world.views[this.replay.hits.targets[index]]?.place;
     if (!text || !place?.isVisible) return false;
-    this.point.copy(place.position).y += Math.min(place.height * 0.62, 5);
+    this.point.copy(place.position).y += numberHeight(place.height, (this.world.views[selected]?.place.position.y ?? 0) - place.position.y);
     if (!this.world.project(this.point, this.pixel)) return false;
 
     const floater = isTotal && kind === HitKind.Condition ? FLOATERS[this.replay.hits.skills[index]] : undefined;
