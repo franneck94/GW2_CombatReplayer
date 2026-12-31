@@ -32,7 +32,7 @@ const prototype = (light: number): Costume => ({
 
 export const STRIKES_ISLES: LookTable = [
   [[25989], { build: cerus, scale: 3 }],
-  [[25967, 26049, 26034, 25677, 25700, 25686, 25979], { build: cerus, scale: 1.7 }],
+  [[25967, 26049, 26034, 25677, 25700, 25686, 25979], { build: cerus, scale: 2.55 }],
   /* Malicious Shadow */
   [[25747], { kind: "ghost", ...colors(0x2a1a24, 0x120a10, 0xff3a4c), scale: 1.5 }],
   [[25829], { build: fleshGolem(0x3a2c44, 0x8a7a94, 0xff5ab0), scale: 0.95 }],

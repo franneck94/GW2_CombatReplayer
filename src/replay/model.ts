@@ -391,6 +391,8 @@ export interface Phase {
   end: number;
   /** Happens at the same time as another phase */
   isExtra?: boolean;
+  /** The timeline does not color it */
+  isPlain?: boolean;
 }
 
 /** A time that matters for the fight, like a weakness of the boss. The timeline marks it. */
@@ -435,11 +437,13 @@ export interface SquadMarker {
   point: [number, number, number];
 }
 
-/** How long one player gave Quickness or Alacrity to the others of their subgroup */
+/** How long one player gave Quickness or Alacrity to the others of one subgroup */
 export interface BoonSum {
   player: number;
   buff: number;
-  /** How many others are in the subgroup */
+  /** The subgroup that got it */
+  group: number;
+  /** How many others are in that subgroup */
   others: number;
   /** When the number of those who have it from the player changes */
   times: Int32Array;

@@ -134,7 +134,7 @@ export class Timeline {
 
   private buildPhases(): HTMLElement[] {
     return this.replay.phases.map((phase) => {
-      const node = element(`.phase${phase.isExtra ? ".inner" : ""}`, element("span", phase.name));
+      const node = element(`.phase${phase.isExtra ? ".inner" : ""}${phase.isPlain ? ".plain" : ""}`, element("span", phase.name));
       setStyle(node, "left", `${this.toPart(phase.start) * 100}%`);
       setStyle(node, "width", `${(this.toPart(phase.end) - this.toPart(phase.start)) * 100}%`);
       return node;

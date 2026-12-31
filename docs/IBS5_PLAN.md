@@ -13,11 +13,6 @@
 - [ ] Burning torches. The log says when a torch goes out (gadget state "off") but never when it is lit again, so a flame would often be wrong
 - [ ] Barrage of the wisps in the Mechanics tab, if wanted
 
-## Shiverpeaks Pass (Icebrood Construct)
-
-- [ ] The two wide circles that last 10 s during Ice Shatter (effect `2625469F`): what they are is open
-- [ ] The speed of the ring of ice is from Elite Insights. Compare in game
-
 ## Fraenir of Jormag
 
 - [ ] Effects whose meaning is open: `9451839B` (a row of warnings before Icequake), `81C9A66E` (stays for 4 s after it), `06D99BBB` (in front of it after a dagger strike)

@@ -2,6 +2,7 @@
  * What the flames have to know about a fight, from the log itself. It follows how gw2analytics reads the reports of Elite Insights,
  * so that the same rules fit. It runs in a worker, so there are only plain objects in the result.
  */
+import { WRIT, WRIT_HEALTH } from "../replay/gear.ts";
 import { buffs } from "../data/index.ts";
 import type { EncounterContext } from "../encounters/types.ts";
 import { timesWith, type TimeSpan } from "../encounters/tools.ts";
@@ -56,9 +57,6 @@ const BOONS: Record<string, number> = {
   regeneration: 718, vigor: 726, swiftness: 719, stability: 1122, aegis: 743, resistance: 26980,
 };
 const RESURRECT = 1066;
-const WRIT = /^Writ of Masterful (?:Strength|Malice|Accuracy)$/;
-/** Of the health in percent, above it the writs work */
-const WRIT_HEALTH = 90;
 /** What is left when food or a utility has run out */
 const RUN_OUT = ["Malnourished", "Diminished"];
 const CONSUMABLES = new Set(["Nourishment", "Enhancement", "OtherConsumable"]);
@@ -247,7 +245,7 @@ export function describeFight(context: EncounterContext, mode: Mode | undefined)
       const deaths = deathsOf(player);
       const rescues = wasNeeded ? player.casts.filter(({ skill, start }) => skill === RESURRECT && start >= 0 && start <= end) : [];
       const boonOf = (buff: number) => {
-        const sum = replay.boons?.find((entry) => entry.player === player.id && entry.buff === buff);
+        const sum = replay.boons?.find((entry) => entry.player === player.id && entry.buff === buff && entry.group === player.subgroup);
         return sum ? generationAt(sum, end) * 100 : 0;
       };
       const eaten = player.buffs.filter(({ buff, stacks }) => consumables.has(buff) && stacks.some((count) => count > 0));

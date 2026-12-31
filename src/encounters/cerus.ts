@@ -12,6 +12,8 @@ const CRY_OF_RAGE_EMPOWERED = [70668, 71005];
 const INSATIABLE_HUNGER = [70385, 71224, 69728, 69538, 72261, 72321];
 const ENRAGED_SMASH = [71124, 70681];
 const PETRIFY = [70575];
+/** He chose this player, and a Malicious Shadow appears where they are when it ends. Normal and challenge mode */
+const MALICIOUS_INTENT = [70245, 70675];
 
 /** How the body looks while it uses these skills */
 const STATES: [name: string, skills: number[]][] = [
@@ -96,8 +98,8 @@ function addSmashes(actor: Actor, shapes: GroundShape[]): void {
   for (const cast of actor.casts.filter((entry) => isOneOf(entry, ENRAGED_SMASH))) {
     const hit = cast.start + SMASH.hit;
     if (cast.end < hit) continue;
-    shapes.push(area({ anchor: actor.id, start: cast.start, end: hit, startRadius: 0, size: [SMASH.radius], color: "#ff7a1e", opacity: 0.35 }));
-    shapes.push(area({ anchor: actor.id, start: hit, end: hit + SMASH.burst, startRadius: SMASH.radius * 0.5, size: [SMASH.radius], color: "#ff4a4a", opacity: 0.8, style: "burst" }));
+    shapes.push(area({ anchor: actor.id, start: cast.start, end: hit, startRadius: 0, size: [SMASH.radius], color: "#ff7a1e", opacity: 0.1 }));
+    shapes.push(area({ anchor: actor.id, start: hit, end: hit + SMASH.burst, startRadius: SMASH.radius * 0.5, size: [SMASH.radius], color: "#ff4a4a", opacity: 0.3, isOutline: true }));
   }
 }
 
@@ -109,7 +111,7 @@ function effectsOf(events: Events, guid: string | undefined): (species: number, 
 export const cerus: EncounterModule = {
   effects: ["EparchRedCircle"],
   /* from him to whoever leaves a shadow behind */
-  links: [{ buffs: [70245, 70675], kind: "lightning", color: "#ff4a78", width: 30 }],
+  links: [{ buffs: MALICIOUS_INTENT, kind: "lightning", color: "#ff4a78", width: 30 }],
   looks: {
     TempleOfFebeCerusGreen: { style: "energy", color: "#35e86a", opacity: 0.55 },
     TempleOfFebeWailOfDespair: { color: "#ff7a2a", opacity: 0.45 },
@@ -128,6 +130,10 @@ export const cerus: EncounterModule = {
       addSmashes(actor, replay.shapes);
       const splits = timesWith(actor, SPLIT);
       actor.absent = { times: Int32Array.from(splits.flatMap(({ start, end }) => [start, end])), values: Float32Array.from(splits.flatMap(() => [1, 0])) };
+    }
+    for (const player of replay.actors.filter(({ kind }) => kind === "player")) {
+      const spans = MALICIOUS_INTENT.flatMap((buff) => timesWith(player, buff));
+      if (spans.length > 0) (player.marks ??= []).push(...spans.map(({ start, end }) => ({ start, end, color: "#ff4a78" })));
     }
     replay.links.sort((a, b) => a.start - b.start);
   },

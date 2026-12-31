@@ -1,10 +1,14 @@
-/* How long the players had the buffs of their relics, sigils and runes, up to a moment of the replay */
+/* How long the players had the buffs of their relics, sigils and runes and the bonus of their writ, up to a moment of the replay */
 import { buffs, type BuffInfo } from "../data/index.ts";
 import { LifeState, type Actor, type BuffTrack } from "./model.ts";
 import { indexAt } from "./tracks.ts";
 
 /** Some relics are not listed as gear. */
 const isGear = (info: BuffInfo | undefined): info is BuffInfo => info?.class === "Gear" || (info?.class === "Other" && info.name.startsWith("Relic of "));
+
+/** A writ gives its bonus only above this part of the health, in percent. */
+export const WRIT_HEALTH = 90;
+export const WRIT = /^Writ of Masterful (?:Strength|Malice|Accuracy)$/;
 
 export interface GearBuff {
   buff: number;
@@ -15,7 +19,7 @@ export interface GearBuff {
 export function gearBuffs(players: Actor[]): GearBuff[] {
   const owners = new Map<number, number>();
   for (const { buffs: tracks } of players) {
-    for (const { buff, stacks } of tracks) if (isGear(buffs[buff]) && stacks.some((count) => count > 0)) owners.set(buff, (owners.get(buff) ?? 0) + 1);
+    for (const { buff, stacks } of tracks) if ((WRIT.test(buffs[buff]?.name ?? "") || isGear(buffs[buff])) && stacks.some((count) => count > 0)) owners.set(buff, (owners.get(buff) ?? 0) + 1);
   }
   return [...owners].sort(([a, first], [b, second]) => second - first || a - b).map(([buff]) => ({ buff, info: buffs[buff]! }));
 }
@@ -38,6 +42,13 @@ class Sum {
     const index = indexAt(this.times, time);
     return index < 0 ? 0 : this.totals[index] + this.rateAt(index) * this.span(index, time);
   }
+}
+
+/** The buff only while the writ works: it is there and the player is healthy enough */
+export function activeWrit(health: Actor["health"], track: BuffTrack): BuffTrack {
+  const times = Int32Array.from(new Set([...track.times, ...health.times])).sort();
+  const stacks = Uint16Array.from(times, (time) => (track.stacks[indexAt(track.times, time)] > 0 && health.values[Math.max(0, indexAt(health.times, time))] > WRIT_HEALTH ? 1 : 0));
+  return { ...track, times, stacks };
 }
 
 /** The uptime of one buff on one player */

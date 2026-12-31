@@ -1,4 +1,4 @@
-/* The damage or the CC of the squad up to the moment of the replay, like the window of the arcdps add-on, the mechanics of the boss, who gave the boons and the buffs of the gear */
+/* The damage or the CC of the squad up to the moment of the replay, like the window of the arcdps add-on, the mechanics of the boss, who gave the boons and the uptimes of gear and writs */
 import { PROFESSION_COLORS, specIcon } from "../data/index.ts";
 import { damageTable, type DamageTarget } from "../replay/damage.ts";
 import { BoonTable } from "./boon-table.ts";
@@ -14,7 +14,7 @@ const VALUES: [value: MeterValue, label: string, title: string][] = [
   ["damage", "Damage", "Damage and damage per second"],
   ["cc", "CC", "Damage on defiance bars"],
   ["boons", "Boons", "Who gave their subgroup Quickness and Alacrity"],
-  ["gear", "Gear", "How long the players had the buffs of their relics, sigils and runes"],
+  ["gear", "Uptimes", "How long the players had the buffs of their relics, sigils, runes and writs"],
   ["mechanics", "Mechanics", "Whom the mechanics of the boss hit or chose"],
 ];
 
@@ -127,7 +127,7 @@ export class DamageMeter {
     this.gear = new GearTable(replay, onSelect);
     const gearTab = this.valueButtons.get("gear")!;
     gearTab.disabled = this.gear.gear.length === 0;
-    if (gearTab.disabled) gearTab.title = "Nobody had a buff of a relic, a sigil or a rune in this fight";
+    if (gearTab.disabled) gearTab.title = "Nobody had a buff of a relic, a sigil, a rune or a writ in this fight";
     this.root.append(this.head, ...this.damageParts, this.boons.root, this.gear.root, this.mechanics.root);
   }
 

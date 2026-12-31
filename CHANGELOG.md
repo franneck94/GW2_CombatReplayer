@@ -6,14 +6,20 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Statistics:** the specializations show only your own at first, with how often you played each. Untick "Only mine" for those of everyone.
 - **Start page:** a bar of raid, strike and fractal bosses, each with its numbers, your own statistics and a link to gw2wingman.
 - **Raids:** many more mechanics, mostly of the challenge modes, with counts in the Mechanics tab, marks on the timeline and the special action key.
 - **Bosses:** new movements and looks, among them Slothasor, Matthias, Gorseval, Sabetha, Keep Construct, Xera and Sabir.
 - **Replay:** CM or LCM next to the boss, its health on the timeline, and the progress while the arena is built.
 - **Flames:** also shows the table of the Mechanics tab.
+- **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
 
 ### Changed
 
+- **Start page:** the duration of a boss also shows the slowest kill.
+- **Players and guilds:** list the 100 who are in the most logs. The search still finds all of them.
+- **Replay:** the Boons tab shows Quickness and Alacrity given to every subgroup, and highlights who gave each of them the most.
+- **Replay:** the Gear tab is now called Uptimes and also shows how long the bonus of a writ worked.
 - **Start page:** failed fights are hidden at first. With NM, CM and LCM unticked, only golem logs are listed.
 - **Players:** 6 % taller, as in the game.
 

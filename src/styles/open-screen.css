@@ -230,6 +230,7 @@ button.primary:hover {
 }
 
 .log-filters button[aria-pressed="true"],
+.log-filters button[aria-expanded="true"],
 .tabs button[aria-pressed="true"],
 .statistics button[aria-pressed="true"] {
   background: rgba(96, 66, 34, 0.8);
@@ -625,6 +626,14 @@ button.primary:hover {
 
 .statistics {
   margin-top: 12px;
+}
+
+.statistics .mode-filter label {
+  margin-left: 10px;
+}
+
+.statistics .mode-filter label[hidden] {
+  display: none;
 }
 
 .statistics .mode-filter {

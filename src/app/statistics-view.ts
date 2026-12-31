@@ -1,12 +1,14 @@
 /* The tables of the statistics, of the logs that fit the search and the filters */
 import { PROFESSION_COLORS } from "../data/index.ts";
 import { element } from "../hud/dom.ts";
-import { encountersOf, guildsOf, playersOf, specializationsOf, type StatisticsLog } from "./statistics.ts";
+import { encountersOf, guildsOf, ownSpecsOf, playersOf, specializationsOf, type StatisticsLog } from "./statistics.ts";
 
 const GUILD_API = "https://api.guildwars2.com/v2/guild/";
 const GUILD_STORE = "guild-names";
 /* shortcut: longer tables are cut off, add paging if somebody needs the rows below */
 const SHOWN_ROWS = 500;
+/** Without a search, only the players and guilds of the most logs are listed */
+const TOP_ROWS = 100;
 
 interface Column {
   label: string;
@@ -41,6 +43,8 @@ export class StatisticsView {
   private readonly filter = element("input.search");
   private readonly kinds = element(".mode-filter");
   private readonly body = element(".statistics-table");
+  private readonly own = element("input");
+  private readonly ownOption = element("label", this.own, "Only mine");
   private tab = "Players";
   private kind = "Encounters";
   private logs: StatisticsLog[] = [];
@@ -58,11 +62,16 @@ export class StatisticsView {
       button.setAttribute("aria-pressed", String(kind === this.kind));
       button.onclick = () => {
         this.kind = kind;
-        for (const other of this.kinds.children) other.setAttribute("aria-pressed", String(other === button));
+        for (const other of this.kinds.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button));
         this.draw();
       };
       this.kinds.append(button);
     }
+    this.own.type = "checkbox";
+    this.own.checked = true;
+    this.own.onchange = () => this.draw();
+    this.ownOption.title = "Only what the player who recorded the logs played, counted for that player alone";
+    this.kinds.append(this.ownOption);
     this.root.hidden = true;
     this.root.append(this.kinds, this.filter, this.body);
   }
@@ -76,11 +85,18 @@ export class StatisticsView {
   }
 
   private draw(): void {
-    const name = this.tab === "Statistics" ? this.kind : this.tab;
+    const kind = this.tab === "Statistics" ? this.kind : this.tab;
+    this.ownOption.hidden = kind !== "Specializations";
+    const name = kind === "Specializations" && this.own.checked ? "OwnSpecs" : kind;
     const table = this.tableOf(name);
     const [sorted, isUp] = this.order.get(name) ?? [table.sorted, false];
     const query = this.filter.value.trim().toLowerCase();
-    const rows = table.rows
+    /* by table, the column with the number of logs */
+    const logColumn = name === "Players" ? 1 : name === "Guilds" ? 2 : undefined;
+    const isTop = logColumn !== undefined && !query && table.rows.length > TOP_ROWS;
+    /* chosen by the logs, whatever column they are sorted by afterwards */
+    const listed = isTop ? table.rows.toSorted((a, b) => (b.cells[logColumn] as number) - (a.cells[logColumn] as number)).slice(0, TOP_ROWS) : table.rows;
+    const rows = listed
       .filter((row) => row.text.includes(query))
       .sort((a, b) => {
         const [x, y] = [a.cells[sorted], b.cells[sorted]];
@@ -103,6 +119,7 @@ export class StatisticsView {
     });
     this.body.replaceChildren(
       element("table", element("thead", element("tr", ...head)), element("tbody", ...body)),
+      ...(isTop ? [element("p.note", `The ${TOP_ROWS} of ${table.rows.length.toLocaleString()} ${name.toLowerCase()} in the most logs, search to find the others`)] : []),
       ...(rows.length > SHOWN_ROWS ? [element("p.note", `The first ${SHOWN_ROWS} of ${rows.length.toLocaleString()} rows`)] : []),
     );
   }
@@ -136,6 +153,15 @@ export class StatisticsView {
           const logs = successes + failures;
           return { cells: [boss, logs, successTime + failureTime, successes, successTime, successTime / (successes || 1), failures, failureTime, failureTime / (failures || 1), successes / logs], text: textOf([boss]) };
         }),
+      };
+    }
+    if (name === "OwnSpecs") {
+      const specs = ownSpecsOf(this.logs);
+      const total = specs.reduce((sum, { logs }) => sum + logs, 0);
+      return {
+        columns: [{ label: "Specialization" }, { label: "Profession" }, { label: "Times played" }, { label: "Share", format: percent }],
+        sorted: 2,
+        rows: specs.map(({ spec, profession, logs }) => ({ cells: [spec, profession, logs, logs / total], text: textOf([spec, profession]), color: PROFESSION_COLORS[profession] })),
       };
     }
     const specs = specializationsOf(this.logs);

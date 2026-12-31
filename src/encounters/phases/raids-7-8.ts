@@ -83,7 +83,7 @@ const cerus: PhaseRule = ({ replay }, boss) => {
   });
   phases.push({ name: `Phase ${splits.length + 1}`, start, end: replay.end });
   const smash = splits.length >= 2 ? castsBy(boss, ...CERUS_SMASHES).find((cast) => cast.start > start) : undefined;
-  if (smash) phases.push({ name: "50% - 10%", start, end: smash.start, isExtra: true }, { name: "Enraged Smash", start: smash.start, end: replay.end, isExtra: true });
+  if (smash) phases.push({ name: "50% - 10%", start, end: smash.start, isExtra: true, isPlain: true }, { name: "Enraged Smash", start: smash.start, end: replay.end, isExtra: true });
   return phases;
 };
 

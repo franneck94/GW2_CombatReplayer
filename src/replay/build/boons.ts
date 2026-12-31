@@ -1,5 +1,5 @@
 /*
- * Who gave Quickness and Alacrity to the others of their subgroup, counted like the "group generation" of Elite Insights.
+ * Who gave Quickness and Alacrity to the others of each subgroup. For their own one it is the "group generation" of Elite Insights.
  * Both stack in duration: the stacks of a player wait in a queue and only the first one runs. The time that it runs counts for
  * the one who applied it, or for who made it longer. What is still waiting at the end never counted.
  */
@@ -88,16 +88,21 @@ const AFTER_CAST = 500;
 export function buildBoons({ boonChanges, histories, end }: Pick<Events, "boonChanges" | "histories" | "end">, actors: Actor[], idOf: (agent: Agent | undefined) => number): BoonSum[] {
   const players = actors.filter((actor) => actor.kind === "player");
   const groupOf = new Map(players.map((actor) => [actor.id, actor.subgroup]));
-  const given = new Map(GROUP_BOONS.map(({ buff }) => [buff, new Map(players.map((actor) => [actor.id, [] as [number, number][]]))]));
+  const groups = [...new Set(players.map((actor) => actor.subgroup))];
+  /* by boon, giver and subgroup that got it */
+  const given = new Map<string, [number, number][]>();
   const queues = new Map<string, Queue>();
   const queueOf = (buff: number, target: number) => {
     const key = `${buff} ${target}`;
     let queue = queues.get(key);
     if (queue) return queue;
     queue = new Queue((source, start, stop) => {
-      if (source === target || !groupOf.has(source) || groupOf.get(source) !== groupOf.get(target)) return;
+      if (source === target || !groupOf.has(source)) return;
       const from = Math.max(0, start);
-      if (stop > from) given.get(buff)!.get(source)!.push([from, stop]);
+      if (stop <= from) return;
+      const of = `${buff} ${source} ${groupOf.get(target)}`;
+      if (!given.has(of)) given.set(of, []);
+      given.get(of)!.push([from, stop]);
     });
     queues.set(key, queue);
     return queue;
@@ -113,8 +118,10 @@ export function buildBoons({ boonChanges, histories, end }: Pick<Events, "boonCh
     queue.change(change, idOf(source && ownerOf(source)));
   }
   for (const queue of queues.values()) queue.runTo(end);
-  return players.flatMap((actor) => {
-    const others = players.filter((other) => other.subgroup === actor.subgroup).length - 1;
-    return GROUP_BOONS.map(({ buff }) => ({ player: actor.id, buff, others, ...sumUp(given.get(buff)!.get(actor.id)!) }));
-  });
+  return players.flatMap((actor) =>
+    groups.flatMap((group) => {
+      const others = players.filter((other) => other.subgroup === group && other !== actor).length;
+      return GROUP_BOONS.map(({ buff }) => ({ player: actor.id, buff, group, others, ...sumUp(given.get(`${buff} ${actor.id} ${group}`) ?? []) }));
+    }),
+  );
 }

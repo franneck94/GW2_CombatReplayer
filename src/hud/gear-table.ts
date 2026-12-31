@@ -1,6 +1,6 @@
-/* The tab of the damage meter with the buffs of relics, sigils and runes: how long each player had them, up to the moment of the replay */
-import { iconUrl, PROFESSION_COLORS, specIcon } from "../data/index.ts";
-import { gearBuffs, Uptime, type GearBuff } from "../replay/gear.ts";
+/* The tab of the damage meter with the buffs of relics, sigils, runes and writs: how long each player had them, up to the moment of the replay */
+import { buffs, iconUrl, PROFESSION_COLORS, specIcon } from "../data/index.ts";
+import { activeWrit, gearBuffs, Uptime, WRIT, WRIT_HEALTH, type GearBuff } from "../replay/gear.ts";
 import type { Actor, Replay } from "../replay/model.ts";
 import { element, icon, setStyle, setText } from "./dom.ts";
 
@@ -26,7 +26,8 @@ export class GearTable {
     const heads = this.gear.map(({ buff, info }) => {
       const head = element("span.number", icon(iconUrl(info.icon), "spec"));
       head.dataset.buff = String(buff);
-      head.dataset.note = `${info.stacking ? "Average number of stacks" : "How much of the fight the player had it"}, without the time that they were dead`;
+      const what = WRIT.test(info.name) ? `How much of the fight its bonus worked, above ${WRIT_HEALTH}% health` : info.stacking ? "Average number of stacks" : "How much of the fight the player had it";
+      head.dataset.note = `${what}, without the time that they were dead`;
       return head;
     });
     /* the heads are in the list, so that they stay above their columns next to a scrollbar */
@@ -37,7 +38,8 @@ export class GearTable {
       const name = element("span.name");
       const cells = this.gear.map(({ buff }) => {
         const track = actor.buffs.find((entry) => entry.buff === buff);
-        return { root: element("span.number.none", "·"), uptime: track && new Uptime(actor, track) };
+        const counted = track && (WRIT.test(buffs[buff]!.name) ? activeWrit(actor.health, track) : track);
+        return { root: element("span.number.none", "·"), uptime: counted && new Uptime(actor, counted) };
       });
       const root = element("button.row", icon(specIcon(actor.spec, actor.profession), "spec"), name, ...cells.map((cell) => cell.root));
       root.onclick = () => onSelect(actor.id);

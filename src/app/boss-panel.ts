@@ -221,11 +221,11 @@ export class BossPanel {
     }
 
     const { kills, failures, best, median, average } = durationsOf(logs);
-    const times: [string, number | undefined, string?][] = [["Best kill", best, "var(--gold)"], ["Median kill", median], ["Average kill", average]];
+    const spread = boxOf(logs.filter(({ detail }) => detail.isKill).map(({ detail }) => detail.length));
+    const times: [string, number | undefined, string?][] = [["Best kill", best, "var(--gold)"], ["Median kill", median], ["Average kill", average], ["Slowest kill", spread?.max]];
     const longest = Math.max(...times.map(([, time]) => time ?? 0));
     const duration = card("Duration", "Of the logs in the list", ...times.flatMap(([label, time, color]) => (time === undefined ? [] : [bar([label], formatTime(time), time / longest, color)])));
 
-    const spread = boxOf(logs.filter(({ detail }) => detail.isKill).map(({ detail }) => detail.length));
     if (spread) duration.append(element(".boss-spread", element("small", "Spread of the kills"), boxPlot(spread, spread.max, formatTime), element(".boss-axis", element("span", "0:00"), element("span", formatTime(spread.max)))));
 
     const rate = kills / logs.length;

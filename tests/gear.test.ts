@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gearBuffs, Uptime } from "../src/replay/gear.ts";
+import { activeWrit, gearBuffs, Uptime } from "../src/replay/gear.ts";
 import { LifeState, type Actor, type BuffTrack } from "../src/replay/model.ts";
 
 const [CLAW, BLOODLUST, MIGHT] = [73955, 9286, 740];
@@ -31,5 +31,11 @@ describe("the buffs of the gear", () => {
     const uptime = new Uptime(life([[4000, LifeState.Dead], [8000, LifeState.Alive]]), track(CLAW, [[0, 1], [4000, 0]]));
     expect(uptime.at(8000).part).toBe(1);
     expect(uptime.at(12000).part).toBe(0.5);
+  });
+
+  it("counts a writ only above 90% health", () => {
+    const health = { times: Int32Array.from([0, 2000, 6000]), values: Float32Array.from([100, 50, 95]) };
+    const uptime = new Uptime(life(), activeWrit(health, track(32044, [[0, 1]])));
+    expect(uptime.at(8000).part).toBe(0.5);
   });
 });

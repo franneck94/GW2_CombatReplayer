@@ -420,7 +420,7 @@
 }
 
 /* four columns leave too little room for the names */
-.damage-meter:has(.mechanics:not([hidden], .gear) .columns .number:nth-child(4)) {
+.damage-meter:has(.mechanics:not([hidden], .gear, .boons) .columns .number:nth-child(4)) {
   width: 382px;
 }
 
@@ -444,23 +444,33 @@
   font-size: 12px;
 }
 
-/* one icon for each column, and as many columns as there are */
-.damage-meter:has(.gear:not([hidden])) {
+.damage-meter .boons .number.best {
+  color: #ffd45e;
+  font-weight: 700;
+}
+
+/* as many columns as there are */
+.damage-meter:has(.gear:not([hidden])),
+.damage-meter:has(.boons:not([hidden])) {
   width: max-content;
   min-width: 364px;
   max-width: 60vw;
 }
 
-.damage-meter .gear .name {
+.damage-meter .gear .name,
+.damage-meter .boons .name {
   min-width: 96px;
 }
 
 .damage-meter .gear .number,
-.damage-meter .gear .number:last-child {
+.damage-meter .gear .number:last-child,
+.damage-meter .boons .number,
+.damage-meter .boons .number:last-child {
   width: 42px;
 }
 
-.damage-meter .gear .columns {
+.damage-meter .gear .columns,
+.damage-meter .boons .columns {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -1126,6 +1136,11 @@
   top: 19px;
   border-left-color: rgba(120, 210, 215, 0.7);
   background: rgba(60, 170, 180, 0.24);
+}
+
+.track .phase.inner.plain {
+  border-left: none;
+  background: none;
 }
 
 .track .phase.inner span {

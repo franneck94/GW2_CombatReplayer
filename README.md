@@ -73,7 +73,7 @@ The damage meter below the squad list on the left shows the damage, the damage p
 
 A click on the damage of a player opens a window like that of arcdps: the damage per second over the whole fight with a line at the moment of the replay, and up to that moment the damage of each skill and numbers such as critical hits, flanking and cancelled skills. The bright part of a bar is the damage on the bosses. Another click closes it. A report only tells the damage of each second, so the skills and most numbers are missing there.
 
-Its Boons view shows who gave their subgroup Quickness and Alacrity: how much of the fight up to the moment of the replay each of the others had it from this player, like the group generation of Elite Insights. A report does not tell that over time, so the view is only there for logs.
+Its Boons view shows who gave each subgroup Quickness and Alacrity: how much of the fight up to the moment of the replay each of its players had it from this player, for the own subgroup like the group generation of Elite Insights. Who gave a subgroup the most is highlighted. A report does not tell that over time, so the view is only there for logs.
 
 Its Gear view shows how long each player had the buffs of their relics, sigils and runes, up to the moment of the replay and without the time that they were dead. For buffs that stack it is the average number of stacks. Only buffs that somebody had in the fight are there.
 
