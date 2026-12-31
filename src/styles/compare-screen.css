@@ -1,12 +1,16 @@
 .compare-screen {
   display: flex;
+  position: relative;
   flex-direction: column;
   height: 100%;
+  user-select: none;
   background: #0e1212;
 }
 
-.compare-screen button,
-.compare-screen select,
+.compare-controls button,
+.compare-controls select,
+.compare-title button,
+.compare-map .zoom button,
 .compare-dialog button {
   min-height: 32px;
   padding: 0 12px;
@@ -59,6 +63,7 @@
 /* the largest square that fits */
 .compare-map {
   display: flex;
+  position: relative;
   flex: 1;
   align-items: center;
   justify-content: center;
@@ -152,4 +157,23 @@
 
 .compare-columns label:has(:disabled) {
   opacity: 0.4;
+}
+
+.compare-title button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.compare-hud .damage-meter:not(.floating) {
+  max-height: 100%;
+}
+
+.compare-hud .damage-window:not(.floating) {
+  top: auto;
+  bottom: 0;
+  right: 0;
+  left: auto;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
 }

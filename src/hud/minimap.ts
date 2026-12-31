@@ -39,6 +39,8 @@ export class Minimap {
   private readonly zoomIn = element("button", "+");
   private readonly zoomOut = element("button", "−");
   private selected = -1;
+  /** Written beside the selected player, on a large map */
+  label = "";
   private readonly shapeTimes: Int32Array;
   private readonly orbs: Replay["missiles"];
   /** Where the players are at the moment, for clicks */
@@ -120,7 +122,7 @@ export class Minimap {
 
   private nearestPlayer(x: number, y: number): number {
     const [nearest] = this.places.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-    return nearest && Math.hypot(nearest.x - x, nearest.y - y) < PLAYER_REACH ? nearest.actor : -1;
+    return nearest && Math.hypot(nearest.x - x, nearest.y - y) < PLAYER_REACH * this.grow ? nearest.actor : -1;
   }
 
   /** A large map has larger marks. */
@@ -296,5 +298,20 @@ export class Minimap {
     context.stroke();
     context.restore();
     context.globalAlpha = 1;
+    if (isSelected && this.label) this.drawLabel(x, y);
+  }
+
+  private drawLabel(x: number, y: number): void {
+    const { context } = this;
+    context.font = "700 18px 'Alegreya Sans', sans-serif";
+    context.textAlign = "center";
+    context.lineWidth = 4;
+    context.strokeStyle = "#000000";
+    context.fillStyle = "#ffffff";
+    const half = context.measureText(this.label).width / 2 + 4;
+    const at = Math.min(this.size - half, Math.max(half, x));
+    const top = y < 40 ? y + 34 : y - 20;
+    context.strokeText(this.label, at, top);
+    context.fillText(this.label, at, top);
   }
 }

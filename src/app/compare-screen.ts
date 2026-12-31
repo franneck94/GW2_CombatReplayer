@@ -1,9 +1,13 @@
 /* Two logs of the same boss side by side, each on its map with its own timeline. Both run at their own length. */
 import type { WebGLRenderer } from "three";
+import { DamageMeter, type MeterValue } from "../hud/damage-meter.ts";
+import { DamageWindow } from "../hud/damage-window.ts";
 import { element, formatTime } from "../hud/dom.ts";
-import { aliasesOf } from "../hud/names.ts";
+import { makeDraggable } from "../hud/draggable.ts";
+import { aliasesOf, buyersOf } from "../hud/names.ts";
 import { Timeline } from "../hud/timeline.ts";
-import type { Replay } from "../replay/model.ts";
+import { Tooltip } from "../hud/tooltip.ts";
+import type { Actor, Replay } from "../replay/model.ts";
 import { CompareMap, createMapRenderer } from "./compare-map.ts";
 import { Player, SPEEDS } from "./player.ts";
 import { loadSettings } from "./settings.ts";
@@ -14,6 +18,8 @@ interface Side {
   map: CompareMap;
   player: Player;
   timeline: Timeline;
+  meter: DamageMeter;
+  damageWindow: DamageWindow;
 }
 
 function titleOf(replay: Replay): HTMLElement {
@@ -38,14 +44,18 @@ export class CompareScreen {
   private readonly cleanup = new AbortController();
   private isPlaying = true;
   private lastFrame = 0;
+  private readonly names: ((actor: number) => string)[] = [];
   private isClosed = false;
 
   static async create(replays: [Replay, Replay], onClose: () => void, onProgress: (percent: number) => void): Promise<CompareScreen> {
     const renderer = createMapRenderer();
     const maps: CompareMap[] = [];
+    /* the screen only exists after the maps */
+    let screen: CompareScreen | undefined;
     try {
-      for (const [index, replay] of replays.entries()) maps.push(await CompareMap.create(renderer, replay, (percent) => onProgress(Math.round((index * 100 + percent) / replays.length))));
-      return new CompareScreen(renderer, replays, maps, onClose);
+      for (const [index, replay] of replays.entries()) maps.push(await CompareMap.create(renderer, replay, (actor) => screen?.select(index, actor), (percent) => onProgress(Math.round((index * 100 + percent) / replays.length))));
+      screen = new CompareScreen(renderer, replays, maps, onClose);
+      return screen;
     } catch (error) {
       release(renderer, maps);
       throw error;
@@ -53,14 +63,10 @@ export class CompareScreen {
   }
 
   private constructor(private readonly renderer: WebGLRenderer, replays: Replay[], maps: CompareMap[], onClose: () => void) {
-    const columns = replays.map((replay, index) => {
-      const player = new Player(replay.start, replay.end);
-      const aliases = aliasesOf(replay.actors);
-      const timeline = new Timeline(replay, player, (actor) => aliases.get(actor) ?? replay.actors[actor].spec);
-      timeline.setSkip(this.skip / 1000);
-      this.sides.push({ map: maps[index], player, timeline });
-      return element(".compare-side", titleOf(replay), element(".compare-map", maps[index].minimap.root), timeline.root);
-    });
+    const settings = loadSettings();
+    /* one for both, as dragged windows can go anywhere */
+    const floating = element(".hud.compare-hud");
+    const columns = replays.map((replay, index) => this.buildSide(index, replay, maps[index], floating, settings.hidesNames));
 
     const close = element("button.close", "← Logs");
     close.onclick = onClose;
@@ -73,10 +79,71 @@ export class CompareScreen {
       this.setSpeed(Number(this.speed.value));
       this.speed.blur();
     };
-    this.root.append(element(".compare-controls", close, this.playButton, this.speed), element(".compare-sides", ...columns));
+    this.root.append(element(".compare-controls", close, this.playButton, this.speed), element(".compare-sides", ...columns), floating);
+    const names = replays.map((replay) => replay.skillNames);
+    floating.append(new Tooltip(this.root, (skill) => names[0][skill] ?? names[1][skill] ?? "").root);
     window.addEventListener("keydown", (event) => this.onKey(event), { signal: this.cleanup.signal });
     this.showState();
     requestAnimationFrame((now) => this.frame(now));
+  }
+
+  private buildSide(index: number, replay: Replay, map: CompareMap, floating: HTMLElement, hidesNames: boolean): HTMLElement {
+    const player = new Player(replay.start, replay.end);
+    const aliases = aliasesOf(replay.actors);
+    const buyers = buyersOf(replay.actors);
+    const nameOf = (actor: Actor) => (hidesNames || buyers.has(actor.id) ? aliases.get(actor.id) : undefined) ?? actor.name;
+    const timeline = new Timeline(replay, player, (actor) => nameOf(replay.actors[actor]));
+    timeline.setSkip(this.skip / 1000);
+
+    const damageWindow = new DamageWindow(replay, nameOf);
+    let value: MeterValue = "damage";
+    let isOpen = false;
+    const toggle = element("button.compare-dps", "DPS");
+    toggle.title = "Damage, CC, boons and mechanics of this log";
+    const show = () => {
+      meter.show(isOpen ? "boss" : "off", value);
+      toggle.setAttribute("aria-pressed", String(isOpen));
+    };
+    let target: "boss" | "all" = "boss";
+    const meter: DamageMeter = new DamageMeter(
+      replay,
+      (mode) => {
+        isOpen = mode !== "off";
+        if (mode !== "off") target = mode;
+        meter.show(mode, value);
+        toggle.setAttribute("aria-pressed", String(isOpen));
+      },
+      (next) => {
+        value = next;
+        meter.show(target, value);
+      },
+      (actor) => this.select(index, actor),
+      (actor) => damageWindow.toggle(actor),
+    );
+    meter.setNames(nameOf);
+    toggle.onclick = () => {
+      isOpen = !isOpen;
+      show();
+      /* or space would press it again */
+      toggle.blur();
+    };
+    show();
+
+    const home = element(".hud.compare-hud", meter.root, damageWindow.root);
+    for (const window_ of [meter, damageWindow]) makeDraggable(window_.root, window_.head, { home, floating, place: null, onPlace: () => {}, signal: this.cleanup.signal });
+    const title = titleOf(replay);
+    title.append(toggle);
+    this.sides.push({ map, player, timeline, meter, damageWindow });
+    this.names[index] = (actor) => `${nameOf(replay.actors[actor])} · ${replay.actors[actor].spec}`;
+    return element(".compare-side", title, element(".compare-map", map.minimap.root, home), timeline.root);
+  }
+
+  /** A click on the same player again, or beside all of them, ends it. */
+  private select(index: number, actor: number): void {
+    const { map, meter } = this.sides[index];
+    map.selected = map.selected === actor ? -1 : actor;
+    map.minimap.label = map.selected < 0 ? "" : this.names[index](map.selected);
+    meter.select(map.selected);
   }
 
   close(): void {
@@ -129,12 +196,14 @@ export class CompareScreen {
     requestAnimationFrame((next) => this.frame(next));
     const elapsed = Math.min(MAX_FRAME, this.lastFrame === 0 ? 0 : now - this.lastFrame);
     this.lastFrame = now;
-    for (const { map, player, timeline } of this.sides) {
+    for (const { map, player, timeline, meter, damageWindow } of this.sides) {
       /* one that ended and was taken back goes on with the other one */
       if (this.isPlaying && !player.isPlaying && player.time < player.end) player.play();
       player.advance(elapsed);
       map.draw(player.time);
       timeline.update();
+      meter.update(player.time);
+      damageWindow.update(player.time, meter.target);
     }
     if (this.isPlaying && this.sides.every(({ player }) => player.time >= player.end)) {
       this.isPlaying = false;

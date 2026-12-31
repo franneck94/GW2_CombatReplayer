@@ -29,14 +29,18 @@ export class CompareMap {
   private readonly dots: Dot[];
   private readonly updates: ((time: number) => void)[];
 
-  static async create(renderer: WebGLRenderer, replay: Replay, onProgress: (percent: number) => void): Promise<CompareMap> {
-    return new CompareMap(renderer, replay, await Arena.build(replay, onProgress));
+  /** The one who was clicked, or -1 */
+  selected = -1;
+
+  static async create(renderer: WebGLRenderer, replay: Replay, onSelect: (actor: number) => void, onProgress: (percent: number) => void): Promise<CompareMap> {
+    return new CompareMap(renderer, replay, await Arena.build(replay, onProgress), onSelect);
   }
 
   private constructor(
     renderer: WebGLRenderer,
     private readonly replay: Replay,
     private readonly arena: Arena,
+    onSelect: (actor: number) => void,
   ) {
     const scene = new Scene();
     const generator = new PMREMGenerator(renderer);
@@ -62,12 +66,12 @@ export class CompareMap {
       });
       return dot;
     });
-    this.minimap = new Minimap(replay, arena, this.map, () => {}, MAP_SIZE, true);
+    this.minimap = new Minimap(replay, arena, this.map, (_x, _z, actor) => onSelect(actor), MAP_SIZE, true);
   }
 
   draw(time: number): void {
     for (const update of this.updates) update(time);
-    this.minimap.update(time, this.dots, -1, this.replay.bosses);
+    this.minimap.update(time, this.dots, this.selected, this.replay.bosses);
     /* the arena is where most of the players are */
     const places = this.dots.filter((dot) => dot.actor.kind === "player" && dot.place.isVisible).map((dot) => dot.place.position).sort((a, b) => a.y - b.y);
     const place = places[Math.floor(places.length / 2)];

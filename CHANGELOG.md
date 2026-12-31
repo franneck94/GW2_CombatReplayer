@@ -6,7 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
-- **Compare:** with a boss chosen on the start page, two logs of the same mode can be watched side by side from above, each with its own timeline.
+- **Compare:** with a boss chosen on the start page, two logs of the same mode can be watched side by side from above, each with its own timeline and damage meter. A click on a player shows who it is.
 - **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.
 - **Start page:** kills with your fastest time or highest damage per second get a ★, and others a grade among your own kills, for damage, boons or mechanics. The logs are read once more for this.
 - **Statistics:** a chart of the kills and failures in each balance patch.
