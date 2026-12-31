@@ -83,6 +83,14 @@ function presenceTrack(agent: Agent, origin: number) {
 /** arcdps uses names like this if it does not know the real one. */
 const isPlaceholder = (name: string) => /^(?:ch|gd|at)\d+-\d+/.test(name);
 
+/** After the death of an enemy a log can still have health for it, like the Icebrood Construct that is back at 100%. */
+function untilDeath(health: Actor["health"], life: Actor["life"]): Actor["health"] {
+  if (life.values.at(-1) !== LifeState.Dead) return health;
+  const death = life.times.at(-1)!;
+  const kept = health.times.findLastIndex((time) => time <= death) + 1;
+  return { times: health.times.slice(0, kept), values: health.values.slice(0, kept) };
+}
+
 function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side, events: Events): Omit<Actor, "casts" | "master"> {
   const path = history.buildPath();
   return {
@@ -106,7 +114,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     maxHealth: history.maxHealth,
     path,
     facing: history.facing.build(),
-    health: history.health.build(),
+    health: side === "enemy" ? untilDeath(history.health.build(), history.life.build()) : history.health.build(),
     barrier: history.barrier.build(),
     defianceState: history.defianceState.build(),
     defiance: history.defiance.build(),
