@@ -6,7 +6,7 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Reported on 31 December
 
-- **Mursaat Overseer:** in CM, the tile that lights up blue and has to be stood on is not shown. CM logs have no effect, gadget state or hit for it that could be found. A log with the time of a blue tile, and a picture of it, are needed.
+- **Mursaat Overseer:** the blue tiles of the CM are not in logs. They follow from the fixed times and from where a player stood at the explosion, so who died in it has none shown for that time.
 
 ## Causes shared by many effects
 
@@ -92,7 +92,7 @@ Cosmic Observatory (Dagda) and Temple of Febe (Cerus).
 
 ## Never seen in a log
 
-- The "Blues" of Mursaat Overseer, and Orbital Sweep and Gravity Wave of Cairn.
+- Orbital Sweep and Gravity Wave of Cairn.
 
 ## Boss phases
 

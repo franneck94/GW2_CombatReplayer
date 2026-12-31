@@ -343,7 +343,7 @@ export interface GroundShape {
   isOutline: boolean;
   /** It fills up until its end, like the warning before an attack. */
   isGrowing: boolean;
-  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "spring" | "shards" | "burst" | "petals" | "shockwave" | "border" | "portal" | "vines";
+  style?: "oil" | "dome" | "sphere" | "hands" | "water" | "energy" | "storm" | "lava" | "cosmos" | "veins" | "rift" | "fire" | "molten" | "cracks" | "spring" | "shards" | "burst" | "petals" | "shockwave" | "border" | "portal" | "swirl" | "vines";
   icon?: string;
   /** The actor it moves with, or -1 */
   anchor: number;
@@ -363,6 +363,8 @@ export interface GroundShape {
   source?: number;
   /** Something in the arena already shows it. */
   isOnlyOnMap?: boolean;
+  /** Only shown while this player is the selected one, as in the game only they see it */
+  onlyFor?: number;
 }
 
 /** A chain has rings, an arrow points to the second actor, a floor arrow lies on the ground, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */

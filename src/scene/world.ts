@@ -256,7 +256,8 @@ export class World {
   }
 
   /** What the skills of a hidden player put on the ground */
-  private isHiddenShape({ source, anchor, isPlayerSkill, isReflection }: GroundShape): boolean {
+  private isHiddenShape({ source, anchor, isPlayerSkill, isReflection, onlyFor }: GroundShape): boolean {
+    if (onlyFor !== undefined && onlyFor !== this.selected) return true;
     /* portals are not skills in this sense, so they stay */
     if (!this.showsOthersEffects && isPlayerSkill && !isReflection && source !== undefined && this.isOfAnotherPlayer(source)) return true;
     return (source !== undefined && this.isConcealed(source)) || (isPlayerSkill && this.isConcealed(anchor));

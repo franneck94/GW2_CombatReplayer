@@ -58,6 +58,21 @@ describe("Mursaat Overseer", () => {
   });
 });
 
+describe("the blue tiles of the Mursaat Overseer", () => {
+  it("are for each player those four of one pattern that they stood on", () => {
+    const log = fight(17172, -4180).event({ time: START, state: StateChange.MaxHealth, source: BOSS, target: 30_000_000 });
+    for (let east = 0; east < 4; east++) {
+      for (let north = 0; north < 4; north++) {
+        const address = 5000 + east * 4 + north;
+        log.agent({ address, name: "Tile", species: 50542, isGadget: true, hitbox: 449 }).move(START, address, east * 628, north * 628, -4180);
+      }
+    }
+    log.move(START + 1, PLAYER, 628, 1884, -4180).move(START + 40_000, PLAYER, 628, 1884, -4180);
+    const own = buildReplay(log.read()).shapes.filter((shape) => shape.onlyFor !== undefined && shape.start === 27_000);
+    expect(own.map(({ point: [x, y] }) => [x / 628, y / 628]).sort()).toEqual([[0, 0], [1, 3], [2, 2], [3, 1]]);
+  });
+});
+
 describe("Deimos", () => {
   it("marks the times of his Unnatural Signet for the timeline", () => {
     const log = fight(17154, -4013).event(gain(BOSS, 38224, 4000, 10_000), lose(BOSS, 38224, 14_000));

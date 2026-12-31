@@ -1,6 +1,6 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
-import type { Actor } from "../replay/model.ts";
-import { positionAt } from "../replay/tracks.ts";
+import { LifeState, type Actor, type Highlight } from "../replay/model.ts";
+import { positionAt, valueAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, markTank, npcsOf } from "./casts.ts";
 import { area, findGadgets, standing, timesIn, timesWith, type TimeSpan } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -92,16 +92,56 @@ const BOLT = { species: 17208, skill: 38314, earliest: 500, latest: 800, effect:
 const BETRAYALS = [{ buff: 37966, radius: 300, color: "#2fd45a" }, { buff: 38247, radius: 80, color: "#8dff3a" }];
 const BETRAYAL_DURATION = 6000;
 
+/**
+ * Challenge mode: at fixed times four tiles turn blue, and whoever does not stand on one when they explode dies.
+ * Each player sees their own, so the log does not have them. There are four patterns, a diagonal and its turns,
+ * which share no tile: where somebody survived tells which one was theirs.
+ */
+const BLUES = { first: 30_000, interval: 30_000, warning: 3000, flash: 500, color: "#3fe8ee" };
+
+/** The same for the tiles of one pattern, counted in tiles from the south west */
+const patternOf = (east: number, north: number) => ((east + north) % 2 === 0 ? (east + north) % 4 : (east - north + 4) % 4);
+
+/** `tiles` are the middles of the sixteen. */
+function addBlues({ replay }: EncounterContext, tiles: [number, number, number][]): Highlight[] {
+  if (tiles.length !== 16) return [];
+  const west = Math.min(...tiles.map(([x]) => x));
+  const south = Math.min(...tiles.map(([, y]) => y));
+  const indexOf = (x: number, y: number) => [Math.round((x - west) / TILE), Math.round((y - south) / TILE)];
+  const place = { x: 0, y: 0, z: 0 };
+  const highlights: Highlight[] = [];
+  for (let at = BLUES.first; at - BLUES.warning < replay.end; at += BLUES.interval) {
+    const start = at - BLUES.warning;
+    highlights.push({ name: "Blue tiles, then they explode", start, end: Math.min(at, replay.end), color: BLUES.color });
+    for (const player of replay.actors) {
+      /* deaths show in the log a moment after the explosion */
+      if (player.kind !== "player" || valueAt(player.life, at + 1500, LifeState.Alive) === LifeState.Dead || !positionAt(player.path, at, place)) continue;
+      const [east, north] = indexOf(place.x, place.y);
+      if (east < 0 || east > 3 || north < 0 || north > 3) continue;
+      for (const point of tiles) {
+        if (patternOf(...(indexOf(point[0], point[1]) as [number, number])) !== patternOf(east, north)) continue;
+        const tile = { kind: "rectangle" as const, size: [TILE, TILE], color: BLUES.color, point, onlyFor: player.id };
+        replay.shapes.push(area({ ...tile, start, end: at, opacity: 0.6, style: "swirl" }), area({ ...tile, start: at, end: at + BLUES.flash, opacity: 0.9, style: "energy" }));
+      }
+    }
+  }
+  return highlights;
+}
+
 /** The tiles that belong to the boss hurt everybody without protection. */
 export const mursaatOverseer: EncounterModule = {
   effects: [SHOCKWAVE],
   /* a player calls it, but it belongs to the fight and not to their skills */
   looks: { [PROTECT.effect]: { isPlayerSkill: false, color: "#4ab4ff", opacity: 0.3 } },
 
-  adjust({ events, replay, guidOf }) {
+  adjust(context) {
+    const { events, replay, actorOf, guidOf } = context;
+    const highlights: Highlight[] = [];
     const protect = guidOf(PROTECT.effect);
-    for (const { guid, time, end, point } of events.effects) {
+    for (const { guid, time, end, point, source } of events.effects) {
       if (guid !== protect) continue;
+      const player = actorOf(source);
+      highlights.push({ name: "Protect put down", start: time, end: time, color: "#4ab4ff", players: player && [player.id] });
       /* besides the circle on the ground, which comes with the effect */
       const until = end > time ? Math.min(end, time + PROTECT.duration) : time + PROTECT.duration;
       replay.shapes.push(area({ size: [PROTECT.radius], startRadius: 0, growsFor: PROTECT.unfolding, start: time, end: until, color: "#4ab4ff", opacity: 0.22, style: "dome", point }));
@@ -120,6 +160,9 @@ export const mursaatOverseer: EncounterModule = {
       replay.fixtures.push({ kind: "spikes", ...standing([point[0], point[1], FLOOR]), states, radius: TILE / 2 });
       for (const span of timesIn(states, (name) => name === SPIKES.warning || name === SPIKES.strike, replay.end)) replay.shapes.push(area({ ...span, kind: "rectangle", size: [TILE, TILE], color: "#ff2a1a", opacity: 0.12, point, isGrowing: true }));
     }
+    /* all sixteen, also those that never changed their state */
+    if (replay.mode === "CM") highlights.push(...addBlues(context, findGadgets(events, ({ agent }) => agent.hitboxWidth === CLAIM_SIZE).map(({ point }) => point)));
+    replay.highlights = highlights.sort((a, b) => a.start - b.start);
   },
 };
 

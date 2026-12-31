@@ -17,7 +17,7 @@ const DRAPE_PARTS = 22;
 const DRAPE_LIFT = 0.07;
 
 const KINDS = { circle: 0, doughnut: 1, pie: 2, rectangle: 3, hexagon: 4, arrow: 5 } as const;
-const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28, portal: 20, border: 30, vines: 0 } as const;
+const STYLES = { default: 0, oil: 1, hands: 2, dome: 3, water: 4, energy: 5, storm: 6, lava: 7, cosmos: 8, sphere: 9, veins: 10, rift: 11, fire: 12, molten: 13, cracks: 14, shards: 16, spring: 17, burst: 18, petals: 23, shockwave: 28, portal: 20, border: 30, swirl: 24, vines: 0 } as const;
 
 const VERTEX = /* glsl */ `
   attribute vec3 center;
@@ -196,6 +196,12 @@ const FRAGMENT = /* glsl */ `
       float trail = exp(-max(0.0, behind) * 0.42) * (0.25 + clouds * 0.5);
       color = mix(color, vec3(1.0, 0.86, 0.5) * 1.25, front * 0.75);
       alpha = max(front * 0.95, trail * 0.55);
+    } else if (vLook.y > 23.5 && vLook.y < 24.5) {
+      /* swirl: thick curls of light over a dark tile, the blue tiles of the Mursaat Overseer */
+      vec2 bent = vGround * 0.16 + (vec2(texture2D(noise, vGround * 0.09 + time * 0.02).r, texture2D(noise, vGround * 0.09 - time * 0.017 + 0.5).r) - 0.5) * 1.3;
+      float curls = exp(-abs(texture2D(noise, bent).r - 0.5) * 15.0);
+      color = mix(color * 0.12, color, curls);
+      alpha = 0.78 + curls * 0.2 + border * 0.2;
     } else if (vLook.y > 22.5 && vLook.y < 23.5) {
       /* petals: something dark that turns like the petals of a flower, with glowing edges */
       float radius = length(vPlace) / vSize.x;

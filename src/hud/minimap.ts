@@ -170,7 +170,7 @@ export class Minimap {
     const isDrawn = (shape: GroundShape) => !shape.isPlayerSkill && shape.style !== "border" && (this.showsAll || (shape.anchor < 0 && Math.max(...shape.size.slice(0, shape.kind === "pie" ? 1 : 2)) > MIN_SHAPE));
     for (let index = indexAt(this.shapeTimes, time), seen = 0; index >= 0 && seen < 400; index--, seen++) {
       const shape = shapes[index];
-      if (time > shape.end || !isDrawn(shape)) continue;
+      if (time > shape.end || !isDrawn(shape) || (shape.onlyFor !== undefined && shape.onlyFor !== this.selected)) continue;
       const anchor = shape.anchor >= 0 ? views[shape.anchor]?.place : undefined;
       if (shape.anchor >= 0 && !anchor?.isVisible) continue;
       const level = anchor ? anchor.position.y : -shape.point[2] * METERS;
