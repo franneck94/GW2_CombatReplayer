@@ -365,7 +365,7 @@ const egged: Rule = ({ events, replay }) => {
 const PEERLESS = 22000;
 /** He aims at a player with an arrow, three times in a row. */
 const CAUSTIC_CHAOS = 56332;
-/** The floating player gets it from whoever brings them a yellow orb. */
+/** The floating player gets it from whoever collects a golden orb. */
 const REBELLIOUS_POWER = 56434;
 /** Far above the platform, whose height in the game is -662. Those who are thrown by magma do not get that high. */
 const FLOATING = { below: -1660, lasts: 5000 };
@@ -526,7 +526,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   SoullessHorror: [{ name: "Stripped", title: "Boons taken away by a flying scythe (Spinning Scythe)", find: strippedBy(SPINNING_SCYTHE) }],
   QadimThePeerless: [
     { name: "Floated", title: "Floated above the platform while others brought orbs", find: floated },
-    { name: "Orbs", title: "Brought a yellow orb to the floating player", find: broughtOrbs },
+    { name: "Golden\norbs", title: "Collected golden orbs for the floating player (Rebellious Power)", find: broughtOrbs },
     { name: "Arrow", title: "Aimed the arrow (Caustic Chaos)", find: aimedAt },
   ],
   Sabir: [{ name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges }],
