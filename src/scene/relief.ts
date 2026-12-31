@@ -54,13 +54,14 @@ function reliefVolume(): Data3DTexture {
   return volume;
 }
 
+/* On a body it has the place before bones move it, so that it does not slide over the skin. */
 const VERTEX = /* glsl */ `
   #include <project_vertex>
   mat4 reliefMatrix = modelMatrix;
   #ifdef USE_INSTANCING
     reliefMatrix = modelMatrix * instanceMatrix;
   #endif
-  vReliefPlace = mix((reliefMatrix * vec4(transformed, 1.0)).xyz, transformed * length(reliefMatrix[0].xyz), reliefOnBody);`;
+  vReliefPlace = mix((reliefMatrix * vec4(transformed, 1.0)).xyz, position * length(reliefMatrix[0].xyz), reliefOnBody);`;
 
 const COMMON = /* glsl */ `
   #include <common>

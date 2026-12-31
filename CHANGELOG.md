@@ -28,6 +28,8 @@ What changed for each version of the GW2 Combat Replayer.
 ### Changed
 
 - **Qadim the Peerless:** the mechanics call the collected orbs **Golden orbs**.
+- **Bosses:** updated Slothasor.
+- **Players:** they are 6 % taller, as tall as a human man in the game.
 
 ### Fixed
 

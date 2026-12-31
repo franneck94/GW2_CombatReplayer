@@ -15,7 +15,7 @@ const FADE_SPEED = 5;
 const CORPSE_SECONDS = 3.5;
 /** For bosses that the recording player could not see */
 const LOST_OPACITY = 0.35;
-const PLAYER_HEIGHT = 1.83;
+const PLAYER_HEIGHT = 1.94;
 const LARGE_BODY = 3;
 /** How long somebody takes to grow, in milliseconds */
 const GROWING = 2000;

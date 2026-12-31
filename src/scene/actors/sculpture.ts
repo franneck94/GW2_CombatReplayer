@@ -1,5 +1,5 @@
 /* Bodies that are put together from parts. Each part turns around its own joint, and a motion moves it. */
-import { Group, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { Bone, Group, Skeleton, SkinnedMesh, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { join, joinMapped } from "../figure/geometry.ts";
 import type { ActorPose } from "./body.ts";
 import { add, Creature } from "./creature.ts";
@@ -39,17 +39,21 @@ export interface Plan {
   /** Of the whole body */
   motion?: Motion;
   limbs: Limb[];
+  /** One skin over all limbs that bends with them. Its corners have the numbers of their limbs as skinIndex: in the order of the plan, each one before those attached to it. */
+  skin?: { surface: MeshStandardMaterial; shapes: BufferGeometry[] };
 }
 
 /** They look along +z, and their left side is at +x. */
 export class Sculpture extends Creature {
   private readonly moves: [part: Group, motion: Motion][] = [];
   private readonly flames: ReturnType<typeof createFlame>[] = [];
+  private readonly parts: Group[] = [];
 
-  constructor({ height, motion, limbs }: Plan, scale: number) {
+  constructor({ height, motion, limbs, skin }: Plan, scale: number) {
     super(height * scale, scale);
     if (motion) this.moves.push([this.body, motion]);
     for (const limb of limbs) this.attach(this.body, limb);
+    if (skin) this.cover(skin);
   }
 
   private attach(parent: Group, { at = [0, 0, 0], motion, size = 1, shapes, flames = [], limbs = [] }: Limb): void {
@@ -58,6 +62,7 @@ export class Sculpture extends Creature {
     joint.position.set(...at);
     const part = new Group();
     parent.add(joint.add(part));
+    this.parts.push(part);
     for (const [surface, ...geometries] of shapes) {
       add(part, (surface.map ? joinMapped : join)(...geometries), surface).castShadow = surface.opacity === 1;
       this.use(surface);
@@ -70,6 +75,24 @@ export class Sculpture extends Creature {
     }
     if (motion) this.moves.push([part, motion]);
     for (const limb of limbs) this.attach(part, limb);
+  }
+
+  private cover({ surface, shapes }: NonNullable<Plan["skin"]>): void {
+    const bones = this.parts.map((part) => {
+      const bone = new Bone();
+      part.add(bone);
+      return bone;
+    });
+    this.root.updateMatrixWorld(true);
+    const skeleton = new Skeleton(bones);
+    for (const shape of shapes) {
+      const mesh = new SkinnedMesh(shape, surface);
+      mesh.castShadow = true;
+      this.body.add(mesh);
+      mesh.updateMatrixWorld(true);
+      mesh.bind(skeleton);
+    }
+    this.use(surface);
   }
 
   protected animate(time: number, stride: number, pose: ActorPose): void {

@@ -68,16 +68,22 @@ export class Clay {
     return this;
   }
 
-  /** The surface around all of it, painted by a function */
-  build(paint: (skin: Skin, color: Color) => void): BufferGeometry {
+  /** The surface around all of it, painted by a function. Only the part within two corners if they are given, open where it is cut off. */
+  build(paint: (skin: Skin, color: Color) => void, within?: [low: Point, high: Point]): BufferGeometry {
     const { cell, blend } = this;
     /* this far away from the surface it is still known how close it is */
-    const reach = cell * 4;
+    const reach = Math.max(cell * 4, blend * 5);
     const [low, high] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
     for (const { from, to, start, end } of this.pieces) {
       for (let axis = 0; axis < 3; axis++) {
         low[axis] = Math.min(low[axis], from[axis] - start - reach, to[axis] - end - reach);
         high[axis] = Math.max(high[axis], from[axis] + start + reach, to[axis] + end + reach);
+      }
+    }
+    if (within) {
+      for (let axis = 0; axis < 3; axis++) {
+        low[axis] = Math.max(low[axis], within[0][axis]);
+        high[axis] = Math.min(high[axis], within[1][axis]);
       }
     }
     const [columns, rows, slices] = low.map((from, axis) => Math.ceil((high[axis] - from) / cell) + 1);
