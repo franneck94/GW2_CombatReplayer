@@ -38,6 +38,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Camera:** the "Behind" button is gone for now. The C key still does the same.
 - **Sabetha:** the circle and blast of the timed bomb are a quarter smaller, and the blast starts a little earlier and is twice as fast. Sapper bombs have no arrow above the player anymore.
 - **Deimos:** the timeline no longer shows the Thief, Gambler and Drunkard phases.
 - **Desktop app:** there is only the portable version anymore, without an installer, and the name of its `.exe` file has no version number.
