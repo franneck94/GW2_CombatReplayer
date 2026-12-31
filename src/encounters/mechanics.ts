@@ -661,14 +661,21 @@ function sacrificeMarks({ replay }: EncounterContext): Highlight[] {
   return replay.actors.flatMap((actor) => (actor.kind === "player" ? timesWith(actor, SACRIFICE).map(({ start, end }) => ({ name: "Defiance bar (Sacrifice)", start, end, color: "#5fe8ec", players: [actor.id] })) : []));
 }
 
-/** The ghosts of the split phases of Gorseval */
-const CHARGED_SOUL = 15434;
+/** What has to be killed in the split phases, by species: the souls of Gorseval, and the guardians of the Vale Guardian in their colors */
+const SPLIT_KILLS: Record<number, [name: string, color: string]> = {
+  15434: ["Soul killed", "#ff9a3c"],
+  15433: ["Red guardian killed", "#ff5a4a"],
+  15431: ["Blue guardian killed", "#4a9bff"],
+  15420: ["Green guardian killed", "#3ee05a"],
+};
 
 /** When each of them was killed */
-function soulMarks({ replay }: EncounterContext): Highlight[] {
+function killMarks({ replay }: EncounterContext): Highlight[] {
   return replay.actors.flatMap(({ speciesId, life: { times, values } }) => {
-    const time = speciesId === CHARGED_SOUL ? times[values.indexOf(LifeState.Dead)] : undefined;
-    return time === undefined ? [] : [{ name: "Soul killed", start: time, end: time, color: "#ff9a3c" }];
+    const time = times[values.indexOf(LifeState.Dead)];
+    if (!(speciesId in SPLIT_KILLS) || time === undefined) return [];
+    const [name, color] = SPLIT_KILLS[speciesId];
+    return [{ name, start: time, end: time, color }];
   });
 }
 
@@ -676,7 +683,8 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
   Deimos: oilMarks,
-  Gorseval: soulMarks,
+  Gorseval: killMarks,
+  ValeGuardian: killMarks,
   Sabir: sabirMarks,
   Xera: portMarks,
   KeepConstruct: constructMarks,
