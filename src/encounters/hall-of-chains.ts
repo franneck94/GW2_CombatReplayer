@@ -172,7 +172,7 @@ function addOwnSouls({ events, replay, actorOf }: EncounterContext): void {
 }
 
 export const dhuum: EncounterModule = {
-  links: [{ buffs: SHACKLES, kind: "chain", color: "#7dffd2", width: 26 }],
+  links: [{ buffs: SHACKLES, kind: "strands", color: "#8fdcff", width: 80 }],
 
   adjust(context) {
     const { replay } = context;

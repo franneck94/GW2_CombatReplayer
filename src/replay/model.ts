@@ -362,7 +362,7 @@ export interface GroundShape {
 }
 
 /** A chain has rings, an arrow points to the second actor, a floor arrow lies on the ground, a warning becomes something else, and a curtain and thorns stand on the ground. Their width is their height. */
-export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "floor-arrow" | "curtain" | "thorns";
+export type LinkKind = "beam" | "chain" | "braid" | "lightning" | "warning" | "arrow" | "floor-arrow" | "curtain" | "thorns" | "strands";
 
 /** An actor, or a place that does not move */
 export type LinkEnd = number | [number, number, number];

@@ -14,7 +14,7 @@ const FADE = 140;
 const PLACE_HEIGHT = 1.2;
 const FLOOR_LIFT = 0.15;
 const MAX_HEIGHT = 2.6;
-const KINDS: Record<LinkKind, number> = { beam: 0, chain: 1, lightning: 2, warning: 3, arrow: 4, "floor-arrow": 4.25, braid: 5, curtain: 6, thorns: 7 };
+const KINDS: Record<LinkKind, number> = { beam: 0, chain: 1, lightning: 2, warning: 3, arrow: 4, "floor-arrow": 4.25, braid: 5, curtain: 6, thorns: 7, strands: 8 };
 
 const VERTEX = /* glsl */ `
   attribute vec3 start;
@@ -33,7 +33,7 @@ const VERTEX = /* glsl */ `
       /* it lies flat */
       side = normalize(cross(vec3(0.0, 1.0, 0.0), along));
     }
-    if (look.y > 5.5) {
+    if (look.y > 5.5 && look.y < 7.5) {
       /* it stands on the ground */
       side = vec3(0.0, 1.0, 0.0);
       middle.y += look.x;
@@ -63,6 +63,18 @@ const FRAGMENT = /* glsl */ `
     return exp(-distance * distance * 1500.0) + 0.16 * exp(-distance * distance * 60.0);
   }
 
+  /* one of several thin lightnings side by side, which is torn at both ends */
+  float strand(float lane, float seed) {
+    float moment = floor(time * 11.0) * 0.137 + seed;
+    float way = lane + wander(vec2(vPlace.x * 0.03 + seed, time * 0.09 + seed)) * 0.7 + wander(vec2(vPlace.x * 0.17 - seed, moment)) * 0.34;
+    float distance = (vPlace.y - way) * vLook.x;
+    float along = vPlace.x / max(vLook.z, 0.01);
+    float shift = 0.12 * fract(seed * 7.3);
+    float ends = smoothstep(shift, shift + 0.08, along) * smoothstep(1.0 - 0.12 + shift, 0.9 - 0.12 + shift, along);
+    float power = clamp(0.8 + wander(vec2(vPlace.x * 0.11 + seed, moment * 1.3)) * 1.4, 0.25, 1.2);
+    return (exp(-distance * distance * 1100.0) + 0.3 * exp(-distance * distance * 110.0)) * ends * power;
+  }
+
   void main() {
     float side = abs(vPlace.y);
     vec3 color = vTint.rgb;
@@ -89,6 +101,10 @@ const FRAGMENT = /* glsl */ `
     } else if (vLook.y < 3.5) {
       color = mix(color, vec3(1.0), exp(-side * side * 420.0) * 0.8);
       alpha = smoothstep(1.0, 0.82, side) * 0.42 + exp(-side * side * 420.0) * 0.5;
+    } else if (vLook.y > 7.5) {
+      float light = strand(-0.62, 0.13) + strand(-0.2, 0.57) + strand(0.22, 0.91) + strand(0.62, 0.34);
+      color = mix(color, vec3(1.0), smoothstep(0.35, 0.9, light)) * 1.3;
+      alpha = min(1.0, light) * smoothstep(1.0, 0.88, side);
     } else if (vLook.y > 6.5) {
       /* a red veil that hangs from a place above the start, with black branches in it that lie on the ground further away */
       float high = (vPlace.y * 0.5 + 0.5) * vLook.x * 2.0;
