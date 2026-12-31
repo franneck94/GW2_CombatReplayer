@@ -7,9 +7,6 @@
 - `npm run check` checks the types, `npm test` runs the tests. Run both after a change.
 - `npm run dev` starts the page. The `screenshot` skill shows how something looks.
 
-- To see the page, use the `screenshot` skill. Use Playwright for the console, the DOM or longer interaction; hide player names there too.
-- For how code connects (callers, impact, tests), ask the graphify graph first. It only knows what is pushed, so check recent changes in the files.
-
 ## Layout
 
 | Folder | |
@@ -32,6 +29,8 @@
 - An area of an unknown kind is drawn as a plain red harmful area, never as fire.
 - Commit on your own. Never push, tag or publish a release: the user does that.
 - Before a change that players notice, check `git ls-remote --tags origin`. If the version of `package.json` is tagged there, raise the minor version (0.9.0 to 0.10.0) in `package.json` and `package-lock.json` and start its section in `CHANGELOG.md`. Other numbers only when asked.
+- To see the page, use the `screenshot` skill. Use Playwright for the console, the DOM or longer interaction; hide player names there too.
+- For how code connects (callers, impact, tests), ask the graphify graph first. It only knows what is pushed, so check recent changes in the files.
 
 ## Conventions
 
