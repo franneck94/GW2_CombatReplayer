@@ -5,12 +5,12 @@ import { METERS } from "../../space.ts";
 import { ease, follow, stateOf, type FixtureBuilder } from "./parts.ts";
 
 const COLOR = 0xbfffe8;
-const STREAKS = 90;
+const STREAKS = 70;
 const PIECES = 24;
 /** How far each one turns on its way in, in radians */
 const TWIST = 2.2;
 /** In meters: how high the streaks start and where all of them end, and how wide they are */
-const [HIGH, MOUTH, WIDTH] = [5, 4, 0.55];
+const [HIGH, MOUTH, WIDTH] = [5, 4, 0.3];
 const APPEAR_SECONDS = 0.8;
 
 /** Curved ribbons from the circle of this radius to the middle. uv.x runs from the outside to the inside. */
@@ -83,7 +83,7 @@ export const buildInflows: FixtureBuilder = (fixtures) => {
         const strength = name === "on" ? ease(since / APPEAR_SECONDS) : name === "off" ? 1 - ease(since / APPEAR_SECONDS) : 0;
         mesh.visible = strength > 0;
         material.uniforms.time.value = time / 1000;
-        material.uniforms.strength.value = strength * 0.7;
+        material.uniforms.strength.value = strength * 0.4;
       }
     },
   };
