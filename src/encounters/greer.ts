@@ -59,9 +59,12 @@ const INFECTION = { buffs: [74900, 74883], radius: 200 };
  */
 const EMPOWERING = { skill: 75154, speed: 300 };
 const BLOBS = [75089, 74881, 75294];
+/** Enfeebling Miasma of Greer and of its helpers: orbs fly out into each of the three cones. */
+const MIASMA = [74851, 75288, 75702, 75749, 75919, 75994];
 /** They grow into Empowering Beasts where they land. */
 const SEEDS = [75343, 74792, 75082];
-const LOOKS: Record<"empowering" | "blob" | "seed", OrbLook> = {
+const LOOKS: Record<"empowering" | "blob" | "seed" | "miasma", OrbLook> = {
+  miasma: { style: "ball", color: "#9a2cf0", radius: 13 },
   empowering: { style: "puff", color: "#8d68c8", radius: 40 },
   blob: { style: "rot", color: "#c98a10", radius: 28 },
   seed: { style: "ball", color: "#ff9a3c", radius: 34 },
@@ -99,6 +102,7 @@ function showOrbs(replay: Replay, effects: RawEffect[]): void {
     if (missile.skill === EMPOWERING.skill) Object.assign(missile, { look: LOOKS.empowering, to: flownBy(missile, EMPOWERING.speed), target: -1 });
     else if (BLOBS.includes(missile.skill)) missile.look = LOOKS.blob;
     else if (SEEDS.includes(missile.skill)) missile.look = LOOKS.seed;
+    else if (MIASMA.includes(missile.skill)) missile.look = LOOKS.miasma;
   }
   for (const { guid, time, end, point: [x, y, z] } of effects) {
     if (guid !== SOURCE_BLOB.effect || end <= time) continue;
