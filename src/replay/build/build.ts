@@ -160,8 +160,8 @@ function findBosses(actors: Actor[], hits: Hits, info: EncounterInfo | undefined
   return enemies
     .filter((actor) => {
       if (actor.speciesId === bossId) return true;
-      /* some bosses change their species in the middle of the fight */
-      if (main && actor.name === main.name && actor.maxHealth > main.maxHealth * 0.3) return true;
+      /* some bosses change their species in the middle of the fight. Invisible helpers like that of Cairn have the name and health too, but never lose any. */
+      if (main && actor.name === main.name && actor.maxHealth > main.maxHealth * 0.3 && actor.health.values.some((percent) => percent > 0 && percent < 100)) return true;
       return actor.kind === "npc" && info?.targets.includes(actor.speciesId);
     })
     .sort((a, b) => rank(b) - rank(a))
