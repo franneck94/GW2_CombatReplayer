@@ -12,6 +12,8 @@ const STORM_RADIUS = 1200;
 const [TEMPEST, FURY, CHAIN_LIGHTNING] = [56643, 56372, 56629];
 const TEMPEST_DELAY = 3000;
 const TEMPEST_WAVE = 2000;
+/** How fast Fury of the Storm bursts over the platform that it has filled */
+const FURY_BLAST = 400;
 const BOLT_BREAK = { buff: 56394, radius: 180 };
 /** They kill everybody in this distance. */
 const TORNADOES: Record<number, number> = { 21961: 120, 21987: 480 };
@@ -25,7 +27,7 @@ const STASIS_CAGE = { buff: 56294, time: 6000, radius: 55 };
 const VENOMOUS_VOLTAGE = 56340;
 /** Storm's Edge, the blows of both hands, and their many projectiles are not shown. Nor is the field around him that throws everybody back until his bar is broken (56403). */
 const HIDDEN_BLOWS = [56620, 56307];
-const [ORANGE, YELLOW, LIGHTNING] = ["#ff8a30", "#fff04a", "#a8dcff"];
+const [ORANGE, YELLOW, LIGHTNING, STORM_BLUE] = ["#ff8a30", "#fff04a", "#a8dcff", "#86b8e8"];
 
 function addBlows(replay: Replay, boss: Actor, { skill, start, end }: Cast): void {
   if (skill === WALLOPING_WIND.skill) {
@@ -44,9 +46,12 @@ function addStorms(replay: Replay, { skill, start, end }: Cast, anchor: number):
     );
   }
   if (skill === FURY) {
+    /* dim on purpose: it covers the whole platform, so anything bright hides the fight */
+    const blast = { size: [STORM_RADIUS], start: end, end: end + FURY_BLAST, color: STORM_BLUE, isGrowing: true, anchor };
     replay.shapes.push(
-      area({ size: [STORM_RADIUS], start, end, color: LIGHTNING, opacity: 0.35, isGrowing: true, style: "storm", anchor }),
-      area({ size: [STORM_RADIUS], start: end - 700, end: end + 500, color: LIGHTNING, opacity: 0.9, style: "energy", anchor }),
+      area({ size: [STORM_RADIUS], start, end, color: STORM_BLUE, opacity: 0.3, isGrowing: true, anchor }),
+      area({ ...blast, opacity: 0.45 }),
+      area({ ...blast, opacity: 0.8, isOutline: true }),
     );
   }
 }

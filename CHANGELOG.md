@@ -66,6 +66,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Start page:** failed fights are hidden at first. With NM, CM and LCM unticked, only golem logs are listed.
 - **Players:** 6 % taller, as in the game.
 - **Icebrood Construct:** the split phase is called the invulnerable phase.
+- **Sabir:** Fury of the Storm fills the platform dimly and then bursts, instead of a bright white storm.
 
 ### Fixed
 
