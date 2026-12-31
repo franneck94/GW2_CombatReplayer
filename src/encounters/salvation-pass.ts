@@ -106,6 +106,8 @@ function addBreath(replay: Replay, boss: Actor, cast: Cast): void {
   });
 }
 
+const TANTRUM = 34479;
+
 export const slothasor: EncounterModule = {
   looks: {
     SlothasorTantrum: { color: "#ffa51e", opacity: 0.55 },
@@ -139,6 +141,9 @@ export const slothasor: EncounterModule = {
       for (const span of timesWith(player, VOLATILE_POISON)) shapes.push(areaAt(player, span, { size: [180], color: "#d8ff2a", opacity: 0.4, isGrowing: true }));
       for (const span of timesWith(player, SLUBLING)) shapes.push(areaAt(player, span, { size: [180], color: "#5a9bff", opacity: 0.02, isOutline: true }));
     }
+    /* his stamping knocks around too often for a star above the head */
+    const { times, skills, targets } = replay.hits;
+    for (const player of playersOf(replay)) player.marks = player.marks?.filter(({ start }) => !times.some((time, index) => skills[index] === TANTRUM && targets[index] === player.id && Math.abs(time - start) < 100));
     /* he is after the tank */
     markTank(replay, FIXATED);
   },
