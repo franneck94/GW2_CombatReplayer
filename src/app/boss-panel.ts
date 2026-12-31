@@ -14,12 +14,15 @@ const NAMES: Record<string, string> = {
   XunlaiJadeJunkyard: "Ankka",
 };
 const SHOWN_SPECS = 6;
+const WINGMAN_PAGE = "https://gw2wingman.nevermindcreations.de/boss/";
+/** The first one takes all logs together */
+const MODE_CHOICES = ["All", "NM", "CM", "LCM"];
 /** The bar shows one of these at a time, the raids at first */
 const PAGES = ["Raids", "Strikes", "Fractals"];
 /** The categories of the raids end with their wing, all others except the fractals are strikes. */
 const pageOf = (category: string) => (/\(W\d\)$/.test(category) ? 0 : category === "Fractals" ? 2 : 1);
 
-const stats = statsData as Record<string, { health?: Record<string, number>; armor?: string; defiance?: string; hitbox?: number; attackDelay?: number | string; sort?: number } | undefined>;
+const stats = statsData as Record<string, { health?: Record<string, number>; armor?: string; defiance?: string; hitbox?: number; attackDelay?: number | string; sort?: number; wingman?: string } | undefined>;
 const portraits = new Set(Object.keys(import.meta.glob("/public/bosses/*.webp")).map((path) => path.split("/").at(-1)!.replace(".webp", "")));
 
 interface Boss {
@@ -80,13 +83,30 @@ export class BossPanel {
   readonly root = element(".boss-panel");
   private readonly bosses = listBosses();
   private selected: Boss | undefined;
+  private readonly showPage: (page: number) => void;
   /** Stays open while the panel is built again */
   private showsOwn = false;
+  /** Of the numbers of the chosen boss */
+  private mode = MODE_CHOICES[0];
+  private logs: StatisticsLog[] = [];
+  private reading = "";
+  private readonly modes = element(".boss-modes");
   private readonly back = element("button.boss-back", "← All bosses");
 
   constructor(private readonly onSelect: () => void) {
     this.back.title = "Remove the choice of the boss and show all logs again";
     this.back.onclick = () => this.select(undefined);
+    this.modes.setAttribute("aria-label", "Mode of the numbers");
+    this.modes.append(
+      ...MODE_CHOICES.map((mode) => {
+        const button = element("button", mode);
+        button.onclick = () => {
+          this.mode = mode;
+          this.draw();
+        };
+        return button;
+      }),
+    );
     this.picker.setAttribute("aria-label", "Bosses");
     this.root.hidden = true;
     const groups = new Map<string, HTMLElement>();
@@ -109,11 +129,19 @@ export class BossPanel {
     };
     tabs.forEach((tab, page) => (tab.onclick = () => showPage(page)));
     showPage(0);
+    this.showPage = showPage;
     this.picker.append(element(".boss-tabs", ...tabs), ...pages);
+  }
+
+  /** As at the start, without a chosen boss */
+  reset(): void {
+    this.showPage(0);
+    this.select(undefined);
   }
 
   private select(boss: Boss | undefined): void {
     this.selected = boss;
+    this.mode = MODE_CHOICES[0];
     this.picker.querySelectorAll(".boss-group button").forEach((button) => button.setAttribute("aria-pressed", String(button.getAttribute("aria-label") === boss?.name)));
     this.onSelect();
   }
@@ -146,15 +174,31 @@ export class BossPanel {
 
   /** `logs` are those of the chosen boss that were read so far, `reading` says if there are more */
   show(logs: StatisticsLog[], reading: string): void {
+    this.logs = logs;
+    this.reading = reading;
+    this.draw();
+  }
+
+  private draw(): void {
+    const { reading } = this;
     const boss = this.selected;
     this.root.hidden = !boss;
     if (!boss) return;
+
+    const isAll = this.mode === MODE_CHOICES[0];
+    for (const button of this.modes.querySelectorAll("button")) {
+      const mode = button.textContent;
+      button.setAttribute("aria-pressed", String(mode === this.mode));
+      /* there is nothing to show for a mode without logs */
+      button.disabled = mode !== MODE_CHOICES[0] && mode !== this.mode && !this.logs.some(({ detail }) => detail.mode === mode);
+    }
+    const logs = isAll ? this.logs : this.logs.filter(({ detail }) => detail.mode === this.mode);
 
     /* of an encounter with several ids, the one with the most numbers is the boss */
     const found = boss.ids.flatMap((id) => stats[id] ?? []).sort((a, b) => Object.keys(b).length - Object.keys(a).length)[0];
     const fact = (label: string, value: string) => element(".boss-fact", element("small", label), element("b", value));
     const facts = [
-      ...Object.entries(found?.health ?? {}).map(([mode, health]) => fact(`Health ${mode}`, health.toLocaleString())),
+      ...Object.entries(found?.health ?? {}).filter(([mode]) => isAll || mode === this.mode).map(([mode, health]) => fact(`Health ${mode}`, health.toLocaleString())),
       ...[
         ["Armor", found?.armor],
         ["Defiance bar", found?.defiance],
@@ -163,9 +207,16 @@ export class BossPanel {
       ].flatMap(([label, value]) => (value ? [fact(label as string, String(value))] : [])),
     ];
     const head = element(".boss-head", portrait(boss.key, "figure"), element("div", element("h2", boss.name), element("p", boss.category), element(".boss-facts", ...facts), element("small.boss-source", "Armor, defiance bar, hitbox and attack delay as on gw2wingman")));
+    if (found?.wingman) {
+      const link = element("a.boss-wingman", "Open on gw2wingman ↗");
+      link.href = WINGMAN_PAGE + found.wingman;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      head.append(link);
+    }
     const notice = reading ? [element("p.boss-reading", reading)] : [];
     if (logs.length === 0) {
-      this.root.replaceChildren(this.back, head, ...notice);
+      this.root.replaceChildren(this.back, this.modes, head, ...notice);
       return;
     }
 
@@ -189,6 +240,6 @@ export class BossPanel {
       "What you played in these logs",
       ...specs.slice(0, SHOWN_SPECS).map(({ spec, profession, logs: count }) => bar([icon(specIcon(spec, profession)), spec], `${((count / total) * 100).toFixed(1)}%`, count / specs[0].logs, PROFESSION_COLORS[profession])),
     );
-    this.root.replaceChildren(this.back, head, ...notice, element(".boss-cards", duration, success, professions), ...this.buildOwn(logs));
+    this.root.replaceChildren(this.back, this.modes, head, ...notice, element(".boss-cards", duration, success, professions), ...this.buildOwn(logs));
   }
 }

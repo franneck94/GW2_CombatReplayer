@@ -32,9 +32,11 @@ interface WingmanBoss {
   hitbox?: number;
   atkdelay?: number | string;
   sort?: number;
+  /** The name of the page of the boss */
+  short?: string;
 }
 
-const stats: Record<string, { health?: Record<string, number>; armor?: string; defiance?: string; hitbox?: number; attackDelay?: number | string; sort?: number }> = {};
+const stats: Record<string, { health?: Record<string, number>; armor?: string; defiance?: string; hitbox?: number; attackDelay?: number | string; sort?: number; wingman?: string }> = {};
 for (const paths of byFolder.values()) {
   const newest = paths.map((path) => join(folder, path)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs).slice(0, LOGS);
   for (const path of newest) {
@@ -60,6 +62,7 @@ for (const [id, boss] of Object.entries(bosses)) {
   if (!encounters[id]) continue;
   const entry = (stats[id] ??= {});
   if (boss.sort) entry.sort = boss.sort;
+  if (boss.short) entry.wingman = boss.short;
   if (!boss.armor) continue;
   if (boss.health) entry.health ??= { NM: boss.health };
   entry.armor = `${boss.armor} ${boss.armorinfo ?? ""}`.trim();

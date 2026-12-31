@@ -12,8 +12,9 @@ import { withoutFrameBan } from "./frames.ts";
 const SCHEME = "replayer";
 /* The settings of the page are stored for this address, so it must stay the same. */
 const PAGE = `${SCHEME}://app/`;
-/** The reports of uploaded logs, the only links that open in the browser */
+/** The reports of uploaded logs, which open in the browser like the pages of bosses */
 const REPORT_PAGE = /^https:\/\/(?:b\.)?(?:dps|wvw)\.report\/[\w-]+$/;
+const BOSS_PAGE = /^https:\/\/gw2wingman\.nevermindcreations\.de\/boss\/\w+$/;
 /** These are also shown in a frame of the page. */
 const REPORT_FRAMES = { urls: ["https://dps.report/*", "https://b.dps.report/*", "https://wvw.report/*"], types: ["subFrame" as const] };
 const PAGE_FOLDER = join(import.meta.dirname, "..", "dist");
@@ -50,7 +51,7 @@ function openWindow(): void {
   });
   /* The window only ever shows the replayer. */
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (REPORT_PAGE.test(url)) void shell.openExternal(url);
+    if (REPORT_PAGE.test(url) || BOSS_PAGE.test(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
   window.webContents.on("will-navigate", (event) => {

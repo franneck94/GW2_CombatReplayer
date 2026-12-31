@@ -989,3 +989,46 @@ details.boss-card {
   border-radius: 4px;
   color: var(--gold);
 }
+
+.boss-modes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.boss-modes button {
+  min-width: 56px;
+  padding: 4px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  color: var(--muted);
+}
+
+.boss-modes button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgba(96, 66, 34, 0.8);
+  color: var(--gold);
+}
+
+.boss-modes button:disabled {
+  opacity: 0.4;
+}
+
+.boss-wingman {
+  align-self: flex-start;
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  color: var(--gold);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.boss-wingman:hover {
+  border-color: var(--gold);
+  background: rgba(96, 66, 34, 0.8);
+}

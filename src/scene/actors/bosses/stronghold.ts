@@ -73,6 +73,22 @@ export function bloodstone(scale: number): Sculpture {
   }, scale);
 }
 
+/** The shard in the middle of a tower of Xera: a large jagged crystal that floats over its broken foot */
+export function bloodstoneShard(scale: number): Sculpture {
+  const [rock, dark, light] = [rough(0x2a1a22), glowing(0x8c0a24, 0.7), glowing(0xff2a4a, 1.5)];
+  const spike = (radius: number, height: number) => join(cone(radius, height, 5).translate(0, height / 2, 0), cone(radius, height * 0.6, 5).rotateX(Math.PI).translate(0, -height * 0.3, 0));
+  return new Sculpture({
+    height: 2.6,
+    limbs: [
+      { shapes: [[rock, boulder(0.7, 0.3, 0.65, 77).translate(0, 0.06, 0)]] },
+      { motion: (part, { time }) => { part.position.y = 1 + Math.sin(time * 1.6) * 0.1; part.rotation.y = time * 0.3; }, shapes: [
+        [dark, spike(0.42, 1.5)],
+        [light, ...around(4, (angle, index) => spike(0.13, 0.6 + (index % 2) * 0.35).rotateZ(-0.35).translate(0.36, -0.1, 0).rotateY(angle))],
+      ] },
+    ],
+  }, scale);
+}
+
 export const STRONGHOLD: LookTable = [
   [[16235], { build: keepConstruct, scale: 2.9 }],
   [[16261], { build: constructCore, scale: 1.7 }],

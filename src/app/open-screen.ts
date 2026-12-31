@@ -95,7 +95,6 @@ export class OpenScreen {
   private readonly boss = new BossPanel(() => {
     /* the search is not on the page while a boss is chosen */
     this.search.value = "";
-    this.root.classList.toggle("has-boss", this.boss.isActive);
     this.showLogs();
   });
   private readonly settings = element(".open-settings");
@@ -179,7 +178,8 @@ export class OpenScreen {
         choice.onclick = () => {
           this.tab = tab;
           for (const other of this.tabs.children) other.setAttribute("aria-pressed", String(other === choice));
-          this.showLogs();
+          /* each page starts without a chosen boss, which also draws it */
+          this.boss.reset();
         };
         return choice;
       }),
@@ -261,6 +261,10 @@ export class OpenScreen {
     const isList = isLink || this.tab === TABS[0];
     this.list.hidden = !isList;
     this.statistics.root.hidden = isList;
+    /* the bosses are only part of the list, the choice is kept for the way back */
+    const hasBoss = isList && this.boss.isActive;
+    this.root.classList.toggle("has-boss", hasBoss);
+    this.boss.picker.hidden = !isList;
     if (isLink) {
       this.boss.root.hidden = true;
       const log = findByLink(this.logs, query) as ListedLog | undefined;
@@ -275,15 +279,16 @@ export class OpenScreen {
       if (player && !this.details.namesOf(log).includes(player)) return false;
       return searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
     };
-    const listed = this.logs.filter((log) => this.more.fits(log) && this.boss.fits(log.bossId) && (this.modes.size > 0 || log.category === "Golems"));
+    const listed = this.logs.filter((log) => this.more.fits(log) && (!hasBoss || this.boss.fits(log.bossId)) && (this.modes.size > 0 || log.category === "Golems"));
     /* names, the mode and the result are only known from reading the logs */
-    const isFiltered = !isList || this.boss.isActive || searches.length > 0 || player !== "" || this.modes.size < MODES.length || this.hideFailed;
+    const isFiltered = !isList || hasBoss || searches.length > 0 || player !== "" || this.modes.size < MODES.length || this.hideFailed;
     const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
     const read = found.flatMap((log) => {
       const detail = this.details.peek(log);
       return detail ? [{ bossName: log.bossName, detail }] : [];
     });
-    this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length));
+    if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length));
+    else this.boss.root.hidden = true;
     if (!isList) {
       this.statistics.show(this.tab, read);
       return;

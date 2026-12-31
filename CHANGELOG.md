@@ -6,51 +6,20 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
-- **Start page:** failed fights are hidden at first, and with NM, CM and LCM all unticked only the logs of golems are listed.
-- **Start page:** a bar of all bosses, with one page each for raids, strikes and fractals. Choosing one shows its health, armor, defiance bar, hitbox and attack delay, and from your own logs the durations, the success rate, the professions you played most, and box plots of the kill times and of your own damage per class.
-- **Start page:** while logs are still being read, the chosen boss and the statistics say how many are left and that the numbers are not complete yet.
-- **Raids:** more mechanics at Cairn, Samarog, Keep Construct, Dhuum, Conjured Amalgamate, Twin Largos, Qadim, Sabir and Qadim the Peerless, mostly of the challenge modes.
-- **Challenge mode:** a replay shows CM or LCM next to the name of the boss.
-- **Dhuum:** the mechanics count the shackles of each player.
-- **Special action key:** the skill bar shows it at the bosses that give one.
-- **Dagda:** the balls of light that players pick up are shown, and in the challenge mode the numbers over the chosen players.
-- **Greer:** the Mechanics tab counts how often each player got the red circle that spreads (Corona).
-- **Deimos:** the damage numbers of the last phase, and of other very tall targets, are no longer hidden at the top of the screen.
-- **Keep Construct:** it is gone while the three green circles are there.
-- **Sabir:** the Mechanics tab counts the tornadoes that each player took.
-- **Xera:** the Mechanics tab counts how often each player got the special action key (Intervention).
-- **Slothasor:** removed three giant mushrooms near the entrance that the game does not have.
-- **Sabir:** there is a platform under every wind and tornado, among them the long one, and the pillar that is not in the game is gone.
-- **Sabir:** the lightning stripes of the knockback disappear when the next ones are shown.
-- **Keep Construct:** he leaps and slams down for Tower Drop, and stretches out his arms and turns with the blades for Phantasmal Blades.
-- **Sabetha:** for her wall of flames she takes out a flamethrower and braces herself behind it.
-- **Xera:** she gathers and throws up both arms for Summon Fragment.
-- **Matthias:** both of his forms have own movements for Oppressive Gaze, Blood Shards, Shards of Rage and Unstable.
-- **Gorseval:** the Mechanics tab counts how often each player was knocked down.
-- **Sabetha:** the Mechanics tab counts how often each player was hit by the timed bomb of another one (Nuked).
-- **Slothasor:** the timeline shows when it sleeps with a defiance bar.
-- **Matthias:** the timeline shows Blood Shards, and the Mechanics tab counts the hits of fire tornadoes, spirits and the bombs of others, how often each player was poisoned or had to place a well, and the skill bar shows the special action key for the well. The CC on sacrificed players is no longer listed.
-- **Keep Construct:** the timeline shows the green circles and the collecting of orbs.
-- **Xera:** the plates of the towers are buttons, and the Mechanics tab counts the hits of the red orbs.
-- **Timeline:** pointing at it also shows the health of the boss at that time.
-- **Slothasor:** the Mechanics tab counts how often each player got the poison and was the tank, and the skill bar shows the special action key for the poison.
-- **Slothasor:** he stamps fast with his forefeet in his tantrum.
-- **Slothasor:** he lies down to sleep, draws his head back and leans forward for his breath of flames, and crouches and rears up as he releases his spores.
-- **Gorseval:** he rears up and slams both arms down for Spectral Impact.
-- **Loading:** shows in percent how far the arena is built.
-- **Flames:** the page of a log also shows the table of the Mechanics tab, for the whole fight.
-- **Mechanics:** Mursaat Overseer counts uses of Claim and Dispel. Deimos counts collected tears and knockbacks by the pizza slices.
-- **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.
+- **Start page:** a bar of raid, strike and fractal bosses, each with its numbers, your own statistics and a link to gw2wingman.
+- **Raids:** many more mechanics, mostly of the challenge modes, with counts in the Mechanics tab, marks on the timeline and the special action key.
+- **Bosses:** new movements and looks, among them Slothasor, Matthias, Gorseval, Sabetha, Keep Construct, Xera and Sabir.
+- **Replay:** CM or LCM next to the boss, its health on the timeline, and the progress while the arena is built.
+- **Flames:** also shows the table of the Mechanics tab.
 
 ### Changed
 
-- **Qadim the Peerless:** the mechanics call the collected orbs **Golden orbs**.
-- **Bosses:** updated Slothasor.
-- **Players:** they are 6 % taller, as tall as a human man in the game.
+- **Start page:** failed fights are hidden at first. With NM, CM and LCM unticked, only golem logs are listed.
+- **Players:** 6 % taller, as in the game.
 
 ### Fixed
 
-- **Dhuum:** the soul splits on the timeline are now those of the suck in, no longer the players who go up to collect souls.
+- Damage numbers over very tall targets, the soul splits at Dhuum, and things in arenas that did not match the game.
 
 ## 0.8.0
 
