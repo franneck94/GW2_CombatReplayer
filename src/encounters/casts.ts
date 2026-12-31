@@ -14,14 +14,14 @@ export const playersOf = ({ actors }: Replay): Actor[] => actors.filter((actor) 
 const BLAST = { ground: 700, ball: 500 };
 
 /** When the buff of a bomb is gone, it goes off where its player is. No effect of the log shows it. */
-export function addExplosion(replay: Replay, player: Actor, time: number, radius: number): void {
+export function addExplosion(replay: Replay, player: Actor, time: number, radius: number, speed = 1): void {
   const place = { x: 0, y: 0, z: 0 };
   if (time >= replay.end || !positionAt(player.path, time, place)) return;
   const at = { point: [place.x, place.y, place.z] as [number, number, number], start: time };
   replay.shapes.push(
-    area({ ...at, size: [radius], startRadius: 40, end: time + BLAST.ground, color: "#ff4a1a", opacity: 0.9, style: "burst" }),
-    area({ ...at, size: [radius * 0.6], startRadius: 30, growsFor: 180, end: time + BLAST.ball, color: "#ffb03c", opacity: 0.75, style: "dome" }),
-    area({ ...at, size: [radius * 1.5], startRadius: 60, end: time + BLAST.ground, color: "#ffe0a0", opacity: 0.8, style: "shockwave" }),
+    area({ ...at, size: [radius], startRadius: 40, end: time + BLAST.ground / speed, color: "#ff4a1a", opacity: 0.9, style: "burst" }),
+    area({ ...at, size: [radius * 0.6], startRadius: 30, growsFor: 180 / speed, end: time + BLAST.ball / speed, color: "#ffb03c", opacity: 0.75, style: "dome" }),
+    area({ ...at, size: [radius * 1.5], startRadius: 60, end: time + BLAST.ground / speed, color: "#ffe0a0", opacity: 0.8, style: "shockwave" }),
   );
 }
 

@@ -36,6 +36,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Sabetha:** the circle and blast of the timed bomb are a quarter smaller, and the blast is twice as fast.
 - **Deimos:** the timeline no longer shows the Thief, Gambler and Drunkard phases.
 - **Desktop app:** there is only the portable version anymore, without an installer, and the name of its `.exe` file has no version number.
 

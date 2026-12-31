@@ -64,7 +64,7 @@ const TURRET_HEALTH = 67_230;
 export const FLAME_WALL = { skill: 31332, warning: 2780, duration: 9520, length: 1300, width: 60, spin: (Math.PI * 2) / 9.52 };
 /** The timed bomb goes off when its buff ends. The sapper bomb does not: its player carries it until they throw it with the special action key. */
 const BOMBS = [
-  { buff: 31485, radius: 280, color: "#ff4a2a", isExploding: true },
+  { buff: 31485, radius: 210, color: "#ff4a2a", isExploding: true },
   { buff: 31473, radius: 90, color: "#b4ff4a", isExploding: false },
 ];
 const BULLET_HAIL = 31721;
@@ -217,7 +217,7 @@ export const sabetha: EncounterModule = {
         for (const { start, end } of timesWith(player, buff)) {
           replay.shapes.push(areaAt(player, { start, end }, { size: [radius], color, opacity: 0.4, isGrowing: isExploding }));
           (player.marks ??= []).push({ start, end, color });
-          if (isExploding) addExplosion(replay, player, end, radius);
+          if (isExploding) addExplosion(replay, player, end, radius, 2);
         }
       }
     }
