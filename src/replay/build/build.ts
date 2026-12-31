@@ -4,6 +4,7 @@ import { addMechanics } from "../../encounters/mechanics.ts";
 import { phaseRules } from "../../encounters/phases/index.ts";
 import type { EncounterContext } from "../../encounters/types.ts";
 import type { RawLog } from "../../evtc/reader.ts";
+import { modeOf, type Mode } from "../mode.ts";
 import { DefianceState, LifeState, type Actor, type ActorRole, type Control, type Hits, type Message, type Replay, type Side } from "../model.ts";
 import { StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
@@ -221,6 +222,7 @@ export interface LogInfo {
   build: number;
   /** For a boss that nobody hit */
   name?: string;
+  mode?: Mode;
   skillNames: Map<number, string>;
 }
 
@@ -230,7 +232,7 @@ export const buildReplay = (log: RawLog): Replay => buildFight(log).replay;
 export function buildFight(log: RawLog): EncounterContext {
   const events = collectEvents(log);
   addInstantCasts(events);
-  return assembleFight(events, { ...log, name: log.agents.find((agent) => agent.kind !== "player" && agent.speciesId === log.bossId)?.name });
+  return assembleFight(events, { ...log, mode: modeOf(log, events), name: log.agents.find((agent) => agent.kind !== "player" && agent.speciesId === log.bossId)?.name });
 }
 
 export const assembleReplay = (events: Events, log: LogInfo): Replay => assembleFight(events, log).replay;
@@ -271,6 +273,7 @@ function assembleFight(events: Events, given: LogInfo): EncounterContext {
   const usedSkills = new Set([...actors.flatMap((actor) => actor.casts.map((cast) => cast.skill)), ...events.hits.map((hit) => hit.skill), ...actors.flatMap((actor) => actor.buffs.map((buff) => buff.buff))]);
 
   const replay: Replay = {
+    mode: log.mode,
     bossId: log.bossId,
     encounter: info?.key ?? "",
     name: actors[bosses[0]]?.name || log.name || "Unknown",

@@ -4,6 +4,8 @@
  * with x to the east, y to the north, and a z that gets smaller higher up.
  */
 
+import type { Mode } from "./mode.ts";
+
 /** A value that stays the same until the next entry */
 export interface StepTrack {
   times: Int32Array;
@@ -444,6 +446,8 @@ export interface BoonSum {
 }
 
 export interface Replay {
+  /** Not known for fractals and training golems */
+  mode?: Mode;
   /** Not known for reports, which do not have it over time */
   boons?: BoonSum[];
   bossId: number;

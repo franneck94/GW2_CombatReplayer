@@ -127,6 +127,8 @@ export interface Report {
   gW2Build?: number;
   mapID?: number;
   success: boolean;
+  isCM?: boolean;
+  isLegendaryCM?: boolean;
   durationMS?: number;
   timeStartStd?: string;
   recordedBy?: string;

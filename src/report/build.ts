@@ -27,6 +27,7 @@ export function buildReportReplay(report: Report): Replay {
   const replay = assembleReplay(collectReportEvents(report), {
     bossId: report.triggerID,
     build: Number(/\d{8}/.exec(report.arcVersion ?? "")?.[0] ?? 0),
+    mode: report.isLegendaryCM ? "LCM" : report.isCM ? "CM" : undefined,
     name: report.fightName ?? report.name ?? "",
     skillNames: namesOf(report),
   });

@@ -63,7 +63,8 @@
   color: var(--muted);
 }
 
-.flame-screen .mode {
+.flame-screen .mode,
+.log-title .mode {
   padding: 1px 9px;
   border: 1px solid #5c5749;
   border-radius: 3px;
@@ -71,13 +72,15 @@
   font-weight: 700;
 }
 
-.flame-screen .mode[data-mode="CM"] {
+.flame-screen .mode[data-mode="CM"],
+.log-title .mode[data-mode="CM"] {
   border-color: #c8862e;
   background: rgba(200, 134, 46, 0.22);
   color: #ffc064;
 }
 
-.flame-screen .mode[data-mode="LCM"] {
+.flame-screen .mode[data-mode="LCM"],
+.log-title .mode[data-mode="LCM"] {
   border-color: #b44cff;
   background: rgba(180, 76, 255, 0.22);
   color: #d9a8ff;

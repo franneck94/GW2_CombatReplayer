@@ -128,11 +128,13 @@ export class ReplayScreen {
     const close = element("button.close", "← Logs");
     close.onclick = onClose;
     const result = element(`span.result.${replay.isSuccess ? "kill" : "wipe"}`, replay.isSuccess ? "Kill" : "Not killed");
+    const mode = replay.mode && replay.mode !== "NM" ? element("span.mode", replay.mode) : undefined;
+    if (mode) Object.assign(mode, { title: replay.mode === "LCM" ? "Legendary challenge mode" : "Challenge mode" }).dataset.mode = replay.mode;
     const date = replay.startedAt > 0 ? new Date(replay.startedAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
     this.hud = element(
       ".hud",
       this.bossIntro.root,
-      element(".top-left", element(".log-title", close, element("strong", replay.name), result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root, this.meter.root),
+      element(".top-left", element(".log-title", close, element("strong", replay.name), mode, result, element("span.details", `${formatTime(replay.end)} · ${date}`)), this.squad.root, this.meter.root),
       this.targetFrame.root,
       this.phaseBanner.root,
       element(".top-right", settings.root, this.allyBars.root),
