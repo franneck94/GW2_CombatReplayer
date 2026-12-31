@@ -34,6 +34,12 @@ export interface Costume {
 
 export type Kind = "beast" | "ghost" | "stone" | "orb" | "hands" | "tornado" | "none";
 
+/** Where the hands are, the right one and the left one: each to the side, up and to the front from its shoulder, in lengths of the arm */
+export type Hands = [right: [out: number, up: number, front: number], left: [out: number, up: number, front: number]];
+
+/** One moment of a move, with seconds since the cast started, as a cast may end early. Between two of them the body goes from one to the other. */
+export type Key = [at: number, pose: { hands?: Hands; lean?: number; shakes?: number }];
+
 /** What the whole body does while it uses a skill, for attacks that are more than a swing. All of it happens between two parts of the cast. */
 export interface Move {
   /** From 0 to 1, usually the whole cast */
@@ -52,6 +58,8 @@ export interface Move {
   braces?: [from: number, to: number];
   /** What it holds during the skill, instead of its own weapons */
   weapon?: string;
+  /** Own poses, for what no animation has. Before the first one and after the last one it stands as usual. */
+  keys?: Key[];
   upper?: UpperAnimation;
 }
 

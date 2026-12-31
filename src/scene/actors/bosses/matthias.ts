@@ -11,7 +11,7 @@ import { createRandom } from "../../arena/random.ts";
 import type { ActorPose, Body } from "../body.ts";
 import { dress } from "../costume.ts";
 import type { Humanoid } from "../humanoid.ts";
-import type { Costume } from "../look.ts";
+import type { Costume, Hands, Key, Move } from "../look.ts";
 import { around as spread, both } from "../sculpture.ts";
 import { chain } from "./bones.ts";
 
@@ -433,6 +433,53 @@ const ABOMINATION: Costume = {
   ],
 };
 
+/* ---- his skills, in both forms ---- */
+
+type Hand = Hands[number];
+const bothHands = (hand: Hand): Hands => [hand, hand];
+const [CLUTCHED, DRAWN, THRUST, WIDE, FLUNG, SPREAD]: Hand[] = [[-0.3, -0.25, 0.45], [0.35, -0.15, -0.35], [-0.15, 0.05, 1], [0.95, 0.1, 0.15], [0.6, 0.75, 0.15], [0.8, 0.45, 0.25]];
+const SHOT: Hand = [0.05, 0.15, 0.95];
+
+/** He draws back and pushes both hands forward, where the orb of blood starts after about 1.2 s. */
+const GAZE: Move = {
+  upper: "Spell_Simple_Idle_Loop",
+  keys: [[0.35, { hands: bothHands(DRAWN), lean: -0.15 }], [0.95, { hands: bothHands(DRAWN), lean: -0.28 }], [1.2, { hands: bothHands(THRUST), lean: 0.3 }], [1.5, { hands: bothHands(THRUST), lean: 0.24 }], [1.85, {}]],
+};
+
+/** Inside of his shield he holds his arms wide, and throws with one hand after the other while the shards fly. */
+function volley(from: number, to: number): Move {
+  const wide = { lean: -0.1 };
+  const throws = Array.from({ length: Math.floor((to - from) / 0.35) }, (_, index): Key => [from + (index + 1) * 0.35, { ...wide, hands: index % 2 ? [SHOT, SPREAD] : [SPREAD, SHOT] }]);
+  return { upper: "Spell_Simple_Idle_Loop", keys: [[from * 0.7, { hands: bothHands(CLUTCHED), lean: 0.2 }], [from, { ...wide, hands: bothHands(SPREAD) }], ...throws, [to + 0.25, { ...wide, hands: bothHands(SPREAD) }], [to + 0.7, {}]] };
+}
+
+/** He curls up, and flings his arms up and out as the shards leave him. */
+const rage = (release: number): Move => ({
+  upper: "Spell_Simple_Idle_Loop",
+  keys: [
+    [0.4, { hands: bothHands(CLUTCHED), lean: 0.3 }], [release - 0.25, { hands: bothHands(CLUTCHED), lean: 0.4, shakes: 0.02 }],
+    [release, { hands: bothHands(FLUNG), lean: -0.3 }], [release + 0.55, { hands: bothHands(FLUNG), lean: -0.22 }], [release + 1, {}],
+  ],
+});
+
+const MOVES: Record<number, Move> = {
+  34371: GAZE,
+  34380: GAZE,
+  34480: volley(0.6, 5),
+  34440: volley(1.5, 6.3),
+  34404: rage(1.25),
+  34411: rage(1.8),
+  /* Unstable: the change shakes him, until he rears up */
+  34423: {
+    upper: "Spell_Simple_Idle_Loop",
+    keys: [
+      [0.5, { hands: bothHands(CLUTCHED), lean: 0.4, shakes: 0.03 }], [2, { hands: bothHands(WIDE), lean: -0.15, shakes: 0.04 }],
+      [3.2, { hands: bothHands(CLUTCHED), lean: 0.45, shakes: 0.04 }], [4.6, { hands: bothHands(CLUTCHED), lean: 0.5, shakes: 0.05 }],
+      [5, { hands: bothHands(FLUNG), lean: -0.3, shakes: 0.02 }], [6, { hands: bothHands(FLUNG), lean: -0.25, shakes: 0.02 }], [6.65, {}],
+    ],
+  },
+};
+
 /** He starts as the man, and from 40 % on he is the abomination that the log lets him grow into. */
 export class Matthias implements Body {
   readonly root = new Group();
@@ -440,7 +487,7 @@ export class Matthias implements Body {
   private readonly forms: Humanoid[];
 
   constructor(scale: number, model: FigureModel) {
-    this.forms = [MATTHIAS, ABOMINATION].map((costume) => dress(model, costume, scale));
+    this.forms = [MATTHIAS, ABOMINATION].map((costume) => dress(model, costume, scale, ["", ""], MOVES));
     this.forms[1].root.visible = false;
     this.root.add(...this.forms.map((form) => form.root));
     this.height = this.forms[0].height;

@@ -12,7 +12,6 @@ Sorted by importance, then raids, strikes and Icebrood. Within a boss the most s
 
 The replay already knows these skills (warning, mechanic, state or timeline mark in `src/encounters`).
 
-- **Matthias Gabrel:** Oppressive Gaze `34371` (23×, 2.0 s), Blood Shards `34480` (18×, 6.1 s), Shards of Rage `34404` (12×, 2.3 s), Shards of Rage `34411` (11×, 3.0 s), Oppressive Gaze `34380` (8×, 2.0 s), Blood Shards `34440` (8×, 8.5 s), Unstable `34423` (4×, 6.7 s)
 - **Keep Construct:** Tower Drop `35086` (23×, 4.4 s), Phantasmal Blades `34971` (10×, 14.5 s), Phantasmal Blades `35064` (10×, 13.6 s), Phantasmal Blades `35137` (8×, 14.6 s)
 - **Xera:** Summon Fragment `34887` (6×, 5.7 s)
 - **Cairn the Indomitable:** Meteor Swarm `38313` (66×, 1.8 s), Spatial Manipulation `38302` (5×, 4.0 s), Spatial Manipulation `37629` (4×, 4.0 s), Spatial Manipulation `37642` (4×, 7.0 s), Spatial Manipulation `37673` (4×, 7.0 s), Spatial Manipulation `38074` (4×, 7.0 s)

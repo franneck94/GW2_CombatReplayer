@@ -5,6 +5,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
+import type { Hands } from "../actors/look.ts";
 import { setSeeThrough } from "../fade.ts";
 import { BONES, type Skin } from "./anatomy.ts";
 import type { Finish, Part } from "./armor.ts";
@@ -14,7 +15,7 @@ import { Armory, BLADE_TURN, holdOf, TWO_HANDED, type Hold } from "./weapons.ts"
 const UPPER_BODY = /^DEF-(?:spine00[123]|neck|head|shoulder|upper_arm|forearm|hand|f_|thumb)/;
 /** The action of the upper body has to win against the one of the whole body. */
 const UPPER_WEIGHT = 25;
-const BLEND_SPEED = 9;
+export const BLEND_SPEED = 9;
 const JOG_SPEED = 5.2;
 const SPRINT_SPEED = 7.6;
 const WALK_SPEED = 1.6;
@@ -230,6 +231,9 @@ export class Figure {
   private legTurn = 0;
   /** From 0 to 1, how much both hands are on a long pole or a flamethrower */
   private grip = 0;
+  /** From 0 to 1, how much the arms are where a move wants them, and where that was the last time */
+  private raised = 0;
+  private hands?: Hands;
   /** The bones of the legs in the rest pose, for those who keep their legs together */
   private readonly straight = new Map<Object3D, Quaternion>();
   /** The same for the fingers of open hands */
@@ -327,6 +331,14 @@ export class Figure {
     this.model.rotation.set(lean, turn, 0, "YXZ");
   }
 
+  /** How much it has to be lifted after it bends by this, so that its lowest foot stays where it stands */
+  plant(lean: number): number {
+    if (Math.abs(lean) < 0.001) return 0;
+    this.model.updateWorldMatrix(true, true);
+    const feet = [...this.bones].filter(([name]) => /^(?:foot|toe)/.test(name)).map(([, bone]) => this.model.worldToLocal(bone.getWorldPosition(new Vector3())).multiply(this.model.scale));
+    return Math.min(...feet.map(({ y }) => y)) - Math.min(...feet.map(({ y, z }) => y * Math.cos(lean) - z * Math.sin(lean)));
+  }
+
   bone(name: string): Object3D | undefined {
     return this.bones.get(name);
   }
@@ -399,6 +411,21 @@ export class Figure {
     }
     this.turnLegs(pose, blend);
     this.gripPole(pose, blend);
+  }
+
+  /** Takes the hands to places that no animation has, and back once there are none. To be called after `update`. */
+  gesture(hands: Hands | undefined, weight: number, elapsed: number): void {
+    this.hands = hands ?? this.hands;
+    this.raised += ((hands ? weight : 0) - this.raised) * (elapsed > 0 ? Math.min(1, elapsed * BLEND_SPEED) : 1);
+    if (this.raised < 0.01 || !this.hands) return;
+    this.model.updateMatrixWorld(true);
+    const model = this.model.getWorldQuaternion(new Quaternion());
+    for (const [index, side] of (["R", "L"] as const).entries()) {
+      const [shoulder, elbow, wrist] = ["upper_arm", "forearm", "hand"].map((name) => this.bones.get(name + side)!.getWorldPosition(new Vector3()));
+      const [out, up, front] = this.hands[index];
+      const target = new Vector3(side === "L" ? out : -out, up, front).multiplyScalar(shoulder.distanceTo(elbow) + elbow.distanceTo(wrist)).applyQuaternion(model).add(shoulder);
+      this.reach(side, wrist.lerp(target, this.raised));
+    }
   }
 
   /** No animation has the hands apart on a pole or low at the hip, so the arms are bent to it and the fists are closed around it. */

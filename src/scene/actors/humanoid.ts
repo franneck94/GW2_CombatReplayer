@@ -1,9 +1,9 @@
 import type { Group } from "three";
-import type { Figure, FigurePose, UpperAnimation } from "../figure/figure.ts";
+import { BLEND_SPEED, type Figure, type FigurePose, type UpperAnimation } from "../figure/figure.ts";
 import type { Glider } from "../figure/glider.ts";
 import { holdOf } from "../figure/weapons.ts";
 import type { ActionKind, ActorPose, Body } from "./body.ts";
-import type { Move } from "./look.ts";
+import type { Hands, Key, Move } from "./look.ts";
 
 const RUN_SPEED = 1.9;
 const SPRINT_SPEED = 7;
@@ -28,6 +28,24 @@ const ACTIONS: Record<ActionKind, { animation: UpperAnimation; from: number; to:
 const REAP: Move = { upper: "Pistol_Idle_Loop", swings: 1.1 };
 const REAPER_SPELL: Move = { upper: "Pistol_Idle_Loop", bends: 0.2 };
 
+const mixHands = (from: Hands, to: Hands, part: number) => from.map((hand, side) => hand.map((value, axis) => value + (to[side][axis] - value) * part)) as Hands;
+
+/** The pose of a move at this time. `weight` is how much the arms belong to it. */
+export function keyedAt(keys: Key[], since: number) {
+  const next = keys.findIndex(([at]) => at > since);
+  const [start, from] = next < 0 ? keys[keys.length - 1] : (keys[next - 1] ?? [0, {}]);
+  const [end, to] = next < 0 ? [start, {}] : keys[next];
+  const linear = end > start ? Math.min(1, Math.max(0, (since - start) / (end - start))) : 1;
+  const part = linear * linear * (3 - 2 * linear);
+  const mix = (a = 0, b = 0) => a + (b - a) * part;
+  return {
+    hands: from.hands && to.hands ? mixHands(from.hands, to.hands, part) : (from.hands ?? to.hands),
+    weight: mix(from.hands ? 1 : 0, to.hands ? 1 : 0),
+    lean: mix(from.lean, to.lean),
+    shakes: mix(from.shakes, to.shakes),
+  };
+}
+
 /** Everybody with two arms and two legs */
 export class Humanoid implements Body {
   readonly root: Group;
@@ -36,6 +54,9 @@ export class Humanoid implements Body {
   private offHand = "";
   private time = 0;
   private lean = 0;
+  /** The lean and the trembling of a keyed pose, which also fade if a cast is cut short */
+  private bend = 0;
+  private shiver = 0;
 
   constructor(
     readonly figure: Figure,
@@ -67,7 +88,14 @@ export class Humanoid implements Body {
     const [height, lean] = isFloating ? [this.floats! + Math.sin(this.time * 1.4) * FLOAT_MOVE, Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06)] : [0, 0];
     const move = isUp ? this.moveOf(pose.action) : undefined;
     this.figure.hold(move?.weapon ?? this.weapon, move?.weapon ? "" : this.offHand);
-    if (!move) return this.figure.lift(height, lean);
+    const keyed = move?.keys && keyedAt(move.keys, pose.action!.since ?? 0);
+    this.figure.gesture(keyed?.hands, keyed?.weight ?? 0, elapsed);
+    const blend = elapsed > 0 ? Math.min(1, elapsed * BLEND_SPEED) : 1;
+    this.bend += ((keyed?.lean ?? 0) - this.bend) * blend;
+    this.shiver += ((keyed?.shakes ?? 0) - this.shiver) * blend;
+    const bend = this.bend + Math.sin(this.time * 47) * this.shiver;
+    const [raised, tipped] = [height + this.figure.plant(bend), lean + bend];
+    if (!move) return this.figure.lift(raised, tipped);
     const { during: [from, to] = [0, 1], turns = 0, swings = 0, rises = 0, bends = 0, trembles = false, braces } = move;
     const part = Math.min(1, Math.max(0, (pose.action!.progress - from) / (to - from)));
     const smooth = part * part * (3 - 2 * part);
@@ -75,7 +103,7 @@ export class Humanoid implements Body {
     const since = pose.action!.since ?? 0;
     const brace = braces ? Math.max(0, Math.min(1, (since - braces[0]) * 2 + 1, (braces[1] - since) * 2 + 1)) : 0;
     const shake = Math.sin(this.time * 47) * (trembles ? 0.02 : brace * 0.012);
-    this.figure.lift(height + Math.sin(Math.min(1, part * 1.15) * Math.PI) * rises + brace * 0.03, lean + Math.max(0, Math.sin((part - 0.35) * 1.54 * Math.PI)) * bends + brace * 0.14 + shake, -smooth * turns * Math.PI * 2 + Math.sin(part * Math.PI * 2) * swings);
+    this.figure.lift(raised + Math.sin(Math.min(1, part * 1.15) * Math.PI) * rises + brace * 0.03, tipped + Math.max(0, Math.sin((part - 0.35) * 1.54 * Math.PI)) * bends + brace * 0.14 + shake, -smooth * turns * Math.PI * 2 + Math.sin(part * Math.PI * 2) * swings);
   }
 
   private moveOf(action: ActorPose["action"]): Move | undefined {
