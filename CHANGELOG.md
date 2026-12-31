@@ -16,7 +16,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Keep Construct:** it is gone while the three green circles are there.
 - **Sabir:** the Mechanics tab counts the updrafts that each player rode.
 - **Sabir:** there is a platform under every wind, and the pillar that is not in the game is gone.
-- **Twin Largos:** Sea Swell fills only the platform, is orange in the challenge mode, and the Largos spins while it runs.
+- **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.
 
 ### Changed
 

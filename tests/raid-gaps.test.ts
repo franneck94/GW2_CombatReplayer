@@ -85,10 +85,10 @@ describe("Twin Largos", () => {
     expect(shapes.filter((shape) => shape.style === "shockwave")).toMatchObject([{ start, size: [1200] }]);
   });
 
-  it("spins the Largos while the wave runs", () => {
-    const { actors } = buildReplay(fight(21089).cast(START + 5000, START + 6040, BOSS, 53018).read());
+  it("spins the Largos while Aquatic Domain spreads", () => {
+    const { actors } = buildReplay(fight(21089).cast(START + 5000, START + 8000, BOSS, 52374).read());
     const { times } = actors.find((actor) => actor.speciesId === 21089)!.facing;
-    expect([...times].filter((time) => time >= 5960 && time <= 8960).length).toBeGreaterThan(20);
+    expect([...times].filter((time) => time >= 5000 && time <= 8000).length).toBeGreaterThan(20);
   });
 });
 

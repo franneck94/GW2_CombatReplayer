@@ -80,14 +80,14 @@ function addBubbleWarnings({ events, replay }: EncounterContext): void {
 const AQUATIC_DOMAIN = 52374;
 /** The hits of these pulses, of Kenut and of Nikare */
 const DOMAIN_HITS = [52005, 52779];
-const DOMAIN = { radius: 1100, after: 1500, wave: 700, color: "#5fd8ff" };
-
-/** Kenut's shock wave runs over the platform. The hits fit a front of 400 inches in a second. */
-const SEA_SWELL = { skill: 53018, starts: 960, shortest: 600, lasts: 3000, radius: 1200, color: "#7fdcff", cmColor: "#ffaa2a" };
+const DOMAIN = { radius: 1100, after: 1500, wave: 700, color: "#5fd8ff", cmColor: "#ffaa2a" };
 /** From the middle of a platform to a corner, as the arena draws it. The corners are to the east and west. */
 const PLATFORM_CORNER = 740;
-/** The Largos turns around itself while its wave runs. A turn takes this long, and it is followed in these steps. */
+/** The Largos turns around itself while its water spreads. A turn takes this long, and it is followed in these steps. */
 const SPIN = { turn: 1000, step: 100 };
+
+/** Kenut's shock wave runs over the platform. The hits fit a front of 400 inches in a second. */
+const SEA_SWELL = { skill: 53018, starts: 960, shortest: 600, lasts: 3000, radius: 1200, color: "#7fdcff" };
 
 function spin(actor: Actor, start: number, end: number): void {
   const { times, values } = actor.facing;
@@ -107,12 +107,7 @@ function addSeaSwells(replay: Replay): void {
     /* in some logs the cast begins late, but the wave still comes with its end */
     const start = Math.min(cast.start + SEA_SWELL.starts, cast.end);
     if (!positionAt(actor.path, start, place)) continue;
-    const away = ({ path }: Fixture) => Math.hypot(path.points[0] - place.x, path.points[1] - place.y);
-    const [platform] = replay.fixtures.filter(({ kind }) => kind === "sinking").sort((a, b) => away(a) - away(b));
-    const limit: [number, number, number] | undefined = platform && [platform.path.points[0], platform.path.points[1], -PLATFORM_CORNER];
-    const color = replay.mode === "CM" ? SEA_SWELL.cmColor : SEA_SWELL.color;
-    replay.shapes.push(area({ size: [SEA_SWELL.radius], startRadius: 60, start, end: start + SEA_SWELL.lasts, color, opacity: 0.95, style: "shockwave", point: [place.x, place.y, place.z], limit }));
-    spin(actor, start, start + SEA_SWELL.lasts);
+    replay.shapes.push(area({ size: [SEA_SWELL.radius], startRadius: 60, start, end: start + SEA_SWELL.lasts, color: SEA_SWELL.color, opacity: 0.95, style: "shockwave", point: [place.x, place.y, place.z] }));
   }
 }
 
@@ -121,9 +116,15 @@ function addDomains({ events, replay, actorOf }: EncounterContext): void {
   for (const { actor, cast } of castsOf(npcsOf(replay, ...LARGOS), AQUATIC_DOMAIN)) {
     if (!positionAt(actor.path, cast.start, place)) continue;
     const point: [number, number, number] = [place.x, place.y, place.z];
-    replay.shapes.push(area({ size: [DOMAIN.radius], startRadius: 100, start: cast.start, end: cast.end, color: DOMAIN.color, opacity: 0.25, isGrowing: true, point }));
+    /* the water stays on the platform */
+    const away = ({ path }: Fixture) => Math.hypot(path.points[0] - place.x, path.points[1] - place.y);
+    const [platform] = replay.fixtures.filter(({ kind }) => kind === "sinking").sort((a, b) => away(a) - away(b));
+    const limit: [number, number, number] | undefined = platform && [platform.path.points[0], platform.path.points[1], -PLATFORM_CORNER];
+    const color = replay.mode === "CM" ? DOMAIN.cmColor : DOMAIN.color;
+    spin(actor, cast.start, cast.end);
+    replay.shapes.push(area({ size: [DOMAIN.radius], startRadius: 100, start: cast.start, end: cast.end, color, opacity: 0.25, isGrowing: true, point, limit }));
     const pulses = new Set(events.hits.filter((hit) => DOMAIN_HITS.includes(hit.skill) && hit.time >= cast.start && hit.time <= cast.end + DOMAIN.after && actorOf(hit.source) === actor).map((hit) => hit.time));
-    for (const pulse of pulses) replay.shapes.push(area({ size: [DOMAIN.radius], startRadius: 80, start: pulse - DOMAIN.wave + 150, end: pulse + 150, color: DOMAIN.color, opacity: 0.95, style: "shockwave", point }));
+    for (const pulse of pulses) replay.shapes.push(area({ size: [DOMAIN.radius], startRadius: 80, start: pulse - DOMAIN.wave + 150, end: pulse + 150, color, opacity: 0.95, style: "shockwave", point, limit }));
   }
 }
 
