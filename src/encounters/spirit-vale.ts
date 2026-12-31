@@ -216,8 +216,10 @@ export const sabetha: EncounterModule = {
       for (const { buff, radius, color, isExploding } of BOMBS) {
         for (const { start, end } of timesWith(player, buff)) {
           replay.shapes.push(areaAt(player, { start, end }, { size: [radius], color, opacity: 0.4, isGrowing: isExploding }));
+          /* no arrow for the sapper bomb, its circle is enough */
+          if (!isExploding) continue;
           (player.marks ??= []).push({ start, end, color });
-          if (isExploding) addExplosion(replay, player, end, radius, 2);
+          addExplosion(replay, player, end, radius, 2);
         }
       }
     }
