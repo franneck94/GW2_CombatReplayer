@@ -2,8 +2,8 @@
 import { positionAt, StepTrackBuilder } from "../replay/tracks.ts";
 import type { Actor, PathTrack, Replay } from "../replay/model.ts";
 import { addExplosion } from "./casts.ts";
-import { area, standing, timesWith, type TimeSpan } from "./tools.ts";
-import type { EncounterModule } from "./types.ts";
+import { area, findGadgets, standing, timesWith, type TimeSpan } from "./tools.ts";
+import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const DHUUM = 19450;
 const REAPER = 19831;
@@ -39,6 +39,15 @@ const BOMB_TIME = 13_000;
 const BLAST_RADIUS = 240;
 /** The soul leaves or comes back this long before or after the buff, to take the place of the body from there. */
 const SPLIT = { before: 600, duration: 1600, radius: 110, width: 34, color: "#7dffd2" };
+
+/** It walks through the hall and picks up whoever gets too near. The radius is from Elite Insights. */
+const ECHO = { species: 19628, radius: 120, pickup: 49125, color: "#5cffc8" };
+/** Two players who are chained together, in three steps */
+const SHACKLES = [47335, 48591, 48042];
+/** The player whom a messenger follows gives it this buff. */
+const MESSENGER = { fixate: 47702, color: "#ff5a4a" };
+/** At the end of a Cataclysmic Cycle each player has to get back their own soul (a gadget of that player) before this runs out. */
+const OWN_SOUL = { buff: 48773, time: 10_000, health: 14_940, width: 50, radius: 60, color: "#7dffd2" };
 
 /** A position each 300 ms along these waypoints, as the replay takes a longer gap for standing still */
 function walk(waypoints: [time: number, point: [number, number, number]][]): [number, [number, number, number]][] {
@@ -129,8 +138,44 @@ function addSoulSplits(replay: Replay): void {
   replay.links.sort((a, b) => a.start - b.start);
 }
 
+function addEcho(replay: Replay): void {
+  for (const echo of replay.actors.filter(({ speciesId }) => speciesId === ECHO.species)) {
+    replay.shapes.push(area({ size: [ECHO.radius], start: echo.start, end: echo.end, color: ECHO.color, opacity: 0.8, isOutline: true, anchor: echo.id }));
+  }
+  for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
+    for (const { start, end } of timesWith(player, ECHO.pickup)) (player.marks ??= []).push({ start, end, color: ECHO.color });
+  }
+}
+
+function addMessengerLinks({ events, replay, actorOf }: EncounterContext): void {
+  for (const { buff, time, source, target } of events.buffApplies) {
+    const [player, messenger] = [actorOf(source), actorOf(target)];
+    if (buff !== MESSENGER.fixate || !player || !messenger) continue;
+    const loss = events.buffLosses.find((entry) => entry.buff === buff && entry.target === target && entry.time > time);
+    replay.links.push({ kind: "beam", from: messenger.id, to: player.id, start: time, end: Math.min(loss?.time ?? Infinity, messenger.end), color: MESSENGER.color, width: 6 });
+  }
+}
+
+function addOwnSouls({ events, replay, actorOf }: EncounterContext): void {
+  /* the name of the gadget depends on the language */
+  const souls = findGadgets(events, ({ agent, history }) => agent.master?.kind === "player" && agent.hitboxWidth === OWN_SOUL.width && history.maxHealth === OWN_SOUL.health);
+  for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
+    for (const span of timesWith(player, OWN_SOUL.buff)) {
+      const soul = souls.find(({ agent }) => actorOf(agent.master) === player && Math.abs(agent.start - events.origin - span.start) < 500);
+      if (!soul) continue;
+      const { point } = soul;
+      replay.shapes.push(area({ ...span, size: [OWN_SOUL.radius], color: OWN_SOUL.color, opacity: 0.7, style: "energy", point }));
+      replay.links.push({ ...span, kind: "beam", from: player.id, to: point, color: OWN_SOUL.color, width: 6 });
+      (player.countdowns ??= []).push({ ...span, zero: span.start + OWN_SOUL.time, title: "Own soul" });
+    }
+  }
+}
+
 export const dhuum: EncounterModule = {
-  adjust({ replay }) {
+  links: [{ buffs: SHACKLES, kind: "chain", color: "#7dffd2", width: 26 }],
+
+  adjust(context) {
+    const { replay } = context;
     const isReaper = ({ speciesId, path }: (typeof replay.actors)[number]) => speciesId === REAPER && path.points[0] > ARENA_X;
     for (const actor of replay.actors) if (isReaper(actor) || actor.speciesId === DESMINA) Object.assign(actor, { side: "friendly", role: "friend" });
     /* Dhuum attacks them, so their health matters */
@@ -139,6 +184,10 @@ export const dhuum: EncounterModule = {
     addThrone(replay);
     addPillar(replay);
     addBombs(replay);
+    addEcho(replay);
+    addMessengerLinks(context);
+    addOwnSouls(context);
+    /* the last one, as it sorts the links */
     addSoulSplits(replay);
   },
 };

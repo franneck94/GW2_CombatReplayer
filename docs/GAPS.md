@@ -36,9 +36,6 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 
 ### Raids
 
-- **Dhuum, Ender's Echo:** actor 19628 has no ring (r 120), and the players that it holds (buff 49125) are not marked.
-- **Dhuum, links:** shackles (47335, 48591, 48042) and the fixation of the messenger (47702) have no tether.
-- **Dhuum, own soul:** the soul that a player has to collect (gadget 59513 "Your Soul", buff 48773) has no marker, tether or countdown.
 - **Conjured Amalgamate (CM):** the beams of the scepters (missiles 51937) can hardly be seen, and Locked On (buff 53075) is not marked.
 - **Twin Largos, Sea Swell (53018):** the shock wave (r 1200, after 960 ms, 3 s) is missing.
 - **Qadim (CM), Pyre Guardians:** the burning area around them (skill 51879, about r 240) is missing.
