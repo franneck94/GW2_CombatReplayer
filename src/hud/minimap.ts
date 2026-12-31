@@ -346,8 +346,22 @@ export class Minimap {
     context.lineTo(-size * 0.35, 0);
     context.lineTo(-size * 0.75, -size * 0.7);
     context.closePath();
-    context.fill();
-    context.stroke();
+    /* on a large map the even subgroups are hollow: a dark middle and a rim in the color */
+    if (this.showsAll && view.actor.subgroup % 2 === 0) {
+      const color = context.fillStyle;
+      if (isSelected) {
+        context.lineWidth = 7;
+        context.stroke();
+      }
+      context.fillStyle = "#11100e";
+      context.fill();
+      context.strokeStyle = color;
+      context.lineWidth = 3.5;
+      context.stroke();
+    } else {
+      context.fill();
+      context.stroke();
+    }
     context.restore();
     context.globalAlpha = 1;
     if (isSelected && this.label) this.drawLabel(x, y);
