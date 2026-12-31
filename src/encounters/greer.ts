@@ -62,7 +62,7 @@ const BLOBS = [75089, 74881, 75294];
 /** They grow into Empowering Beasts where they land. */
 const SEEDS = [75343, 74792, 75082];
 const LOOKS: Record<"empowering" | "blob" | "seed", OrbLook> = {
-  empowering: { style: "ball", color: "#d2ff1e", radius: 80 },
+  empowering: { style: "puff", color: "#8d68c8", radius: 40 },
   blob: { style: "rot", color: "#c98a10", radius: 28 },
   seed: { style: "ball", color: "#ff9a3c", radius: 34 },
 };

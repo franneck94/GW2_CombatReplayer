@@ -8,8 +8,8 @@ const MAX_ORBS = 600;
 const BALL_PART = 0.68;
 /** Of the sphere in its picture, as there is smoke around it */
 const SPHERE_PART = 0.62;
-const PARTS: Partial<Record<OrbLook["style"], number>> = { ball: BALL_PART, rot: SPHERE_PART };
-const STYLES: Record<OrbLook["style"], number> = { ball: 0, ring: 1, flash: 2, rot: 3 };
+const PARTS: Partial<Record<OrbLook["style"], number>> = { ball: BALL_PART, rot: SPHERE_PART, puff: BALL_PART };
+const STYLES: Record<OrbLook["style"], number> = { ball: 0, ring: 1, flash: 2, rot: 3, puff: 4 };
 
 const VERTEX = /* glsl */ `
   attribute vec4 center;    /* and the radius */
@@ -64,6 +64,19 @@ const FRAGMENT = /* glsl */ `
     return vec4(glass * body, body) + around * (1.0 - body);
   }
 
+  /* a ragged cloud in the color of the orb with yellow spots in it */
+  vec4 puff(vec3 color, float radius) {
+    float angle = atan(vPlace.y, vPlace.x);
+    float edge = 1.0 + 0.08 * sin(angle * 5.0 + time * 2.6) + 0.05 * sin(angle * 9.0 - time * 3.7);
+    float part = length(vPlace) / (radius * edge);
+    float body = smoothstep(1.3, 0.6, part);
+    vec2 inside = vPlace / radius;
+    float spots = sin(inside.x * 5.3 + time * 1.9 + sin(inside.y * 4.0)) * sin(inside.y * 5.9 - time * 1.4 + sin(inside.x * 3.0));
+    float yellow = smoothstep(0.3, 0.75, spots) * smoothstep(1.0, 0.5, part);
+    vec3 cloud = mix(color * (0.6 + 0.5 * part), vec3(1.0, 0.75, 0.05), yellow);
+    return vec4(cloud * body, body) * 0.92;
+  }
+
   void main() {
     float away = length(vPlace);
     float angle = atan(vPlace.y, vPlace.x);
@@ -74,7 +87,8 @@ const FRAGMENT = /* glsl */ `
       float ring = smoothstep(0.15, 0.04, abs(away - 0.8 + wave));
       light = ball(vTint.rgb, 0.4) + vec4(vec3(ring), ring * 0.9);
       light += vec4(vec3(0.85, 0.95, 1.0), 0.6) * 0.16 * smoothstep(0.84, 0.76, away);
-    } else if (vTint.a > 2.5) light = rot(vTint.rgb, ${SPHERE_PART});
+    } else if (vTint.a > 3.5) light = puff(vTint.rgb, ${BALL_PART});
+    else if (vTint.a > 2.5) light = rot(vTint.rgb, ${SPHERE_PART});
     else {
       float ray = exp(-abs(vPlace.x) * 15.0) * smoothstep(2.6, 0.0, abs(vPlace.y)) + exp(-abs(vPlace.y) * 26.0) * smoothstep(1.0, 0.0, abs(vPlace.x));
       light = ball(vTint.rgb, 0.6) * smoothstep(1.0, 0.8, away) + vec4(mix(vTint.rgb, vec3(1.0), 0.75), 0.9) * min(1.0, ray * 1.3);
