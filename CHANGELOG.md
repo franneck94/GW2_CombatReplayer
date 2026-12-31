@@ -23,6 +23,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Matthias:** the timeline shows Blood Shards, and the Mechanics tab counts the hits of fire tornadoes, spirits, and the poison and bombs of others. The CC on sacrificed players is no longer listed.
 - **Keep Construct:** the timeline shows the green circles and the collecting of orbs.
 - **Xera:** the plates of the towers are buttons, and the Mechanics tab counts the hits of the red orbs.
+- **Loading:** shows in percent how far the arena is built.
 - **Mechanics:** Mursaat Overseer counts uses of Claim and Dispel. Deimos counts collected tears and knockbacks by the pizza slices.
 - **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.
 

@@ -102,7 +102,9 @@ export class App {
       if (isOutdated()) return;
       if (!replay.actors.some((actor) => actor.kind === "player")) throw new Error("There are no players in this log.");
       this.loading.lastElementChild!.textContent = "Building the arena";
-      const screen = await ReplayScreen.create(this.container, replay, () => this.showLogs());
+      const screen = await ReplayScreen.create(this.container, replay, () => this.showLogs(), (percent) => {
+        if (!isOutdated()) this.loading.lastElementChild!.textContent = `Building the arena ${percent}%`;
+      });
       if (isOutdated()) {
         screen.close();
         return;

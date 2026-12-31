@@ -83,12 +83,12 @@ export class ReplayScreen {
   private isClosed = false;
   private readonly screenshotButton = element("button.screenshot", "📷");
 
-  static async create(container: HTMLElement, replay: Replay, onClose: () => void): Promise<ReplayScreen> {
+  static async create(container: HTMLElement, replay: Replay, onClose: () => void, onProgress?: (percent: number) => void): Promise<ReplayScreen> {
     const stage = element(".stage");
     /* the scene needs to know its size */
     container.append(stage);
     try {
-      const [world, picture] = await Promise.all([World.create(stage, replay), loadBossPicture(replay.encounter)]);
+      const [world, picture] = await Promise.all([World.create(stage, replay, onProgress), loadBossPicture(replay.encounter)]);
       return new ReplayScreen(replay, world, picture, stage, onClose);
     } catch (error) {
       stage.remove();

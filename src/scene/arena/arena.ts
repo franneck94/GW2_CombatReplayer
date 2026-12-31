@@ -74,13 +74,26 @@ export class Arena {
   private readonly unbuiltScenery: (() => Object3D)[] = [];
   private readonly scenery: Object3D[] = [];
 
-  static async build(replay: Replay): Promise<Arena> {
+  static async build(replay: Replay, onProgress: (percent: number) => void = () => {}): Promise<Arena> {
+    /* the steps block the page, so it gets a moment to show how far it is */
+    const reached = (percent: number) => {
+      onProgress(percent);
+      return new Promise((resolve) => setTimeout(resolve, 30));
+    };
     const arena = new Arena();
     const [plans, baked] = await Promise.all([planStages(replay), loadBakedFloor(encounters[replay.bossId]?.key)]);
-    const stages = plans.map((plan) => arena.addStage(plan, baked));
+    await reached(20);
+    const stages: Stage[] = [];
+    for (const plan of plans) {
+      stages.push(arena.addStage(plan, baked));
+      await reached(20 + Math.round((40 * stages.length) / plans.length));
+    }
     /* it is on the textures now */
     baked?.image.close();
-    plans.forEach((plan, index) => arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index));
+    for (const [index, plan] of plans.entries()) {
+      arena.addSurroundings(plan, stages[index], plans.findIndex(({ theme }) => theme === plan.theme) === index);
+      await reached(60 + Math.round((30 * (index + 1)) / plans.length));
+    }
     for (const parts of buildFixtures(replay.fixtures, { theme: plans[0].theme, detail: arena.noise })) arena.addParts(parts);
     if (arena.grounds.length === 0 && !plans[0].blueprint.hasIslands) arena.drape = createDrape(stages[0].floor, plans[0].blueprint);
     arena.update(0, 0);
