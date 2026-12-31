@@ -272,7 +272,8 @@ export class ReplayScreen {
       this.cameraButtons.set(mode, button);
       return button;
     });
-    return [this.behindButton, ...buttons];
+    /* The "Behind" button is not yet used: it is set up above but not shown. Add this.behindButton here to show it. */
+    return buttons;
   }
 
   private showScreenshotResult(mark: string): void {
