@@ -43,6 +43,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Fixed
 
+- **Logs:** some failed fights counted as kills, because of a reward that is no kill reward. The logs are read once more for this.
 - Damage numbers over very tall targets, the soul splits at Dhuum, and things in arenas that did not match the game.
 
 ## 0.8.0

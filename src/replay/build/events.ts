@@ -343,7 +343,8 @@ class EventCollector implements Events {
         this.readSquadMarker(event);
         return;
       case StateChange.Reward:
-        this.hasReward = true;
+        /* type 9 also comes without a kill, so it says nothing */
+        if (event.value !== 9) this.hasReward = true;
         return;
       case StateChange.Effect2:
         this.readOldEffect(event);

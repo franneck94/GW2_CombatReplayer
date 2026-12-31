@@ -44,6 +44,8 @@ describe("buildReplay", () => {
     const log = guardianLog().event(hit(10, 1), { time: START + 900, state: StateChange.ChangeDead, source: BOSS });
     expect(buildReplay(log.read()).isSuccess).toBe(true);
     expect(buildReplay(guardianLog().event(hit(10, 1)).read()).isSuccess).toBe(false);
+    const reward = (type: number) => buildReplay(guardianLog().event(hit(10, 1), { time: START + 900, state: StateChange.Reward, value: type }).read()).isSuccess;
+    expect([reward(22797), reward(9)]).toEqual([true, false]);
   });
 
   it("keeps an enemy together that gets a new address after it was out of range", () => {

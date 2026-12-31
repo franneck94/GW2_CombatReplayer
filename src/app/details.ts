@@ -7,7 +7,7 @@ import type { DetailAnswer, LogDetail, LogPlayer } from "./details-worker.ts";
 import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
-const DATABASE = "log-details-9";
+const DATABASE = "log-details-10";
 const STORE = "logs";
 /** How many logs are read at once */
 const READERS = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
@@ -28,7 +28,7 @@ export class LogDetails {
   /** `onLost` hears why, if the logs cannot be loaded anymore. */
   constructor(private readonly onLost: (message: string) => void) {
     for (const old of ["log-details", "log-details-2", "log-details-3"]) localStorage.removeItem(old);
-    for (const old of [4, 5, 6, 7, 8]) globalThis.indexedDB?.deleteDatabase(`log-details-${old}`);
+    for (const old of [4, 5, 6, 7, 8, 9]) globalThis.indexedDB?.deleteDatabase(`log-details-${old}`);
     this.ready = this.load().catch(() => {
       /* without a database the logs are read again the next time */
     });
