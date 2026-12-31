@@ -9,7 +9,6 @@
 
 .compare-controls button,
 .compare-controls select,
-.compare-title button,
 .compare-map .zoom button,
 .compare-dialog button {
   min-height: 32px;
@@ -21,11 +20,21 @@
   cursor: pointer;
 }
 
+/* in the corners beside the titles, so that the maps get the height */
 .compare-controls {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 8px;
+  left: 8px;
   display: flex;
   justify-content: center;
   gap: 8px;
-  padding: 8px;
+  pointer-events: none;
+}
+
+.compare-controls > * {
+  pointer-events: auto;
 }
 
 .compare-controls .close {
@@ -42,21 +51,91 @@
   grid-template-columns: 1fr 1fr;
   gap: 24px;
   min-height: 0;
-  padding: 0 8px 8px;
+  padding: 4px 8px;
 }
 
 .compare-side {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) min(286px, 38vh);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
   min-width: 0;
   min-height: 0;
+}
+
+/* The meter is below the map, and on a widescreen at the outer edge beside it. A maximized window on a 16:9 screen is about 2.1. */
+.compare-meter.hud {
+  align-items: flex-start;
+  position: static;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+.compare-meter.hud > * {
+  position: static;
+}
+
+.compare-meter .damage-meter {
+  width: 100%;
+  max-width: 520px;
+  max-height: 100%;
+}
+
+.compare-meter .damage-meter .head {
+  cursor: default;
+}
+
+/* a line between the subgroups saves the rows of their names */
+.compare-meter .damage-meter .subgroup {
+  flex: none;
+  height: 0;
+  overflow: hidden;
+  margin: 2px 0;
+  padding: 0;
+  border-top: 1px solid var(--gold);
+  font-size: 0;
+}
+
+.compare-meter .damage-meter .head button:last-child {
+  display: none;
+}
+
+@media (min-aspect-ratio: 11/5) {
+  .compare-side {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: 400px minmax(0, 1fr);
+  }
+
+  .compare-title {
+    grid-column: 1 / -1;
+  }
+
+  .compare-meter.hud {
+    grid-area: 2 / 1;
+    align-items: flex-start;
+  }
+
+  .compare-side + .compare-side {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+
+  .compare-side + .compare-side .compare-meter.hud {
+    grid-area: 2 / 2;
+  }
+
+  .compare-map {
+    grid-row: 2;
+  }
 }
 
 .compare-title {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  min-height: 32px;
   gap: 10px;
 }
 
@@ -88,8 +167,8 @@
 .compare-column {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: min(100cqw, 100cqh - 62px);
+  gap: 4px;
+  width: min(100cqw, 100cqh - 50px);
 }
 
 .compare-column .minimap {
@@ -101,7 +180,7 @@
 .compare-side .timeline {
   position: relative;
   display: flex;
-  height: 56px;
+  height: 46px;
 }
 
 .compare-side .timeline .track {
@@ -197,15 +276,6 @@
   opacity: 0.4;
 }
 
-.compare-title button[aria-pressed="true"] {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.compare-hud .damage-meter:not(.floating) {
-  max-height: 100%;
-}
-
 .compare-hud .damage-window:not(.floating) {
   top: auto;
   bottom: 0;
@@ -216,26 +286,17 @@
   overflow: auto;
 }
 
-.compare-hud .damage-meter .head {
-  flex-wrap: wrap;
-}
-
-.compare-grip {
-  width: 100%;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.compare-hud .damage-meter {
-  width: 390px;
-}
-
 .compare-hud .target-frame {
   width: min(470px, 90%);
 }
 
-/* below the health of the boss */
-.compare-hud .damage-meter:not(.floating) {
-  top: 160px;
-  max-height: calc(100% - 160px);
+.compare-meter .damage-meter .row {
+  height: 18px;
+}
+
+/* in a low window the maps are small, and the health of the boss would cover much of them */
+@media (max-height: 1000px) {
+  .compare-hud .target-frame {
+    zoom: 0.7;
+  }
 }

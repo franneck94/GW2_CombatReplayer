@@ -106,21 +106,14 @@ export class CompareScreen {
 
     const damageWindow = new DamageWindow(replay, nameOf);
     let value: MeterValue = "damage";
-    let isOpen = false;
-    const toggle = element("button.compare-dps", "DPS");
-    toggle.title = "Damage, CC, boons and mechanics of this log";
-    const show = () => {
-      meter.show(isOpen ? "boss" : "off", value);
-      toggle.setAttribute("aria-pressed", String(isOpen));
-    };
     let target: "boss" | "all" = "boss";
+    /* it is always there, so it has no button to close it */
     const meter: DamageMeter = new DamageMeter(
       replay,
       (mode) => {
-        isOpen = mode !== "off";
-        if (mode !== "off") target = mode;
-        meter.show(mode, value);
-        toggle.setAttribute("aria-pressed", String(isOpen));
+        if (mode === "off") return;
+        target = mode;
+        meter.show(target, value);
       },
       (next) => {
         value = next;
@@ -130,24 +123,14 @@ export class CompareScreen {
       (actor) => damageWindow.toggle(actor),
     );
     meter.setNames(nameOf);
-    /* the tabs fill the head, so there is hardly anything left to grab */
-    meter.head.prepend(element("span.compare-grip", `⠿ ${index === 0 ? "Left" : "Right"} log, drag to move`));
-    toggle.onclick = () => {
-      isOpen = !isOpen;
-      show();
-      /* or space would press it again */
-      toggle.blur();
-    };
-    show();
+    meter.show(target, value);
 
     const targetFrame = new TargetFrame((skill) => replay.skillNames[skill] ?? "");
-    const home = element(".hud.compare-hud", targetFrame.root, meter.root, damageWindow.root);
-    for (const window_ of [meter, damageWindow]) makeDraggable(window_.root, window_.head, { home, floating, place: null, onPlace: () => {}, signal: this.cleanup.signal });
-    const title = titleOf(replay);
-    title.append(toggle);
+    const home = element(".hud.compare-hud", targetFrame.root, damageWindow.root);
+    makeDraggable(damageWindow.root, damageWindow.head, { home, floating, place: null, onPlace: () => {}, signal: this.cleanup.signal });
     this.sides.push({ map, player, timeline, meter, damageWindow, targetFrame });
     this.names[index] = (actor) => `${nameOf(replay.actors[actor])} · ${replay.actors[actor].spec}`;
-    return element(".compare-side", title, element(".compare-map", element(".compare-column", map.minimap.root, timeline.root), home));
+    return element(".compare-side", titleOf(replay), element(".compare-map", element(".compare-column", map.minimap.root, timeline.root), home), element(".hud.compare-meter", meter.root));
   }
 
   /** A click on the same player again, or beside all of them, ends it. */

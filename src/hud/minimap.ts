@@ -147,9 +147,12 @@ export class Minimap {
     this.drawOrbs(time);
     this.places = [];
     if (this.showsAll) for (const view of views) if (view.actor.role === "add" && view.actor.kind === "npc" && view.actor.side === "enemy") this.drawAdd(view, height);
-    for (const id of bosses) this.drawEnemy(views[id], height);
+    /* on a large map the bosses are above the players, so that a stack does not hide them */
+    const drawBosses = () => bosses.forEach((id) => this.drawEnemy(views[id], height));
+    if (!this.showsAll) drawBosses();
     for (const view of views) if (view.actor.kind === "player" && view.actor.id !== selected) this.drawPlayer(view, time, height, false);
     if (views[selected]?.actor.kind === "player") this.drawPlayer(views[selected], time, height, true);
+    if (this.showsAll) drawBosses();
   }
 
   /** The picture can be a bit older than the view, so it has its own place. */
