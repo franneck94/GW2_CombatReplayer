@@ -2,7 +2,7 @@
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAt, areaAhead, castsOf, npcsOf } from "./casts.ts";
 import { area, findGadgets, standing } from "./tools.ts";
-import type { GroundShape } from "../replay/model.ts";
+import type { Actor, GroundShape } from "../replay/model.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 /** Of Shiverpeaks Pass, and the one that comes while Fraenir is away. Both attack with the same effects. */
@@ -246,4 +246,41 @@ function kodanAttacks({ events, replay, actorOf }: EncounterContext): void {
   }
 }
 
-export const superKodanBrothers: EncounterModule = { adjust: kodanAttacks };
+const [ESCAPE, KODAN_TELEPORT] = [58458, 58382];
+/**
+ * With a teleport they jump up and dive into the ground, and come out at the new place. The log has them there after about 4.7 s,
+ * or after 1.3 s for the last one. The dive starts `before` that, in milliseconds. `distance` is in inches.
+ */
+const DIVE = { before: 1700, after: 600, distance: 300, latest: 6000 };
+/** Escape is a leap back. */
+const HOP = 900;
+
+function arrivalAt({ path }: Actor, start: number): number | undefined {
+  const from = { x: 0, y: 0, z: 0 };
+  if (!positionAt(path, start, from)) return undefined;
+  const index = path.times.findIndex((time, at) => time > start && time <= start + DIVE.latest && Math.hypot(path.points[at * 3] - from.x, path.points[at * 3 + 1] - from.y) > DIVE.distance);
+  return index < 0 ? undefined : path.times[index];
+}
+
+function kodanLeaps(actors: Actor[]): void {
+  for (const actor of actors) {
+    const states: NonNullable<Actor["states"]> = { times: [], names: [] };
+    const add = (name: string, start: number, end: number) => {
+      states.times.push(start, end);
+      states.names.push(name, "idle");
+    };
+    for (const { skill, start } of actor.casts) {
+      if (skill === ESCAPE) add("hop", start, start + HOP);
+      const arrival = skill === KODAN_TELEPORT ? arrivalAt(actor, start) : undefined;
+      if (arrival !== undefined) add("dive", Math.max(start, arrival - DIVE.before), arrival + DIVE.after);
+    }
+    if (states.times.length > 0) actor.states = states;
+  }
+}
+
+export const superKodanBrothers: EncounterModule = {
+  adjust(context) {
+    kodanAttacks(context);
+    kodanLeaps(npcsOf(context.replay, VOICE, CLAW));
+  },
+};

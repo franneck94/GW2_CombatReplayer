@@ -310,3 +310,11 @@ describe("Decima", () => {
     expect(shapes.filter((shape) => shape.kind === "arrow")).toMatchObject([{ start: 4000, end: 9000, color: "#3ee05a" }]);
   });
 });
+
+describe("Kodan", () => {
+  it("jump and dive into the ground before a teleport brings them to their new place", () => {
+    const log = fight(22343, -7075).event(...cast(58382, 5000, 8000)).move(START + 9400, BOSS, 100, 0, -7075).move(START + 9700, BOSS, 900, 0, -7075);
+    const voice = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 22343)!;
+    expect(voice.states).toEqual({ times: [8000, 10_300], names: ["dive", "idle"] });
+  });
+});

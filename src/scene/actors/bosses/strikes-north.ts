@@ -2,11 +2,30 @@
 import { ball, boulder, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { burning, glowing, rough, smooth } from "../creature.ts";
 import { colors, type LookTable } from "../look.ts";
-import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, type Limb } from "../sculpture.ts";
+import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, type Limb, type Motion } from "../sculpture.ts";
 import { boneskinner } from "./boneskinner.ts";
 import { FRAENIR } from "./fraenir.ts";
 import { icebroodConstruct } from "./icebrood-construct.ts";
 import { elemental } from "./mythwright.ts";
+
+/**
+ * In seconds since the state began: a dive goes up, head first into the ground, stays below and comes out again. The states are set in
+ * encounters/bjora.ts.
+ */
+const leaping: Motion = (body, { pose: { state } }) => {
+  body.position.y = 0;
+  const t = state?.since ?? 0;
+  const share = (from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
+  if (state?.name === "hop") {
+    const air = Math.sin(share(0, 0.9) * Math.PI);
+    body.position.y = air * 0.9;
+    body.rotation.x = -air * 0.35;
+  } else if (state?.name === "dive") {
+    const [up, down, out] = [share(0, 0.6), share(0.6, 1.2), share(1.8, 2.3)];
+    body.position.y = (Math.sin((up * Math.PI) / 2) * 1.8 - down ** 2 * 5) * (1 - out);
+    body.rotation.x = down * 2.4 * (out > 0 ? 0 : 1);
+  }
+};
 
 /** A bear on two legs, whose fur is black and burning from the inside */
 const fallenKodan = (hasHammer: boolean) => (scale: number): Sculpture => {
@@ -17,6 +36,7 @@ const fallenKodan = (hasHammer: boolean) => (scale: number): Sculpture => {
     : [rod(0.03, 0.03, 1.3, 7).rotateX(Math.PI / 2).translate(0, -0.86, 0.36), plate([[-0.05, -0.08], [0.36, -0.22], [0.42, 0.05], [0.32, 0.26], [-0.05, 0.1]], 0.05).rotateX(Math.PI / 2).translate(0, -0.86, 0.92)];
   return new Sculpture({
     height: 2.1,
+    motion: leaping,
     limbs: [
       { shapes: [[fur, tube([[0, 0.55, 0], [0, 0.95, 0.06], [0, 1.4, 0], [0, 1.66, 0.04]], [0.36, 0.45, 0.42, 0.26], 10)], [armor, turned([[0.47, 0.98], [0.5, 0.84], [0.56, 0.5]], 11), ...both((side) => join(boulder(0.46, 0.3, 0.46, 421 + side).translate(side * 0.44, 1.62, 0), cone(0.07, 0.3, 5).rotateZ(-side * 0.6).translate(side * 0.52, 1.84, 0))), ring(0.45, 0.05).rotateX(Math.PI / 2).translate(0, 1.02, 0.03)], [light, cracks([[0.12, 1.3, 0.43, 0.3, 0.5], [-0.14, 1.36, 0.42, 0.26, -0.6], [0, 1.12, 0.5, 0.24, 0.1], [0.24, 0.72, 0.5, 0.36, 0.2], [-0.22, 0.7, 0.5, 0.34, -0.25], [0.02, 0.66, 0.54, 0.3, 0]])]] },
       { at: [0, 1.74, 0.1], motion: nodding(0.3), shapes: [[fur, ball(0.24, 2).scale(1, 0.92, 1).translate(0, 0.1, 0), rod(0.13, 0.09, 0.24, 8).rotateX(Math.PI / 2 + 0.1).translate(0, 0.03, 0.26), ...both((side) => ball(0.075, 1).scale(1, 1, 0.6).translate(side * 0.17, 0.3, -0.04))], [light, ...both((side) => ball(0.028).translate(side * 0.09, 0.14, 0.21)), cracks([[0.1, 0.26, 0.17, 0.12, 0.7], [-0.09, 0.26, 0.17, 0.12, -0.7]])], [armor, ball(0.045).translate(0, 0.08, 0.38)]] },

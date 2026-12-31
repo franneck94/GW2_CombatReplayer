@@ -55,6 +55,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Icebrood Construct:** wind turns around it while its ice circles it, and the timeline shows when (Spinning Ice).
 - **Conjured Amalgamate:** an arm slam colors the whole quarter of the platform where the hand comes down, in place of a growing circle.
 - **Greer:** small purple orbs fly into the three cones of Enfeebling Miasma.
+- **Kodan:** the Voice leaps back with Escape, and both jump up and dive into the ground when they teleport.
 
 ### Changed
 
