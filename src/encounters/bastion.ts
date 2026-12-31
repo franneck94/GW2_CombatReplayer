@@ -74,6 +74,20 @@ const SLAM = { before: 1100, after: 1000 };
 const PRISONER_SWEEP = 38168;
 const SWEEP = { before: 0, after: 4000 };
 
+/**
+ * Challenge mode: before he calls the spears back, a line warns from each of them to him. The effect points a quarter turn away from its line.
+ * Those whom a spear hits stand up to 60 from the line.
+ */
+const SPEAR_RETURN = { effect: "E4ECA9E294BDAC46A18ABC7537E21332", width: 120 };
+
+/** His two helpers and the buff of the one whom each of them follows */
+const HELPERS = [{ species: 17208, fixate: 38223, color: "#5ab4ff" }, { species: 17124, fixate: 37693, color: "#ff9a3c" }];
+/**
+ * Guldhem's Anguished Bolt stuns where it lands, which is when its warning ends. Other attacks have the same one.
+ * The radius is measured from the hits.
+ */
+const BOLT = { species: 17208, skill: 38314, earliest: 500, latest: 800, effect: "75283D5568D5AF4891C9E46335096684", radius: 300, flash: 500 };
+
 /** One has to bring somebody to the other one. */
 const BETRAYALS = [{ buff: 37966, radius: 300, color: "#2fd45a" }, { buff: 38247, radius: 80, color: "#8dff3a" }];
 const BETRAYAL_DURATION = 6000;
@@ -209,7 +223,45 @@ function addMoves(boss: Actor, name: string, times: number[], { before, after }:
   boss.states = { times: all.map(({ time }) => time), names: all.map(({ name }) => name) };
 }
 
+function addSpearLines({ events, replay }: EncounterContext, boss: Actor): void {
+  const seen = new Set<string>();
+  const him = { x: 0, y: 0, z: 0 };
+  for (const { guid, time, end, point, rotation } of events.effects) {
+    /* the log has some of them twice */
+    const key = `${time} ${point.join()}`;
+    if (guid !== SPEAR_RETURN.effect || seen.has(key) || !positionAt(boss.path, time, him)) continue;
+    seen.add(key);
+    const [length, angle] = [Math.hypot(him.x - point[0], him.y - point[1]), rotation - Math.PI / 2];
+    const middle: [number, number, number] = [point[0] + (Math.cos(angle) * length) / 2, point[1] + (Math.sin(angle) * length) / 2, point[2]];
+    replay.shapes.push(area({ kind: "rectangle", size: [length, SPEAR_RETURN.width], start: time, end, color: "#ff5a1e", opacity: 0.35, isGrowing: true, point: middle, rotation: angle }));
+  }
+}
+
+function addHelperAttacks({ events, replay }: EncounterContext): void {
+  for (const { species, fixate, color } of HELPERS) {
+    for (const helper of npcsOf(replay, species)) {
+      for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
+        for (const span of timesWith(player, fixate)) {
+          const [start, end] = [Math.max(span.start, helper.start), Math.min(span.end, helper.end)];
+          if (start < end) replay.links.push({ kind: "beam", from: helper.id, to: player.id, start, end, color, width: 12 });
+        }
+      }
+    }
+  }
+  replay.links.sort((a, b) => a.start - b.start);
+  const bolts = castsOf(npcsOf(replay, BOLT.species), BOLT.skill).map(({ cast }) => cast.start);
+  for (const { guid, time, end, point } of events.effects) {
+    if (guid !== BOLT.effect || !bolts.some((start) => time >= start + BOLT.earliest && time <= start + BOLT.latest)) continue;
+    replay.shapes.push(
+      area({ size: [BOLT.radius], start: time, end, color: "#ff8a1e", opacity: 0.4, isGrowing: true, point }),
+      area({ size: [BOLT.radius], start: end, end: end + BOLT.flash, color: "#c9a4ff", opacity: 0.8, style: "burst", point }),
+    );
+  }
+}
+
 export const samarog: EncounterModule = {
+  effects: [SPEAR_RETURN.effect],
+
   isRelevant: (agent, events) => agent.kind === "gadget" && events.histories.get(agent)?.maxHealth === SPEAR_HEALTH,
 
   adjust(context) {
@@ -222,10 +274,12 @@ export const samarog: EncounterModule = {
       /* the stomp with both spears from which each shock wave comes */
       addMoves(boss, "slam", context.events.effects.filter((effect) => effect.guid.startsWith(WAVE_EFFECT)).map((effect) => effect.time), SLAM);
       addAlcoveSpears(context, boss);
+      addSpearLines(context, boss);
       recallSpears(context, boss);
       for (const span of timesWith(boss, INVULNERABLE)) replay.shapes.push(areaAt(boss, span, { size: [BUBBLE_RADIUS], color: "#c9a4ff", opacity: 0.3, style: "dome" }));
     }
     markTank(replay, FIXATE_SAMAROG);
+    addHelperAttacks(context);
     for (const effect of context.events.effects) {
       if (!effect.guid.startsWith(WAVE_EFFECT)) continue;
       /* only its front, as a filled area or a dome would cover the whole fight */
