@@ -523,6 +523,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   Xera: [
     { name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) },
     { name: "Orbs", title: "Hit by a red orb from the middle of the main platform (Temporal Shred)", find: hitBy([35128, 34913], 2000, landed) },
+    { name: "Key", title: "Got the special action key (Intervention)", find: gained([34956]) },
   ],
   ConjuredAmalgamate: [
     { name: "Swords\nthrown", title: "Swords thrown with the great sword (Conjured Slash)", isAmount: true, find: thrownSwords },

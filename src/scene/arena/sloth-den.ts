@@ -49,7 +49,7 @@ export const DEN_ROOTS: Briars["stems"] = [
 ];
 
 /** Mushrooms as high as houses, with their height */
-export const DEN_GIANTS: [east: number, south: number, height: number][] = [[905, -1330, 640], [1010, -1150, 470], [-1530, -560, 340], [-1400, -640, 600], [1210, -900, 480], [-280, 1190, 420], [-1330, 470, 380], [560, -2080, 420]];
+export const DEN_GIANTS: [east: number, south: number, height: number][] = [[-1530, -560, 340], [-1400, -640, 600], [-280, 1190, 420], [-1330, 470, 380], [560, -2080, 420]];
 export const DEN_GIANT_PLACES = DEN_GIANTS.map(([east, south, height]): [x: number, y: number, size: number] => [...place([east, south]), height / 275]);
 
 /** Along the walls, so far inside of them. The bend keeps away from the corners of the outline. */

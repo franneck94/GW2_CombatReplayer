@@ -18,6 +18,8 @@ What changed for each version of the GW2 Combat Replayer.
 - **Deimos:** the damage numbers of the last phase, and of other very tall targets, are no longer hidden at the top of the screen.
 - **Keep Construct:** it is gone while the three green circles are there.
 - **Sabir:** the Mechanics tab counts the tornadoes that each player took.
+- **Xera:** the Mechanics tab counts how often each player got the special action key (Intervention).
+- **Slothasor:** removed three giant mushrooms near the entrance that the game does not have.
 - **Sabir:** there is a platform under every wind and tornado, among them the long one, and the pillar that is not in the game is gone.
 - **Sabir:** the lightning stripes of the knockback disappear when the next ones are shown.
 - **Keep Construct:** he leaps and slams down for Tower Drop, and stretches out his arms and turns with the blades for Phantasmal Blades.
