@@ -5,6 +5,8 @@ import { area, findGadgets, standing, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const DAGDA = 25705;
+/** The wall that keeps the players on the platform during the fight, at the edge of the floor of the arena */
+const WALL = { point: [302, 916, -5962] as [number, number, number], radius: 1478, color: "#3a9bff" };
 /** The middle of the arena. She stands a bit to the north of it. */
 const MIDDLE: [number, number, number] = [305, 921, -5962];
 /** While the Tormented come at 75, 50 and 25 %, everything near the middle belongs to her. At 90 % she only casts the blast. */
@@ -95,6 +97,8 @@ export const cosmicObservatory: EncounterModule = {
   effects: [STARS.effect, ...ON_PLAYERS.keys()],
 
   adjust(context) {
+    const { replay } = context;
+    replay.fixtures.push({ kind: "ring-wall", ...standing(WALL.point), states: { times: [0, replay.end], names: ["on", "off"] }, radius: WALL.radius, color: WALL.color });
     for (const dagda of npcsOf(context.replay, DAGDA)) {
       showBlast(context.replay, dagda);
       showNebula(context.replay, dagda);
