@@ -1,5 +1,5 @@
 /* The interface of the game at the bottom: weapon skills, health, other skills, and what is being cast */
-import { skillIconUrl, skills } from "../data/index.ts";
+import { iconUrl, skillIconUrl, skills, UNKNOWN_SKILL_ICON } from "../data/index.ts";
 import { LifeState, Slot, type Actor, type Cast, type SkillBar } from "../replay/model.ts";
 import { buffAt, indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
 import { castIndexAt } from "../scene/actors/pose.ts";
@@ -71,6 +71,8 @@ class SlotHistory {
 export class SkillBarView {
   readonly root: HTMLElement;
   private readonly slots = KEYS.map((key) => new SlotView(key));
+  private readonly specialIcon = icon("");
+  private readonly special = element(".slot.special", this.specialIcon, element("span.key", "-"));
   private readonly weaponSet = element("span.set");
   private readonly weapons = element("span.weapons");
   private readonly liquid = element(".liquid");
@@ -89,7 +91,7 @@ export class SkillBarView {
 
   constructor(private readonly nameOf: (skill: number) => string) {
     const views = (from: number, to: number) => this.slots.slice(from, to).map((slot) => slot.root);
-    this.professionRow = element(".profession-skills", ...views(Slot.Profession, Slot.Count));
+    this.professionRow = element(".profession-skills", ...views(Slot.Profession, Slot.Count), this.special);
     const orb = element(".orb", element(".glass", this.liquid, this.barrier), this.healthText);
     this.root = element(
       ".skill-bar",
@@ -127,6 +129,7 @@ export class SkillBarView {
     const isDown = valueAt(actor.life, time, LifeState.Alive) === LifeState.Down;
     this.updateSlots(actor.skillBar, time, active, isDown);
     this.updateHealth(actor, time);
+    this.updateSpecial(actor, time);
     this.updateCast(active, time);
     this.boons.update(time);
     this.others.update(time);
@@ -162,6 +165,15 @@ export class SkillBarView {
       view.update(skill, remaining, Math.min(1, remaining / Math.max(1, total)), progress, isInstant, isBlank);
       view.root.classList.toggle("blocked", bar.blocked?.slot === slot && buffAt(bar.blocked.buff, time) !== undefined);
     });
+  }
+
+  private updateSpecial({ specialKeys, casts }: Actor, time: number): void {
+    const key = specialKeys?.find(({ start, end }) => time >= start && time < end);
+    this.special.hidden = !key;
+    if (!key) return;
+    setIcon(this.specialIcon, iconUrl(key.icon) || UNKNOWN_SKILL_ICON);
+    this.special.title = key.name;
+    this.special.classList.toggle("flash", key.skill !== 0 && casts.some((cast) => cast.skill === key.skill && time >= cast.start && time < cast.start + FLASH));
   }
 
   private updateHealth(actor: Actor, time: number): void {

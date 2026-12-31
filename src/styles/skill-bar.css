@@ -189,6 +189,10 @@
   min-height: 36px;
 }
 
+.profession-skills .slot.special {
+  margin-left: 20px;
+}
+
 .slot {
   position: relative;
   width: var(--slot);

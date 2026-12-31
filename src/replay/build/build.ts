@@ -1,6 +1,7 @@
 import { encounters, minions, PROFESSION_COLORS, skills, type EncounterInfo } from "../../data/index.ts";
 import { encounterModules } from "../../encounters/index.ts";
 import { addMechanics } from "../../encounters/mechanics.ts";
+import { addSpecialKeys } from "../../encounters/special-keys.ts";
 import { phaseRules } from "../../encounters/phases/index.ts";
 import type { EncounterContext } from "../../encounters/types.ts";
 import type { RawLog } from "../../evtc/reader.ts";
@@ -306,6 +307,7 @@ function assembleFight(events: Events, given: LogInfo): EncounterContext {
   replay.phases = (boss && phaseRules[replay.encounter]?.(context, boss)) || invulnerablePhases(boss, events.end);
   encounterModule?.adjust?.(context);
   addMechanics(context);
+  addSpecialKeys(replay);
   replay.shapes.push(...buildBorders(actors, agents, events, replay.end), ...buildPortals(events, idOf));
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);

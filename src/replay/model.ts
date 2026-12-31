@@ -191,6 +191,8 @@ export interface Actor {
   controls?: Control[];
   /** Only for players */
   skillBar?: SkillBar;
+  /** What a boss gives them on the special action key, and when */
+  specialKeys?: { skill: number; name: string; icon?: string; start: number; end: number }[];
   /** Only for gadgets, and only in logs since November 2026 */
   states?: StateTrack;
   /** The name of a special body, see NAMED_LOOKS in src/scene/actors/looks.ts */

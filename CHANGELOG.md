@@ -9,6 +9,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Raids:** more mechanics at Cairn, Samarog, Keep Construct, Dhuum, Conjured Amalgamate, Twin Largos, Qadim, Sabir and Qadim the Peerless, mostly of the challenge modes.
 - **Challenge mode:** a replay shows CM or LCM next to the name of the boss.
 - **Dhuum:** the mechanics count the shackles of each player.
+- **Special action key:** the skill bar shows it at the bosses that give one.
 
 ### Changed
 
