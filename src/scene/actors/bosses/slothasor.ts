@@ -1,6 +1,6 @@
 /* Slothasor, after measures and views of the game: head, hump and shoulders are one mass, with a flat face at its front. He walks on his fists, with the claws curled in,
  * and has a thorn at each elbow. His hide is one skin of clay that bends with his joints, maroon and brown above, ochre at the sides and pale below, with fine folds around trunk and limbs. */
-import { BufferAttribute, Color, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { BufferAttribute, Color, type BufferGeometry, type Group, type MeshStandardMaterial } from "three";
 import { createSpaceNoise } from "../../arena/random.ts";
 import { Clay, type Skin } from "../../figure/clay.ts";
 import { ball, tinted, tube, type Gradient } from "../../figure/geometry.ts";
@@ -331,6 +331,47 @@ const STAMPS = 3;
 const inTantrum = (motion: Motion, strike: (time: number) => number): Motion => (part, moment) =>
   motion(part, TANTRUMS.includes(moment.pose.action?.skill ?? 0) ? { ...moment, strike: strike(moment.time) } : moment);
 
+/** Narcolepsy, in which he lies on his belly, Halitosis, his breath of flames, and Spore Release */
+const SLEEPING = 34515;
+const HALITOSIS = 34516;
+const SPORE_RELEASE = 34482;
+
+/** 1 around a time, and 0 long before and after it */
+const bump = (at: number, since: number) => rise(at - 0.15, at, since) * (1 - rise(at, at + 0.35, since));
+
+/** How far he is in each pose, from 0 to 1. The times are those of the logs, in seconds since the cast started. */
+function posed({ pose: { action } }: Moment) {
+  const pose = { sleep: 0, inhale: 0, breathe: 0, swell: 0, heave: 0 };
+  const since = action?.since ?? 0;
+  if (!since) return pose;
+  /* to 0 before the cast ends, so that one that ends early leaves no jump */
+  const share = (fade: number) => limit((since / action!.progress - since) / fade);
+  if (action!.skill === SLEEPING) pose.sleep = rise(0, 1.6, since) * rise(0, 1, share(0.8));
+  if (action!.skill === HALITOSIS) {
+    /* the breath starts after a second and ends after three, as it is drawn */
+    pose.inhale = rise(0, 0.8, since) * (1 - rise(0.85, 1.1, since)) * share(0.3);
+    pose.breathe = rise(0.85, 1.1, since) * (1 - rise(3, 3.7, since)) * share(0.3);
+  }
+  if (action!.skill === SPORE_RELEASE) {
+    /* the spores fly in two volleys, after 2.6 and 3 seconds */
+    pose.swell = rise(0, 2.3, since) * (1 - rise(2.45, 2.65, since)) * share(0.3);
+    pose.heave = Math.max(bump(2.6, since), bump(3, since)) * share(0.3);
+  }
+  return pose;
+}
+
+/** How far the front of his trunk leans down */
+const lean = ({ sleep, inhale, breathe, swell, heave }: ReturnType<typeof posed>) => sleep * 0.3 - inhale * 0.2 + breathe * 0.15 + swell * 0.12 - heave * 0.24;
+/** How far his trunk drops between his limbs, in meters of the game */
+const crouch = ({ inhale, breathe, swell, heave }: ReturnType<typeof posed>) => swell * 0.52 + inhale * 0.1 + breathe * 0.2 - heave * 0.38;
+
+/** A pose of a skill on top of what a part does anyway, without the strike that every skill has otherwise */
+const during = (motion: Motion, extra?: (part: Group, pose: ReturnType<typeof posed>, moment: Moment) => void): Motion => (part, moment) => {
+  const isOwn = [SLEEPING, HALITOSIS, SPORE_RELEASE].includes(moment.pose.action?.skill ?? 0);
+  motion(part, isOwn ? { ...moment, strike: 0 } : moment);
+  extra?.(part, posed(moment), moment);
+};
+
 export function slothasor(scale: number): Sculpture {
   const horn = painted({ roughness: 0.38 }, { contrast: 0.35, depth: 0.35 });
   const limb = jointed<Surface>({ horn, eye: glowing(0xe00808, 1.1), hair: smooth(0x2a1c0c, { roughness: 0.9 }) });
@@ -339,10 +380,15 @@ export function slothasor(scale: number): Sculpture {
   const on = (side: number, points: Point[]): Point[] => points.map(([x, y, z]) => [x * side, y, z]);
   const none: Pieces<Surface> = {};
 
-  const head = limb(at(HEAD), (part, { time, strike }) => {
+  const head = limb(at(HEAD), during((part, { time, strike }) => {
     part.rotation.x = Math.sin(time * 1.1) * 0.025 + strike * 0.12;
     part.rotation.y = Math.sin(time * 0.6) * 0.07;
-  }, small({
+  }, (part, { sleep, inhale, breathe, swell, heave }, { time }) => {
+    part.rotation.x += sleep * 0.3 - inhale * 0.45 + breathe * 0.1 + swell * 0.22 - heave * 0.38;
+    part.rotation.y *= 1 - sleep;
+    /* asleep his head lies a little to one side, and it shakes while he breathes fire */
+    part.rotation.z = sleep * 0.16 + breathe * Math.sin(time * 31) * 0.02;
+  }), small({
     horn: both((side) => [
       /* the lower ones stand up in front of the lip, the upper ones hang down behind them */
       spike(on(side, [[0.13, 4.95, 2.96], [0.14, 4.97, 3.11], [0.115, 5.09, 3.23]]), [0.058, 0.046, 0.004], IVORY),
@@ -356,12 +402,17 @@ export function slothasor(scale: number): Sculpture {
     const phase = side > 0 ? 0 : 1;
     /* one foot is up while the other one is down */
     const stamping = (motion: Motion) => inTantrum(motion, (time) => Math.max(0, side * Math.sin(time * STAMPS * Math.PI * 2)) * 0.8);
-    const arm = limb(at(SHOULDER, side), stamping(stepping(phase, 0.3, -0.1, -0.75, side * -0.11)), none, at(CHEST));
-    const lower = limb(at(ELBOW, side), stamping(stepping(phase, 0.05, -0.45, -0.35, side * 0.05)), small({
+    const arm = limb(at(SHOULDER, side), during(stamping(stepping(phase, 0.3, -0.1, -0.75, side * -0.11)), (part, pose) => {
+      /* asleep he stretches his arms out to the front, otherwise his fists stay on the ground while his trunk moves */
+      part.rotation.x -= pose.sleep * (1.35 - side * 0.11) + lean(pose) * (1 - pose.sleep);
+      part.rotation.z = side * pose.sleep * 0.2;
+      part.position.y = (lean(pose) * 1.9 + crouch(pose)) * (1 - pose.sleep) * METER;
+    }), none, at(CHEST));
+    const lower = limb(at(ELBOW, side), during(stamping(stepping(phase, 0.05, -0.45, -0.35, side * 0.05))), small({
       horn: [spike(on(side, [[1.72, 3.04, 0.22], [2.02, 3.14, -0.08], [2.32, 3.55, -0.45], [2.48, 4.08, -0.68], [2.53, 4.62, -0.78]]), [0.34, 0.3, 0.2, 0.11, 0.006], HORN, 14)],
       hair: hairs([1.5, 2.5, 0.3], [1.2, 2.1, 0.62], 7, 0.5, side),
     }), at(SHOULDER, side));
-    const hand = limb(at(WRIST, side), stamping(stepping(phase, -0.2, 0.7, 0.5, side * 0.06)), small({
+    const hand = limb(at(WRIST, side), during(stamping(stepping(phase, -0.2, 0.7, 0.5, side * 0.06)), (part, { sleep }) => void (part.rotation.x += sleep * 0.6)), small({
       horn: [
         spike(on(side, [[1.02, 0.24, 1.36], [1.02, 0.22, 1.04], [1.0, 0.44, 0.78], [0.99, 0.84, 0.7], [1.0, 1.26, 0.85]]), [0.19, 0.18, 0.15, 0.1, 0.006], CLAW, 12),
         spike(on(side, [[0.6, 0.32, 1.34], [0.57, 0.34, 1.08], [0.6, 0.55, 1.02], [0.68, 0.7, 1.14]]), [0.16, 0.14, 0.09, 0.006], CLAW),
@@ -374,10 +425,14 @@ export function slothasor(scale: number): Sculpture {
 
   const legs = both((side) => {
     const phase = side > 0 ? 1 : 0;
-    const leg = limb(at(HIP, side), stepping(phase, 0.28, -0.12, 0, side * 0.09), none);
-    const lower = limb(at(KNEE, side), stepping(phase, 0.05, 0.5, 0, side * -0.05), none, at(HIP, side));
+    const leg = limb(at(HIP, side), during(stepping(phase, 0.28, -0.12, 0, side * 0.09), (part, { sleep }) => {
+      /* asleep they are folded below him, with the knees to the front and a little apart */
+      part.rotation.x -= sleep * 0.9;
+      part.rotation.z = side * sleep * 0.25;
+    }), none);
+    const lower = limb(at(KNEE, side), during(stepping(phase, 0.05, 0.5, 0, side * -0.05), (part, { sleep }) => void (part.rotation.x += sleep * 1.9)), none, at(HIP, side));
     const claw = (points: Point[]) => spike(on(side, points), [0.13, 0.11, 0.07, 0.005], CLAW);
-    const foot = limb(at(HEEL, side), stepping(phase, -0.24, 0.1, 0, side * -0.04), small({
+    const foot = limb(at(HEEL, side), during(stepping(phase, -0.24, 0.1, 0, side * -0.04), (part, { sleep }) => void (part.rotation.x -= sleep)), small({
       horn: [
         claw([[1.36, 0.32, -1.62], [1.38, 0.31, -1.42], [1.4, 0.22, -1.22], [1.41, 0.08, -1.05]]),
         claw([[1.74, 0.31, -1.84], [1.86, 0.29, -1.65], [1.95, 0.2, -1.48], [1.98, 0.07, -1.34]]),
@@ -390,12 +445,19 @@ export function slothasor(scale: number): Sculpture {
   });
 
   /* a little raised, so that his forefeet have room */
-  const chest = limb(at(CHEST), inTantrum((part, { time, strike }) => void (part.rotation.x = Math.sin(time * 1.4) * 0.012 - strike * 0.16), () => 0.3), none);
+  const chest = limb(at(CHEST), during(inTantrum((part, { time, strike }) => void (part.rotation.x = Math.sin(time * 1.4) * 0.012 - strike * 0.16), () => 0.3), (part, pose, { time }) => {
+    /* he breathes slowly and deeply while he sleeps, and trembles before the spores burst out of him */
+    part.rotation.x += lean(pose) + pose.sleep * Math.sin(time * 1.6) * 0.02;
+    part.rotation.z = pose.swell * Math.sin(time * 37) * 0.018;
+    part.position.y = -crouch(pose) * METER;
+  }), none);
   chest.limbs = [head, ...arms];
   const tail = limb(at(TAIL[1]), (part, { time }) => void (part.rotation.z = Math.sin(time * 1.2) * 0.12), none);
 
   return new Sculpture({
     height: HEIGHT * METER,
+    /* he lies down on his belly to sleep */
+    motion: (body, moment) => void (body.position.y = -posed(moment).sleep * 1.9 * METER),
     limbs: [{ shapes: [] }, chest, ...legs, tail],
     skin: { surface: addFolds(painted({ roughness: 0.8, metalness: 0 }, { contrast: 0.75, depth: 0.6 })), shapes: skins() },
   }, scale);
