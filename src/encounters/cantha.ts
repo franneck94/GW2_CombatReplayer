@@ -145,6 +145,8 @@ const MINISTER_LI = [24485, 24266];
 const SPLITS = [[24261, 25236, 24254, 25280, 23618, 25242], [24660, 25271, 23612, 25259]];
 /** In percent. The last health in the log can be a bit above zero. */
 const DEFEATED_HEALTH = 2;
+/** The log writes the health a few times in a second, so the last one can come a bit after somebody is gone. */
+const HEALTH_DELAY = 500;
 
 /** The log does not say that they die: without health they become invulnerable and stay where they are. They are gone at the latest when Minister Li is back. */
 function removeDefeated(replay: Replay): void {
@@ -157,8 +159,13 @@ function removeDefeated(replay: Replay): void {
       const invulnerable = [...INVULNERABLE_BUFFS].flatMap((buff) => timesWith(actor, buff)).map(({ start }) => start);
       const defeated = [...empty, ...invulnerable.filter((time) => valueAt(health, time, 100) < DEFEATED_HEALTH)];
       actor.end = Math.min(actor.end, ...defeated, back > actor.start ? back : Infinity);
+      /* the last one of a split falls at the moment when he is back */
+      if (valueAt(health, actor.end + HEALTH_DELAY, 100) < DEFEATED_HEALTH) {
+        (replay.highlights ??= []).push({ name: `${actor.name} killed`, start: actor.end, end: actor.end, color: "#ff9a3c" });
+      }
     }
   });
+  replay.highlights?.sort((a, b) => a.start - b.start);
 }
 
 export const kainengOverlook: EncounterModule = {
