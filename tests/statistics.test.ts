@@ -29,15 +29,34 @@ describe("statistics", () => {
       detail: { mode: "CM", isKill, length, players: [], own: { account: "a.1", spec: "Firebrand", profession: "Guardian", dps, boons: 0, mechanics } },
     });
     const kills = [kill(50, 10, 0), kill(40, 20, 0), kill(60, 30, 2), kill(70, 40, 3), kill(80, 50, 4), kill(10, 90, 0, false)];
-    const standings = standingsOf(kills);
+    const standings = standingsOf(kills, "2026-01-01");
     expect(standings.get(kills[1])).toMatchObject({ isFastest: true, isMostDps: false });
+    expect(standings.get(kills[4])).toMatchObject({ isMostDpsOfAll: true });
     expect(standings.get(kills[4])).toMatchObject({ isFastest: false, isMostDps: true });
     expect(standings.get(kills[0])!.grades).toEqual([
       { name: "DPS", share: 1, kills: 5 },
       { name: "Mechanics", share: 0.2, kills: 5 },
     ]);
     expect(standings.has(kills[5])).toBe(false);
-    expect(standingsOf(kills.slice(0, 1)).get(kills[0])).toEqual({ isFastest: false, isMostDps: false, grades: [] });
+    expect(standingsOf(kills.slice(0, 1), "2026-01-01").get(kills[0])).toEqual({ isFastest: false, isMostDps: false, isMostDpsOfAll: false, grades: [] });
+  });
+
+  it("rank the damage of supports apart from that of the others", () => {
+    const kill = (dps: number, boons: number): StatisticsLog => ({ bossName: "Deimos", detail: { mode: "CM", isKill: true, length: 60, players: [], own: { account: "a.1", spec: "Firebrand", profession: "Guardian", dps, boons, boon: 1187 } } });
+    const kills = [kill(40, 0), kill(30, 0), kill(20, 50), kill(10, 50)];
+    const standings = standingsOf(kills, "2026-01-01");
+    expect(standings.get(kills[2])).toMatchObject({ isMostDps: true, support: 1187 });
+    expect(standings.get(kills[0])).toMatchObject({ isMostDps: true });
+    expect(standings.get(kills[0])!.support).toBeUndefined();
+  });
+
+  it("give records of the current patch apart from those of all logs", () => {
+    const kill = (length: number, date: Date): StatisticsLog => ({ bossName: "Deimos", date, detail: { mode: "CM", isKill: true, length, players: [] } });
+    const kills = [kill(40, new Date(2025, 0, 1)), kill(50, new Date(2026, 0, 1)), kill(60, new Date(2026, 0, 2))];
+    const standings = standingsOf(kills, "2026-01-01");
+    expect(standings.get(kills[0])).toMatchObject({ isFastest: true });
+    expect(standings.get(kills[0])!.isPatchFastest).toBeUndefined();
+    expect(standings.get(kills[1])).toMatchObject({ isFastest: false, isPatchFastest: true });
   });
 
   it("give the durations of kills", () => {

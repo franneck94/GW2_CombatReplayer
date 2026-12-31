@@ -1,7 +1,8 @@
 /* Temple of Febe: Cerus and his embodiments, who all use the same attacks */
 import type { Events, RawEffect } from "../replay/build/events.ts";
-import type { Actor, Cast, GroundShape, Link, Missile, OrbLook, StateTrack } from "../replay/model.ts";
-import { facingAt, positionAt } from "../replay/tracks.ts";
+import type { Actor, Cast, GroundShape, Link, Missile, OrbLook, StateTrack, StepTrack } from "../replay/model.ts";
+import { facingAt, positionAt, StepTrackBuilder } from "../replay/tracks.ts";
+import { mergeSpans } from "./phases/tools.ts";
 import { area, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -31,6 +32,13 @@ const GLUTTONY = 25677;
 const SPLIT = 69722;
 /** He and his embodiments */
 const EMBODIMENTS = new Set([CERUS, 25967, 26049, 26034, 25677, 25700, 25686]);
+
+/**
+ * The embodiments that stand there the whole fight are only seen around their casts. These are the lengths of those in ms,
+ * as some in the log are wrong. Drawing and stowing the weapon do not count.
+ */
+const EMBODIMENT_CASTS: Record<number, number> = { 26034: 6350, 25967: 13750, [GLUTTONY]: 13720, 25700: 3670, 25686: 7660, 26049: 8350 };
+const APPEARANCE = { before: 4000, after: 5000, weapon: [23284, 23285] };
 
 /** The wall starts to turn shortly after it appears and needs this long for a full circle. The second one is faster. */
 const WALL = { length: 2030, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
@@ -85,6 +93,31 @@ function statesOf(casts: Cast[]): StateTrack {
     states.names.push("");
   }
   return states;
+}
+
+/**
+ * When an embodiment of the whole fight is not there: while it cannot be targeted. Logs that do not have this
+ * show it from shortly before each cast until shortly after it, but not into the next split.
+ */
+function absenceOf(actor: Actor, splits: number[]): StepTrack {
+  const absent = new StepTrackBuilder();
+  const first = Math.min(0, actor.start);
+  absent.push(first, 1);
+  const { times, values } = actor.targetable;
+  if (times.length > 0) times.forEach((time, index) => absent.push(Math.max(first, time), 1 - values[index]));
+  else {
+    const casts = actor.casts.filter(({ skill }) => !APPEARANCE.weapon.includes(skill));
+    const spans = casts.map((cast) => {
+      const start = cast.start - APPEARANCE.before;
+      const split = splits.find((time) => time > start) ?? Infinity;
+      return { start: Math.max(first, start), end: Math.min(cast.start + EMBODIMENT_CASTS[actor.speciesId] + APPEARANCE.after, split) };
+    });
+    for (const { start, end } of mergeSpans(spans.filter(({ start, end }) => end > start))) {
+      absent.push(start, 0);
+      absent.push(end, 1);
+    }
+  }
+  return absent.build();
 }
 
 /** A wall from him to the edge that turns around him, and at first a warning where it will be */
@@ -266,13 +299,18 @@ export const cerus: EncounterModule = {
     addArrivals(context, addCaughtOrbs(context));
     const indicators = effectsOf(events, guidOf("TempleOfFebeEnviousGazeIndicator"));
     const walls = effectsOf(events, guidOf("TempleOfFebeEnviousGazeWall1"));
+    const boss = replay.actors.find(({ speciesId }) => speciesId === CERUS);
+    const splits = boss ? timesWith(boss, SPLIT) : [];
     for (const actor of replay.actors.filter(({ speciesId }) => EMBODIMENTS.has(speciesId))) {
       actor.states = statesOf(actor.casts);
       addWalls(actor, indicators(actor.speciesId, actor.start, actor.end), walls(actor.speciesId, actor.start, actor.end), replay.shapes, replay.links);
       addRage(actor, replay.shapes);
-      if (actor.speciesId !== CERUS) continue;
+      if (actor.speciesId !== CERUS) {
+        /* those of the whole fight are there from his first moment on, the ones to kill come later */
+        if (boss && Math.abs(actor.start - boss.start) < 1000) actor.absent = absenceOf(actor, splits.map(({ start }) => start));
+        continue;
+      }
       addSmashes(actor, replay.shapes);
-      const splits = timesWith(actor, SPLIT);
       actor.absent = { times: Int32Array.from(splits.flatMap(({ start, end }) => [start, end])), values: Float32Array.from(splits.flatMap(() => [1, 0])) };
     }
     for (const player of replay.actors.filter(({ kind }) => kind === "player")) {

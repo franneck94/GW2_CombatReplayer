@@ -8,7 +8,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Compare:** with a boss chosen on the start page, two logs of the same mode can be watched side by side from above, each with its own timeline and damage meter. A click on a player shows who it is.
 - **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.
-- **Start page:** kills with your fastest time or highest damage per second get a ★, and others a grade among your own kills, for damage, boons or mechanics. The logs are read once more for this.
+- **Start page:** kills with your fastest time or highest damage per second are marked as your personal best, with a clock for the time and the icon of your specialization for the damage, supports with their boon among themselves. Gold is the best of all your logs, blue only of the current patch. The logs are read once more for this.
 - **Statistics:** a chart of the kills and failures in each balance patch.
 - **Start page:** a button next to the settings deletes what was read from the logs and reads them all again, after asking.
 - **Statistics:** the specializations show only your own at first, with how often you played each. Untick "Only mine" for those of everyone.
@@ -17,8 +17,10 @@ What changed for each version of the GW2 Combat Replayer.
 - **Bosses:** new movements and looks, among them Slothasor, Matthias, Gorseval, Sabetha, Keep Construct, Xera and Sabir.
 - **Replay:** CM or LCM next to the boss, its health on the timeline, and the progress while the arena is built.
 - **Flames:** also shows the table of the Mechanics tab.
+- **Greer:** the sign of the game with 2 or 3 heads over a green circle, in place of the number.
 - **Greer:** the area of Infectious Rot and Plague Rot around a player is filled red.
 - **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
+- **Cerus:** in CM and Legendary CM the embodiments of the whole fight only show around their attacks.
 - **Cerus:** the large orbs in logs without missile data, such as older CM and LCM logs. These show only the orbs that somebody caught.
 - **Cerus:** a burst on him or an embodiment when a large orb reaches them and gives stacks. In older logs, an orb that nobody touched shows only this burst.
 - **Cerus:** the orbs in logs with missile data are clearly visible, the large ones apart from the small ones, and stop where they were caught instead of flying on to him.

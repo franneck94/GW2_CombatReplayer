@@ -62,7 +62,7 @@ The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then sh
 
 ![The start page with the bosses, the search and the list of logs](docs/screenshots/start.png)
 
-The logs are listed by day, with their mode, length and result. Search for a boss or a date, narrow the list with **Filters** (days, player, wings), hide failed fights or a mode, and click a log to watch it. Kills with your fastest time or your highest damage per second get a ★, and from 5 kills on, a log shows your best grade among your own kills, for damage, boons or mechanics; point at it for all of them. The ▸ shows who was in it. **Rescan logs**, next to the settings, deletes what was read from the logs and reads them all again, which can take a long time.
+The logs are listed by day, with their mode, length and result. Search for a boss or a date, narrow the list with **Filters** (days, player, wings), hide failed fights or a mode, and click a log to watch it. Kills with your fastest time or your highest damage per second are marked as your personal best, with a clock for the time and the icon of your specialization for the damage, supports with their boon among themselves. Gold is the best of all your logs, blue only of the current patch. The ▸ shows who was in it. **Rescan logs**, next to the settings, deletes what was read from the logs and reads them all again, which can take a long time.
 
 ## Bosses
 

@@ -110,6 +110,50 @@ describe("Cerus, orbs in logs with missiles", () => {
   });
 });
 
+describe("Cerus, the embodiments of the whole fight", () => {
+  const [ENVY, KILLABLE] = [2002, 2003];
+  const withEnvy = () =>
+    fight(1116)
+      .agent({ address: ENVY, name: "Embodiment of Envy", species: 25967 })
+      .move(START, ENVY, X - 800, Y, Z)
+      .event({ time: START + 20_000, source: ENVY, target: PLAYER, value: 5, iff: 1, skill: 69814 });
+  const absenceOf = (log: LogBuilder, species = 25967) => {
+    const { absent } = buildReplay(log.read()).actors.find(({ speciesId }) => speciesId === species)!;
+    return absent && Array.from(absent.times, (time, index) => [time, absent.values[index]]).slice(1);
+  };
+  /** A cast of which the log says that it took 50 ms */
+  const short = (from: number, skill = 69814): TestEvent[] => [
+    { time: START + from, source: ENVY, skill, activation: 1, value: 50, buffDamage: 50 },
+    { time: START + from + 50, source: ENVY, skill, activation: 3, value: 50, buffDamage: 50 },
+  ];
+  const targetable = (time: number, isOpen: boolean): TestEvent => ({ time: START + time, state: StateChange.Targetable, source: ENVY, target: isOpen ? 1 : 0 });
+
+  it("shows one only around its casts in logs without targetability", () => {
+    expect(absenceOf(withEnvy().event(...short(10_000), ...short(1000, 23284)))).toEqual([[6000, 0], [28_750, 1]]);
+  });
+
+  it("takes it away at the next split", () => {
+    const split = { time: START + 15_000, source: BOSS, target: BOSS, skill: 69722, buff: 1, value: 10_000, id: 69722 };
+    expect(absenceOf(withEnvy().event(...short(10_000), split))).toEqual([[6000, 0], [15_000, 1]]);
+  });
+
+  it("never shows one that does not cast", () => {
+    expect(absenceOf(withEnvy())).toEqual([]);
+  });
+
+  it("goes by targetability where the log has it", () => {
+    expect(absenceOf(withEnvy().event(...short(10_000), targetable(8000, true), targetable(12_000, false)))).toEqual([[8000, 0], [12_000, 1]]);
+  });
+
+  it("leaves those that come later alone", () => {
+    const log = fight(1116)
+      .agent({ address: KILLABLE, name: "Embodiment of Envy", species: 25967 })
+      .move(START + 5000, KILLABLE, X - 800, Y, Z)
+      .event({ time: START + 20_000, source: PLAYER, target: KILLABLE, value: 5, iff: 1, skill: 9137 });
+    expect(absenceOf(log)).toBeUndefined();
+  });
+});
+
 /* the arena has a border of its own */
 const bursts = <T extends { color: string }>(shapes: T[]) => shapes.filter(({ color }) => color === "#e0203c");
 

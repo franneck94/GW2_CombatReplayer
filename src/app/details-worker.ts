@@ -33,6 +33,8 @@ export interface LogDetail {
     dps: number;
     /** The Quickness or Alacrity given to the own subgroup, whichever is more, in percent */
     boons: number;
+    /** The buff of those `boons`, undefined if none was given */
+    boon?: number;
     /** How often hit or chosen by a mechanic, undefined if the fight has none */
     mechanics?: number;
   };
@@ -81,13 +83,15 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
     const given = replay.boons?.filter((sum) => sum.player === recorder?.id && sum.group === recorder.subgroup) ?? [];
     /* amounts like CC are not something that happens to a player */
     const counted = replay.mechanics?.filter((mechanic) => !mechanic.isAmount) ?? [];
+    const most = given.map((sum) => ({ buff: sum.buff, share: generationAt(sum, replay.end) * 100 })).sort((a, b) => b.share - a.share)[0];
     const own = recorder
       ? {
           account: recorder.account.replace(/^:/, ""),
           spec: recorder.spec,
           profession: recorder.profession,
           dps: damage ? Math.round(perSecond(damageAt(damage, replay.end, "boss"), replay.end)) : 0,
-          boons: Math.max(0, ...given.map((sum) => generationAt(sum, replay.end) * 100)),
+          boons: most?.share ?? 0,
+          boon: most?.share ? most.buff : undefined,
           mechanics: counted.length ? counted.reduce((sum, { events }) => sum + events.filter((event) => event.player === recorder.id).length, 0) : undefined,
         }
       : undefined;

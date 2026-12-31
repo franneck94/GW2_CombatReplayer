@@ -1,4 +1,4 @@
-import { encounters, iconUrl, PROFESSION_COLORS, speciesIcons, specIcon } from "../data/index.ts";
+import { buffs, encounters, iconUrl, PROFESSION_COLORS, speciesIcons, specIcon } from "../data/index.ts";
 import { hasFlameRules } from "../flames/domain.ts";
 import { element, formatTime, icon, setText } from "../hud/dom.ts";
 import { BossPanel } from "./boss-panel.ts";
@@ -11,6 +11,7 @@ import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type 
 import { buildSettings, loadSettings } from "./settings.ts";
 import { StatisticsView } from "./statistics-view.ts";
 import { standingsOf, type Standing } from "./statistics.ts";
+import patches from "../data/patches.json" with { type: "json" };
 import { Uploads } from "./uploads.ts";
 
 /** The latest days are open until they have this many logs, older ones are closed */
@@ -80,15 +81,29 @@ function buildSquad(players: LogPlayer[]): HTMLElement[] {
   });
 }
 
-/** The records of a kill and its best grade, the others are in the tooltip */
-function buildStanding({ isFastest, isMostDps, grades }: Standing): HTMLElement[] {
-  const top = (share: number) => `top ${Math.max(1, Math.round(share * 100))} %`;
-  const records = [...(isFastest ? ["★ Time"] : []), ...(isMostDps ? ["★ DPS"] : [])].map((text) => element("span.record", text));
-  if (grades.length === 0) return records;
-  const best = grades.reduce((a, b) => (b.share < a.share ? b : a));
-  const grade = element("span.grade", `${best.name} ${top(best.share)}`);
-  grade.title = ["Compared with your own kills of this boss in this mode:", ...grades.map(({ name, share, kills }) => `${name}: ${top(share)} of ${kills}${name === "Mechanics" ? " (fewer hits and picks are better)" : " with this specialization"}`)].join("\n");
-  return [...records, grade];
+/** The records of a kill among your own logs, of all of them or else of the current patch. The grades of `Standing` are not shown for now. */
+function buildStanding(standing: Standing, own: { spec: string; profession: string } | undefined): HTMLElement[] {
+  const record = (isBest: boolean | undefined, isPatchBest: boolean | undefined, marks: (Node | string)[], kind: string, title: string) => {
+    if (!isBest && !isPatchBest) return undefined;
+    const notes = [kind, isBest ? "" : "Patch"].filter(Boolean).join(", ");
+    const badge = element(isBest ? "span.record" : "span.record.patch-record", ...marks, `Personal best${notes && ` (${notes})`}`);
+    badge.title = `${title} among your own kills of this boss in this mode${isBest ? "" : " since the current patch"}`;
+    return badge;
+  };
+  const { support } = standing;
+  /* a record of all specializations says more than that of the one that was played */
+  const dps =
+    (support === undefined ? record(standing.isMostDpsOfAll, standing.isPatchMostDpsOfAll && !standing.isMostDps, own ? [icon(specIcon(own.spec, own.profession))] : [], "All specs", "Your highest damage per second with any specialization") : undefined) ??
+    (own &&
+      record(
+        standing.isMostDps,
+        standing.isPatchMostDps,
+        [icon(specIcon(own.spec, own.profession)), ...(support === undefined ? [] : [icon(iconUrl(buffs[support]?.icon))])],
+        support === undefined ? "" : "Support",
+        `Your highest damage per second as ${own.spec}${support === undefined ? "" : ` giving ${buffs[support]?.name}`}`,
+      ));
+  const badges = [record(standing.isFastest, standing.isPatchFastest, ["\u23f1 "], "", "Your fastest kill"), dps].filter((badge) => badge !== undefined);
+  return badges.length ? [element("span.records", ...badges)] : [];
 }
 
 export interface OpenActions {
@@ -314,7 +329,7 @@ export class OpenScreen {
         return detail ? [{ bossName: log.bossName, path: log.path, date: log.date, detail }] : [];
       });
     const read = readOf(found);
-    this.standings = new Map([...standingsOf(readOf(this.logs))].map(([log, standing]) => [log.path!, standing]));
+    this.standings = new Map([...standingsOf(readOf(this.logs), patches.at(-1)![0])].map(([log, standing]) => [log.path!, standing]));
     if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length), this.hideFailed && this.modes.size > 0);
     else this.boss.root.hidden = true;
     if (!isList) {
@@ -395,7 +410,7 @@ export class OpenScreen {
     const length = element("span.length");
     length.title = "Length of the fight";
     const standing = this.standings.get(log.path);
-    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.bossName), ...(standing ? buildStanding(standing) : []), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
+    const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.bossName), ...(standing ? buildStanding(standing, this.details.peek(log)?.own) : []), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
     this.details.ask(log, (detail) => {
       if (!detail) return;
       const { mode: name, length: milliseconds, isKill } = detail;

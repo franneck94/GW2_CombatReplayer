@@ -554,9 +554,27 @@ button.primary:hover {
   white-space: nowrap;
 }
 
+.log .records {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
 .log .record {
   color: var(--gold);
   font-weight: 700;
+  text-transform: uppercase;
+}
+
+.log .record .icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
+.log .patch-record {
+  color: #8fc7ff;
 }
 
 .log .grade {

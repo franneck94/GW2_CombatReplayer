@@ -207,7 +207,7 @@ describe("Greer", () => {
     const log = fight(26725, -3000).event(known(1, "3E7B9E8C7FFF3A42B02F8FE8E5AC4709"), known(2, "BC9F7038322C6B4DBD8C4C4F8B68EE70"), green(1, 1000), gone(1, 3000), green(2, 4000), gone(2, 6000));
     const { shapes, actors } = buildReplay(log.read());
     const player = actors.find((actor) => actor.kind === "player")!;
-    expect(player.marks).toMatchObject([{ start: 4000, end: 6000, symbol: "three" }, { start: 1000, end: 3000, symbol: "two" }]);
+    expect(player.marks).toMatchObject([{ start: 4000, end: 6000, symbol: "greenThree" }, { start: 1000, end: 3000, symbol: "greenTwo" }]);
     expect(shapes.filter((shape) => shape.anchor === player.id)).toMatchObject([1000, 4000].map((start) => ({ start, size: [240], opacity: 1, isGrowing: true })));
   });
 

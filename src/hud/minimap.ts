@@ -146,6 +146,7 @@ export class Minimap {
     this.drawLinks(time, views);
     this.drawOrbs(time);
     this.places = [];
+    if (this.showsAll) for (const view of views) if (view.actor.role === "add" && view.actor.kind === "npc" && view.actor.side === "enemy") this.drawAdd(view, height);
     for (const id of bosses) this.drawEnemy(views[id], height);
     for (const view of views) if (view.actor.kind === "player" && view.actor.id !== selected) this.drawPlayer(view, time, height, false);
     if (views[selected]?.actor.kind === "player") this.drawPlayer(views[selected], time, height, true);
@@ -270,7 +271,42 @@ export class Minimap {
     context.closePath();
     context.fill();
     context.stroke();
+    if (this.showsAll) this.drawFacing(x, y, view.place.facing, 7 * this.grow, "#ffffff");
     context.globalAlpha = 1;
+  }
+
+  /** A dot, so that it is not taken for the boss */
+  private drawAdd(view: Dot, height: number): void {
+    if (!view.place.isVisible) return;
+    const { context } = this;
+    const [x, y] = this.place(view);
+    context.globalAlpha = Math.abs(view.place.position.y - height) > SAME_LEVEL ? 0.3 : view.isPresent ? 1 : 0.5;
+    context.fillStyle = "#ff9a1f";
+    context.strokeStyle = "#2a1405";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(x, y, 4 * this.grow, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    this.drawFacing(x, y, view.place.facing, 4 * this.grow, "#ff9a1f");
+    context.globalAlpha = 1;
+  }
+
+  /** A tip in front of the mark, to where it looks */
+  private drawFacing(x: number, y: number, facing: number, radius: number, color: string): void {
+    const { context } = this;
+    context.save();
+    context.translate(x, y);
+    context.rotate(-facing);
+    context.fillStyle = color;
+    context.beginPath();
+    context.moveTo(radius * 1.9, 0);
+    context.lineTo(radius * 0.9, radius * 0.55);
+    context.lineTo(radius * 0.9, -radius * 0.55);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.restore();
   }
 
   private drawPlayer(view: Dot, time: number, height: number, isSelected: boolean): void {

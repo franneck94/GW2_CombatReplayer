@@ -1,5 +1,5 @@
 /* A sign above the head of somebody: the large arrow that the game shows for the target of an attack, a small shard or orb. It can be seen through everything. */
-import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, Vector2, type BufferGeometry, type Camera } from "three";
+import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2, type BufferGeometry, type Camera } from "three";
 import type { Actor, HeadMark } from "../../replay/model.ts";
 import type { ActorPlace } from "./skill-lights.ts";
 
@@ -74,16 +74,41 @@ const DIGIT_SCALE = 0.65;
 
 const digitGeometry = (digit: keyof typeof DIGITS) => new ShapeGeometry(new Shape(DIGITS[digit].map(([x, y]) => new Vector2(x, y)))).translate(-0.25, -0.4, 0).scale(DIGIT_SCALE, DIGIT_SCALE, 1).translate(0, DISC, 0);
 
+/**
+ * The sign of the game over a green circle: a ring with three arrows that point in, and as many heads as players have to stand in it.
+ * About 1.3 m high.
+ */
+function greenShapes(heads: number): Shape[] {
+  const [middle, outer, inner] = [0.55, 0.55, 0.45];
+  const ring = new Shape().absarc(0, middle, outer, 0, Math.PI * 2, false) as Shape;
+  ring.holes.push(new Path().absarc(0, middle, inner, 0, Math.PI * 2, true));
+  /* from the top, the left and the right */
+  const arrows = [0, Math.PI / 2, -Math.PI / 2].map((turn) => {
+    const at = (x: number, y: number) => new Vector2(x, y).rotateAround(new Vector2(), turn).add(new Vector2(0, middle));
+    return new Shape([at(0, 0.34), at(0.23, 0.7), at(-0.23, 0.7)]);
+  });
+  const [size, apart] = heads === 2 ? [1, 0.3] : [0.8, 0.24];
+  const players = Array.from({ length: heads }, (_, index) => {
+    const x = (index - (heads - 1) / 2) * apart;
+    const head = new Shape().absarc(x, middle + 0.07 * size, 0.08 * size, 0, Math.PI * 2, false) as Shape;
+    const shoulders = new Shape().absarc(x, middle - 0.16 * size, 0.13 * size, 0, Math.PI, false) as Shape;
+    return [head, shoulders];
+  });
+  return [ring, ...arrows, ...players.flat()];
+}
+
 export class HeadMarks {
   readonly group = new Group();
   private readonly shapes: Record<NonNullable<HeadMark["symbol"]> | "arrow", BufferGeometry>;
   /** Behind a number, as an edge around it would close its gaps */
   private readonly disc = new CircleGeometry(DISC, 32).translate(0, DISC, 0);
+  /** Behind the sign of a green circle, dark as in the game */
+  private readonly greenDisc = new CircleGeometry(0.57, 32).translate(0, 0.55, 0);
   private readonly signs: { actor: number; marks: HeadMark[]; sign: Group; back: Mesh; front: Mesh; color: MeshBasicMaterial }[];
 
   constructor(actors: Actor[]) {
     const [arrow, shard] = [new ShapeGeometry(arrowShape()), new ShapeGeometry(shardShape())];
-    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()), orb: new ShapeGeometry(orbShape()), one: digitGeometry("one"), two: digitGeometry("two"), three: digitGeometry("three"), four: digitGeometry("four"), five: digitGeometry("five") };
+    this.shapes = { arrow, shard, tank: new ShapeGeometry(diamondShape()), stun: new ShapeGeometry(starShape()), orb: new ShapeGeometry(orbShape()), one: digitGeometry("one"), two: digitGeometry("two"), three: digitGeometry("three"), four: digitGeometry("four"), five: digitGeometry("five"), greenTwo: new ShapeGeometry(greenShapes(2)), greenThree: new ShapeGeometry(greenShapes(3)) };
     const layer = { depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
     const edge = new MeshBasicMaterial({ ...layer, color: "#06240c" });
     this.signs = actors.flatMap(({ id, marks }) => {
@@ -109,14 +134,17 @@ export class HeadMarks {
       const symbol = mark.symbol ?? "arrow";
       const isNumber = symbol in DIGITS;
       front.geometry = this.shapes[symbol];
-      back.geometry = isNumber ? this.disc : front.geometry;
+      const isGreen = symbol === "greenTwo" || symbol === "greenThree";
+      /* what has its own disc behind it needs no edge */
+      const isOnDisc = isNumber || isGreen;
+      back.geometry = isNumber ? this.disc : isGreen ? this.greenDisc : front.geometry;
       /* the edge around the sign: the small shard needs a relatively wider one */
-      const [wide, high] = isNumber ? [1, 1] : symbol === "shard" ? [1.4, 1.22] : [1.24, 1.14];
+      const [wide, high] = isOnDisc ? [1, 1] : symbol === "shard" ? [1.4, 1.22] : [1.24, 1.14];
       back.scale.set(wide, high, 1);
-      back.position.y = isNumber ? 0 : symbol === "shard" ? -0.08 : -0.1;
+      back.position.y = isOnDisc ? 0 : symbol === "shard" ? -0.08 : -0.1;
       const size = Math.max(1, place.position.distanceTo(camera.position) / NEAR);
       /* the arrow points at somebody and moves, the shard only stays with who carries it */
-      const above = symbol === "arrow" ? HEIGHT + (BOB * Math.sin(time / 180)) / size : isNumber ? NUMBER_HEIGHT : symbol === "tank" ? TANK_HEIGHT : SHARD_HEIGHT;
+      const above = symbol === "arrow" ? HEIGHT + (BOB * Math.sin(time / 180)) / size : isOnDisc ? NUMBER_HEIGHT : symbol === "tank" ? TANK_HEIGHT : SHARD_HEIGHT;
       sign.position.copy(place.position).y += place.height + above * size;
       sign.scale.setScalar(size);
       sign.quaternion.copy(camera.quaternion);

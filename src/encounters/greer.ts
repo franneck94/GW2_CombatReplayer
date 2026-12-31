@@ -48,7 +48,7 @@ const ARROW = { color: "#ffb000", start: 170, width: 200, head: 300, spacing: 17
 /** The walls of the cages and of the ripples, as the effects draw them. They are vines. */
 const WALL = { color: "#dcff00", size: [200, 100], vines: "#5c7a1e" };
 /** Eruption of Rot: so many players have to stand in the circle around the one who has it. The effect tells how many. */
-const GREENS: Record<string, "two" | "three"> = { GreerEruptionOfRotGreen: "two", GreerEruptionOfRotGreen2: "two", GreerEruptionofRotGreen3: "three" };
+const GREENS: Record<string, "greenTwo" | "greenThree"> = { GreerEruptionOfRotGreen: "greenTwo", GreerEruptionOfRotGreen2: "greenTwo", GreerEruptionofRotGreen3: "greenThree" };
 /** Filled from the start. The growing part of the circle still shows when it goes off. */
 const GREEN = { color: "#12b83a", opacity: 1 };
 /** Infectious Rot and Plague Rot: a filled circle, as whoever walks into it gets the rot too. */

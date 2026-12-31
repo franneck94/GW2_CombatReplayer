@@ -63,6 +63,9 @@ export function encountersOf(logs: StatisticsLog[]) {
   return [...encounters.values()];
 }
 
+/** As the patches are dated, in the time of this computer */
+const dayOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
 /**
  * Kills and failures by balance patch, from the patch of the oldest log to that of the newest, also those without logs.
  * `patches` are the first day and the name of each, the oldest one first.
@@ -71,7 +74,7 @@ export function patchesOf(logs: StatisticsLog[], patches: string[][]) {
   const counts = patches.map(([, name]) => ({ name, kills: 0, failures: 0 }));
   for (const { date, detail } of logs) {
     if (!date) continue;
-    const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const day = dayOf(date);
     const patch = counts[patches.findLastIndex(([from]) => from <= day)];
     if (patch) patch[detail.isKill ? "kills" : "failures"]++;
   }
@@ -136,14 +139,22 @@ const BOON_ROLE = 10;
 export interface Standing {
   /** The fastest kill of this boss in this mode */
   isFastest?: boolean;
-  /** The most damage per second of the kills of this boss in this mode with this specialization */
+  /** The most damage per second of the kills of this boss in this mode with this specialization, supports apart by their boon */
   isMostDps?: boolean;
+  /** The same with any specialization */
+  isMostDpsOfAll?: boolean;
+  isPatchMostDpsOfAll?: boolean;
+  /** The same among the kills since the current patch */
+  isPatchFastest?: boolean;
+  isPatchMostDps?: boolean;
+  /** The buff that was given, if `isMostDps` and `isPatchMostDps` are those of a support */
+  support?: number;
   /** Among the own kills that compare, the share that is at least this good, from 0 to 1 */
   grades: { name: "DPS" | "Boons" | "Mechanics"; share: number; kills: number }[];
 }
 
-/** Records and grades of the kills, compared only with the other logs that are given */
-export function standingsOf(logs: StatisticsLog[]): Map<StatisticsLog, Standing> {
+/** Records and grades of the kills, compared only with the other logs that are given. `patchStart` is the first day of the current patch. */
+export function standingsOf(logs: StatisticsLog[], patchStart: string): Map<StatisticsLog, Standing> {
   const kills = logs.filter(({ detail }) => detail.isKill);
   const standings = new Map(kills.map((log) => [log, { grades: [] } as Standing]));
   /* `valueOf` is higher for better, undefined to leave a log out. `use` gets how many are better. */
@@ -163,9 +174,17 @@ export function standingsOf(logs: StatisticsLog[]): Map<StatisticsLog, Standing>
   const grade = (name: Standing["grades"][number]["name"]) => (standing: Standing, better: number, count: number) => {
     if (count >= GRADED_KILLS) standing.grades.push({ name, share: (better + 1) / count, kills: count });
   };
+  const supportOf = ({ detail: { own } }: StatisticsLog) => (own && own.boons >= BOON_ROLE ? own.boon : undefined);
+  const role = (log: StatisticsLog) => (log.detail.own ? `${spec(log)}|${supportOf(log) ?? ""}` : undefined);
+  for (const [log, standing] of standings) if (supportOf(log) !== undefined) standing.support = supportOf(log);
   /* the only kill is not a record */
   rank(boss, ({ detail }) => -detail.length, (standing, better, count) => (standing.isFastest = better === 0 && count > 1));
-  rank(spec, ({ detail }) => detail.own?.dps, (standing, better, count) => (standing.isMostDps = better === 0 && count > 1));
+  rank(role, ({ detail }) => detail.own?.dps, (standing, better, count) => (standing.isMostDps = better === 0 && count > 1));
+  const inPatch = (keyOf: typeof spec) => (log: StatisticsLog) => (log.date && dayOf(log.date) >= patchStart ? keyOf(log) : undefined);
+  rank(inPatch(boss), ({ detail }) => -detail.length, (standing, better, count) => (standing.isPatchFastest = better === 0 && count > 1));
+  rank(inPatch(role), ({ detail }) => detail.own?.dps, (standing, better, count) => (standing.isPatchMostDps = better === 0 && count > 1));
+  rank(boss, ({ detail }) => detail.own?.dps, (standing, better, count) => (standing.isMostDpsOfAll = better === 0 && count > 1));
+  rank(inPatch(boss), ({ detail }) => detail.own?.dps, (standing, better, count) => (standing.isPatchMostDpsOfAll = better === 0 && count > 1));
   rank(spec, ({ detail }) => detail.own?.dps, grade("DPS"));
   rank(spec, ({ detail }) => (detail.own && detail.own.boons >= BOON_ROLE ? detail.own.boons : undefined), grade("Boons"));
   rank(boss, ({ detail }) => (detail.own?.mechanics === undefined ? undefined : -detail.own.mechanics), grade("Mechanics"));
