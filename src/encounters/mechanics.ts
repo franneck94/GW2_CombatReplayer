@@ -531,8 +531,8 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   ],
   Sabir: [
     { name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges },
-    /* the buff of the one who is carried by the wind */
-    { name: "Updrafts", title: "Rode a wind up", find: gained([56159]) },
+    /* the buff of the one who is caught by a tornado, not by the winds between the platforms */
+    { name: "Updrafts", title: "Took a tornado in the fight", find: gained([56305]) },
   ],
   Adina: [
     { name: "Blind", title: "Blinded (Radiant Blindness)", find: gained([56593]) },

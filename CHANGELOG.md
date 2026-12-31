@@ -14,7 +14,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Greer:** the Mechanics tab counts how often each player got the red circle that spreads (Corona).
 - **Deimos:** the damage numbers of the last phase, and of other very tall targets, are no longer hidden at the top of the screen.
 - **Keep Construct:** it is gone while the three green circles are there.
-- **Sabir:** the Mechanics tab counts the updrafts that each player rode.
+- **Sabir:** the Mechanics tab counts the tornadoes that each player took.
 - **Sabir:** there is a platform under every wind, and the pillar that is not in the game is gone.
 - **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.
 
