@@ -536,7 +536,6 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Sacrif.", title: "Sacrificed", find: gained([SACRIFICE]) },
     { name: "Tornado", title: "Hit by a fire tornado (Fiery Vortex)", find: hitBy([34466], 2000) },
     { name: "Spirits", title: "Walked into a spirit (Surrender)", find: hitBy([34413], 1000) },
-    { name: "Poison", title: "Hit by the poison of another player (Corruption)", find: fromOthers(34473, 34416) },
     { name: "Bombed", title: "Hit by the bomb of another player (Zealous Benediction)", find: fromOthers(34528, 34511) },
   ],
   Cairn: [{ name: "Lifted", title: "Lifted by a green circle, without stability", find: hitBy(CAIRN_GREENS, 1500, withoutStability) }, { name: "Greens", title: "Stood in a green circle when it triggered", find: greensTaken(greensOf) }, { name: "Ported", title: "Teleported (Displacement)", find: hitBy([DISPLACEMENT], 500) }],

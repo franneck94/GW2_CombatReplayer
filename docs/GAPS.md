@@ -6,7 +6,7 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Reported on 31 December
 
-- **Mursaat Overseer:** the blue field mechanic is not shown. It is not clear which one is meant: the replay draws the protect bubble, and the checked log has only one.
+- **Mursaat Overseer:** in CM, the tile that lights up blue and has to be stood on is not shown. CM logs have no effect, gadget state or hit for it that could be found. A log with the time of a blue tile, and a picture of it, are needed.
 
 ## Causes shared by many effects
 
