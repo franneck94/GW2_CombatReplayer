@@ -175,7 +175,7 @@ The bursts are marks on the timeline and not phases of their own, so they do not
 3. **Shielded Dhuum**: at 10%, until he can be damaged again
 4. **Ritual**: the last 10%
 
-In the second row, **Soul Split 1**, **Soul Split 2**, and so on: only while the soul of a player is away, about 10 to 15 seconds each. The first one is 35 seconds after the start, already in the Pre Event, and then one follows every 30 seconds until the shield. The suck in (Cataclysmic Cycle) is a mark on the timeline, not a phase.
+In the second row, **Soul Split 1**, **Soul Split 2**, and so on: at each suck in, from when the souls of all players are split off until the last one has their own soul back, 10 seconds at most. The players who go up to collect souls every 30 seconds are not a soul split. The suck in (Cataclysmic Cycle) is a mark on the timeline, not a phase.
 
 ## Raid wing 6: Mythwright Gambit
 

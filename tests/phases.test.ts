@@ -102,24 +102,18 @@ describe("phases of the raids", () => {
     expect(phasesOf(log)).toEqual([["Pre-Breakbar 1", 0, 20_000], ["Howling Death 1", 20_000, 25_000], ["Final", 25_000, 60_000]]);
   });
 
-  it("have the soul splits of Dhuum for as long as a soul is away", () => {
+  it("have the soul splits of Dhuum until the last player has their soul back, but not those who collect souls", () => {
     const other = 1001;
-    const split = (player: number, from: number, to: number) => [
-      { time: START + from, source: player, target: player, skill: 48281, buff: 1, id: from, value: 15_000 },
-      { time: START + to, source: player, target: player, skill: 48281, buff: 1, id: from, buffRemove: 1, value: 15_000 },
+    const lost = (player: number, skill: number, from: number, to: number) => [
+      { time: START + from, source: player, target: player, skill, buff: 1, id: from, value: 10_000 },
+      { time: START + to, source: player, target: player, skill, buff: 1, id: from, buffRemove: 1, value: 10_000 },
     ];
     const log = fight(19450, [[0, 100]])
       .agent({ address: other, name: "Other", profession: 1, elite: 0 })
-      .event(...split(PLAYER, 5000, 9000), ...split(PLAYER, 20_000, 26_000), ...split(other, 20_000, 28_500), ...split(PLAYER, 35_000, 39_000))
+      .event(...lost(PLAYER, 48281, 5000, 9000), ...lost(PLAYER, 48773, 20_000, 24_000), ...lost(other, 48773, 20_000, 28_500))
       .cast(START + 30_000, START + 31_000, BOSS, 47396)
       .cast(START + 40_000, START + 41_000, BOSS, 47304);
-    expect(phasesOf(log)).toEqual([
-      ["Dhuum Fight", 0, 30_000],
-      ["Shielded Dhuum", 30_000, 40_000],
-      ["Ritual", 40_000, 60_000],
-      ["Soul Split 1", 5000, 9000],
-      ["Soul Split 2", 20_000, 28_500],
-    ]);
+    expect(phasesOf(log)).toEqual([["Dhuum Fight", 0, 30_000], ["Shielded Dhuum", 30_000, 40_000], ["Ritual", 40_000, 60_000], ["Soul Split 1", 20_000, 28_500]]);
   });
 
   it("name the arm phases of the Amalgamate after the arm that can be damaged", () => {

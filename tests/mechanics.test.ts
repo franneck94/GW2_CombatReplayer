@@ -73,6 +73,12 @@ describe("mechanics", () => {
     expect(counted(buildReplay(fight(19450, 0).event(...picks).read())).Echo).toBeUndefined();
   });
 
+  it("counts a shackle of Dhuum once for both players, whatever its steps", () => {
+    const chain = (skill: number, time: number) => ({ ...gain(OTHER, skill, time, 30_000), source: PLAYER });
+    const log = fight(19450, 0).event(chain(47335, 2000), chain(48591, 4000), chain(48042, 5000), chain(47335, 20_000));
+    expect(counted(buildReplay(log.read())).Shackles).toEqual([[2000, 0], [2000, 1], [20_000, 0], [20_000, 1]]);
+  });
+
   it("has nothing to count in a fight without such mechanics", () => {
     expect(buildReplay(fight(17172, 0).read()).mechanics).toBeUndefined();
   });

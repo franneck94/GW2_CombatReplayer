@@ -8,6 +8,7 @@ import type { RawHit } from "../replay/build/events.ts";
 import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mechanic } from "../replay/model.ts";
 import { indexAt, positionAt, valueAt } from "../replay/tracks.ts";
 import { greensOf } from "./cairn.ts";
+import { SHACKLES } from "./hall-of-chains.ts";
 import { MUSHROOM_HEALTH, MUSHROOM_SIZE } from "./salvation-pass.ts";
 import { greensOfGuardian, PRISON } from "./spirit-vale.ts";
 import { findGadgets, timesIn, timesWith } from "./tools.ts";
@@ -233,6 +234,18 @@ const ECHOS_PICKUP = 49125;
 
 export const pickedUp: Rule = (context) =>
   context.events.agents.agents.some((agent) => agent.kind === "npc" && agent.speciesId === ENDERS_ECHO) ? gained([ECHOS_PICKUP], 3000)(context) : undefined;
+
+/** Longer than the steps of one shackle are apart, while the next one comes 30 s later */
+const SAME_SHACKLE = 10_000;
+
+/** Both players who are chained together count. */
+const shackled: Rule = ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = events.buffApplies
+    .filter(({ buff }) => SHACKLES.includes(buff))
+    .flatMap(({ time, source, target }) => [actorOf(source), actorOf(target)].filter(isPlayer).map((player) => ({ time, player: player.id, amount: 1 })));
+  return once(found, SAME_SHACKLE);
+};
 
 /* ---------------------------------------------------------------- Samarog */
 
@@ -501,6 +514,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   ],
   Dhuum: [
     { name: "Bombs", title: "Got the bomb (Arcing Affliction)", find: gained([47646]) },
+    { name: "Shackles", title: "Chained to another player (Soul Shackle)", find: shackled },
     { name: "Echo", title: "Picked up by Ender's Echo", find: pickedUp },
   ],
   TwinLargos: [

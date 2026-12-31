@@ -43,7 +43,7 @@ const SPLIT = { before: 600, duration: 1600, radius: 110, width: 34, color: "#7d
 /** It walks through the hall and picks up whoever gets too near. The radius is from Elite Insights. */
 const ECHO = { species: 19628, radius: 120, pickup: 49125, color: "#5cffc8" };
 /** Two players who are chained together, in three steps */
-const SHACKLES = [47335, 48591, 48042];
+export const SHACKLES = [47335, 48591, 48042];
 /** The player whom a messenger follows gives it this buff. */
 const MESSENGER = { fixate: 47702, color: "#ff5a4a" };
 /** At the end of a Cataclysmic Cycle each player has to get back their own soul (a gadget of that player) before this runs out. */
@@ -122,7 +122,7 @@ function addBombs(replay: Replay): void {
 }
 
 /** Smoke where the body is left, and a strand from there to the soul that flies up, and the other way around when it comes back */
-function addSoulSplits(replay: Replay): void {
+function addSpirits(replay: Replay): void {
   const place = { x: 0, y: 0, z: 0 };
   for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
     for (const { start, end } of timesWith(player, MORTAL_COIL)) {
@@ -188,6 +188,6 @@ export const dhuum: EncounterModule = {
     addMessengerLinks(context);
     addOwnSouls(context);
     /* the last one, as it sorts the links */
-    addSoulSplits(replay);
+    addSpirits(replay);
   },
 };

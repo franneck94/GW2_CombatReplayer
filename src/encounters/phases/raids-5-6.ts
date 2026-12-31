@@ -35,12 +35,12 @@ const soullessHorror: PhaseRule = ({ replay }, boss) => {
 };
 
 const [MAJOR_SOUL_SPLIT, VULNERABLE_AGAIN] = [47396, 47304];
-/** Somebody whose soul was split off has this. */
-const MORTAL_COIL = 48281;
+/** Hastened Demise: at a Cataclysmic Cycle everybody has this until they have their own soul back. Mortal Coil is another thing, for those who collect souls above the arena. */
+const SOUL_LOST = 48773;
 /** Dhuum is invulnerable until the events before him are done, which takes at least this long. */
 const MIN_EVENTS = 115_000;
 
-/** The events before him, the fight down to 10 %, then his shield and the ritual, and next to them each time that a soul is split off */
+/** The events before him, the fight down to 10 %, then his shield and the ritual, and next to them each time that the souls are split off */
 const dhuum: PhaseRule = ({ replay }, boss) => {
   const events = timesWith(boss, DETERMINED).find(({ start, end }) => start < 1000 && end > MIN_EVENTS && end < replay.end);
   const start = events?.end ?? Math.max(0, boss.start);
@@ -56,9 +56,7 @@ const dhuum: PhaseRule = ({ replay }, boss) => {
     replay.end,
   );
 
-  /* A soul is away for about 10 seconds, and the next one leaves 30 seconds after it. Two can leave at once, and with the shield all do. */
-  const splits = mergeSpans(replay.actors.filter((actor) => actor.kind === "player").flatMap((player) => timesWith(player, MORTAL_COIL)))
-    .filter((split) => split.start < (shield ?? replay.end))
+  const splits = mergeSpans(replay.actors.filter((actor) => actor.kind === "player").flatMap((player) => timesWith(player, SOUL_LOST)))
     .map((split, index) => ({ name: `Soul Split ${index + 1}`, start: split.start, end: Math.min(split.end, replay.end) }));
   return [...mains, ...isExtra(splits)];
 };
