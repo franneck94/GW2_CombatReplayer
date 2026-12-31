@@ -336,22 +336,27 @@ const IMPACT = 31875;
 /** When the blow lands, in seconds since the cast started, as in the logs */
 const LANDS = 1.2;
 /** How far he rears up, as an angle. Much higher, and the tentacles on his back go through the floor. */
-const REAR = 0.23;
-/** How far his trunk drops as the blow lands */
-const DROP = 0.12;
+const REAR = 0.5;
+/** How far his arms swing up in front of him, on top of the rearing. It has to be seen from a camera right next to him. */
+const RAISE = 1.7;
+/** How far his trunk drops as the blow lands. Much further, and the roots below him go through the floor. */
+const DROP = 0.2;
+/** How far his arms are lifted halfway up and down, or their elbows and tentacles go through the floor there */
+const LIFT = 0.5;
+/** When the arms start to come down. A short fall looks hard. */
+const FALLS = LANDS - 0.22;
 
 /** The seconds since the cast started, and a share that goes to 0 before the cast ends, so that one that ends early leaves no jump */
 function impact({ pose: { action } }: Moment): [since: number, share: number] {
   if (action?.skill !== IMPACT || !action.since) return [0, 0];
   const left = action.since / action.progress - action.since;
-  return [action.since, limit(left / 0.2)];
+  return [action.since, rise(0, 0.2, left)];
 }
 
 /** How high he has reared up, from 0 to 1 */
 function reared(moment: Moment): number {
   const [since, share] = impact(moment);
-  const slam = LANDS - 0.3;
-  return share * (since < slam ? rise(0, slam, since) : 1 - limit((since - slam) / 0.3) ** 2);
+  return share * (since < FALLS ? rise(0, FALLS - 0.15, since) : 1 - rise(0, 1, limit((since - FALLS) / (LANDS - FALLS)) ** 2));
 }
 
 /** 1 as the blow lands, and back to 0 as he gets up again */
@@ -370,10 +375,11 @@ const stampingLeg = (side: 1 | -1): Motion => (part, moment) => {
 };
 /** Instead of the strike of a skill */
 const stampingArm = (side: 1 | -1): Motion => (part, moment) => {
-  part.position.y = landed(moment) * DROP;
+  const raised = reared(moment);
+  part.position.y = landed(moment) * DROP + raised * (1 - raised) * LIFT;
   if (moment.pose.action?.skill === IMPACT) {
-    part.rotation.x = -reared(moment) * 0.6;
-    part.rotation.z = side * reared(moment) * 0.25;
+    part.rotation.x = -raised * RAISE;
+    part.rotation.z = side * raised * 0.3;
     return;
   }
   const height = stamp(moment, side > 0 ? 0.5 : 0);
