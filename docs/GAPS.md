@@ -36,7 +36,6 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 
 ### Raids
 
-- **Cairn (CM), countdown:** buff 38098 (10 stacks, one per second, then a forced dash) is not shown. `player.countdowns` can hold it.
 - **Samarog (CM), Spear Return:** the warning `E4ECA9E294BDAC46A18ABC7537E21332` (138 at once, 2 s) is not drawn.
 - **Samarog:** fixation tethers and the stun area of Anguished Bolt (Guldhem) are missing.
 - **Keep Construct (CM), border:** the outer edge that pulses for the whole fight is missing. Its radius (about 1000–1100) is a guess and has to be measured.

@@ -1,6 +1,6 @@
 /* Cairn: green circles at places that are the same in every fight, his dashes between them, the sweep of his arm and his rings of crystals */
 import type { Actor } from "../replay/model.ts";
-import { facingAt } from "../replay/tracks.ts";
+import { buffAt, facingAt } from "../replay/tracks.ts";
 import { area, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -36,6 +36,9 @@ const ORBITAL_SWEEP = { skill: 37631, warning: 1400, turn: 1100, length: 1400, w
 const GRAVITY_WAVE = { skill: 37910, warning: 1200, duration: 600, rings: [{ after: 0, from: 400 }, { after: 1200, from: 700 }, { after: 3000, from: 1000 }], width: 300 };
 
 const METEOR_SWARM = 38313;
+
+/** Challenge mode: it loses a stack each second, and with the last one the player has to dash. The dash of the special action key ends it earlier. */
+const COUNTDOWN = 38098;
 
 function addGreen({ replay }: EncounterContext, [x, y, radius]: Green, start: number, end: number): void {
   const circle = { start, end, point: [x, y, FLOOR] as [number, number, number] };
@@ -112,6 +115,11 @@ export const cairn: EncounterModule = {
     addArmAttacks(context, boss);
     for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
       for (const span of timesWith(player, SHARED_AGONY)) replay.shapes.push(area({ ...span, size: [AGONY_RADIUS], color: "#ff2a2a", opacity: 0.5, isOutline: true, anchor: player.id }));
+      const countdowns = timesWith(player, COUNTDOWN).map(({ start, end }) => {
+        const { stacks = 0 } = buffAt(player.buffs.find(({ buff }) => buff === COUNTDOWN)!, start) ?? {};
+        return { start, end, zero: start + stacks * 1000, title: "Dash" };
+      });
+      if (countdowns.length > 0) player.countdowns = countdowns;
     }
     for (const missile of replay.missiles) if (missile.skill === METEOR_SWARM) missile.color = "#ffb03c";
   },
