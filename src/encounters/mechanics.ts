@@ -6,7 +6,7 @@ import { buffs } from "../data/index.ts";
 import type { Agent } from "../replay/build/agents.ts";
 import type { RawHit } from "../replay/build/events.ts";
 import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mechanic } from "../replay/model.ts";
-import { indexAt, positionAt, valueAt } from "../replay/tracks.ts";
+import { bossHealthAt, indexAt, positionAt, valueAt } from "../replay/tracks.ts";
 import { greensOf } from "./cairn.ts";
 import { ANNIHILATE } from "./deimos.ts";
 import { SHACKLES } from "./hall-of-chains.ts";
@@ -697,6 +697,16 @@ function quakeMarks({ replay }: EncounterContext): Highlight[] {
   return [...turns].flatMap(([start, end]) => (start < replay.end ? [{ name: "Rotating walls", start, end: Math.min(end, replay.end), color: "#ff9a3c" }] : []));
 }
 
+/** Below this share of his health the ritual is on, and Ender's Echo takes everybody */
+const RITUAL_HEALTH = 15;
+
+/** Whom Ender's Echo picks up, in the challenge mode */
+function echoMarks(context: EncounterContext): Highlight[] {
+  return (pickedUp(context) ?? [])
+    .filter(({ time }) => (bossHealthAt(context.replay, time) ?? 0) > RITUAL_HEALTH)
+    .map(({ time, player }) => ({ name: "Ender's Echo", start: time, end: time, color: "#5cffc8", players: [player] }));
+}
+
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
@@ -716,7 +726,7 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   /* until the circles trigger, see src/encounters/cairn.ts */
   Cairn: (context) => castMarks(context, "Green circles", "#3ee05a", { 37611: 6300, 37629: 3300, 37642: 6300, 37673: 6300, 38074: 6300, 38302: 3300 }),
   SoullessHorror: (context) => castMarks(context, "Defiance bar (Howling Death)", "#5fe8ec", { 48662: undefined }),
-  Dhuum: (context) => [...castMarks(context, "Dip (Death Mark)", "#ffa03c", { 48176: undefined }), ...castMarks(context, "Suck in (Cataclysmic Cycle)", "#c77dff", { 48398: undefined })],
+  Dhuum: (context) => [...castMarks(context, "Dip (Death Mark)", "#ffa03c", { 48176: undefined }), ...castMarks(context, "Suck in (Cataclysmic Cycle)", "#c77dff", { 48398: undefined }), ...echoMarks(context)],
   Adina: quakeMarks,
 };
 
