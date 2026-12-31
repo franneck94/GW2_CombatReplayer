@@ -52,6 +52,8 @@ export interface Move {
   rises?: number;
   /** How far it bends to the front at the end, in radians */
   bends?: number;
+  /** How deep it sinks into the ground in the middle of the cast, in meters at the scale 1, before it comes up again */
+  sinks?: number;
   /** It trembles with its strength. */
   trembles?: boolean;
   /** Holds against a jet between these seconds since the cast started: leans into it and trembles. In seconds, as a cast may end early. */

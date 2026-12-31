@@ -10,6 +10,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Minister Li:** the timeline shows when each add of a split phase is killed.
 - **Dhuum:** in the challenge mode, the timeline shows when Ender's Echo picks up a player, until the ritual at 15 %.
 - **Adina:** the timeline shows while her walls of stone rotate.
+- **Dhuum:** he sinks into the ground and comes out again for Death Mark.
 - **Samarog and Xera:** the timeline shows when their defiance bar is up.
 - **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
 - **Slothasor:** players knocked by Tantrum have no stars above their head anymore.

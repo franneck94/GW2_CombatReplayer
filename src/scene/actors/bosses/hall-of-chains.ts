@@ -119,6 +119,9 @@ function eaterOfSouls(scale: number): Sculpture {
   }, scale);
 }
 
+/** Death Mark: he sinks into the ground with his scythe, deep enough for its blade, and comes out again */
+const DHUUM_MOVES: Record<number, Move> = { 48176: { sinks: 2.7, upper: "Pistol_Idle_Loop" } };
+
 export const HALL_OF_CHAINS: LookTable = [
   [[19767, 19481], { costume: SOULLESS_HORROR, weapons: ["Mace", ""], moves: HORROR_MOVES, scale: 2 }],
   [[19422], { build: tormentedDead, scale: 1.5 }],
@@ -129,7 +132,7 @@ export const HALL_OF_CHAINS: LookTable = [
   [[19536], { build: eaterOfSouls, scale: 2.3 }],
   [[19651, 19844], { build: eye, scale: 1.9 }],
   /* he is a giant, and fills his throne before he stands up */
-  [[19450], { costume: DHUUM, weapons: ["Soulscythe", ""], scale: 6 }],
+  [[19450], { costume: DHUUM, weapons: ["Soulscythe", ""], moves: DHUUM_MOVES, scale: 6 }],
   [[19628], { costume: DHUUM, weapons: ["", ""], scale: 3.4, opacity: 0.55 }],
   /* 5.85 m to the tips of the crown, as in the game */
   [[19831], { build: reaper, scale: 2.65 }],
