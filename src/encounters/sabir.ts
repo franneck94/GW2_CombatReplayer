@@ -21,6 +21,8 @@ const FURY_BLAST = 400;
 const BOLT_BREAK = { buff: 56394, radius: 180 };
 /** They kill everybody in this distance. */
 const TORNADOES: Record<number, number> = { 21961: 120, 21987: 480 };
+/** The large one. In most logs it hits nobody, so only this keeps it in the replay. */
+const LARGE_TORNADO = 21987;
 /** Winds at the edge of a platform that carry everybody up to the next one, from when it is cleared */
 const UPDRAFT = "072068C443852F4B9A49741209F5C302";
 const WALLOPING_WIND = { skill: 56094, hit: 1400, radius: 420 };
@@ -62,6 +64,7 @@ function addStorms(replay: Replay, { skill, start, end }: Cast, anchor: number):
 }
 
 export const sabir: EncounterModule = {
+  isRelevant: (agent, events) => agent.speciesId === LARGE_TORNADO && Boolean(events.histories.get(agent)?.pathTimes.length),
   adjust({ events, replay }) {
     const [length, width] = STRIPES.size;
     const warnings = events.effects.filter(({ guid }) => guid === STRIPES.shown).map(({ time }) => time);
