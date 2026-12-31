@@ -12,7 +12,6 @@ Sorted by importance, then raids, strikes and Icebrood. Within a boss the most s
 
 The replay already knows these skills (warning, mechanic, state or timeline mark in `src/encounters`).
 
-- **Keep Construct:** Tower Drop `35086` (23×, 4.4 s), Phantasmal Blades `34971` (10×, 14.5 s), Phantasmal Blades `35064` (10×, 13.6 s), Phantasmal Blades `35137` (8×, 14.6 s)
 - **Xera:** Summon Fragment `34887` (6×, 5.7 s)
 - **Cairn the Indomitable:** Meteor Swarm `38313` (66×, 1.8 s), Spatial Manipulation `38302` (5×, 4.0 s), Spatial Manipulation `37629` (4×, 4.0 s), Spatial Manipulation `37642` (4×, 7.0 s), Spatial Manipulation `37673` (4×, 7.0 s), Spatial Manipulation `38074` (4×, 7.0 s)
 - **Deimos:** Demonic Shock Wave `37982` (13×, 2.6 s)

@@ -1,12 +1,12 @@
 /* Keep Construct, after docs/bosses/real_boss_models/kc.png: ruins of a keep that hang in the air around a crack of crimson magic. His face is split in two,
  * and so is his miter. A brazier burns on his right shoulder, and his left arm hangs from a large bowl. */
-import { BufferAttribute, BufferGeometry } from "three";
+import { BufferAttribute, BufferGeometry, type Group } from "three";
 import { headOf } from "../../figure/face.ts";
 import { ball, cone, crag as roughCrag, join, onSide, sheet, tube } from "../../figure/geometry.ts";
 import { blend, rgb } from "../../figure/painting.ts";
 import { addRelief } from "../../relief.ts";
 import { burning, cracked, glowing, painted, rough } from "../creature.ts";
-import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, type Limb, type Motion } from "../sculpture.ts";
+import { all, around, both, floating, nodding, Sculpture, stepping, striking, turning, type Limb, type Moment, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
 import { arch, block, BROWN, bump, CARVED, curve, DARK, drum, fluted, GRAY, hewn, mix, PALE, rock, scroll, sided, smooth, type Tone } from "./masonry.ts";
 import { collect, jointed, picture, type Pieces } from "./traced.ts";
@@ -17,6 +17,60 @@ const resting: Motion = (part) => {
   part.position.set(0, 0, 0);
   part.rotation.set(0, 0, 0);
 };
+const TOWER_DROP = 35086;
+/** Phantasmal Blades, with the angle of the first blade. Three of them start behind him, as encounters/stronghold.ts draws them. */
+const BLADE_START: Record<number, number> = { 35064: 0, 35137: 0, 34971: Math.PI };
+const rise = (from: number, to: number, value: number) => ease(Math.min(1, Math.max(0, (value - from) / (to - from))));
+
+/** How far he has turned with the blades. They jump on by an eighth of a circle each second, as they are drawn. */
+function turned(first: number, since: number): number {
+  let angle = first * rise(0.2, 1.8, since) * (1 - rise(10.4, 12, since));
+  for (let step = 1; step <= 8; step++) angle += (Math.PI / 4) * rise(step + 0.95, step + 1.25, since);
+  return angle;
+}
+
+/** The times are those of the logs, in seconds since the cast started. */
+function posed({ pose: { action } }: Moment) {
+  const pose = { raise: 0, slam: 0, air: 0, down: 0, lean: 0, spread: 0, blades: 0, turn: 0 };
+  const since = action?.since ?? 0;
+  if (!since) return pose;
+  /* to 0 before the cast ends, so that one that ends early leaves no jump */
+  const share = rise(0, 0.5, since / action!.progress - since);
+  if (action!.skill === TOWER_DROP) {
+    /* the hits come after 2.6 seconds */
+    const crouch = rise(0, 0.5, since) * (1 - rise(0.6, 0.9, since));
+    const impact = rise(2.45, 2.6, since) * (1 - rise(3, 4, since));
+    pose.raise = rise(0.5, 1.5, since) * (1 - rise(3.1, 4.1, since)) * share;
+    pose.slam = rise(2.3, 2.6, since);
+    pose.air = rise(0.7, 1.7, since) * (1 - Math.min(1, Math.max(0, (since - 2.25) / 0.35)) ** 2) * share;
+    pose.down = (crouch * 0.14 + impact * 0.26) * share;
+    pose.lean = (crouch * 0.15 + impact * 0.4) * share;
+    pose.spread = impact * 0.18 * share;
+  }
+  const first = BLADE_START[action!.skill ?? 0];
+  if (first !== undefined) {
+    pose.blades = rise(0, 1.8, since) * (1 - rise(10.3, 11.8, since)) * share;
+    pose.spread = pose.blades * 0.2;
+    /* whole turns are taken off as of when the fade starts, so that it goes the short way back without a jump */
+    const whole = Math.round(turned(first, since / action!.progress - 0.5) / (Math.PI * 2)) * Math.PI * 2;
+    pose.turn = (turned(first, since) - whole) * share;
+  }
+  return pose;
+}
+/** A pose of a skill on top of what a part does anyway, without the strike that every skill has otherwise */
+const during = (motion: Motion, extra: (part: Group, pose: ReturnType<typeof posed>) => void): Motion => (part, moment) => {
+  const skill = moment.pose.action?.skill ?? 0;
+  motion(part, skill === TOWER_DROP || skill in BLADE_START ? { ...moment, strike: 0 } : moment);
+  extra(part, posed(moment));
+};
+const reaching = (side: 1 | -1, motion: Motion): Motion => during(motion, (part, { raise, slam, down, blades }) => {
+  part.rotation.x -= raise * (2.7 - slam * 2);
+  part.rotation.z += side * (raise * 0.3 + blades * 1.3);
+  part.position.y += blades * 0.12 - down;
+});
+const drifting = (side: 1 | -1, motion: Motion): Motion => during(motion, (part, { spread }) => void (part.position.x = side * spread));
+const kicking = (motion: Motion): Motion => during(motion, (part, { air }) => void (part.rotation.x += air * 0.45));
+
 /** While somebody plays with its core, the pieces hang around in the air. */
 const falling = (x: number, y: number, z: number, lean: number): Motion => (part, { time, pose: { state } }) => {
   const isBroken = state?.name === "broken";
@@ -127,7 +181,11 @@ function head(): Limb {
   });
   const crystal = join(crag(0.1, 0.62, 0.34, 7, 9).translate(0, 0.27, 0.02), crag(0.07, 0.3, 0.12, 8, 7).translate(0.005, 0.5, 0.12), crag(0.36, 0.3, 0.36, 9, 9).translate(0, 0.1, -0.06));
   return {
-    at: HEAD, motion: all(floating(6, 0.02), nodding(0.15), falling(0.6, -0.5, 0.7, -0.9)),
+    at: HEAD, motion: during(all(floating(6, 0.02), nodding(0.15), falling(0.6, -0.5, 0.7, -0.9)), (part, { down, lean, blades }) => {
+      part.position.y += blades * 0.2 - down;
+      part.position.z += lean * 0.35;
+      part.rotation.x += lean;
+    }),
     shapes: [[SURFACES.core, crystal], [SURFACES.bolt, ...bolt(3, [0.01, -0.02, 0.3], [-0.01, 0.2, 0.3], [0.02, 0.36, 0.25], [0, 0.56, 0.16]), ...bolt(9, [0, 0, -0.3], [0.01, 0.3, -0.27], [0, 0.55, -0.2])]],
     limbs: halves,
   };
@@ -180,7 +238,10 @@ function body(): Limb {
       ],
     },
   );
-  return limb([0, at(0, 450)[1], 0], all(floating(4, 0.03), falling(-0.1, -0.35, -0.5, 0.5)), chest);
+  return limb([0, at(0, 450)[1], 0], during(all(floating(4, 0.03), falling(-0.1, -0.35, -0.5, 0.5)), (part, { down, lean, blades }) => {
+    part.position.y += blades * 0.12 - down;
+    part.rotation.x = lean;
+  }), chest);
 }
 
 /* ---- the arms ---- */
@@ -218,12 +279,12 @@ function rightArm(): Limb {
     { core: [put(crag(0.06, 0.11, 0.06, 67, 7), 186, 650, 0.12)], bolt: bolt(15, at(180, 640, 0.18), at(205, 676, 0.18), at(190, 720, 0.24)) },
   );
   return {
-    ...limb(RIGHT.shoulder, all(resting, striking(-1, 1.3), falling(-0.5, -0.5, 0.25, -0.5)), shoulder),
+    ...limb(RIGHT.shoulder, reaching(-1, all(resting, striking(-1, 1.3), falling(-0.5, -0.5, 0.25, -0.5))), shoulder),
     flames: [
       { at: [size(4), size(80), 0], width: 0.6, height: 1.1, colors: [0xffb4cc, 0xf0104a], speed: 1.2 }, { at: [size(4), size(80), 0.02], width: 0.34, height: 0.55, colors: [0xffc0d0, 0xff2a64], opacity: 0.4, speed: 1.6, isFire: true },
       { at: [size(4), size(120), -0.2], width: 0.8, height: 1.35, colors: [0x5a0c22, 0x241a2a], opacity: 0.3, speed: 0.5 },
     ],
-    limbs: [limb(RIGHT.drum, floating(-1), forearm, RIGHT.shoulder), limb(RIGHT.hand, floating(1), hand, RIGHT.shoulder)],
+    limbs: [limb(RIGHT.drum, drifting(-1, floating(-1)), forearm, RIGHT.shoulder), limb(RIGHT.hand, drifting(-1, floating(1)), hand, RIGHT.shoulder)],
   };
 }
 
@@ -246,7 +307,7 @@ function leftArm(): Limb {
     stone(PALE, put(join(drum([[0.001, 0.05], [0.07, 0.04], [0.11, 0.015], [0.115, -0.03], [0.02, -0.04]], { shape: sided(6), columns: 36 }).rotateX(Math.PI / 2)), 790, 686, 0.2, [0, 0.1, 0.1]), put(block(size(92), size(72), 0.24, 94), 832, 808, 0.12, [0.1, -0.3, -0.12]), put(block(size(70), size(40), 0.18, 95), 716, 832, 0.18, [0.1, 0.2, -0.25])),
     { tall: [put(drum([[0.03, -0.18], [0.085, 0.13], [0.088, 0.16]], { shape: sided(4), columns: 24 }), 690, 776, 0.14, [0, 0.7, -0.45])], core: [put(crag(0.08, 0.1, 0.08, 96, 7), 712, 716, 0.06)], bolt: [...bolt(25, at(726, 746, 0.24), at(716, 790, 0.28), at(700, 826, 0.26)), ...bolt(26, at(806, 760, 0.22), at(790, 780, 0.28))] },
   );
-  return { ...limb(LEFT.shoulder, all(resting, striking(1, 1.3), falling(0.5, -0.5, 0.25, 0.5)), shoulder), limbs: [limb(LEFT.drum, floating(1.4), forearm, LEFT.shoulder), limb(LEFT.hand, floating(3), hand, LEFT.shoulder)] };
+  return { ...limb(LEFT.shoulder, reaching(1, all(resting, striking(1, 1.3), falling(0.5, -0.5, 0.25, 0.5))), shoulder), limbs: [limb(LEFT.drum, drifting(1, floating(1.4)), forearm, LEFT.shoulder), limb(LEFT.hand, drifting(1, floating(3)), hand, LEFT.shoulder)] };
 }
 
 /* ---- the legs ---- */
@@ -265,7 +326,7 @@ function rightLeg(): Limb {
     stone(GRAY, ...both((side) => put(scroll(size(29), 0.36, side), 413 + side * 65, 836, 0)), ...both((side) => put(block(size(42), size(30), 0.33, 108), 413 + side * 66, 802, 0)), put(drum([[0.02, 0.16], [0.145, 0.16], [0.14, 0.02], [0.105, -0.1], [0.05, -0.17], [0.01, -0.18]], { shape: sided(7), columns: 42 }), 415, 906, 0)),
     { bolt: bolt(33, at(440, 906, 0.14), at(462, 940, 0.16), at(476, 972, 0.18)) },
   );
-  return { ...limb(HIPS.right, all(resting, stepping(1, 0.3), falling(-0.75, 0.1, -0.5, -1.1)), thigh), limbs: [limb(at(413, 800), floating(0.7, 0.02), foot, HIPS.right)] };
+  return { ...limb(HIPS.right, kicking(all(resting, stepping(1, 0.3), falling(-0.75, 0.1, -0.5, -1.1))), thigh), limbs: [limb(at(413, 800), floating(0.7, 0.02), foot, HIPS.right)] };
 }
 function leftLeg(): Limb {
   const thigh = collect<Surface>(
@@ -279,7 +340,7 @@ function leftLeg(): Limb {
     { tall: [put(drum([[0.03, -0.31], [0.052, -0.28], [0.13, 0.26], [0.145, 0.3]], { shape: (angle) => mix(sided(4)(angle), 1, 0.25), columns: 48 }), 643, 884, 0, [0, Math.PI / 4, 0.07])] },
     { bolt: [...bolt(42, at(624, 930, 0.1), at(600, 950, 0.14), at(590, 974, 0.18)), ...bolt(43, at(664, 910, 0.1), at(690, 940, 0.12), at(700, 972, 0.14))] },
   );
-  return { ...limb(HIPS.left, all(resting, stepping(0, 0.3), falling(0.75, 0.1, 0.5, 1.1)), thigh), limbs: [limb(at(630, 745), floating(2.1, 0.02), foot, HIPS.left)] };
+  return { ...limb(HIPS.left, kicking(all(resting, stepping(0, 0.3), falling(0.75, 0.1, 0.5, 1.1))), thigh), limbs: [limb(at(630, 745), floating(2.1, 0.02), foot, HIPS.left)] };
 }
 
 let SURFACES: Record<Surface, ReturnType<typeof rough>>;
@@ -294,9 +355,17 @@ export function keepConstruct(scale: number): Sculpture {
   const debris = around(9, (angle, index) => rock(0.09 + (index % 3) * 0.03, 0.1, 0.08, 160 + index).translate(Math.cos(angle) * 0.95, 0.5 + ((index * 0.61) % 1.7), Math.sin(angle) * 0.8));
   return new Sculpture({
     height: 2.95,
+    motion: (body, moment) => {
+      const { air, turn } = posed(moment);
+      body.position.y = air * 1.1;
+      body.rotation.y = turn;
+    },
     limbs: [
       rightLeg(), leftLeg(), { ...body(), limbs: undefined }, rightArm(), leftArm(), head(),
-      { motion: all(turning(0.12), (part, { pose: { state } }) => part.scale.setScalar(state?.name === "broken" ? 1.5 : 1)), shapes: [[SURFACES.stone, hewn(GRAY, ...debris)]] },
+      { motion: during(all(turning(0.12), (part, { pose: { state } }) => part.scale.setScalar(state?.name === "broken" ? 1.5 : 1)), (part, { blades, spread }) => {
+        part.scale.multiplyScalar(1 + blades * 0.3 + spread);
+        part.position.y = -blades * 0.35;
+      }), shapes: [[SURFACES.stone, hewn(GRAY, ...debris)]] },
     ],
   }, scale);
 }
