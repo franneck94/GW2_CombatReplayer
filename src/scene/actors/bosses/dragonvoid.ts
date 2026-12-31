@@ -5,9 +5,9 @@
  */
 import { Color, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { createRandom } from "../../arena/random.ts";
-import { ball, cone, tinted, tube, type Gradient } from "../../figure/geometry.ts";
-import { addAura, glowing, painted, rough, smooth } from "../creature.ts";
-import { both, nodding, Sculpture, waving, type Limb } from "../sculpture.ts";
+import { ball, cone, ring, tinted, tube, type Gradient } from "../../figure/geometry.ts";
+import { addAura, burning, glowing, painted, rough, smooth } from "../creature.ts";
+import { both, floating, nodding, Sculpture, waving, type Limb } from "../sculpture.ts";
 import { mirrored, type Point } from "./bones.ts";
 import { frond, Spine } from "./serpent.ts";
 
@@ -100,6 +100,42 @@ function serpent(spine: Spine, rows: number, count: number, seed: number, fin: (
     hide: [dyed(spine.skin(14, 50, -0.01)), spine.scales({ rows, count, colors: OIL, reach: 2.35, seed }), ...spine.belly({ count: Math.round(rows * 0.55), color: 0x5c6a68, dark: 0x18242c })],
     fins: spine.crest({ count: Math.round(rows * 0.26), height: fin, colors: FIN, lean: 0.75 }),
   };
+}
+
+/** The streaks of an orb that is no heart of a dragon, in the colors of oil on water */
+const STREAKS = [0x3ce0d8, 0xd8b04a, 0xb45cff];
+/** How each ring of streaks lies, and how fast it turns */
+const RINGS: [tilt: number, lean: number, speed: number][] = [[0.3, 0.5, 0.7], [1.4, -0.3, -0.5], [-0.8, 1.1, 0.4]];
+
+/**
+ * A heart of the void, the orb that the group pushes around: a dark ball of 4 m with veins of light, in the color of the dragon whose heart
+ * it is, or in all colors once it has no shell left. The one at the end is dark with streaks of several colors.
+ * After the pictures of the wiki.
+ */
+export function voidHeart(scale: number): Sculpture {
+  const core = burning(0x7a3cff, 0x0b0814, 0.9, 0.4);
+  /* not so bright that the veins run into one another */
+  core.emissiveIntensity = 0.8;
+  const haze = smooth(0x0b0814, { opacity: 0.2, depthWrite: false, emissive: 0x7a3cff, emissiveIntensity: 0.3 });
+  const streaks = STREAKS.map((color) => glowing(color, 1.1));
+  const color = new Color();
+  return new Sculpture({
+    height: 4.4,
+    motion: (_part, { time, pose }) => {
+      const name = pose.state?.name;
+      const dragon = name === "prismatic" ? color.setHSL((time * 0.3) % 1, 0.75, 0.45) : name ? color.set(DRAGONS[name]) : undefined;
+      core.emissive.copy(dragon ?? color.set(0x5a2ca8));
+      haze.emissive.copy(core.emissive);
+      streaks.forEach((streak, index) => streak.emissive.set(dragon ?? STREAKS[index]));
+    },
+    limbs: [{ at: [0, 2.3, 0], motion: floating(0, 0.08), shapes: [], limbs: [
+      { motion: (part, { time }) => void part.rotation.set(time * 0.23, time * 0.4, 0), shapes: [[core, ball(1.85, 3)], [haze, ball(2.15, 2)]] },
+      ...RINGS.map(([tilt, lean, speed], index): Limb => ({
+        motion: (part, { time }) => void part.rotation.set(tilt, time * speed, lean),
+        shapes: [[streaks[index], ring(1.95 + index * 0.07, 0.035)]],
+      })),
+    ] }],
+  }, scale);
 }
 
 export class DragonHead extends Sculpture {

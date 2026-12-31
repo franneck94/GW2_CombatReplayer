@@ -7,6 +7,7 @@ import { colors, type Costume, type LookTable } from "../look.ts";
 import { all, around, both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
 import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
 import { PEERLESS } from "./djinn.ts";
+import { voidHeart } from "./dragonvoid.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
 import { MAI_TRIN } from "./mai-trin.ts";
 import { destroyerCrab } from "./mythwright.ts";
@@ -121,7 +122,8 @@ export const STRIKES_CANTHA: LookTable = [
   [[23793], { kind: "ghost", ...colors(0x1c4a3a, 0x0d231c, 0x5affa0), scale: 2 }],
   /* The enemies of the void */
   [[24375], { build: voidHeap(VOID_PURPLE), scale: 1.8 }],
-  [[23956], { build: voidHeap(VOID_GREEN), scale: 3.2 }],
+  /* the last orb, which has to be defeated */
+  [[23956], { build: voidHeart, scale: 1.5 }],
   [[24223, 25177, 24677, 23945], { costume: voidArmor(VOID_BLUE), weapons: ["Staff", ""], scale: 1.3 }],
   [[24129, 24855], { costume: voidArmor(0xff7a3a), weapons: ["Hammer", ""], scale: 1.6 }],
   [[25138], { costume: voidArmor(VOID_GREEN), scale: 1.6 }],

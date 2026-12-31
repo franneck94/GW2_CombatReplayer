@@ -65,6 +65,20 @@ describe("the Dragonvoid", () => {
     return replay;
   }
 
+  it("lifts its orb out of the floor, with the heart and the rift to go to of each shell", () => {
+    const orb = { id: 0, kind: "npc", speciesId: 24375, start: 1000, end: 40_000, targetable: { values: Float32Array.of(0, 1) }, buffs: [{ buff: 65563, times: Int32Array.of(2000, 10_000, 20_000, 30_000), stacks: Uint16Array.of(3, 2, 1, 0) }], path: { points: Float32Array.of(0, 0, -15_189, 5, 5, -15_189) } } as unknown as Actor;
+    const rift = (time: number, end: number) => ({ guid: "rift", time, end, point: [1, 2, -15_420] });
+    const replay = { actors: [orb], bosses: [], end: 70_000, phases: [], shapes: [] as ReturnType<typeof area>[] };
+    /* the second one has no known end, and the third one only marks that the last shell is gone */
+    const effects = [rift(3000, 10_000), rift(10_000, 10_000), rift(30_000, 30_000)];
+    harvestTemple.adjust!({ replay, events: { attackTargets: new Map(), histories: new Map(), effects }, actorOf: () => undefined, guidOf: (name: string) => (name === "HarvestTemplePurificationZones" ? "rift" : undefined) } as unknown as EncounterContext);
+
+    expect([orb.path.points[2], orb.path.points[5]]).toEqual([-15_422, -15_422]);
+    expect(orb.look).toBe("void-heart");
+    expect(orb.states?.names).toEqual(["jormag", "jormag", "primordus", "kralkatorrik", "prismatic"]);
+    expect(replay.shapes.filter((shape) => !shape.isOutline).map(({ start, end }) => [start, end])).toEqual([[3000, 10_000], [10_000, 20_000]]);
+  });
+
   it("has a phase for each dragon", () => {
     expect(setUp().phases).toEqual([
       { name: "Jormag", start: 10_000, end: 20_000 },

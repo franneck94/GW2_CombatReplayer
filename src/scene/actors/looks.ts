@@ -10,7 +10,7 @@ import { amalgamate, AmalgamateArm } from "./bosses/amalgamate.ts";
 import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
 import { BASTION, bond, deimosGiant, SAUL } from "./bosses/bastion.ts";
-import { DragonHead } from "./bosses/dragonvoid.ts";
+import { DragonHead, voidHeart } from "./bosses/dragonvoid.ts";
 import { FRACTALS } from "./bosses/fractals.ts";
 import { HALL_OF_CHAINS } from "./bosses/hall-of-chains.ts";
 import { TRAINING_GOLEMS } from "./bosses/kitty-golem.ts";
@@ -80,6 +80,7 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "titanspawn-geyser": { build: geyser(0xff9a1e), scale: 2 },
   "bloodstone-shard": { build: bloodstoneShard, scale: 1 },
   dragon: { build: (scale) => new DragonHead(scale), scale: 7 },
+  "void-heart": { build: voidHeart, scale: 1 },
   "giant-xera": { build: giantXera, scale: 13.5 },
   "phantom-xera": { build: phantomXera, scale: 10 },
 };

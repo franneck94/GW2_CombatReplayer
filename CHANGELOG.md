@@ -68,6 +68,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Fixed
 
 - **Twin Largos:** players in a bubble of Nikare have no star above their head anymore.
+- **The Dragonvoid:** the orb of the purification phases is no longer under the floor. It is a large ball in the colors of its heart that moves as in the log, and the rift it has to reach is blue.
 - **Cairn:** the health graph of the timeline no longer jumps back to 100% in the middle of the fight.
 - **Logs:** some failed fights counted as kills, because of a reward that is no kill reward. The logs are read once more for this.
 - Damage numbers over very tall targets, the soul splits at Dhuum, and things in arenas that did not match the game.

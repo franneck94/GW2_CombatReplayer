@@ -97,7 +97,7 @@ export type ActorLook =
   | "amalgamate" | "amalgamate-left" | "amalgamate-right" | "scepter"
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
   | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "bloodstone-shard"
-  | "dragon"
+  | "dragon" | "void-heart"
   | "giant-xera" | "phantom-xera";
 
 /** Something that happens when its time is up, like a bomb that goes off. It can end earlier. */

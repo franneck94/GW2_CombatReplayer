@@ -39,6 +39,14 @@ const TEMPLE = [605, -20398];
 /** The dragons rise before anybody can hit them. */
 const RISE = 1800;
 
+/** The log has an orb below the floor as soon as it moves, where nobody would see it. */
+const FLOOR = -15422;
+const VOID_SHELL = 65563;
+/** The hearts that each orb is, one after the other. It takes on the next one with each rift that it reaches. */
+const HEARTS = [["jormag", "primordus", "kralkatorrik"], ["mordremoth", "zhaitan"], ["soo-won", "soo-won"]];
+/** Where the orb has to go. A second ring sets it apart from the blue areas of the lightning of Jormag. */
+const RIFT = { effect: "HarvestTemplePurificationZones", radius: 280, inner: 140, color: "#a8e6ff" };
+
 /** The first circle makes a whole turn, the others start after a third and two thirds of the time. So they end a third apart, and the first one where the laser does not reach. */
 function showPuzzle({ events, replay, actorOf, guidOf }: EncounterContext): void {
   const guid = guidOf(PUZZLE.effect);
@@ -182,10 +190,11 @@ export const kainengOverlook: EncounterModule = {
 };
 
 export const harvestTemple: EncounterModule = {
-  effects: endOfDragons.harvestTemple.effects,
+  effects: [RIFT.effect, ...endOfDragons.harvestTemple.effects],
 
   adjust(context) {
     const { replay } = context;
+    showOrbs(context);
     /* the name depends on the language, but all of them have the same one */
     const dragons = replay.bosses.map((id) => replay.actors[id]).filter((actor) => actor.kind === "gadget" && actor.maxHealth > MIN_DRAGON_HEALTH);
     const seen = dragons.map((gadget) => ({ gadget, spans: timesOpen(context, gadget) })).filter(({ spans }) => spans.length > 0);
@@ -209,9 +218,42 @@ const [PUSHED_ORB, LAST_ORB] = [24375, 23956];
 /** The ones that stand around at the start can never be hit, and are gone at once */
 const MIN_ORB = 5000;
 
-function purifications({ replay }: EncounterContext): Phase[] {
+function orbsOf(replay: Replay): Actor[] {
   const orbs = npcsOf(replay, PUSHED_ORB, LAST_ORB).filter(({ speciesId, targetable, start, end }) => end - start > MIN_ORB && (speciesId === LAST_ORB || (targetable.values[0] === 0 && targetable.values.includes(1))));
-  return orbs.sort((a, b) => a.start - b.start).map((orb, index) => ({ name: `Purification ${index + 1}`, start: Math.max(0, orb.start), end: Math.min(goneAt(orb), replay.end) }));
+  return orbs.sort((a, b) => a.start - b.start);
+}
+
+function purifications({ replay }: EncounterContext): Phase[] {
+  return orbsOf(replay).map((orb, index) => ({ name: `Purification ${index + 1}`, start: Math.max(0, orb.start), end: Math.min(goneAt(orb), replay.end) }));
+}
+
+/** The orbs float above the floor, and the pushed ones show by their color which heart they are. The rift that they have to reach is blue. */
+function showOrbs({ events, replay, guidOf }: EncounterContext): void {
+  const orbs = orbsOf(replay);
+  for (const { path } of orbs) for (let index = 2; index < path.points.length; index += 3) path.points[index] = FLOOR;
+  const pushed = orbs.filter((orb) => orb.speciesId === PUSHED_ORB);
+  const shellOf = (orb: Actor) => orb.buffs.find((track) => track.buff === VOID_SHELL);
+  pushed.forEach((orb, index) => {
+    orb.look = "void-heart";
+    const shell = shellOf(orb);
+    const hearts = HEARTS[index];
+    if (!shell || !hearts) return;
+    const most = Math.max(...shell.stacks);
+    /* without a shell it shines in all colors, and its defiance bar can be broken */
+    orb.states = { times: [0, ...shell.times], names: [hearts[0], ...Array.from(shell.stacks, (left) => hearts[most - left] ?? "prismatic")] };
+  });
+
+  const rift = guidOf(RIFT.effect);
+  for (const { guid, time, end, point } of events.effects) {
+    if (guid !== rift) continue;
+    const orb = pushed.find((entry) => entry.start <= time && time <= entry.end);
+    const shell = orb && shellOf(orb);
+    if (!orb || !shell) continue;
+    /* one more appears where it began when the last shell is gone, which is none to go to */
+    if (shell.stacks[shell.times.findLastIndex((change) => change <= time + 100)] === 0) continue;
+    const span = { point, start: time, end: end > time ? end : (shell.times.find((change) => change > time) ?? orb.end), size: [RIFT.radius], color: RIFT.color };
+    replay.shapes.push(area({ ...span, opacity: 0.35 }), area({ ...span, opacity: 0.95, isOutline: true }), area({ ...span, size: [RIFT.inner], opacity: 0.95, isOutline: true }));
+  }
 }
 
 /** The enemies of their own that come with some of these, or with a dragon */
