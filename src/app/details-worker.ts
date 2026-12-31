@@ -25,7 +25,7 @@ export interface LogDetail {
   length: number;
   isKill: boolean;
   /** Of the player who recorded the log, with the damage per second against the bosses */
-  own?: { spec: string; profession: string; dps: number };
+  own?: { account: string; spec: string; profession: string; dps: number };
 }
 
 /** By account, the guild that each player represented */
@@ -68,7 +68,7 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
       .sort((a, b) => a.subgroup - b.subgroup || a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
     const recorder = replay.actors.find((actor) => actor.isRecorder);
     const damage = replay.damage.find((sum) => sum.player === recorder?.id);
-    const own = recorder ? { spec: recorder.spec, profession: recorder.profession, dps: damage ? Math.round(perSecond(damageAt(damage, replay.end, "boss"), replay.end)) : 0 } : undefined;
+    const own = recorder ? { account: recorder.account.replace(/^:/, ""), spec: recorder.spec, profession: recorder.profession, dps: damage ? Math.round(perSecond(damageAt(damage, replay.end, "boss"), replay.end)) : 0 } : undefined;
     detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, own, players };
   } catch {
     /* then there is neither */

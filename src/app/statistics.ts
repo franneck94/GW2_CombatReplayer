@@ -13,6 +13,8 @@ function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
 }
 
 export function playersOf(logs: StatisticsLog[]) {
+  /* who recorded any of the logs, also with other accounts */
+  const recorders = new Set(logs.map(({ detail }) => detail.own?.account));
   const players = new Map<string, { account: string; logs: number; characters: Set<string> }>();
   for (const { detail } of logs) {
     for (const { account, name } of detail.players) {
@@ -22,7 +24,7 @@ export function playersOf(logs: StatisticsLog[]) {
       player.characters.add(name);
     }
   }
-  return [...players.values()];
+  return [...players.values()].map((player) => ({ ...player, isOwn: recorders.has(player.account) }));
 }
 
 /** The guild with the id "" are those without one. */

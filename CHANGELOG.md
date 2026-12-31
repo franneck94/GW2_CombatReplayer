@@ -17,7 +17,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Changed
 
 - **Start page:** the duration of a boss also shows the slowest kill.
-- **Players and guilds:** list the 100 who are in the most logs. The search still finds all of them.
+- **Players and guilds:** list the 100 who are in the most logs, without your own accounts. The search still finds all of them. The logs are read once more for this.
 - **Replay:** the Boons tab shows Quickness and Alacrity given to every subgroup, and highlights who gave each of them the most.
 - **Replay:** the Gear tab is now called Uptimes and also shows how long the bonus of a writ worked.
 - **Start page:** failed fights are hidden at first. With NM, CM and LCM unticked, only golem logs are listed.

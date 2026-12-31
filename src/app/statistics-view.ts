@@ -20,6 +20,8 @@ interface Row {
   /** For the filter, in lower case */
   text: string;
   color?: string;
+  /** Left out of the most logs, as it is who recorded them */
+  isOwn?: boolean;
 }
 interface Table {
   columns: Column[];
@@ -93,9 +95,10 @@ export class StatisticsView {
     const query = this.filter.value.trim().toLowerCase();
     /* by table, the column with the number of logs */
     const logColumn = name === "Players" ? 1 : name === "Guilds" ? 2 : undefined;
-    const isTop = logColumn !== undefined && !query && table.rows.length > TOP_ROWS;
+    const others = query ? table.rows : table.rows.filter((row) => !row.isOwn);
+    const isTop = logColumn !== undefined && !query && others.length > TOP_ROWS;
     /* chosen by the logs, whatever column they are sorted by afterwards */
-    const listed = isTop ? table.rows.toSorted((a, b) => (b.cells[logColumn] as number) - (a.cells[logColumn] as number)).slice(0, TOP_ROWS) : table.rows;
+    const listed = isTop ? others.toSorted((a, b) => (b.cells[logColumn] as number) - (a.cells[logColumn] as number)).slice(0, TOP_ROWS) : others;
     const rows = listed
       .filter((row) => row.text.includes(query))
       .sort((a, b) => {
@@ -129,7 +132,7 @@ export class StatisticsView {
       return {
         columns: [{ label: "Account name" }, { label: "Log count" }, { label: "Characters" }],
         sorted: 1,
-        rows: playersOf(this.logs).map(({ account, logs, characters }) => ({ cells: [account, logs, characters.size], text: textOf([account], characters) })),
+        rows: playersOf(this.logs).map(({ account, logs, characters, isOwn }) => ({ cells: [account, logs, characters.size], text: textOf([account], characters), isOwn })),
       };
     }
     if (name === "Guilds") {
