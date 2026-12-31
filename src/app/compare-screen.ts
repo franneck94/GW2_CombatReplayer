@@ -130,7 +130,7 @@ export class CompareScreen {
     makeDraggable(damageWindow.root, damageWindow.head, { home, floating, place: null, onPlace: () => {}, signal: this.cleanup.signal });
     this.sides.push({ map, player, timeline, meter, damageWindow, targetFrame });
     this.names[index] = (actor) => `${nameOf(replay.actors[actor])} · ${replay.actors[actor].spec}`;
-    return element(".compare-side", titleOf(replay), element(".compare-map", element(".compare-column", map.minimap.root, timeline.root), home), element(".hud.compare-meter", meter.root));
+    return element(".compare-side", element(".compare-map", element(".compare-column", map.minimap.root, timeline.root, titleOf(replay)), home), element(".hud.compare-meter", meter.root));
   }
 
   /** A click on the same player again, or beside all of them, ends it. */

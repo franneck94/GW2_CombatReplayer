@@ -51,21 +51,22 @@
   grid-template-columns: 1fr 1fr;
   gap: 24px;
   min-height: 0;
-  padding: 4px 8px;
+  padding: 4px 8px 0;
 }
 
 .compare-side {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) min(286px, 38vh);
+  grid-template-rows: minmax(0, 1fr) min(268px, 38vh);
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: 0 4px;
   min-width: 0;
   min-height: 0;
 }
 
 /* The meter is below the map, and on a widescreen at the outer edge beside it. A maximized window on a 16:9 screen is about 2.1. */
+/* at the bottom of the window, so that the map gets what is left */
 .compare-meter.hud {
-  align-items: flex-start;
+  align-items: stretch;
   position: static;
   display: flex;
   justify-content: center;
@@ -80,7 +81,8 @@
 .compare-meter .damage-meter {
   width: 100%;
   max-width: 520px;
-  max-height: 100%;
+  /* all of its place, or there would be a gap above it */
+  height: 100%;
 }
 
 .compare-meter .damage-meter .head {
@@ -104,16 +106,12 @@
 
 @media (min-aspect-ratio: 11/5) {
   .compare-side {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     grid-template-columns: 400px minmax(0, 1fr);
   }
 
-  .compare-title {
-    grid-column: 1 / -1;
-  }
-
   .compare-meter.hud {
-    grid-area: 2 / 1;
+    grid-area: 1 / 1;
     align-items: flex-start;
   }
 
@@ -122,21 +120,30 @@
   }
 
   .compare-side + .compare-side .compare-meter.hud {
-    grid-area: 2 / 2;
+    grid-area: 1 / 2;
   }
 
   .compare-map {
-    grid-row: 2;
+    grid-row: 1;
   }
 }
 
+/* in the corner of the map, the name of the boss is in its health bar */
 .compare-title {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  top: 6px;
+  left: 8px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 13px;
+  text-shadow: var(--shadow);
+}
+
+.compare-title strong {
+  display: none;
 }
 
 /* a line between the two logs */
@@ -165,10 +172,11 @@
 
 /* the largest square that fits above the timeline, which is as wide as it */
 .compare-column {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: min(100cqw, 100cqh - 50px);
+  width: min(100cqw, 100cqh - 36px);
 }
 
 .compare-column .minimap {
@@ -178,20 +186,20 @@
 }
 
 .compare-side .timeline {
-  position: relative;
   display: flex;
-  height: 46px;
+  height: 32px;
 }
 
 .compare-side .timeline .track {
   flex: 1;
+  height: 28px;
 }
 
-/* only the clock, inside the timeline. Both are played by the buttons above */
+/* only the clock, in the corner of the map above the timeline. Both are played by the buttons above */
 .compare-side .timeline .controls {
   position: absolute;
-  bottom: 8px;
-  left: 4px;
+  bottom: 40px;
+  left: 8px;
   z-index: 1;
   pointer-events: none;
 }
@@ -207,7 +215,8 @@
   padding: 0 5px;
   border-radius: 3px;
   background: rgba(0, 0, 0, 0.7);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 18px;
 }
 
 .compare-dialog {
@@ -287,7 +296,7 @@
 }
 
 .compare-hud .target-frame {
-  width: min(470px, 90%);
+  width: clamp(280px, 100% - 300px, 470px);
 }
 
 .compare-meter .damage-meter .row {
