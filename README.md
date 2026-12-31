@@ -210,7 +210,7 @@ The list, the search and the statistics use a database in the browser (IndexedDB
 
 | Of | Stored |
 | --- | --- |
-| The log | Mode (if the fight has modes), length in milliseconds, kill or not |
+| The log | Mode (if the fight has modes), length in milliseconds, kill or not, start time, game build, encounter, boss id, health of the boss left at the end |
 | Each player of the squad | Character name, account, subgroup, profession, specialization, guild id. Buyers have an alias instead of their name, and no account or guild. |
 | The player who recorded it | Account, profession, specialization, damage per second against the bosses, the Quickness or Alacrity given to their own subgroup (whichever is more, in percent, and which of the two), and one total of how often they were hit or chosen by mechanics |
 
@@ -218,6 +218,6 @@ Path, size, time of the file and boss are not in the database, as the list of fi
 
 Everything that follows from these values can be added without reading the logs again, such as kill rates, clear times, who you play with, or your damage over time.
 
-Anything else needs all logs to be read again, for example damage, boons or mechanics of other players, power and condition damage, CC, downs and deaths, single mechanics, the times of phases, the health of the boss after a wipe, or the start time from inside the log. The same is true for a fix to how a stored value is computed. Change the name of the database for that, best once for all new values.
+Anything else needs all logs to be read again, for example damage, boons or mechanics of other players, power and condition damage, CC, downs and deaths, single mechanics, the times of phases, or the health of the boss over time. The same is true for a fix to how a stored value is computed. Change the name of the database for that, best once for all new values.
 
 </details>

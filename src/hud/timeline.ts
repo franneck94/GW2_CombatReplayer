@@ -1,6 +1,6 @@
 import { SPEEDS, type Player } from "../app/player.ts";
 import { LifeState, type Highlight, type Replay } from "../replay/model.ts";
-import { indexAt } from "../replay/tracks.ts";
+import { bossHealthAt } from "../replay/tracks.ts";
 import { element, formatTime, setStyle, setText } from "./dom.ts";
 
 const CHART_WIDTH = 1200;
@@ -82,7 +82,7 @@ export class Timeline {
     this.track.onpointermove = (event) => {
       const time = timeAt(event);
       const phase = this.replay.phases.findLast((entry) => entry.start <= time && time <= entry.end);
-      const health = this.healthAt(time);
+      const health = bossHealthAt(this.replay, time);
       setText(this.hint, [formatTime(time), health === undefined ? undefined : `${health.toFixed(1)}%`, phase?.name, ...this.highlightsAt(time)].filter(Boolean).join(" · "));
       setStyle(this.hint, "left", `${this.toPart(time) * 100}%`);
       if (isDragging) this.player.seek(time);
@@ -98,16 +98,6 @@ export class Timeline {
     return [...new Set(texts)];
   }
 
-  /** Of the boss who is there then, in percent */
-  private healthAt(time: number): number | undefined {
-    const { actors, bosses } = this.replay;
-    const main = actors[bosses[0]];
-    if (!main) return undefined;
-    const boss = bosses.map((id) => actors[id]).findLast((actor) => (actor === main || actor.name === main.name) && actor.start <= time) ?? main;
-    const index = indexAt(boss.health.times, time);
-    return index < 0 ? 100 : boss.health.values[index];
-  }
-
   /** The bosses one after the other, as a line that falls */
   private drawHealth(): HTMLCanvasElement {
     const canvas = element("canvas.chart");
@@ -115,7 +105,7 @@ export class Timeline {
     canvas.height = CHART_HEIGHT;
     const context = canvas.getContext("2d")!;
     const { start, end } = this.replay;
-    if (this.healthAt(start) === undefined) return canvas;
+    if (bossHealthAt(this.replay, start) === undefined) return canvas;
     context.fillStyle = "rgba(196, 52, 34, 0.42)";
     context.strokeStyle = "rgba(255, 128, 96, 0.9)";
     context.lineWidth = 1.5;
@@ -123,7 +113,7 @@ export class Timeline {
     context.moveTo(0, CHART_HEIGHT);
     for (let x = 0; x <= CHART_WIDTH; x++) {
       const time = start + (x / CHART_WIDTH) * (end - start);
-      const health = this.healthAt(time)!;
+      const health = bossHealthAt(this.replay, time)!;
       context.lineTo(x, CHART_HEIGHT - (health / 100) * (CHART_HEIGHT - 2));
     }
     context.stroke();

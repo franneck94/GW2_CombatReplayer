@@ -7,6 +7,7 @@ import { assembleReplay } from "../replay/build/build.ts";
 import { damageAt, perSecond } from "../replay/damage.ts";
 import { collectEvents } from "../replay/build/events.ts";
 import { modeOf, type Mode } from "../replay/mode.ts";
+import { bossHealthAt } from "../replay/tracks.ts";
 
 export interface LogPlayer {
   name: string;
@@ -25,6 +26,14 @@ export interface LogDetail {
   /** In milliseconds, like the timeline of the replay */
   length: number;
   isKill: boolean;
+  /** In seconds since 1970, 0 if the log does not tell */
+  startedAt: number;
+  gameBuild: number;
+  /** The name of the class in Elite Insights, empty for an unknown one */
+  encounter: string;
+  bossId: number;
+  /** What the boss had left at the end, in percent. Undefined without a boss */
+  bossHealth?: number;
   /** Of the player who recorded the log, with the damage per second against the bosses */
   own?: {
     account: string;
@@ -95,7 +104,7 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
           mechanics: counted.length ? counted.reduce((sum, { events }) => sum + events.filter((event) => event.player === recorder.id).length, 0) : undefined,
         }
       : undefined;
-    detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, own, players };
+    detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, startedAt: replay.startedAt, gameBuild: replay.gameBuild, encounter: replay.encounter, bossId: replay.bossId, bossHealth: bossHealthAt(replay, replay.end), own, players };
   } catch {
     /* then there is neither */
   }

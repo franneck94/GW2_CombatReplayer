@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { guildId } from "../src/app/details-worker.ts";
+
+const META = { startedAt: 0, gameBuild: 0, encounter: "Deimos", bossId: 17154 };
 import { boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, standingsOf, type StatisticsLog } from "../src/app/statistics.ts";
 
 const player = (account: string, name: string, guild = "") => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand" });
-const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { mode: "NM", isKill, length, players } });
+const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { ...META, mode: "NM", isKill, length, players } });
 
 describe("statistics", () => {
   const logs = [log(true, 100, [player("a.1", "Ann", "g"), player("b.2", "Bo", "g")]), log(false, 40, [player("a.1", "Amy"), player("", "Player 1")])];
@@ -26,7 +28,7 @@ describe("statistics", () => {
   it("give records and grades among your own kills", () => {
     const kill = (length: number, dps: number, mechanics: number, isKill = true): StatisticsLog => ({
       bossName: "Deimos",
-      detail: { mode: "CM", isKill, length, players: [], own: { account: "a.1", spec: "Firebrand", profession: "Guardian", dps, boons: 0, mechanics } },
+      detail: { ...META, mode: "CM", isKill, length, players: [], own: { account: "a.1", spec: "Firebrand", profession: "Guardian", dps, boons: 0, mechanics } },
     });
     const kills = [kill(50, 10, 0), kill(40, 20, 0), kill(60, 30, 2), kill(70, 40, 3), kill(80, 50, 4), kill(10, 90, 0, false)];
     const standings = standingsOf(kills, "2026-01-01");
@@ -42,7 +44,7 @@ describe("statistics", () => {
   });
 
   it("rank the damage of supports apart from that of the others", () => {
-    const kill = (dps: number, boons: number): StatisticsLog => ({ bossName: "Deimos", detail: { mode: "CM", isKill: true, length: 60, players: [], own: { account: "a.1", spec: "Firebrand", profession: "Guardian", dps, boons, boon: 1187 } } });
+    const kill = (dps: number, boons: number): StatisticsLog => ({ bossName: "Deimos", detail: { ...META, mode: "CM", isKill: true, length: 60, players: [], own: { account: "a.1", spec: "Firebrand", profession: "Guardian", dps, boons, boon: 1187 } } });
     const kills = [kill(40, 0), kill(30, 0), kill(20, 50), kill(10, 50)];
     const standings = standingsOf(kills, "2026-01-01");
     expect(standings.get(kills[2])).toMatchObject({ isMostDps: true, support: 1187 });
@@ -51,7 +53,7 @@ describe("statistics", () => {
   });
 
   it("give records of the current patch apart from those of all logs", () => {
-    const kill = (length: number, date: Date): StatisticsLog => ({ bossName: "Deimos", date, detail: { mode: "CM", isKill: true, length, players: [] } });
+    const kill = (length: number, date: Date): StatisticsLog => ({ bossName: "Deimos", date, detail: { ...META, mode: "CM", isKill: true, length, players: [] } });
     const kills = [kill(40, new Date(2025, 0, 1)), kill(50, new Date(2026, 0, 1)), kill(60, new Date(2026, 0, 2))];
     const standings = standingsOf(kills, "2026-01-01");
     expect(standings.get(kills[0])).toMatchObject({ isFastest: true });

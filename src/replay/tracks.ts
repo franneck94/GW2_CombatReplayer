@@ -1,4 +1,4 @@
-import type { BuffTrack, Leap, PathTrack, StateTrack, StepTrack } from "./model.ts";
+import type { BuffTrack, Leap, PathTrack, Replay, StateTrack, StepTrack } from "./model.ts";
 
 /** Positions are logged every 300 ms while somebody moves. After a longer time without any, they stood still. */
 const MAX_POSITION_INTERVAL = 700;
@@ -19,6 +19,14 @@ export function indexAt(times: ArrayLike<number>, time: number): number {
 export function valueAt(track: StepTrack, time: number, fallback: number): number {
   const index = indexAt(track.times, time);
   return index < 0 ? fallback : track.values[index];
+}
+
+/** The health of the boss who is there at that time, in percent. Undefined without a boss */
+export function bossHealthAt({ actors, bosses }: Pick<Replay, "actors" | "bosses">, time: number): number | undefined {
+  const main = actors[bosses[0]];
+  if (!main) return undefined;
+  const boss = bosses.map((id) => actors[id]).findLast((actor) => (actor === main || actor.name === main.name) && actor.start <= time) ?? main;
+  return valueAt(boss.health, time, 100);
 }
 
 /** What a gadget does, and for how long in seconds. Undefined before its first animation */
