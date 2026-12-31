@@ -17,6 +17,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Bosses:** new movements and looks, among them Slothasor, Matthias, Gorseval, Sabetha, Keep Construct, Xera and Sabir.
 - **Replay:** CM or LCM next to the boss, its health on the timeline, and the progress while the arena is built.
 - **Flames:** also shows the table of the Mechanics tab.
+- **Greer:** the area of Infectious Rot and Plague Rot around a player is filled red.
 - **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
 - **Cerus:** the large orbs in logs without missile data, such as older CM and LCM logs. These show only the orbs that somebody caught.
 - **Cerus:** a burst on him or an embodiment when a large orb reaches them and gives stacks. In older logs, an orb that nobody touched shows only this burst.

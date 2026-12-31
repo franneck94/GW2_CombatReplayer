@@ -51,7 +51,7 @@ const WALL = { color: "#dcff00", size: [200, 100], vines: "#5c7a1e" };
 const GREENS: Record<string, "two" | "three"> = { GreerEruptionOfRotGreen: "two", GreerEruptionOfRotGreen2: "two", GreerEruptionofRotGreen3: "three" };
 /** Filled from the start. The growing part of the circle still shows when it goes off. */
 const GREEN = { color: "#12b83a", opacity: 1 };
-/** Those who got no green circle hurt everybody near to them. */
+/** Infectious Rot and Plague Rot: a filled circle, as whoever walks into it gets the rot too. */
 const INFECTION = { buffs: [74900, 74883], radius: 200 };
 /**
  * What flies slowly through the arena. Gree and Reeg make Greer stronger with their orbs, until a player blocks them on their way.
@@ -208,7 +208,7 @@ export const greer: EncounterModule = {
       if (shape.kind === "rectangle" && shape.color === WALL.color && shape.size[0] === WALL.size[0] && shape.size[1] === WALL.size[1]) Object.assign(shape, { style: "vines", color: WALL.vines });
     }
     for (const player of playersOf(replay)) {
-      for (const span of INFECTION.buffs.flatMap((buff) => timesWith(player, buff))) shapes.push(areaAt(player, span, { size: [INFECTION.radius], color: DANGER }));
+      for (const span of INFECTION.buffs.flatMap((buff) => timesWith(player, buff))) shapes.push(areaAt(player, span, { size: [INFECTION.radius], color: DANGER, opacity: 1 }));
     }
   },
 };
