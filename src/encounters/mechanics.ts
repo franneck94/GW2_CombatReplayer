@@ -73,11 +73,19 @@ export const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, pla
 /** Stability keeps a player on their feet. */
 export const withoutStability = ({ time }: RawHit, player: Actor) => !timesWith(player, STABILITY).some(({ start, end }) => time >= start && time <= end);
 
-/* ---------------------------------------------------------------- Gorseval */
+/* ---------------------------------------------------------------- Sabetha */
 
-/** Each time that a player was thrown off their feet */
-const knockedDown: Rule = (context) =>
-  once(playersOf(context).flatMap((player) => (player.controls ?? []).filter(({ kind }) => kind !== "fear").map(({ start }) => ({ time: start, player: player.id, amount: 1 }))), 1000);
+/** A timed bomb goes off this long before the buff of its player ends, in milliseconds. */
+const BOMB_EARLY = 1000;
+
+/** Hits of a timed bomb on players whose own one does not go off at that moment */
+const nuked: Rule = (context) => {
+  const blasts = playersOf(context).flatMap((player) => timesWith(player, 31485).map(({ end }) => ({ time: end - BOMB_EARLY, player })));
+  return hitBy([31324, 34152], -1, ({ time }, player) => {
+    const now = blasts.filter((blast) => Math.abs(blast.time - time) < 200);
+    return now.length > 0 && !now.some((blast) => blast.player === player);
+  })(context);
+};
 
 /* ---------------------------------------------------------------- Keep Construct */
 
@@ -486,7 +494,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   Gorseval: [
     { name: "Egged", title: "Trapped in an egg (Spectral Prison)", find: egged },
     { name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) },
-    { name: "Knocked", title: "Thrown off their feet (Spectral Impact)", find: knockedDown },
+    { name: "Knocked", title: "Thrown off their feet (Spectral Impact)", find: controlled(["knockdown", "launch", "float"]) },
   ],
   KeepConstruct: [
     { name: "White\norbs", title: "Collected white orbs", find: orbsCollected(34914, 35109) },
@@ -501,6 +509,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   Sabetha: [
     { name: "Timed", title: "Got a timed bomb", find: gained([31485]) },
     { name: "Sapper", title: "Got a sapper bomb", find: gained([31473]) },
+    { name: "Nuked", title: "Hit by the timed bomb of another player", find: nuked },
   ],
   Matthias: [
     { name: "Sacrif.", title: "Sacrificed", find: gained([SACRIFICE]) },
@@ -606,6 +615,8 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   Deimos: oilMarks,
   Sabir: sabirMarks,
   Xera: portMarks,
+  /* asleep with a defiance bar */
+  Slothasor: (context) => castMarks(context, "Defiance bar (Narcolepsy)", "#5fe8ec", { 34515: undefined }),
   /* until the circles trigger, see src/encounters/cairn.ts */
   Cairn: (context) => castMarks(context, "Green circles", "#3ee05a", { 37611: 6300, 37629: 3300, 37642: 6300, 37673: 6300, 38074: 6300, 38302: 3300 }),
   SoullessHorror: (context) => castMarks(context, "Defiance bar (Howling Death)", "#5fe8ec", { 48662: undefined }),

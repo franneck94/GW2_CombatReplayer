@@ -36,7 +36,7 @@ function counted(replay: ReturnType<typeof buildReplay>) {
 describe("mechanics", () => {
   it("counts the bombs of Sabetha for those who got them", () => {
     const log = fight(15375, 0).event(gain(PLAYER, 31485, 2000, 3000), gain(OTHER, 31473, 4000, 5000), gain(OTHER, 31485, 9000, 3000));
-    expect(counted(buildReplay(log.read()))).toEqual({ Timed: [[2000, 0], [9000, 1]], Sapper: [[4000, 1]] });
+    expect(counted(buildReplay(log.read()))).toEqual({ Timed: [[2000, 0], [9000, 1]], Sapper: [[4000, 1]], Nuked: [] });
   });
 
   it("counts the hits of one green of Cairn once", () => {
