@@ -529,7 +529,11 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Golden\norbs", title: "Collected golden orbs for the floating player (Rebellious Power)", find: broughtOrbs },
     { name: "Arrow", title: "Aimed the arrow (Caustic Chaos)", find: aimedAt },
   ],
-  Sabir: [{ name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges }],
+  Sabir: [
+    { name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges },
+    /* the buff of the one who is carried by the wind */
+    { name: "Updrafts", title: "Rode a wind up", find: gained([56159]) },
+  ],
   Adina: [
     { name: "Blind", title: "Blinded (Radiant Blindness)", find: gained([56593]) },
     { name: "Pillar", title: "Chosen for a pillar", find: marked(["591BDFC7F39F7949B1BE60267D3CF437"]) },

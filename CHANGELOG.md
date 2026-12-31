@@ -14,6 +14,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Greer:** the Mechanics tab counts how often each player got the red circle that spreads (Corona).
 - **Deimos:** the damage numbers of the last phase, and of other very tall targets, are no longer hidden at the top of the screen.
 - **Keep Construct:** it is gone while the three green circles are there.
+- **Sabir:** the Mechanics tab counts the updrafts that each player rode.
 - **Twin Largos:** Sea Swell fills only the platform, is orange in the challenge mode, and the Largos spins while it runs.
 
 ### Changed

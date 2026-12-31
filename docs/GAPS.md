@@ -7,7 +7,6 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 ## Reported on 31 December
 
 - **Mursaat Overseer:** the blue field mechanic is not shown.
-- **Sabir, mechanics:** the updrafts that each player took are not counted.
 - **Sabir, arena:** a pillar with a cage stands where there is none in the game, and a platform is missing.
 
 ## Causes shared by many effects
