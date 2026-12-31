@@ -33,8 +33,8 @@ interface Label {
 }
 
 /** The seconds that are left, in a circle that fills up */
-function updateCountdown(root: HTMLElement, { countdowns }: Actor, time: number): void {
-  const active = countdowns?.find(({ start, end }) => time >= start && time < end);
+function updateCountdown(root: HTMLElement, { countdowns }: Actor, time: number, isSelected: boolean): void {
+  const active = countdowns?.find(({ start, end, isPersonal }) => time >= start && time < end && (isSelected || !isPersonal));
   root.classList.toggle("visible", active !== undefined);
   if (!active) return;
   setText(root, String(Math.max(1, Math.ceil((active.zero - time) / 1000))));
@@ -93,7 +93,7 @@ export class Labels {
       label.root.classList.toggle("selected", label.actor.id === selected);
       label.root.classList.toggle("far", distance > NAME_DISTANCE);
       this.updateState(label, time);
-      if (label.countdown) updateCountdown(label.countdown, label.actor, time);
+      if (label.countdown) updateCountdown(label.countdown, label.actor, time, label.actor.id === selected);
     }
   }
 

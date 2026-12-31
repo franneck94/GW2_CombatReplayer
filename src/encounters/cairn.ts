@@ -117,7 +117,7 @@ export const cairn: EncounterModule = {
       for (const span of timesWith(player, SHARED_AGONY)) replay.shapes.push(area({ ...span, size: [AGONY_RADIUS], color: "#ff2a2a", opacity: 0.5, isOutline: true, anchor: player.id }));
       const countdowns = timesWith(player, COUNTDOWN).map(({ start, end }) => {
         const { stacks = 0 } = buffAt(player.buffs.find(({ buff }) => buff === COUNTDOWN)!, start) ?? {};
-        return { start, end, zero: start + stacks * 1000, title: "Dash" };
+        return { start, end, zero: start + stacks * 1000, title: "Dash", isPersonal: true };
       });
       if (countdowns.length > 0) player.countdowns = countdowns;
     }

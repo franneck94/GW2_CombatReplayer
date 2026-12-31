@@ -100,6 +100,8 @@ export interface Countdown {
   /** When the time is up */
   zero: number;
   title: string;
+  /** Only shown for the selected player, as everyone has it most of the time */
+  isPersonal?: boolean;
 }
 
 /** A jump, as the log only has the way over the ground */
