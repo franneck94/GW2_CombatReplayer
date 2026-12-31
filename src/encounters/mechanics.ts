@@ -690,6 +690,13 @@ function barMarks(names: Record<number, string>) {
     });
 }
 
+/** While the walls of sand on Adina's rays turn around her */
+function quakeMarks({ replay }: EncounterContext): Highlight[] {
+  /* the walls of one quake turn together */
+  const turns = new Map(replay.fixtures.filter(({ kind }) => kind === "sand-wall").map(({ states: { times } }) => [times[1], times[2]]));
+  return [...turns].flatMap(([start, end]) => (start < replay.end ? [{ name: "Rotating walls", start, end: Math.min(end, replay.end), color: "#ff9a3c" }] : []));
+}
+
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
@@ -710,6 +717,7 @@ const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undef
   Cairn: (context) => castMarks(context, "Green circles", "#3ee05a", { 37611: 6300, 37629: 3300, 37642: 6300, 37673: 6300, 38074: 6300, 38302: 3300 }),
   SoullessHorror: (context) => castMarks(context, "Defiance bar (Howling Death)", "#5fe8ec", { 48662: undefined }),
   Dhuum: (context) => [...castMarks(context, "Dip (Death Mark)", "#ffa03c", { 48176: undefined }), ...castMarks(context, "Suck in (Cataclysmic Cycle)", "#c77dff", { 48398: undefined })],
+  Adina: quakeMarks,
 };
 
 /** Adds the counted mechanics and the marks of the timeline. It runs after the module of the boss. */

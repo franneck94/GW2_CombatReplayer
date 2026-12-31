@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Adina:** the timeline shows while her walls of stone rotate.
 - **Samarog and Xera:** the timeline shows when their defiance bar is up.
 - **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
 - **Slothasor:** players knocked by Tantrum have no stars above their head anymore.
