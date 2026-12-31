@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev": "vite --open",
+    "open": "node --no-warnings --experimental-transform-types scripts/open-log.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --open",
     "test": "vitest run",

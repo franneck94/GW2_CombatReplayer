@@ -28,6 +28,6 @@ win:
     - nsis
     - portable
 nsis:
-  artifactName: GW2-Combat-Replayer-Setup-${version}.${ext}
+  artifactName: GW2-Combat-Replayer-Setup.${ext}
 portable:
-  artifactName: GW2-Combat-Replayer-Portable-${version}.${ext}
+  artifactName: GW2-Combat-Replayer-Portable.${ext}

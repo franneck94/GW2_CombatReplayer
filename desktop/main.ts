@@ -6,7 +6,7 @@ import { join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, Menu, net, protocol, session, shell } from "electron";
 import { answerArenaRequest, ROUTE as ARENA_ROUTE } from "../server/arena-cache.ts";
-import { answerLogRequest, defaultLogFolder, FolderSetting, ROUTE, SETTINGS_FILE } from "../server/local-logs.ts";
+import { answerLogRequest, defaultLogFolder, FolderSetting, openArgument, ROUTE, SETTINGS_FILE } from "../server/local-logs.ts";
 import { withoutFrameBan } from "./frames.ts";
 
 const SCHEME = "replayer";
@@ -42,7 +42,7 @@ async function answerPage(path: string): Promise<Response> {
   return new Response("Not found", { status: 404 });
 }
 
-function openWindow(): void {
+function openWindow(hash: string): void {
   const window = new BrowserWindow({ width: 1600, height: 900, show: false, backgroundColor: "#000000" });
   window.maximize();
   window.on("page-title-updated", (event, title) => {
@@ -57,10 +57,17 @@ function openWindow(): void {
   window.webContents.on("will-navigate", (event) => {
     if (!event.url.startsWith(PAGE)) event.preventDefault();
   });
-  void window.loadURL(PAGE);
+  void window.loadURL(PAGE + hash);
 }
 
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+
+/** Of the log or link in the command line, if there is one */
+function hashOf(setting: FolderSetting, args: string[], folder?: string): string {
+  const asked = openArgument(args, folder);
+  if (asked?.file) setting.opened = asked.file;
+  return asked?.hash ?? "";
+}
 
 function start(): void {
   Menu.setApplicationMenu(null);
@@ -79,15 +86,20 @@ function start(): void {
     /* the window as Windows shows it, with its title bar */
     answer(window ? { video: { id: window.getMediaSourceId(), name: window.getTitle() } } : {});
   });
-  openWindow();
+  openWindow(hashOf(setting, process.argv.slice(1)));
+  /* a second start hands its log to the window that is already there */
+  app.on("second-instance", (_event, commandLine, workingDirectory) => {
+    const [window] = BrowserWindow.getAllWindows();
+    if (!window) return;
+    if (window.isMinimized()) window.restore();
+    window.focus();
+    const hash = hashOf(setting, commandLine.slice(1), workingDirectory);
+    /* by way of the page, so that it also loads a log with the same name again */
+    if (hash) void window.webContents.executeJavaScript(`history.pushState(undefined, "", ${JSON.stringify(hash)}); dispatchEvent(new PopStateEvent("popstate"))`);
+  });
 }
 
 if (app.requestSingleInstanceLock()) {
-  app.on("second-instance", () => {
-    const [window] = BrowserWindow.getAllWindows();
-    if (window?.isMinimized()) window.restore();
-    window?.focus();
-  });
   app.on("window-all-closed", () => app.quit());
   /* Not with await, because Electron only gets ready after this file has run to its end. */
   void app.whenReady().then(start);

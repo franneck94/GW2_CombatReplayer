@@ -20,8 +20,8 @@ Watch [arcdps](https://www.deltaconnected.com/arcdps/) logs of Guild Wars 2 as a
 
 Nothing else has to be installed. There are two versions:
 
-- `GW2-Combat-Replayer-Setup-….exe` installs the app and starts quickly.
-- `GW2-Combat-Replayer-Portable-….exe` runs without an installation, but unpacks itself at every start, which takes some seconds.
+- `GW2-Combat-Replayer-Setup.exe` installs the app and starts quickly.
+- `GW2-Combat-Replayer-Portable.exe` runs without an installation, but unpacks itself at every start, which takes some seconds.
 
 The files are not signed, so Windows may warn about an unknown publisher. Click on **More info** and then **Run anyway**.
 
@@ -39,6 +39,17 @@ The page opens in your browser and lists the logs of this computer. You can also
 The logs are expected in `Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs`. If yours are somewhere else, click on **Change** next to the folder on the start page and paste the path of your folder. It is saved in `settings.local.json`, which the desktop app keeps in `%APPDATA%\gw2-combat-replayer`.
 
 You can also change the default with the environment variable `ARCDPS_LOGS`. It is used as long as no folder is chosen on the page.
+
+### Open a log from the command line
+
+Give the path of a `.zevtc` or `.evtc` file, or a link from Wingman or dps.report, and its replay loads right away:
+
+```sh
+GW2-Combat-Replayer-Portable.exe "C:\path\to\log.zevtc"
+npm run open -- "https://dps.report/…"
+```
+
+If the desktop app is already open, its window shows the log.
 
 ### Links from Wingman and dps.report
 

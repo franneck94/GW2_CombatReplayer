@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.
 - **Statistics:** a chart of the kills and failures in each balance patch.
 - **Start page:** a button next to the settings deletes what was read from the logs and reads them all again, after asking.
 - **Statistics:** the specializations show only your own at first, with how often you played each. Untick "Only mine" for those of everyone.
@@ -17,6 +18,8 @@ What changed for each version of the GW2 Combat Replayer.
 - **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
 
 ### Changed
+
+- **Desktop app:** the names of the `.exe` files have no version number anymore.
 
 - **Start page:** the duration of a boss also shows the slowest kill, and a click on the best, median or slowest kill opens its replay.
 - **Players and guilds:** list the 100 who are in the most logs, without your own accounts. The search still finds all of them. The logs are read once more for this.
