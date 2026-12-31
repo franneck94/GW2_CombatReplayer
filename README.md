@@ -90,6 +90,7 @@ Click a boss to see its health, armor, defiance bar and hitbox, your success rat
 | `↑` `↓` | Speed |
 | Drag, mouse wheel | Turn the camera, zoom. In the view Free cam, the camera turns on the spot and the wheel flies forward and back |
 | Mouse wheel or drag on the minimap | Zoom, look around |
+| Mouse wheel on the timeline, with Shift | Zoom in and out, scroll |
 | Click on the minimap | The camera goes there at the same height, or to the player there. From the views Player and Broadcast it changes to Free cam for that |
 | `C` | Back behind the player, after you turned the camera |
 | `V` | Switch between the views Player, Broadcast, Free cam and Map |

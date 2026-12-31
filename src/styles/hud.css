@@ -1105,6 +1105,21 @@
   cursor: pointer;
 }
 
+/* clips the zoomed timeline at its sides, but not the playhead and the marks that stick out above and below */
+.track .view {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-8px -5px);
+}
+
+.track .strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+
 .track .chart {
   position: absolute;
   inset: 0;
