@@ -164,6 +164,7 @@ export abstract class Creature implements Body {
   update(pose: ActorPose, elapsed: number): void {
     this.time += elapsed;
     this.stride += (pose.speed / this.root.scale.x / STEP) * elapsed;
+    this.body.position.z = 0;
     if (pose.life === "dead") {
       const fall = Math.min(1, pose.lifeTime / 1.2);
       this.body.rotation.x = -fall * 1.35;

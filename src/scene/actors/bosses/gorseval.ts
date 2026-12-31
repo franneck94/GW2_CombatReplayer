@@ -331,14 +331,51 @@ function stamp(moment: Moment, phase: number): number {
   return height * rampaging(moment);
 }
 
+/** Spectral Impact. He rears up on his legs and slams both arms down. */
+const IMPACT = 31875;
+/** When the blow lands, in seconds since the cast started, as in the logs */
+const LANDS = 1.2;
+/** How far he rears up, as an angle. Much higher, and the tentacles on his back go through the floor. */
+const REAR = 0.23;
+/** How far his trunk drops as the blow lands */
+const DROP = 0.12;
+
+/** The seconds since the cast started, and a share that goes to 0 before the cast ends, so that one that ends early leaves no jump */
+function impact({ pose: { action } }: Moment): [since: number, share: number] {
+  if (action?.skill !== IMPACT || !action.since) return [0, 0];
+  const left = action.since / action.progress - action.since;
+  return [action.since, limit(left / 0.2)];
+}
+
+/** How high he has reared up, from 0 to 1 */
+function reared(moment: Moment): number {
+  const [since, share] = impact(moment);
+  const slam = LANDS - 0.3;
+  return share * (since < slam ? rise(0, slam, since) : 1 - limit((since - slam) / 0.3) ** 2);
+}
+
+/** 1 as the blow lands, and back to 0 as he gets up again */
+function landed(moment: Moment): number {
+  const [since, share] = impact(moment);
+  return share * rise(LANDS, LANDS + 0.08, since) * (1 - rise(LANDS, 2 * LANDS, since));
+}
+
 /* A leg and the arm across from it go together. */
 const stampingLeg = (side: 1 | -1): Motion => (part, moment) => {
   const height = stamp(moment, side > 0 ? 0 : 0.5);
-  part.position.y = height * 0.25;
-  part.rotation.x -= height * 0.4;
+  /* only the trunk drops as the blow lands, not his feet and hands */
+  part.position.y = height * 0.25 + landed(moment) * DROP;
+  /* his feet stay on the ground while the rest of him rears up around his hips */
+  part.rotation.x += reared(moment) * REAR - height * 0.4;
 };
 /** Instead of the strike of a skill */
 const stampingArm = (side: 1 | -1): Motion => (part, moment) => {
+  part.position.y = landed(moment) * DROP;
+  if (moment.pose.action?.skill === IMPACT) {
+    part.rotation.x = -reared(moment) * 0.6;
+    part.rotation.z = side * reared(moment) * 0.25;
+    return;
+  }
   const height = stamp(moment, side > 0 ? 0.5 : 0);
   if (rampaging(moment) === 0) return;
   part.rotation.x = -height * 0.5;
@@ -352,7 +389,13 @@ const walking = (phase: number, reach: number, strikes = 0): Motion => (part, { 
 /** The body drops a bit each time that a foot lands, and otherwise breathes. */
 const shaking: Motion = (part, moment) => {
   const sinceLanding = ((moment.time * STAMPS + 0.15) % 0.5) / 0.5;
-  part.position.y = -0.08 * Math.max(0, 1 - sinceLanding * 3) * rampaging(moment) + Math.sin(moment.time * 1.4) * 0.012;
+  part.position.y = -0.08 * Math.max(0, 1 - sinceLanding * 3) * rampaging(moment) + Math.sin(moment.time * 1.4) * 0.012 - landed(moment) * DROP;
+  /* around his hips, which are this high and this far behind the middle */
+  const angle = reared(moment) * REAR;
+  const [high, behind] = inches(124, -18 - MIDDLE);
+  part.rotation.x -= angle;
+  part.position.y += high * (1 - Math.cos(angle)) - behind * Math.sin(angle);
+  part.position.z = high * Math.sin(angle) + behind * (1 - Math.cos(angle));
 };
 
 /* ---- the whole body ---- */
@@ -543,7 +586,12 @@ export function gorseval(scale: number): Sculpture {
         return whole;
       }),
       ...both((side) => limb(at(side * 26, 124, -18), all(walking(side > 0 ? 0 : 1, 0.3), stampingLeg(side)), { hide: [onSide(side, ownLeg)] }, grownAt(-18))),
-      ...TENTACLES.map(([thick, ...points], index) => limb(at(...points[0]), waving(index % 2 ? "x" : "z", 0.06, 0.55 + (index % 4) * 0.11, index * 1.3), tentacle(points.map((point) => at(...point)), thick, index * 0.13), grownAt(points[0][2]))),
+      ...TENTACLES.map(([thick, ...points], index) => {
+        const wave = waving(index % 2 ? "x" : "z", 0.06, 0.55 + (index % 4) * 0.11, index * 1.3);
+        /* the one that grows behind his hips would go through the floor as he rears up, so it stays level */
+        const level: Motion = (part, moment) => void (part.rotation.x += reared(moment) * REAR);
+        return limb(at(...points[0]), points[0][2] < 0 ? all(wave, level) : wave, tentacle(points.map((point) => at(...point)), thick, index * 0.13), grownAt(points[0][2]));
+      }),
     ],
   }, scale);
 }

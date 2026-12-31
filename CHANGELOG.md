@@ -26,6 +26,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Timeline:** pointing at it also shows the health of the boss at that time.
 - **Slothasor:** the Mechanics tab counts how often each player got the poison and was the tank, and the skill bar shows the special action key for the poison.
 - **Slothasor:** he stamps fast with his forefeet in his tantrum.
+- **Gorseval:** he rears up and slams both arms down for Spectral Impact.
 - **Loading:** shows in percent how far the arena is built.
 - **Flames:** the page of a log also shows the table of the Mechanics tab, for the whole fight.
 - **Mechanics:** Mursaat Overseer counts uses of Claim and Dispel. Deimos counts collected tears and knockbacks by the pizza slices.

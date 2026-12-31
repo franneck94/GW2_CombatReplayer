@@ -15,7 +15,8 @@ export interface ActorPose {
   control?: { kind: Control["kind"]; since: number; left: number };
   /** The seconds since it is so */
   lifeTime: number;
-  action?: { kind: ActionKind; progress: number; skill?: number };
+  /** `since` is the seconds since the cast started, for a blow that lands at the same time even if the cast ends early */
+  action?: { kind: ActionKind; progress: number; skill?: number; since?: number };
   /** The recorded animation of a gadget, and since how many seconds it is played */
   state?: { name: string; since: number };
   /** In combat they hold their weapon ready. */
