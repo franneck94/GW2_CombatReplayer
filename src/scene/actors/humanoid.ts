@@ -94,6 +94,7 @@ export class Humanoid implements Body {
     const isFloating = this.floats !== undefined && pose.life !== "dead";
     const [height, lean] = isFloating ? [this.floats! + Math.sin(this.time * 1.4) * FLOAT_MOVE, Math.min(0.3, (pose.speed / this.root.scale.x) * 0.06)] : [0, 0];
     const move = isUp ? this.moveOf(pose.action) : undefined;
+    this.root.userData.isSunk = false;
     this.figure.hold(move?.weapon ?? this.weapon, move?.weapon ? "" : this.offHand);
     const keyed = move?.keys && keyedAt(move.keys, pose.action!.since ?? 0);
     this.figure.gesture(keyed?.hands, keyed?.weight ?? 0, elapsed);
@@ -110,7 +111,10 @@ export class Humanoid implements Body {
     const since = pose.action!.since ?? 0;
     const brace = braces ? Math.max(0, Math.min(1, (since - braces[0]) * 2 + 1, (braces[1] - since) * 2 + 1)) : 0;
     const shake = Math.sin(this.time * 47) * (trembles ? 0.02 : brace * 0.012);
-    this.figure.lift(raised + Math.sin(Math.min(1, part * 1.15) * Math.PI) * rises + brace * 0.03 - sunkAt(part) * sinks, tipped + Math.max(0, Math.sin((part - 0.35) * 1.54 * Math.PI)) * bends + brace * 0.14 + shake, -smooth * turns * Math.PI * 2 + Math.sin(part * Math.PI * 2) * swings);
+    const sunk = sunkAt(part) * sinks;
+    /* the outline of the target is drawn over the floor, which would show what is below it */
+    this.root.userData.isSunk = sunk > 0;
+    this.figure.lift(raised + Math.sin(Math.min(1, part * 1.15) * Math.PI) * rises + brace * 0.03 - sunk, tipped + Math.max(0, Math.sin((part - 0.35) * 1.54 * Math.PI)) * bends + brace * 0.14 + shake, -smooth * turns * Math.PI * 2 + Math.sin(part * Math.PI * 2) * swings);
   }
 
   private moveOf(action: ActorPose["action"]): Move | undefined {

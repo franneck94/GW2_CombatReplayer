@@ -1,5 +1,5 @@
 /* A red line around the body of the target, drawn over the finished picture */
-import { AdditiveBlending, Color, DoubleSide, Mesh, MeshBasicMaterial, ShaderMaterial, Vector2, WebGLRenderTarget, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
+import { AdditiveBlending, Color, DoubleSide, Mesh, MeshBasicMaterial, Plane, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 /** Only what is on this layer is drawn into the mask. The map of the arena has the first one. */
@@ -43,6 +43,7 @@ export class Outline {
   private readonly quad = new FullScreenQuad(this.material);
   private readonly size = new Vector2();
   private readonly clearColor = new Color();
+  private readonly ground = new Plane(new Vector3(0, 1, 0));
 
   /** Is called after the picture of the scene is on the screen */
   draw(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, body: Object3D): void {
@@ -76,6 +77,11 @@ export class Outline {
       if (isSolid(object)) object.layers.enable(LAYER);
     });
 
+    const { localClippingEnabled } = renderer;
+    /* a body that sinks into the ground has its outline only above it */
+    this.ground.constant = -body.position.y;
+    this.silhouette.clippingPlanes = body.userData.isSunk ? [this.ground] : null;
+    renderer.localClippingEnabled = true;
     scene.background = null;
     scene.overrideMaterial = this.silhouette;
     /* the picture before has moved everything and drawn the shadows */
@@ -92,6 +98,7 @@ export class Outline {
     scene.matrixWorldAutoUpdate = matrixWorldAutoUpdate;
     renderer.shadowMap.autoUpdate = autoUpdate;
     camera.layers.mask = layers;
+    renderer.localClippingEnabled = localClippingEnabled;
     renderer.setClearColor(this.clearColor, clearAlpha);
     body.traverse((object) => object.layers.disable(LAYER));
   }
