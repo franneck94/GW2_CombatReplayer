@@ -365,6 +365,21 @@ const GREER_KNOCKS = [75036, 75195, 75286, 74804, 75070, 75210];
 /** Also the ones in a row and those of the challenge mode */
 const FLUXLANCE_TARGETS = [74774, 75441, 75023, 75151, 74789, 74712, 75034];
 
+/** Sparking Aura: the damage that a player takes who collects a green orb, for each size and also in the challenge mode */
+const SPARKING_AURA = [74898, 74827, 75270, 75999, 76034, 75865];
+
+/** Each green orb that a player helped to collect. It hurts whoever does, several times. */
+const orbsAbsorbed: Rule = ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = new Map<string, Found[number]>();
+  for (const { skill, source, target, time } of events.hits) {
+    const player = actorOf(target);
+    const key = `${actorOf(source)?.id}:${player?.id}`;
+    if (SPARKING_AURA.includes(skill) && isPlayer(player) && !found.has(key)) found.set(key, { time, player: player.id, amount: 1 });
+  }
+  return [...found.values()].sort((a, b) => a.time - b.time);
+};
+
 /* ---------------------------------------------------------------- Twin Largos */
 
 const TIDAL_POOL = 53097;
@@ -598,6 +613,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   DecimaTheStormsinger: [
     { name: "Arrow", title: "Target of an arrow (Fluxlance)", find: gained(FLUXLANCE_TARGETS) },
     { name: "Red", title: "Target of the red arrow", find: gained([74845]) },
+    { name: "Greens", title: "Green orbs collected", find: orbsAbsorbed },
   ],
   UraTheSteamshrieker: [
     { name: "Bubble", title: "Target of a bubble (Pressure Blast)", find: gained([75067]) },

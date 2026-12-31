@@ -44,6 +44,13 @@ describe("mechanics", () => {
     expect(counted(buildReplay(log.read())).Lifted).toEqual([[5000, 0], [9000, 0]]);
   });
 
+  it("counts each green orb of Decima once for who collects it", () => {
+    const absorbed = (orb: number, time: number) => ({ ...hit(PLAYER, 74898, time), source: orb });
+    const log = fight(26774, -5450).agent({ address: 3000, name: "Orb", species: 26798 }).agent({ address: 3001, name: "Orb", species: 26798 });
+    log.move(START, 3000, 0, 0, -5450).move(START, 3001, 0, 0, -5450).event(absorbed(3000, 2000), absorbed(3000, 2500), absorbed(3001, 3000), absorbed(3000, 3500));
+    expect(counted(buildReplay(log.read())).Greens).toEqual([[2000, 0], [3000, 0]]);
+  });
+
   it("counts who stands in a green circle of Cairn when it triggers", () => {
     const log = fight(17194, -1330)
       .move(START + 1000, PLAYER, 14585, 2380, -1330)
