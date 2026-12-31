@@ -1,46 +1,21 @@
 # Gaps in the replay
 
-What is still open. Finished gaps are removed; what was found out about them is in `docs/KNOWLEDGE.md`.
+Only what is still open. Remove an entry when it is done.
 
-## Skipped fights
+Found by reading code, not checked in logs. Sizes and ids are those of Elite Insights. Some gaps are in normal mode too.
 
-These are not needed. Nothing is worked on or listed as a gap for them; what is already built stays.
-
-- Spirit Woods (Spirit Run; the log is named "Ethereal Barrier")
-- Bandit Trio
-- River of Souls
-- The statue fights: Broken King, Eater of Souls, Eyes
-
-## How to work on an entry
-
-- Read `docs/KNOWLEDGE.md` first. Check in real logs that a thing is there, and only as long as it is there in the game.
-- Look at the result in the replay, from the player and the arena camera, and over time.
-- `npm run check` and `npm test` must pass. Commit each gap on its own.
-- Remove an entry from this file when it is done.
-- Write what was found out into `docs/KNOWLEDGE.md`, and refresh the pictures in `docs/bosses/` if a model or arena changed.
-- No models, textures or maps of the game go into the project.
-
-## Open
-
-- **Xera, phases:** in the log that was looked at, the timeline only has "Phase 1 62–120".
-- **Cairn, "Lifted":** the user missed the column. It is there for logs with single hits; why it was not seen is not known.
-
-## Challenge mode audit
-
-Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no videos were watched. On 2026-12-27 they were compared with the code, and what had been done since is left out, last on 2026-12-31. Sizes and ids are those of the audit. Some gaps are in normal mode too.
-
-### Causes shared by many effects
+## Causes shared by many effects
 
 - **Areas on agents and turned areas:** `scripts/lib/elite-insights.mjs` sets `onAgent` and the turn only if the connector is written inside the decoration call. Decorations from helpers, casts and buffs are not extracted, radii that are multiplied by a scale come out as 0 or as a fixed size, and an effect without an entry of its own borrows that of another boss.
 - **Attacks of minions are hidden:** `replay/build/shapes.ts` counts every effect of an agent with a master as a player skill, so the setting for player skills hides it. The kind of the owner should decide.
 
-### Mount Balrior
+## Mount Balrior
 
 - **Decima, areas:** the Aftershock circles (`B4381223`, `FBABC667`, r 200 to 320 by distance) and, in the CM, the Sparkwave cone of the Transcendent Boulder (r 6000, 120°, 1.8 s) are missing.
 - **Decima, order and rings:** Foreshock shows its three areas at once instead of one after the other (right 700 ms before the front, left 1967 ms). Seismic Crash and Reposition show one ring instead of 6 (from 300 in steps of 140). Fluxlance has no order numbers 1 to 5.
 - **Greer:** Aura of Corruption is missing.
 
-### Vloxx (CM and LCM)
+## Vloxx (CM and LCM)
 
 - **Stacks:** Ascension (80368) and Empowered (81002, 80608) are hidden, as `hud/buff-row.ts` drops buffs longer than an hour.
 - **False failure:** a "failed" circle (`#454b1b`) shows at every Ascension's Sacrifice.
@@ -51,9 +26,7 @@ Taken from `docs/CM_AUDIT.md`. Its findings were not re-checked in logs and no v
 - **Minor:** the red ring of Cosmic Bulwark (`4CAB3D62`), and the final form with its enrage timer.
 - **To check:** whether the hitbox ring shows while he is invulnerable by buff 80608 (not in the list in `replay/build/borders.ts`).
 
-### Strikes
-
-These were found by reading code only, not in logs.
+## Strikes
 
 - **Aetherblade Hideout:** the bomb puzzle of the CM (buffs 67820, 67868, 67871, 67852, 67858, 67948; rectangles 2000 × 320); the Electric Blast circles (size 0); the Torment Wave shock wave (to 1200); Focused Destruction (green, r 165, likely missing); the line of Heartpiercer. Death beam phantoms are not checked.
 - **Xunlai Jade Junkyard:** Death's Hand is r 380 in the CM, not 300; the Sanctuary Prisms are missing; Reanimated Antipathy has a body only; the stack of Power of the Void is not marked. Drop and pool of the CM are not checked.
@@ -62,11 +35,11 @@ These were found by reading code only, not in logs.
 - **Cosmic Observatory:** in the CM the tether of Purifying Light and Soul Feast; Rain of Comets is likely turned by 90°; the marks of Target Order and Lost Control.
 - **Temple of Febe (LCM):** the stacks of Empowered are only in the buff row. The permanent embodiments are not checked.
 
-### Never seen in a log
+## Never seen in a log
 
 - The "Blues" of Mursaat Overseer, and Orbital Sweep and Gravity Wave of Cairn.
 
-### Suggested order
+## Suggested order
 
 1. What misleads: the false failure circle at Vloxx, and the hidden attacks of minions.
 2. The shared cause in the extraction of effects, as it may settle many entries at once.

@@ -2,7 +2,7 @@
 
 Goal: the replay shows the real floor of a raid arena when the user has extracted it from their own installation, and looks as today when they have not.
 
-Status: the replay can load a baked floor (`server/arena-cache.ts`, `src/scene/arena/baked-floor.ts`). Nothing reads the game or bakes a floor yet.
+Open: everything that reads the game and bakes a floor. The replay can already load one (`server/arena-cache.ts`, `src/scene/arena/baked-floor.ts`).
 
 ## Rules that do not change
 
@@ -25,22 +25,7 @@ A command line extractor reads the archive and **bakes one picture from straight
 
 North is the top row. The bake takes terrain and placed models alike, so both kinds of floor end up in the same format.
 
-## Checked on 27.12.2026
-
-Numbers only, with scripts of an earlier session (`…\claude\s\961580257199\scratchpad\gw`) copied to the scratch folder of this session (`…\scratchpad\dat\probe*.mjs`). **No picture was made or looked at.** The notes of the earlier session say that its viewer showed recognizable arenas; that was not repeated here, so colors and channel order are unconfirmed.
-
-| Question | Result |
-| --- | --- |
-| Index of the archive | 858,829 entries, read in 0.9 s |
-| Map files | All 8 raid wing maps parse (`parm`, `trn`, `prp2` and more), 0.2 to 1.3 s each |
-| Ground textures | 8 to 14 per arena, 2 to 6 MB, up to 512². `ATEX DXT5` and uncompressed 32 bit `DDS` |
-| Mip chains | The sampled `ATEX`/`ATEP` files are consumed exactly to their last byte |
-| Ground material | 10 slots: 0–3 color layers, 4–5 pages of the paged image (mix, shade), 6–9 further layers (probably normals) |
-| Height of the ground | Terrain is within 3 inches of the log's floor at Samarog, Greer, Decima and Ura, within 9 at Qadim the Peerless |
-| Models as floor | Meshes name a color texture and have UVs, so a bake from above is possible |
-| Horizontal place | Not rechecked. `docs/KNOWLEDGE.md` uses map and log x/y as the same system. To the scene: `toScene` in `src/scene/space.ts` |
-
-### Where the floor comes from
+## Where the floor comes from
 
 Share of the inner 70 % of each arena that has a surface within 60 inches of the floor height (heights and centers from the earlier session's place files, only the first stage):
 
@@ -53,8 +38,9 @@ Share of the inner 70 % of each arena that has a surface within 60 inches of the
 
 The unclear ones may use gadgets instead of placed props (sinking and flying platforms), other material names, or my floor height is wrong for them. With a window of 300 inches and all materials Conjured Amalgamate reaches 86 % and McLeod 65 %, Dhuum only 29 %.
 
-
 ## Still unknown
+
+No picture was looked at yet, so colors and channel order are unconfirmed, and so is that the x/y of maps and logs are the same.
 
 1. **How the ground is blended.** The mix page is not a plain set of weights (mean channel sums 256 to 643). Which channel belongs to which layer, what the shade page and `tiling` ([8,8,8] or [0,8,8]) mean, and the use of the alpha of the color layers are guesses in the old viewer.
 2. **Materials of models:** tint and mod textures, vertex colors, order of the many overlapping layers (up to 7 deep), holes by alpha.
@@ -113,7 +99,7 @@ Clean way for the two decoders: one agent writes a description of the algorithm 
 ### 6. Correct ground blending
 
 - In: 4, stills of videos.
-- Out: blend of layers, mix, shade and tiling in the bake, with the found rules in `docs/KNOWLEDGE.md`.
+- Out: blend of layers, mix, shade and tiling in the bake.
 - Verify: Decima, Greer, Gorseval and Sloth side by side with video stills and with the old look.
 
 ### 7. Floors of models
@@ -124,7 +110,7 @@ Clean way for the two decoders: one agent writes a description of the algorithm 
 
 ### 8. Table of all arenas
 
-- In: map files from `docs/KNOWLEDGE.md`, `src/data/encounters.json`, place files.
+- In: map files, `src/data/encounters.json`, place files.
 - Out: `scripts/gw2/arenas.ts`: per encounter and stage the map file, rectangle and height window; strikes and Icebrood included after probing them.
 - Verify: a run over all entries reports coverage for each; no entry is silently empty.
 
