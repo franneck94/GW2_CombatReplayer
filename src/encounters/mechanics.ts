@@ -73,6 +73,12 @@ export const hitBy = (skills: number[], pause: number, counts: (hit: RawHit, pla
 /** Stability keeps a player on their feet. */
 export const withoutStability = ({ time }: RawHit, player: Actor) => !timesWith(player, STABILITY).some(({ start, end }) => time >= start && time <= end);
 
+/* ---------------------------------------------------------------- Gorseval */
+
+/** Each time that a player was thrown off their feet */
+const knockedDown: Rule = (context) =>
+  once(playersOf(context).flatMap((player) => (player.controls ?? []).filter(({ kind }) => kind !== "fear").map(({ start }) => ({ time: start, player: player.id, amount: 1 }))), 1000);
+
 /* ---------------------------------------------------------------- Keep Construct */
 
 /** An orb counts for a player of its color. Several can reach them at once, and each one counts. */
@@ -480,6 +486,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
   Gorseval: [
     { name: "Egged", title: "Trapped in an egg (Spectral Prison)", find: egged },
     { name: "Darkness", title: "Got the debuff of a dark orb (Spectral Darkness)", find: applied([SPECTRAL_DARKNESS]) },
+    { name: "Knocked", title: "Thrown off their feet (Spectral Impact)", find: knockedDown },
   ],
   KeepConstruct: [
     { name: "White\norbs", title: "Collected white orbs", find: orbsCollected(34914, 35109) },
