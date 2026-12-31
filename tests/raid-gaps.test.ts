@@ -59,6 +59,13 @@ describe("Keep Construct", () => {
     expect(borders(fight(16235).event(gain(BOSS, PLAYER, 34958, 100, 1000)))).toMatchObject([{ start: 0, end: 30_000 }]);
   });
 
+  it("is gone while it cannot be seen", () => {
+    const stealth = (time: number, target: number) => ({ time: START + time, state: StateChange.Stealth, source: BOSS, target });
+    const { actors } = buildReplay(fight(16235).event(stealth(5000, 0), stealth(9000, 1)).read());
+    const { absent } = actors.find((actor) => actor.speciesId === 16235)!;
+    expect([[...absent!.times], [...absent!.values]]).toEqual([[5000, 9000], [1, 0]]);
+  });
+
   it("has none in the normal mode without a core", () => {
     expect(borders(fight(16235))).toEqual([]);
   });

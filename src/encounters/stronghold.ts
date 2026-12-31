@@ -92,6 +92,15 @@ function addPhantasms({ replay }: EncounterContext): void {
   }
 }
 
+/** While the green circles are there, the construct is gone. */
+function hideBoss({ events, actorOf }: EncounterContext, boss: Actor): void {
+  for (const [agent, history] of events.histories) {
+    const visible = history.visible.build();
+    if (actorOf(agent) !== boss || !visible.values.includes(0)) continue;
+    boss.absent = { times: visible.times, values: visible.values.map((value) => 1 - value) };
+  }
+}
+
 /** The core has to be seen, and where it has to go. A rift that ends before the core is one that it has reached. */
 function addCorePhases({ replay }: EncounterContext, cores: Actor[]): void {
   for (const core of cores) {
@@ -164,7 +173,10 @@ export const keepConstruct: EncounterModule = {
     addCorePhases(context, cores);
     /* they would only be seen by their health bars */
     for (const actor of replay.actors) if (actor.speciesId === XERAS_ENERGY) actor.side = "friendly";
-    if (boss) addAttacks(context, boss);
+    if (boss) {
+      addAttacks(context, boss);
+      hideBoss(context, boss);
+    }
     for (const { start, end } of replay.mode === "CM" ? [replay] : cores) replay.shapes.push(area({ kind: "doughnut", size: [BORDER.radius, BORDER.edge], start, end, color: BORDER.color, opacity: 0.4, point: [CENTER[0], CENTER[1], HEIGHT] }));
     replay.links.sort((a, b) => a.start - b.start);
   },
