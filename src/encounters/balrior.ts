@@ -10,7 +10,9 @@ const CONDUIT = { health: 15_276, width: 50 };
 const CHARGES = [{ buffs: [74846, 75963], radius: 100 }, { buffs: [75128, 75433], radius: 200 }, { buffs: [75017, 75654], radius: 400 }];
 const PRESENCE = { buffs: [74982, 75588], radius: 700 };
 /** They follow a player first, and then they are shot. */
-const BEAMS = [{ loading: [75198, 75960, 75956], shot: [74922, 75726], color: "#ff8a0a", width: 80 }, { loading: [75090, 75986, 75451], shot: [74726, 75619], color: "#ff2030", width: 160 }];
+const BEAMS = [{ loading: [75198, 75960, 75956], shot: [74922, 75726], color: "#ff8a0a", width: 80 }, { loading: [75090, 75986, 75451], shot: [74726, 75619], color: "#ff2030", width: 160 },
+  /* the green one of the last phase, to a conduit */
+  { loading: [75092, 75624], shot: [75296, 75759], color: "#3ee05a", width: 80 }];
 /** Who gets one of several arrows in a row sees its number, from the first to the fifth. */
 const ARROW_ORDER = [[75023, "one"], [75151, "two"], [74789, "three"], [74712, "four"], [75034, "five"]] as const;
 /** The arrow on the ground that shows where one goes: it ends inside of the arena, after a picture of the game. The head is wider than the beam. */

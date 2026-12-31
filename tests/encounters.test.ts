@@ -301,3 +301,12 @@ describe("Dhuum", () => {
     expect(fixtures.filter((fixture) => fixture.kind === "pillar").map((fixture) => fixture.states)).toEqual([{ times: [3000, 12_000], names: ["on", "off"] }]);
   });
 });
+
+describe("Decima", () => {
+  it("shows the number of an arrow above who it aims at, and the green arrow of the last phase", () => {
+    const log = fight(26774, -5450).agent({ address: 3000, name: "Arrow", species: 26708 }).move(START, 3000, 100, 0, -5450).event(gain(PLAYER, 75151, 2000, 6000), gain(3000, 75092, 4000, 5000));
+    const { actors, shapes } = buildReplay(log.read());
+    expect(actors.find((actor) => actor.kind === "player")!.marks).toMatchObject([{ start: 2000, end: 8000, symbol: "two" }]);
+    expect(shapes.filter((shape) => shape.kind === "arrow")).toMatchObject([{ start: 4000, end: 9000, color: "#3ee05a" }]);
+  });
+});
