@@ -69,6 +69,12 @@ export class CompareMap {
     this.minimap = new Minimap(replay, arena, this.map, (_x, _z, actor) => onSelect(actor), MAP_SIZE, true);
   }
 
+  /** The boss whose health is shown: one that is there, otherwise one at its last known place */
+  get target(): Dot | undefined {
+    const bosses = this.replay.bosses.map((id) => this.dots[id]).filter((dot) => dot?.place.isVisible);
+    return bosses.find((dot) => dot.isPresent) ?? bosses[0];
+  }
+
   draw(time: number): void {
     for (const update of this.updates) update(time);
     this.minimap.update(time, this.dots, this.selected, this.replay.bosses);

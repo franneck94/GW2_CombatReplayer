@@ -2,6 +2,7 @@
 import type { WebGLRenderer } from "three";
 import { DamageMeter, type MeterValue } from "../hud/damage-meter.ts";
 import { DamageWindow } from "../hud/damage-window.ts";
+import { TargetFrame } from "../hud/target-frame.ts";
 import { element, formatTime } from "../hud/dom.ts";
 import { makeDraggable } from "../hud/draggable.ts";
 import { aliasesOf, buyersOf } from "../hud/names.ts";
@@ -20,6 +21,7 @@ interface Side {
   timeline: Timeline;
   meter: DamageMeter;
   damageWindow: DamageWindow;
+  targetFrame: TargetFrame;
 }
 
 function titleOf(replay: Replay): HTMLElement {
@@ -121,6 +123,8 @@ export class CompareScreen {
       (actor) => damageWindow.toggle(actor),
     );
     meter.setNames(nameOf);
+    /* the tabs fill the head, so there is hardly anything left to grab */
+    meter.head.prepend(element("span.compare-grip", `⠿ ${index === 0 ? "Left" : "Right"} log, drag to move`));
     toggle.onclick = () => {
       isOpen = !isOpen;
       show();
@@ -129,13 +133,14 @@ export class CompareScreen {
     };
     show();
 
-    const home = element(".hud.compare-hud", meter.root, damageWindow.root);
+    const targetFrame = new TargetFrame((skill) => replay.skillNames[skill] ?? "");
+    const home = element(".hud.compare-hud", targetFrame.root, meter.root, damageWindow.root);
     for (const window_ of [meter, damageWindow]) makeDraggable(window_.root, window_.head, { home, floating, place: null, onPlace: () => {}, signal: this.cleanup.signal });
     const title = titleOf(replay);
     title.append(toggle);
-    this.sides.push({ map, player, timeline, meter, damageWindow });
+    this.sides.push({ map, player, timeline, meter, damageWindow, targetFrame });
     this.names[index] = (actor) => `${nameOf(replay.actors[actor])} · ${replay.actors[actor].spec}`;
-    return element(".compare-side", title, element(".compare-map", map.minimap.root, home), timeline.root);
+    return element(".compare-side", title, element(".compare-map", element(".compare-column", map.minimap.root, timeline.root), home));
   }
 
   /** A click on the same player again, or beside all of them, ends it. */
@@ -196,11 +201,14 @@ export class CompareScreen {
     requestAnimationFrame((next) => this.frame(next));
     const elapsed = Math.min(MAX_FRAME, this.lastFrame === 0 ? 0 : now - this.lastFrame);
     this.lastFrame = now;
-    for (const { map, player, timeline, meter, damageWindow } of this.sides) {
+    for (const { map, player, timeline, meter, damageWindow, targetFrame } of this.sides) {
       /* one that ended and was taken back goes on with the other one */
       if (this.isPlaying && !player.isPlaying && player.time < player.end) player.play();
       player.advance(elapsed);
       map.draw(player.time);
+      const { target } = map;
+      targetFrame.setActor(target?.actor);
+      targetFrame.update(player.time, target?.isPresent ?? false);
       timeline.update();
       meter.update(player.time);
       damageWindow.update(player.time, meter.target);

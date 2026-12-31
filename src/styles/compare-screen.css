@@ -40,7 +40,7 @@
   display: grid;
   flex: 1;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 24px;
   min-height: 0;
   padding: 0 8px 8px;
 }
@@ -60,37 +60,75 @@
   gap: 10px;
 }
 
-/* the largest square that fits */
+/* a line between the two logs */
+.compare-side + .compare-side {
+  position: relative;
+}
+
+.compare-side + .compare-side::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -13px;
+  width: 2px;
+  background: var(--edge);
+}
+
 .compare-map {
   display: flex;
   position: relative;
   flex: 1;
-  align-items: center;
   justify-content: center;
   min-height: 0;
   container-type: size;
 }
 
-.compare-map .minimap {
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
+/* the largest square that fits above the timeline, which is as wide as it */
+.compare-column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100cqw, 100cqh - 62px);
+}
+
+.compare-column .minimap {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .compare-side .timeline {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
   height: 56px;
 }
 
-/* both are played by the buttons above */
+.compare-side .timeline .track {
+  flex: 1;
+}
+
+/* only the clock, inside the timeline. Both are played by the buttons above */
+.compare-side .timeline .controls {
+  position: absolute;
+  bottom: 8px;
+  left: 4px;
+  z-index: 1;
+  pointer-events: none;
+}
+
 .compare-side .timeline .controls button,
-.compare-side .timeline .controls select {
+.compare-side .timeline .controls select,
+.compare-side .timeline .controls:last-child {
   display: none;
 }
 
-.compare-side .timeline .controls:last-child {
-  display: none;
+.compare-side .timeline .clock {
+  min-width: 0;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 13px;
 }
 
 .compare-dialog {
@@ -176,4 +214,28 @@
   max-width: 100%;
   max-height: 100%;
   overflow: auto;
+}
+
+.compare-hud .damage-meter .head {
+  flex-wrap: wrap;
+}
+
+.compare-grip {
+  width: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.compare-hud .damage-meter {
+  width: 390px;
+}
+
+.compare-hud .target-frame {
+  width: min(470px, 90%);
+}
+
+/* below the health of the boss */
+.compare-hud .damage-meter:not(.floating) {
+  top: 160px;
+  max-height: calc(100% - 160px);
 }
