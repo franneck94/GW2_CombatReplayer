@@ -3,6 +3,7 @@ import type { FlameRules } from "../flames/domain.ts";
 import type { FlameFight } from "../flames/fight.ts";
 import { flame, type FlameLine, type FlameScore, type Part } from "../flames/report.ts";
 import { element, formatTime, icon } from "../hud/dom.ts";
+import { mechanicsTable } from "../replay/mechanics.ts";
 
 const ROLES: Record<string, string | undefined> = {
   quick_healer: "Quickness healer",
@@ -75,6 +76,8 @@ export class FlameScreen {
       this.buildSection("praise", "👏 LVPs", "Well done", praise),
     );
     if (![...mistakes, ...neutral, ...praise].every(({ counts }) => counts)) lines.append(element("p.hint", "* does not count for the score"));
+    const mechanics = this.buildMechanics();
+    if (mechanics) lines.append(mechanics);
     this.body.replaceChildren(lines, this.buildScores(scores));
   }
 
@@ -93,6 +96,29 @@ export class FlameScreen {
   private buildPart(part: Part): Node | string {
     if (typeof part === "string") return part;
     return "bold" in part ? element("b", part.bold) : element("span.player", this.nameOf(part.player));
+  }
+
+  /** The same numbers as in the Mechanics tab of the replay, for the whole fight */
+  private buildMechanics(): HTMLElement | undefined {
+    const { mechanics, players, length } = this.fight;
+    if (mechanics.length === 0) return undefined;
+    const { rows, totals } = mechanicsTable(mechanics, players.map(({ id }) => id), length);
+    const format = (value: number) => (value > 0 ? Math.round(value).toLocaleString("en-US") : "·");
+    const heads = mechanics.map(({ name, title }) => {
+      const head = element("th", name);
+      head.title = title;
+      return head;
+    });
+    const body = rows.map(({ player, cells }) => {
+      const numbers = cells.map(({ value, times }) => {
+        const cell = element("td", format(value));
+        cell.title = times.map((time) => formatTime(time)).join(", ");
+        return cell;
+      });
+      return element("tr", element("td.name", element("span.player", this.nameOf(player))), ...numbers);
+    });
+    const total = element("tr.total", element("td.name", "Squad"), ...totals.map((value) => element("td", format(value))));
+    return element("section.mechanic-counts", element("h2", "Mechanics", element("small", "Point at a column or a number for details")), element("table", element("thead", element("tr", element("th.name", "Player"), ...heads)), element("tbody", ...body, total)));
   }
 
   private buildScores(scores: FlameScore[]): HTMLElement {

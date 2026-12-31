@@ -10,7 +10,7 @@ import { generationAt } from "../replay/boons.ts";
 import { ownerOf } from "../replay/build/agents.ts";
 import { damageAt } from "../replay/damage.ts";
 import type { Mode } from "../replay/mode.ts";
-import { DefianceState, HitKind, LifeState, type Actor, type Phase } from "../replay/model.ts";
+import { DefianceState, HitKind, LifeState, type Actor, type Mechanic, type Phase } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
 import type { RulePlayer } from "./domain.ts";
 import { backTooEarly, caughtByEcho, COUNTDOWN, countMechanics } from "./mechanics.ts";
@@ -44,6 +44,8 @@ export interface FlameFight {
   /** In seconds since 1970 */
   startedAt: number;
   players: FlamePlayer[];
+  /** Those of the Mechanics tab of the replay */
+  mechanics: Mechanic[];
 }
 
 const BOSS_IDS: Record<string, number | undefined> = { TwinLargos: 21105, Qadim: 20934, ConjuredAmalgamate: 43974, TwistedCastle: 16247 };
@@ -240,6 +242,7 @@ export function describeFight(context: EncounterContext, mode: Mode | undefined)
     isSuccess: replay.isSuccess,
     length: end,
     startedAt: events.startedAt,
+    mechanics: replay.mechanics ?? [],
     players: players.map((player): FlamePlayer => {
       const deaths = deathsOf(player);
       const rescues = wasNeeded ? player.casts.filter(({ skill, start }) => skill === RESURRECT && start >= 0 && start <= end) : [];

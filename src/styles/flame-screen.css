@@ -230,6 +230,35 @@
   color: #ff8d70;
 }
 
+.flame-lines .mechanic-counts {
+  overflow-x: auto;
+}
+
+.mechanic-counts table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mechanic-counts th {
+  white-space: pre-line;
+  vertical-align: bottom;
+}
+
+.mechanic-counts th,
+.mechanic-counts td {
+  padding: 4px 8px;
+  text-align: right;
+}
+
+.mechanic-counts .name {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mechanic-counts .total {
+  font-weight: bold;
+}
+
 .flame-screen footer {
   margin-top: 34px;
   color: #8d836d;
