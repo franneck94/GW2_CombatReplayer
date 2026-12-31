@@ -212,6 +212,8 @@ export const twinLargos: EncounterModule = {
       for (const span of timesWith(player, AQUATIC_DETAINMENT)) {
         replay.shapes.push(areaAt(player, span, { size: [BUBBLE_RADIUS], color: "#9fe2ff", opacity: 0.4, style: "sphere" }));
         if (player.path.times.length > 0) player.path = liftInBubble(player.path, span.start, span.end);
+        /* the bubble already shows that they are held, without a star above the head */
+        player.marks = player.marks?.filter(({ symbol, start }) => symbol !== "stun" || start < span.start - 100 || start > span.end);
       }
     }
     for (const { actor, cast } of castsOf(npcsOf(replay, ...LARGOS), VAPOR_JET)) {
