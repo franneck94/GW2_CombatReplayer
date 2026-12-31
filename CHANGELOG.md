@@ -48,6 +48,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Cerus:** the orbs in logs with missile data are clearly visible, the large ones apart from the small ones, and stop where they were caught instead of flying on to him.
 - **Mursaat Overseer:** in CM, the four blue tiles of the selected player, and on the timeline when they show and explode.
 - **Mursaat Overseer:** the timeline marks where Protect was put down.
+- **Icebrood Construct:** wind turns around it while its ice circles it, and the timeline shows when (Spinning Ice).
 
 ### Changed
 

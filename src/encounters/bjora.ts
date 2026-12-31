@@ -1,7 +1,7 @@
 /* The strike missions in the Bjora Marches */
-import { facingAt } from "../replay/tracks.ts";
+import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAt, areaAhead, castsOf, npcsOf } from "./casts.ts";
-import { area, findGadgets } from "./tools.ts";
+import { area, findGadgets, standing } from "./tools.ts";
 import type { GroundShape } from "../replay/model.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -59,8 +59,30 @@ function constructAttacks({ events, replay }: EncounterContext, species: number)
   }
 }
 
+/** The cast, and the kinds of ice that it sends around the construct */
+const SPINNING_ICE = 57757;
+const ORBITING_ICE = [SPINNING_ICE, 57839, 57507, 57713];
+/** For logs without missiles: from the start of the cast until the ice is there, and until it is gone */
+const [ICE_RISES, ICE_STAYS] = [2800, 9800];
+
+/** Ice circles around it for a while: wind that turns around it, and a mark on the timeline */
+function spinningIce({ events, replay }: EncounterContext): void {
+  for (const { actor, cast } of castsOf(npcsOf(replay, SHIVERPEAKS_CONSTRUCT), SPINNING_ICE)) {
+    const volley = events.missiles.filter((missile) => ORBITING_ICE.includes(missile.skill) && missile.start >= cast.start && missile.start < cast.start + ICE_STAYS);
+    const start = volley.length > 0 ? Math.min(...volley.map((missile) => missile.start)) : cast.start + ICE_RISES;
+    const end = Math.min(replay.end, volley.length > 0 ? Math.max(...volley.map((missile) => missile.end)) : cast.start + ICE_STAYS);
+    const point = { x: 0, y: 0, z: 0 };
+    if (end <= start || !positionAt(actor.path, cast.start, point)) continue;
+    replay.fixtures.push({ kind: "gale", ...standing([point.x, point.y, point.z]), states: { times: [0, start, end], names: ["off", "on", "off"] } });
+    (replay.highlights ??= []).push({ name: "Spinning Ice", start: cast.start, end, color: "#8fd8ff" });
+  }
+}
+
 export const icebroodConstruct: EncounterModule = {
-  adjust: (context) => constructAttacks(context, SHIVERPEAKS_CONSTRUCT),
+  adjust(context) {
+    constructAttacks(context, SHIVERPEAKS_CONSTRUCT);
+    spinningIce(context);
+  },
 };
 
 const FRAENIR = 22492;
