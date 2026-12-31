@@ -648,8 +648,13 @@ function portMarks(context: EncounterContext): Highlight[] {
 
 /** While it is cast, he throws everybody back until his defiance bar is broken. */
 const ELECTRICAL_REPULSION = 56403;
+/** It spares only those who stand in the safe circles. */
+const FURY_OF_THE_STORM = 56372;
 function sabirMarks(context: EncounterContext): Highlight[] {
-  return castMarks(context, "Defiance bar (Electrical Repulsion)", "#5fe8ec", { [ELECTRICAL_REPULSION]: undefined });
+  return [
+    ...castMarks(context, "Defiance bar (Electrical Repulsion)", "#5fe8ec", { [ELECTRICAL_REPULSION]: undefined }),
+    ...castMarks(context, "Safe circles (Fury of the Storm)", "#8fffd0", { [FURY_OF_THE_STORM]: undefined }),
+  ];
 }
 
 /** The construct is gone while the green circles are there, and players have the colour of their orbs while they collect them. */
