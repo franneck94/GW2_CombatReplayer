@@ -21,6 +21,8 @@ const REACH = 800;
 /** The middle of the last room, from which everybody leaves the lamp */
 const EXIT: Place["point"] = [-5320, 10008, -81];
 const LAST_ROOM = 15;
+/** Challenge mode: Body of Flame hurts everybody near to a Pyre Guardian each second, for the first time two seconds after it appeared. The radius is measured from the hits. */
+const PYRE = { species: 21050, radius: 240, delay: 2000 };
 /** Something flickers where the lamp appears a moment later */
 const LAMP_WARNING = "1AD3AB702AE2A84D926166F71D867136";
 /**
@@ -197,6 +199,9 @@ export const qadim: EncounterModule = {
     replay.fixtures.push(...placeFixtures(events, "triangle", PLATFORMS));
     addAttacks(events, replay);
     replay.shapes.push(...lampCircles(events));
+    if (replay.mode === "CM") {
+      for (const { id, speciesId, start, end } of replay.actors) if (speciesId === PYRE.species) replay.shapes.push(area({ size: [PYRE.radius], start: start + PYRE.delay, end, color: "#ff5a1a", opacity: 0.5, style: "fire", anchor: id }));
+    }
     const players = replay.actors.filter((actor) => actor.kind === "player");
     const visits = players.flatMap((player) => visitsOf(player.path));
     if (visits.length === 0) return;
