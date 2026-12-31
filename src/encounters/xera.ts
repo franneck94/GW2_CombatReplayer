@@ -137,9 +137,10 @@ function addOpening({ events, replay }: EncounterContext): void {
   for (const { start, end, point } of rifts) replay.shapes.push(area({ size: [RIFT_RADIUS], start, end, color: "#c054ff", opacity: 1, style: "rift", point }));
 
   const plates = findGadgets(events, ({ point, history }) => history.states.names.includes("on") && BUTTONS.some((button) => isNear(button, point, 20)));
-  for (const { point, history: { states } } of plates) {
-    for (const span of timesIn(states, (name) => name === "on" || name === "off", replay.end)) replay.shapes.push(area({ ...span, size: [BUTTON_RADIUS], color: "#e8dcff", opacity: 0.5, isOutline: true, point }));
-    for (const span of timesIn(states, (name) => name === "on", replay.end)) replay.shapes.push(area({ ...span, size: [BUTTON_RADIUS * 0.8], color: "#d08cff", opacity: 0.9, point }));
+  for (const plate of plates) {
+    const { point, history: { states } } = plate;
+    replay.fixtures.push(toFixture("button", plate, { radius: BUTTON_RADIUS }));
+    for (const span of timesIn(states, (name) => name === "on", replay.end)) replay.shapes.push(area({ ...span, size: [BUTTON_RADIUS], color: "#d08cff", opacity: 0.9, point, isOnlyOnMap: true }));
   }
   const pressed = spansOf(plates);
   for (const shard of replay.actors.filter((actor) => actor.kind === "gadget" && actor.name === "Bloodstone Shard")) {

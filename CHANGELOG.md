@@ -21,6 +21,8 @@ What changed for each version of the GW2 Combat Replayer.
 - **Sabetha:** the Mechanics tab counts how often each player was hit by the timed bomb of another one (Nuked).
 - **Slothasor:** the timeline shows when it sleeps with a defiance bar.
 - **Matthias:** the timeline shows Blood Shards, and the Mechanics tab counts the hits of fire tornadoes, spirits, and the poison and bombs of others. The CC on sacrificed players is no longer listed.
+- **Keep Construct:** the timeline shows the green circles and the collecting of orbs.
+- **Xera:** the plates of the towers are buttons, and the Mechanics tab counts the hits of the red orbs.
 - **Twin Largos:** Aquatic Domain stays on the platform, is orange in the challenge mode, and the Largos spins while it spreads.
 
 ### Changed

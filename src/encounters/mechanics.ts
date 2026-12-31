@@ -495,7 +495,10 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "White\norbs", title: "Collected white orbs", find: orbsCollected(34914, 35109) },
     { name: "Red\norbs", title: "Collected red orbs", find: orbsCollected(34972, 35091) },
   ],
-  Xera: [{ name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) }],
+  Xera: [
+    { name: "Ported", title: "Sent to another platform (Hero's Departure)", find: gained([HEROS_DEPARTURE]) },
+    { name: "Orbs", title: "Hit by a red orb from the middle of the main platform (Temporal Shred)", find: hitBy([35128, 34913], 2000, landed) },
+  ],
   ConjuredAmalgamate: [
     { name: "Swords\nthrown", title: "Swords thrown with the great sword (Conjured Slash)", isAmount: true, find: thrownSwords },
     { name: "Swords\npicked up", title: "Collected swords", isAmount: true, find: stacked([COLLECTED_SWORDS]) },
@@ -607,12 +610,26 @@ function sabirMarks(context: EncounterContext): Highlight[] {
   ];
 }
 
+/** The construct is gone while the green circles are there, and players have the colour of their orbs while they collect them. */
+function constructMarks({ replay }: EncounterContext): Highlight[] {
+  const absent = replay.actors.find((actor) => actor.speciesId === 16235)?.absent;
+  const greens = [...(absent?.times ?? [])].flatMap((start, index) => (absent!.values[index] === 1 ? [{ name: "Green circles", start, end: absent!.times[index + 1] ?? replay.end, color: "#3ee05a" }] : []));
+  const orbs: Highlight[] = [];
+  for (const span of replay.actors.flatMap((actor) => (actor.kind === "player" ? timesWith(actor, 35109) : [])).sort((a, b) => a.start - b.start)) {
+    const last = orbs.at(-1);
+    if (last && span.start <= last.end) last.end = Math.max(last.end, span.end);
+    else orbs.push({ ...span, name: "Orbs", color: "#ffffff" });
+  }
+  return [...greens, ...orbs].sort((a, b) => a.start - b.start);
+}
+
 const MARKS: Record<string, ((context: EncounterContext) => Highlight[]) | undefined> = {
   Boneskinner: (context) => [...castMarks(context, "Defiance bar", "#5fe8ec", { 58787: undefined }), ...castMarks(context, "Douse in Darkness", "#c77dff", { 58809: undefined })],
   IcebroodConstruct: (context) => castMarks(context, "Deadly Ice Shock Wave", "#ff5a4a", { 57832: undefined }),
   Deimos: oilMarks,
   Sabir: sabirMarks,
   Xera: portMarks,
+  KeepConstruct: constructMarks,
   /* players put up reflects against these */
   Matthias: (context) => castMarks(context, "Projectiles (Blood Shards)", "#ff5a8a", { 34480: undefined, 34440: undefined }),
   /* asleep with a defiance bar */
