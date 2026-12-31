@@ -315,9 +315,14 @@ export class OpenScreen {
     }
     /* commas separate several searches, and a log has to fit one of them with all its words */
     const searches = query.split(",").flatMap((search) => (search.trim() ? [search.trim().split(/\s+/)] : []));
-    const { player } = this.more;
+    const { player, spec } = this.more;
     const matches = (log: ListedLog) => {
       if (player && !this.details.namesOf(log).includes(player)) return false;
+      if (spec) {
+        const detail = this.details.peek(log);
+        const has = player ? detail?.players.some((entry) => entry.spec === spec && `${entry.name}\n${entry.account}`.toLowerCase().includes(player)) : detail?.own?.spec === spec;
+        if (!has) return false;
+      }
       return searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
     };
     const listed = this.logs.filter((log) => this.more.fits(log) && (!hasBoss || this.boss.fits(log.bossId)) && (this.modes.size > 0 || log.category === "Golems"));

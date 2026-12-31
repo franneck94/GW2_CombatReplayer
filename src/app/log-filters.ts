@@ -1,4 +1,5 @@
-/* The optional filters of the list of logs, by date, player and category like in the arcdps Log Manager */
+/* The optional filters of the list of logs, by date, player, specialization and category like in the arcdps Log Manager */
+import { professions, specs } from "../data/index.ts";
 import { element } from "../hud/dom.ts";
 
 const WINGS = ["Spirit Vale", "Salvation Pass", "Stronghold of the Faithful", "Bastion of the Penitent", "Hall of Chains", "Mythwright Gambit", "The Key of Ahdashim", "Mount Balrior"];
@@ -35,13 +36,23 @@ export class LogFilters {
   private readonly from: HTMLInputElement;
   private readonly to: HTMLInputElement;
   private readonly playerInput = element("input");
+  /** A profession stands for those without an elite specialization */
+  private readonly specInput = element(
+    "select",
+    new Option("All", ""),
+    ...Object.keys(professions).map((profession) => {
+      const group = element("optgroup", ...[profession, ...Object.values(specs).flatMap((spec) => (spec?.profession === profession ? [spec.name] : []))].map((name) => new Option(name)));
+      group.label = profession;
+      return group;
+    }),
+  );
   /** None means all */
   private readonly categories = new Set<string>();
   private readonly list = element(".categories");
 
   constructor(private readonly onChange: () => void) {
     this.panel.hidden = true;
-    this.button.title = "Filter by date, player and category";
+    this.button.title = "Filter by date, player, specialization and category";
     this.button.setAttribute("aria-expanded", "false");
     this.button.onclick = () => {
       this.panel.hidden = !this.panel.hidden;
@@ -69,12 +80,19 @@ export class LogFilters {
       date.setDate(date.getDate() - 6);
       return dayOf(date);
     };
-    this.panel.append(element(".dates", fromLabel, toLabel, preset("All time", () => ""), preset("Last 7 days", week), element("label", "Player", this.playerInput)), this.list);
+    this.panel.append(element(".dates", fromLabel, toLabel, preset("All time", () => ""), preset("Last 7 days", week), element("label", "Player", this.playerInput), element("label", "Spec", this.specInput)), this.list);
+    this.specInput.title = "Of the player in the search beside it, or else your own";
+    this.specInput.onchange = () => this.changed();
   }
 
   /** In small letters, empty for all. Names are only known from reading the logs, so `fits` does not check it. */
   get player(): string {
     return this.playerInput.value.trim().toLowerCase();
+  }
+
+  /** Empty for all. Like `player`, it is only known from reading the logs. */
+  get spec(): string {
+    return this.specInput.value;
   }
 
   /** Builds the checkboxes of the categories that have logs, with how many they have */
@@ -105,7 +123,7 @@ export class LogFilters {
 
   /** The button stays marked while something is filtered, also with the panel closed. */
   private changed(): void {
-    this.button.setAttribute("aria-pressed", String(Boolean(this.from.value || this.to.value || this.player || this.categories.size)));
+    this.button.setAttribute("aria-pressed", String(Boolean(this.from.value || this.to.value || this.player || this.spec || this.categories.size)));
     this.onChange();
   }
 }

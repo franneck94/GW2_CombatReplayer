@@ -28,6 +28,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Timeline:** pointing at a defiance bar shows how long it was up.
 - **Timeline:** the mouse wheel zooms in and out, with Shift it scrolls. Zoomed in, it goes along with the playback.
 - **Timeline:** pointing at the mark of a downed or dead player shows their name.
+- **Start page:** the filters have one for the specialization, your own or that of the player you search for.
 - **Compare:** with a boss chosen on the start page, two logs of the same mode can be watched side by side from above, each with its own timeline and damage meter. A click on a player shows who it is.
 - **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.
 - **Start page:** kills with your fastest time or highest damage per second are marked as your personal best, with a clock for the time and the icon of your specialization for the damage, supports with their boon among themselves. Gold is the best of all your logs, blue only of the current patch. The logs are read once more for this.

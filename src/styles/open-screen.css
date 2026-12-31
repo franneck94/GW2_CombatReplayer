@@ -272,6 +272,7 @@ button.primary:hover {
   gap: 6px;
 }
 
+.filter-panel select,
 .filter-panel input,
 .filter-panel button {
   color-scheme: dark;
@@ -280,6 +281,7 @@ button.primary:hover {
 
 .filter-panel input[type="date"],
 .filter-panel input[type="search"],
+.filter-panel select,
 .filter-panel button {
   padding: 3px 10px;
   border: 1px solid var(--edge);
