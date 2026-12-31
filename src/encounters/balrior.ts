@@ -11,6 +11,8 @@ const CHARGES = [{ buffs: [74846, 75963], radius: 100 }, { buffs: [75128, 75433]
 const PRESENCE = { buffs: [74982, 75588], radius: 700 };
 /** They follow a player first, and then they are shot. */
 const BEAMS = [{ loading: [75198, 75960, 75956], shot: [74922, 75726], color: "#ff8a0a", width: 80 }, { loading: [75090, 75986, 75451], shot: [74726, 75619], color: "#ff2030", width: 160 }];
+/** Who gets one of several arrows in a row sees its number, from the first to the fifth. */
+const ARROW_ORDER = [[75023, "one"], [75151, "two"], [74789, "three"], [74712, "four"], [75034, "five"]] as const;
 /** The arrow on the ground that shows where one goes: it ends inside of the arena, after a picture of the game. The head is wider than the beam. */
 const ARROW = { length: 2600, head: 2.5 };
 /** Balls that players have to take, for one, two or three of them */
@@ -40,6 +42,11 @@ export const decima: EncounterModule = {
       }
       for (const { loading, color, width } of BEAMS) {
         for (const span of spansOf(actor, loading)) replay.shapes.push(area({ ...span, kind: "arrow", size: [ARROW.length, width * ARROW.head], color, opacity: 0.35, anchor: actor.id, ahead: ARROW.length / 2, rotation: "facing" }));
+      }
+      if (actor.kind === "player") {
+        const numbers = ARROW_ORDER.flatMap(([buff, symbol]) => timesWith(actor, buff).map((span) => ({ ...span, color: "#ff8a0a", symbol })));
+        /* before the others, as only the first one is shown */
+        if (numbers.length > 0) actor.marks = [...numbers, ...(actor.marks ?? [])];
       }
       const green = GREENS.find(({ species }) => species.includes(actor.speciesId));
       if (green) replay.shapes.push(area({ start: actor.start, end: actor.end, size: [green.radius], color: "#1f8a3c", opacity: 0.9, anchor: actor.id }));

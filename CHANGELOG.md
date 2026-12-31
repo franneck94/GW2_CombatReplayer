@@ -13,6 +13,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Dhuum:** he sinks into the ground and comes out again for Death Mark.
 - **Dhuum:** wind rushes into him during Cataclysmic Cycle.
 - **Dhuum:** he lies on the ground in the ritual at the end.
+- **Decima:** players show the number of their arrow above their head when arrows come in a row.
 - **Decima:** the mechanics log counts the green orbs that each player helped to collect.
 - **Decima:** the timeline shows when her defiance bar is up.
 - **Samarog and Xera:** the timeline shows when their defiance bar is up.
