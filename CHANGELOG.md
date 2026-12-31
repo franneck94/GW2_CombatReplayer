@@ -20,6 +20,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Greer:** the sign of the game with 2 or 3 heads over a green circle, in place of the number.
 - **Greer:** the area of Infectious Rot and Plague Rot around a player is filled red.
 - **Greer:** the orbs that empower it are half as large and purple with yellow spots, as in the game.
+- **Greer:** the stacks of Empowered from the orbs show at its health bar.
 - **Greer:** the timeline marks when the defiance bar is up, instead of the health ranges, and the part below 10% in CM is Phase 4.
 - **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
 - **Cerus:** in CM and Legendary CM the embodiments of the whole fight only show around their attacks.

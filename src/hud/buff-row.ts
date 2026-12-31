@@ -9,8 +9,8 @@ const BOON_ORDER = [740, 725, 1187, 30328, 717, 718, 726, 743, 1122, 719, 26980,
 const SHOWN_EFFECTS: BuffInfo["class"][] = ["Offensive", "Defensive", "Support", "Debuff", "Gear", "Other"];
 /** Food and utility items last longer than that, everything else that does is not worth showing. */
 const MAX_DURATION = 3_600_000;
-/** Keep Construct gets these for orbs. They come first and stay, although Magic Blast has no end. */
-const ALWAYS_SHOWN = [35119, 35096];
+/** Keep Construct and Greer (Empowered) get these for orbs. They come first and stay, although they have no end. */
+const ALWAYS_SHOWN = [35119, 35096, 74722];
 
 export type BuffGroup = "boons" | "conditions" | "effects" | "consumables";
 
