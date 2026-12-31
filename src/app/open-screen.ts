@@ -96,8 +96,10 @@ export class OpenScreen {
     /* the search is not on the page while a boss is chosen */
     this.search.value = "";
     this.showLogs();
-  });
+  }, (path) => this.actions.openLocal(path));
   private readonly settings = element(".open-settings");
+  /** Like the reload, only there with a folder */
+  private readonly rescan = element("button.rescan", "Rescan logs");
   private readonly note = element("p.note");
   private readonly status = element("p.status");
   private readonly search = element("input.search");
@@ -141,6 +143,14 @@ export class OpenScreen {
     this.reload.title = "Read the folder again, for the logs of new fights";
     this.reload.hidden = true;
     this.reload.onclick = () => void this.reloadLogs();
+
+    this.rescan.title = "Delete what was read from the logs and read them all again";
+    this.rescan.hidden = true;
+    this.rescan.onclick = () => {
+      if (!confirm("Delete everything that was read from the logs and read them all again?\n\nThis can take a long time. Until it is done, numbers and results are incomplete. The log files themselves are not touched.")) return;
+      this.details.forget();
+      this.showLogs();
+    };
 
     this.filters.hidden = true;
     const modes = element(
@@ -214,7 +224,7 @@ export class OpenScreen {
   /** Builds the button of the settings anew, as a replay can have changed them */
   showSettings(): void {
     /* they take effect when a log is opened */
-    this.settings.replaceChildren(buildSettings(loadSettings(), () => {}).root);
+    this.settings.replaceChildren(this.rescan, buildSettings(loadSettings(), () => {}).root);
   }
 
   async load(): Promise<void> {
@@ -233,6 +243,7 @@ export class OpenScreen {
 
   private showFolder(folder: LogFolder): void {
     this.reload.hidden = false;
+    this.rescan.hidden = false;
     this.filters.hidden = false;
     this.tabs.hidden = false;
     this.folder.show(folder);
@@ -285,7 +296,7 @@ export class OpenScreen {
     const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
     const read = found.flatMap((log) => {
       const detail = this.details.peek(log);
-      return detail ? [{ bossName: log.bossName, detail }] : [];
+      return detail ? [{ bossName: log.bossName, path: log.path, detail }] : [];
     });
     if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length));
     else this.boss.root.hidden = true;

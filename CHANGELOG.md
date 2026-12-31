@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Start page:** a button next to the settings deletes what was read from the logs and reads them all again, after asking.
 - **Statistics:** the specializations show only your own at first, with how often you played each. Untick "Only mine" for those of everyone.
 - **Start page:** a bar of raid, strike and fractal bosses, each with its numbers, your own statistics and a link to gw2wingman.
 - **Raids:** many more mechanics, mostly of the challenge modes, with counts in the Mechanics tab, marks on the timeline and the special action key.
@@ -16,7 +17,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
-- **Start page:** the duration of a boss also shows the slowest kill.
+- **Start page:** the duration of a boss also shows the slowest kill, and a click on the best, median or slowest kill opens its replay.
 - **Players and guilds:** list the 100 who are in the most logs, without your own accounts. The search still finds all of them. The logs are read once more for this.
 - **Replay:** the Boons tab shows Quickness and Alacrity given to every subgroup, and highlights who gave each of them the most.
 - **Replay:** the Gear tab is now called Uptimes and also shows how long the bonus of a writ worked.

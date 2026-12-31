@@ -13,8 +13,12 @@
   top: 12px;
   right: 12px;
   z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
+.open-settings .rescan,
 .open-settings .settings-button,
 .open-settings select {
   border: 1px solid var(--edge);
@@ -22,6 +26,12 @@
   background: var(--panel-solid);
 }
 
+.open-settings .rescan {
+  padding: 0 12px;
+  align-self: stretch;
+}
+
+.open-settings .rescan:hover,
 .open-settings .settings-button:hover {
   background: rgba(96, 66, 34, 0.8);
 }
@@ -845,6 +855,19 @@ button.primary:hover {
   gap: 8px;
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
+}
+
+button.boss-bar-row {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+button.boss-bar-row:hover,
+button.boss-bar-row:focus-visible {
+  color: var(--gold);
 }
 
 .boss-bar-name {

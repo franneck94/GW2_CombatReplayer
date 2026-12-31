@@ -93,7 +93,7 @@ export class BossPanel {
   private readonly modes = element(".boss-modes");
   private readonly back = element("button.boss-back", "← All bosses");
 
-  constructor(private readonly onSelect: () => void) {
+  constructor(private readonly onSelect: () => void, private readonly onOpen: (path: string) => void) {
     this.back.title = "Remove the choice of the boss and show all logs again";
     this.back.onclick = () => this.select(undefined);
     this.modes.setAttribute("aria-label", "Mode of the numbers");
@@ -224,7 +224,25 @@ export class BossPanel {
     const spread = boxOf(logs.filter(({ detail }) => detail.isKill).map(({ detail }) => detail.length));
     const times: [string, number | undefined, string?][] = [["Best kill", best, "var(--gold)"], ["Median kill", median], ["Average kill", average], ["Slowest kill", spread?.max]];
     const longest = Math.max(...times.map(([, time]) => time ?? 0));
-    const duration = card("Duration", "Of the logs in the list", ...times.flatMap(([label, time, color]) => (time === undefined ? [] : [bar([label], formatTime(time), time / longest, color)])));
+    const byLength = logs.filter(({ detail }) => detail.isKill).sort((a, b) => a.detail.length - b.detail.length);
+    /* the median can lie between two kills, then the nearer or faster one is opened */
+    const offMedian = ({ detail }: StatisticsLog) => Math.abs(detail.length - median!);
+    const opened: Record<string, string | undefined> = {
+      "Best kill": byLength[0]?.path,
+      "Median kill": byLength.toSorted((a, b) => offMedian(a) - offMedian(b))[0]?.path,
+      "Slowest kill": byLength.at(-1)?.path,
+    };
+    const duration = card("Duration", "Of the logs in the list", ...times.flatMap(([label, time, color]) => {
+      if (time === undefined) return [];
+      const row = bar([label], formatTime(time), time / longest, color);
+      const path = opened[label];
+      if (!path) return [row];
+      const button = element("button.boss-open", ...row.childNodes);
+      button.className += " boss-bar-row";
+      button.title = "Watch the replay of this kill";
+      button.onclick = () => this.onOpen(path);
+      return [button];
+    }));
 
     if (spread) duration.append(element(".boss-spread", element("small", "Spread of the kills"), boxPlot(spread, spread.max, formatTime), element(".boss-axis", element("span", "0:00"), element("span", formatTime(spread.max)))));
 

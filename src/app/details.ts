@@ -38,6 +38,14 @@ export class LogDetails {
     this.queue = [];
   }
 
+  /** Deletes all that was kept, so that every log is read again */
+  forget(): void {
+    this.queue = [];
+    this.known.clear();
+    this.names.clear();
+    this.database?.transaction(STORE, "readwrite").objectStore(STORE).clear();
+  }
+
   /** Undefined if it was not read yet, null if it cannot be read */
   peek(log: LocalLog): KnownDetail | null | undefined {
     return this.known.get(keyOf(log));

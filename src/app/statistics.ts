@@ -3,6 +3,8 @@ import type { KnownDetail } from "./details.ts";
 
 export interface StatisticsLog {
   bossName: string;
+  /** Of the file, to open it */
+  path?: string;
   detail: KnownDetail;
 }
 
