@@ -22,6 +22,14 @@
 | `server`, `desktop` | Lists local logs; Electron window |
 | `external/gw2analytics-domain` | Private optional submodule, the app has to work without it |
 
+## Working together
+
+- Ask instead of assuming, above all about how a mechanic works or looks.
+- Work on a boss, its arena or its mechanics follows the `boss` skill.
+- An area of an unknown kind is drawn as a plain red harmful area, never as fire.
+- Commit on your own. Never push, tag or publish a release: the user does that.
+- Before a change that players notice, check `git ls-remote --tags origin`. If the version of `package.json` is tagged there, raise the minor version (0.9.0 to 0.10.0) in `package.json` and `package-lock.json` and start its section in `CHANGELOG.md`. Other numbers only when asked.
+
 ## Conventions
 
 - Files use LF and 2 spaces.
