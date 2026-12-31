@@ -6,6 +6,9 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Start page:** failed fights are hidden at first, and with NM, CM and LCM all unticked only the logs of golems are listed.
+- **Start page:** a bar of all bosses, with one page each for raids, strikes and fractals. Choosing one shows its health, armor, defiance bar, hitbox and attack delay, and from your own logs the durations, the success rate, the professions you played most, and box plots of the kill times and of your own damage per class.
+- **Start page:** while logs are still being read, the chosen boss and the statistics say how many are left and that the numbers are not complete yet.
 - **Raids:** more mechanics at Cairn, Samarog, Keep Construct, Dhuum, Conjured Amalgamate, Twin Largos, Qadim, Sabir and Qadim the Peerless, mostly of the challenge modes.
 - **Challenge mode:** a replay shows CM or LCM next to the name of the boss.
 - **Dhuum:** the mechanics count the shackles of each player.

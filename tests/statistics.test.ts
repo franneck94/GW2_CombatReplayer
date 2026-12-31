@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guildId } from "../src/app/details-worker.ts";
-import { encountersOf, guildsOf, playersOf, type StatisticsLog } from "../src/app/statistics.ts";
+import { boxOf, durationsOf, encountersOf, guildsOf, playersOf, type StatisticsLog } from "../src/app/statistics.ts";
 
 const player = (account: string, name: string, guild = "") => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand" });
 const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { mode: "NM", isKill, length, players } });
@@ -21,6 +21,16 @@ describe("statistics", () => {
 
   it("add up successes and failures", () => {
     expect(encountersOf(logs)).toEqual([{ name: "Deimos", successes: 1, successTime: 100, failures: 1, failureTime: 40 }]);
+  });
+
+  it("give the durations of kills", () => {
+    expect(durationsOf([log(true, 30, []), log(true, 10, []), log(false, 5, [])])).toEqual({ kills: 2, failures: 1, best: 10, median: 20, average: 20 });
+    expect(durationsOf([]).best).toBeUndefined();
+  });
+
+  it("give the quarters of a box plot", () => {
+    expect(boxOf([5, 1, 4, 2, 3])).toEqual({ min: 1, q1: 2, median: 3, q3: 4, max: 5 });
+    expect(boxOf([])).toBeUndefined();
   });
 
   it("write the id of a guild like the API", () => {

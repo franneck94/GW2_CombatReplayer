@@ -69,3 +69,38 @@ export function specializationsOf(logs: StatisticsLog[]) {
   }
   return [...specs.values()];
 }
+
+/** The times are those of the kills, in milliseconds, undefined without any */
+export function durationsOf(logs: StatisticsLog[]) {
+  const sorted = (isKill: boolean) => logs.filter(({ detail }) => detail.isKill === isKill).map(({ detail }) => detail.length).sort((a, b) => a - b);
+  const median = (values: number[]) => (values.length ? (values[(values.length - 1) >> 1] + values[values.length >> 1]) / 2 : undefined);
+  const [kills, failures] = [sorted(true), sorted(false)];
+  const average = kills.length ? kills.reduce((sum, length) => sum + length, 0) / kills.length : undefined;
+  return { kills: kills.length, failures: failures.length, best: kills[0], median: median(kills), average };
+}
+
+/** What a box plot shows, undefined without values */
+export function boxOf(values: number[]) {
+  if (values.length === 0) return undefined;
+  const sorted = [...values].sort((a, b) => a - b);
+  /* between the two nearest values */
+  const at = (share: number) => {
+    const place = share * (sorted.length - 1);
+    const below = Math.floor(place);
+    return sorted[below] + (sorted[Math.ceil(place)] - sorted[below]) * (place - below);
+  };
+  return { min: sorted[0], q1: at(0.25), median: at(0.5), q3: at(0.75), max: sorted.at(-1)! };
+}
+
+/** What the recording player played, by specialization: in how many logs, and the damage per second in the kills */
+export function ownSpecsOf(logs: StatisticsLog[]) {
+  const specs = new Map<string, { spec: string; profession: string; logs: number; dps: number[] }>();
+  for (const { detail } of logs) {
+    if (!detail.own) continue;
+    const { spec, profession, dps } = detail.own;
+    const found = entry(specs, spec, () => ({ spec, profession, logs: 0, dps: [] as number[] }));
+    found.logs++;
+    if (detail.isKill) found.dps.push(dps);
+  }
+  return [...specs.values()];
+}

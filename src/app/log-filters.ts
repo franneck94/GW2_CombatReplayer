@@ -12,7 +12,7 @@ const OTHERS: [part: string, category: string][] = [
   ["Fractals", "Fractals"],
   ["Golem", "Golems"],
 ];
-const CATEGORIES = [...WINGS.map((name, index) => `${name} (W${index + 1})`), ...OTHERS.map(([, category]) => category), "Other"];
+export const CATEGORIES = [...WINGS.map((name, index) => `${name} (W${index + 1})`), ...OTHERS.map(([, category]) => category), "Other"];
 
 export function categoryOf(folder = ""): string {
   const wing = /\/W(\d)$/.exec(folder)?.[1];

@@ -588,12 +588,37 @@ button.primary:hover {
   text-align: center;
 }
 
+/* the pages of the start page, at its very top */
 .tabs {
-  gap: 4px;
-  margin: 16px 2px 0;
+  width: fit-content;
+  gap: 8px;
+  margin: -40px auto 28px;
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--panel);
 }
 
-.tabs button,
+.open-screen .tabs button {
+  min-width: 110px;
+  padding: 7px 18px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: none;
+  font-size: 17px;
+}
+
+.open-screen .tabs button:hover {
+  color: var(--text);
+  border-color: var(--edge);
+}
+
+.open-screen .tabs button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgba(96, 66, 34, 0.8);
+  color: var(--gold);
+}
+
 .statistics .mode-filter button {
   border-radius: 4px;
 }
@@ -652,4 +677,315 @@ button.primary:hover {
 /* the tables are wider than the list */
 .statistics {
   margin-inline: calc(50% - min(660px, 50vw - 24px));
+}
+
+.boss-picker {
+  margin-bottom: 18px;
+}
+
+.boss-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.boss-tabs button {
+  padding: 3px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel-solid);
+}
+
+.boss-tabs button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: rgba(96, 66, 34, 0.8);
+  color: var(--gold);
+}
+
+.boss-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 8px 18px;
+  /* as high as the raids, so that the rest of the page does not jump */
+  min-height: 88px;
+}
+
+.boss-page[hidden] {
+  display: none;
+}
+
+.boss-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.boss-group button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-solid);
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.boss-group button:hover,
+.boss-group button:focus-visible {
+  position: relative;
+  z-index: 1;
+  transform: scale(1.35);
+  border-color: var(--gold);
+}
+
+.boss-group button[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+}
+
+/* the pictures are tall, the head is at the top */
+.boss-picker .portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.boss-panel {
+  margin-bottom: 18px;
+}
+
+.boss-head,
+.boss-card {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.boss-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 18px;
+}
+
+.boss-head .figure {
+  width: 110px;
+  height: 160px;
+  object-fit: contain;
+}
+
+.boss-head h2 {
+  margin: 0;
+  color: var(--gold);
+  font: 600 34px "Cormorant SC", serif;
+}
+
+.boss-head p {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.boss-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.boss-fact {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
+.boss-fact small,
+.boss-card small {
+  color: var(--muted);
+}
+
+.boss-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.boss-card {
+  padding: 12px 16px;
+}
+
+.boss-card h3 {
+  margin: 0;
+}
+
+.boss-card > small {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.boss-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5em) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.boss-bar-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.boss-bar-row .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.boss-bar-row .track {
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.boss-bar-row i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #8d97a8;
+}
+
+.boss-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
+  height: 140px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--panel-solid) 72%, transparent 73%),
+    conic-gradient(#3aa32a var(--rate), #c4443f 0);
+}
+
+.boss-ring b {
+  font-size: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-group button {
+    transition: none;
+  }
+}
+
+.boss-spread {
+  margin-top: 14px;
+}
+
+.boss-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.box-plot {
+  --color: var(--gold);
+  display: block;
+  position: relative;
+  height: 16px;
+}
+
+.box-plot i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.box-plot .whisker {
+  top: 7px;
+  bottom: 7px;
+  background: var(--muted);
+}
+
+.box-plot .box {
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--color);
+  opacity: 0.75;
+}
+
+.box-plot .middle {
+  width: 2px;
+  background: #fff;
+}
+
+details.boss-card {
+  margin-top: 12px;
+}
+
+.boss-card summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boss-own-row {
+  display: grid;
+  grid-template-columns: 10em 1fr 5em 4em;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.boss-own-row .value {
+  text-align: right;
+}
+
+.boss-own-row .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.open-screen.has-boss .open-row,
+.open-screen.has-boss .folder {
+  display: none;
+}
+
+.boss-back {
+  margin-bottom: 8px;
+  padding: 6px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: var(--panel-solid);
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.boss-back:hover {
+  background: rgba(96, 66, 34, 0.8);
+}
+
+.boss-source {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.boss-reading {
+  margin: 12px 0;
+  padding: 8px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  color: var(--gold);
 }

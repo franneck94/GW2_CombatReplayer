@@ -3,6 +3,7 @@ import { readLog, type RawLog } from "../evtc/reader.ts";
 import { StateChange } from "../evtc/statechange.ts";
 import { aliasesOf, buyersOf } from "../hud/names.ts";
 import { assembleReplay } from "../replay/build/build.ts";
+import { damageAt, perSecond } from "../replay/damage.ts";
 import { collectEvents } from "../replay/build/events.ts";
 import { modeOf, type Mode } from "../replay/mode.ts";
 
@@ -23,6 +24,8 @@ export interface LogDetail {
   /** In milliseconds, like the timeline of the replay */
   length: number;
   isKill: boolean;
+  /** Of the player who recorded the log, with the damage per second against the bosses */
+  own?: { spec: string; profession: string; dps: number };
 }
 
 /** By account, the guild that each player represented */
@@ -63,7 +66,10 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
       .filter((actor) => actor.kind === "player" && actor.side !== "enemy")
       .map(({ id, name, account, subgroup, profession, spec }) => ({ ...(buyers.has(id) ? { name: aliases.get(id)!, account: "", guild: "" } : { name, account: account.replace(/^:/, ""), guild: guilds.get(account.replace(/^:/, "")) ?? "" }), subgroup, profession, spec }))
       .sort((a, b) => a.subgroup - b.subgroup || a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
-    detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, players };
+    const recorder = replay.actors.find((actor) => actor.isRecorder);
+    const damage = replay.damage.find((sum) => sum.player === recorder?.id);
+    const own = recorder ? { spec: recorder.spec, profession: recorder.profession, dps: damage ? Math.round(perSecond(damageAt(damage, replay.end, "boss"), replay.end)) : 0 } : undefined;
+    detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, own, players };
   } catch {
     /* then there is neither */
   }

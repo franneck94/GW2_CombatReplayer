@@ -1,6 +1,7 @@
 import { encounters, iconUrl, PROFESSION_COLORS, speciesIcons, specIcon } from "../data/index.ts";
 import { hasFlameRules } from "../flames/domain.ts";
 import { element, formatTime, icon, setText } from "../hud/dom.ts";
+import { BossPanel } from "./boss-panel.ts";
 import type { LogPlayer } from "./details-worker.ts";
 import { LogDetails } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
@@ -23,6 +24,7 @@ const MODES = [
 const TABS = ["Logs", "Players", "Guilds", "Statistics"];
 const PASTE_LINK = "Paste a link from Wingman or dps.report";
 const LOG_NAME = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
+const readingText = (left: number) => (left > 0 ? `Still reading ${left.toLocaleString()} ${left === 1 ? "log" : "logs"}. Numbers and results are not complete yet…` : "");
 
 interface ListedLog extends LocalLog {
   bossName: string;
@@ -90,6 +92,12 @@ export interface OpenActions {
 export class OpenScreen {
   readonly root: HTMLElement;
   private readonly list = element(".log-list");
+  private readonly boss = new BossPanel(() => {
+    /* the search is not on the page while a boss is chosen */
+    this.search.value = "";
+    this.root.classList.toggle("has-boss", this.boss.isActive);
+    this.showLogs();
+  });
   private readonly settings = element(".open-settings");
   private readonly note = element("p.note");
   private readonly status = element("p.status");
@@ -112,7 +120,7 @@ export class OpenScreen {
   private readonly expanded = new Set<string>();
   /** With all of them ticked, fights without a mode are listed too */
   private readonly modes = new Set(MODES.map(({ mode }) => mode));
-  private hideFailed = false;
+  private hideFailed = true;
   private tab = TABS[0];
   private readonly tabs = element(".mode-filter.tabs");
   private readonly statistics = new StatisticsView();
@@ -153,8 +161,9 @@ export class OpenScreen {
       }),
     );
     const kills = element("button", "Hide failed");
+    modes.title = "With none ticked, only the logs of golems are listed";
     kills.title = "Only fights that ended in a kill";
-    kills.setAttribute("aria-pressed", "false");
+    kills.setAttribute("aria-pressed", String(this.hideFailed));
     kills.onclick = () => {
       this.hideFailed = !this.hideFailed;
       kills.setAttribute("aria-pressed", String(this.hideFailed));
@@ -185,13 +194,15 @@ export class OpenScreen {
     this.root = element(
       ".open-screen",
       this.settings,
+      this.tabs,
       element("header", element("h1", "Combat Replayer"), element("p", "Watch arcdps logs of Guild Wars 2 from the point of view of any player.")),
+      this.boss.picker,
+      this.boss.root,
       element(".open-row", this.search, this.reload, button, file),
       this.status,
       this.folder.root,
       this.filters,
       this.more.panel,
-      this.tabs,
       this.note,
       this.list,
       this.statistics.root,
@@ -251,6 +262,7 @@ export class OpenScreen {
     this.list.hidden = !isList;
     this.statistics.root.hidden = isList;
     if (isLink) {
+      this.boss.root.hidden = true;
       const log = findByLink(this.logs, query) as ListedLog | undefined;
       setText(this.note, noteFor(log, report));
       this.list.replaceChildren(...(log ? [this.buildRow(log)] : []), ...(report ? [this.buildReportRow(report)] : []));
@@ -263,26 +275,29 @@ export class OpenScreen {
       if (player && !this.details.namesOf(log).includes(player)) return false;
       return searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
     };
-    const listed = this.logs.filter((log) => this.more.fits(log));
+    const listed = this.logs.filter((log) => this.more.fits(log) && this.boss.fits(log.bossId) && (this.modes.size > 0 || log.category === "Golems"));
     /* names, the mode and the result are only known from reading the logs */
-    const isFiltered = !isList || searches.length > 0 || player !== "" || this.modes.size < MODES.length || this.hideFailed;
+    const isFiltered = !isList || this.boss.isActive || searches.length > 0 || player !== "" || this.modes.size < MODES.length || this.hideFailed;
     const found = isFiltered ? this.filterByDetail(listed, matches) : listed;
+    const read = found.flatMap((log) => {
+      const detail = this.details.peek(log);
+      return detail ? [{ bossName: log.bossName, detail }] : [];
+    });
+    this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length));
     if (!isList) {
-      this.statistics.show(
-        this.tab,
-        found.flatMap((log) => {
-          const detail = this.details.peek(log);
-          return detail ? [{ bossName: log.bossName, detail }] : [];
-        }),
-      );
+      this.statistics.show(this.tab, read);
       return;
     }
     const byDay = new Map<string, ListedLog[]>();
-    for (const log of found) {
+    /* only the list hides them, as the success rates need them. With no mode ticked it is about golems, which are not killed */
+    const shown = this.hideFailed && this.modes.size > 0 ? found.filter((log) => this.details.peek(log)?.isKill !== false) : found;
+    for (const log of shown) {
       const day = dayFormat.format(log.date);
       if (!byDay.get(day)?.push(log)) byDay.set(day, [log]);
     }
-    if (!isFiltered) setText(this.note, this.logs.length > 0 && found.length === 0 ? "No log fits your search." : "");
+    /* while logs are still read, the note says so */
+    const onlyFailed = found.length > 0 && shown.length === 0;
+    if (!isFiltered || onlyFailed) setText(this.note, this.logs.length > 0 && shown.length === 0 ? "No log fits your search." : "");
     let before = 0;
     const days = [...byDay].flatMap(([day, logs]) => {
       const isOpen = this.openDays.get(day) ?? before < OPEN_LOGS;
@@ -298,12 +313,12 @@ export class OpenScreen {
     let left = unread.length;
     const build = this.builds;
     const showNote = (found: number) => {
-      if (left > 0) setText(this.note, `Reading ${left.toLocaleString()} more logs to search and filter them…`);
+      if (left > 0) setText(this.note, readingText(left));
       else setText(this.note, found === 0 && this.logs.length > 0 ? "No log fits your search." : "");
     };
     const found = logs.filter((log) => {
       const detail = this.details.peek(log);
-      return matches(log) && (this.modes.size === MODES.length || this.modes.has(detail?.mode ?? "")) && (!this.hideFailed || detail?.isKill === true);
+      return matches(log) && (this.modes.size === MODES.length || this.modes.size === 0 || this.modes.has(detail?.mode ?? ""));
     });
     showNote(found.length);
     for (const log of unread) {
