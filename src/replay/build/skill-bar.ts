@@ -92,6 +92,14 @@ for (const [id, skill] of Object.entries(skills)) {
   for (const profession of skill.professions ?? []) byName.set(`${profession} ${skill.name}`, byName.get(`${profession} ${skill.name}`) ?? Number(id));
 }
 
+/** The mantra that was prepared for this skill, or for itself. Only those of Mesmers have charges in the data. */
+export function mantraOf(skill: number): { base: number; charged: number; charges: number } | undefined {
+  const base = flippedFrom.get(skill) ?? skill;
+  const charged = skills[base]?.flip;
+  const charges = charged ? skills[charged]?.ammo : undefined;
+  return charged && charges && skills[base]?.name?.startsWith("Mantra of ") ? { base, charged, charges } : undefined;
+}
+
 /** Later hits of a skill can have another id with the same name. */
 function withSlot(id: number, profession: string, name: string): number {
   if (id in ALIASES) return ALIASES[id];
@@ -351,14 +359,26 @@ class SkillBarBuilder {
 
   private placeCasts(bar: SkillBar): void {
     const lastCasts = new Map<number, RawCast>();
+    const charges = new Map<number, number>();
     for (const cast of this.casts) {
       const { raw, skill } = cast;
       raw.slot = this.slotOf(cast, bar);
       raw.ready = this.readyTime(raw, skill);
+      const mantra = mantraOf(skill);
+      if (mantra) {
+        const isPreparing = skill === mantra.base;
+        /* one that is used without being prepared before was charged when the fight began */
+        const left = charges.get(mantra.base) ?? (isPreparing ? 0 : mantra.charges);
+        raw.charges = isPreparing ? (raw.isCancelled ? left : mantra.charges) : Math.max(0, left - 1);
+        charges.set(mantra.base, raw.charges);
+        /* the mantra recharges only after its last charge */
+        if (raw.charges > 0) raw.ready = isPreparing ? raw.end : raw.ready;
+        else if (!isPreparing) raw.ready = this.readyTime(raw, mantra.base);
+      }
       /* it was ready if it was used again */
-      const previous = lastCasts.get(skill);
+      const previous = lastCasts.get(mantra?.base ?? skill);
       if (previous) previous.ready = Math.min(previous.ready, raw.start);
-      lastCasts.set(skill, raw);
+      lastCasts.set(mantra?.base ?? skill, raw);
     }
   }
 

@@ -243,6 +243,15 @@
   text-shadow: 0 0 3px #000, 0 0 5px #000;
 }
 
+.slot .charges {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+
 .profession-skills .seconds {
   font-size: 15px;
 }

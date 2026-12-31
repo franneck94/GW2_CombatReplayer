@@ -49,6 +49,8 @@ export interface Cast {
   slot: number;
   /** When it can be used again */
   ready: number;
+  /** Of a mantra: how many charges are left after this cast */
+  charges?: number;
 }
 
 /** The first index of each part in a list of slots: 1 to 5, heal, three utilities, elite, and the skills of the profession */

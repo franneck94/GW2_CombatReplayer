@@ -1,6 +1,7 @@
 /* The interface of the game at the bottom: weapon skills, health, other skills, and what is being cast */
 import { iconUrl, skillIconUrl, skills, UNKNOWN_SKILL_ICON } from "../data/index.ts";
 import { LifeState, Slot, type Actor, type Cast, type SkillBar } from "../replay/model.ts";
+import { mantraOf } from "../replay/build/skill-bar.ts";
 import { buffAt, indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
 import { castIndexAt } from "../scene/actors/pose.ts";
 import { BuffRow } from "./buff-row.ts";
@@ -18,13 +19,15 @@ class SlotView {
   readonly root: HTMLElement;
   private readonly image = icon("");
   private readonly seconds = element("span.seconds");
+  private readonly charges = element("span.charges");
 
   constructor(key: string) {
-    this.root = element(".slot", this.image, element(".cooldown"), element(".casting"), this.seconds, element("span.key", key));
+    this.root = element(".slot", this.image, element(".cooldown"), element(".casting"), this.seconds, this.charges, element("span.key", key));
   }
 
   /** The cooldown is the part that is left, the progress is that of the cast. A blank slot has no skill at all, not only an unknown one. */
-  update(skill: number, remaining: number, cooldown: number, progress: number | undefined, isFlashing: boolean, isBlank: boolean): void {
+  update(skill: number, remaining: number, cooldown: number, progress: number | undefined, isFlashing: boolean, isBlank: boolean, charges = 0): void {
+    setText(this.charges, charges > 0 ? String(charges) : "");
     const { root } = this;
     const content = isBlank ? "blank" : String(skill);
     if (root.dataset.content !== content) {
@@ -65,6 +68,10 @@ class SlotHistory {
   last(slot: number, bar: SkillBar, time: number): Cast | undefined {
     const list = this.lists.get(SlotHistory.keyOf(slot, bar, time));
     return list?.casts[indexAt(list.times, time)];
+  }
+
+  first(slot: number, bar: SkillBar, time: number): Cast | undefined {
+    return this.lists.get(SlotHistory.keyOf(slot, bar, time))?.casts[0];
   }
 }
 
@@ -158,11 +165,17 @@ export class SkillBarView {
       /* some have an id of their own that has no icon */
       if (isActive) skill = skills[active.skill]?.icon ? active.skill : skill;
       else if (last && time - last.end < CHAIN_DURATION && slot < Slot.Heal && !isDown) skill = skills[last.skill]?.next ?? skill;
+      /* a mantra that is used first in the fight was already charged before */
+      const first = last ? undefined : this.history!.first(slot, bar, time);
+      const mantra = mantraOf(last?.skill ?? first?.skill ?? 0);
+      const isPrepared = first !== undefined && first.skill !== mantra?.base;
+      const charges = !mantra || isDown ? 0 : isPrepared ? mantra.charges : last && time >= (last.skill === mantra.base ? last.end : last.start) ? (last.charges ?? 0) : 0;
+      if (charges > 0 && !isActive) skill = mantra!.charged;
       const remaining = last && !isActive ? last.ready - time : 0;
       const total = last ? last.ready - last.end : 1;
       /* there is no fifth skill while somebody is down */
       const isBlank = isDown && slot === Slot.Heal - 1;
-      view.update(skill, remaining, Math.min(1, remaining / Math.max(1, total)), progress, isInstant, isBlank);
+      view.update(skill, remaining, Math.min(1, remaining / Math.max(1, total)), progress, isInstant, isBlank, charges);
       view.root.classList.toggle("blocked", bar.blocked?.slot === slot && buffAt(bar.blocked.buff, time) !== undefined);
     });
   }
