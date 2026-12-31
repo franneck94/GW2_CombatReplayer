@@ -123,11 +123,18 @@ function phasesOfLargos(actor: Actor, name: string, end: number): Phase[] {
   return phases;
 }
 
-/** The two fight next to each other, so their phases overlap. Those of Kenut are in the second row. */
+/**
+ * Nikare fights alone down to half of her health, then Kenut down to half of its health, and from then on both at once.
+ * A later phase lasts until both of them are done with it.
+ */
 const twinLargos: PhaseRule = ({ replay }) => {
-  const nikare = npcsOf(replay, NIKARE).flatMap((actor) => phasesOfLargos(actor, "Nikare", replay.end));
-  const kenut = npcsOf(replay, KENUT).flatMap((actor) => phasesOfLargos(actor, "Kenut", replay.end));
-  return [...nikare, ...isExtra(kenut)];
+  const [nikare, kenut] = ([[NIKARE, "Nikare"], [KENUT, "Kenut"]] as const).map(([species, name]) => npcsOf(replay, species).flatMap((actor) => phasesOfLargos(actor, name, replay.end)));
+  const together = kenut.slice(1).map((phase, index) => {
+    const other = nikare.at(index + 1);
+    if (!other) return phase;
+    return { name: `${other.name} + ${phase.name}`, start: Math.max(phase.start, other.start), end: Math.max(phase.end, other.end) };
+  });
+  return [...nikare.slice(0, 1), ...kenut.slice(0, 1), ...together];
 };
 
 export const raids56: PhaseRules = {

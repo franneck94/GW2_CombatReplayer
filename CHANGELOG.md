@@ -40,6 +40,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Camera:** the "Behind" button is gone for now. The C key still does the same.
 - **Sabetha:** the circle and blast of the timed bomb are a quarter smaller, and the blast starts a little earlier and is twice as fast. Sapper bombs have no arrow above the player anymore.
+- **Twin Largos:** the phases are Nikare alone, then Kenut alone, then the two together, instead of overlapping phases of each.
 - **Deimos:** the timeline no longer shows the Thief, Gambler and Drunkard phases.
 - **Desktop app:** there is only the portable version anymore, without an installer, and the name of its `.exe` file has no version number.
 
@@ -177,7 +178,6 @@ What changed for each version of the GW2 Combat Replayer.
 - **Slothasor:** a speech bubble while he sleeps.
 - **Deimos:** Mind Crush with its shield and swinging maces.
 - **Twin Largos:** the water of Aquatic Domain spreads over the platform, and the tornadoes stay on it.
-- **Qadim:** his sword blows leave no fire behind, the large orb of the challenge mode flies, a green circle leads out of the lamp, and the walls are farther from the platforms.
 - **Qadim the Peerless:** the wave while he changes pylons.
 - **Cerus:** he is gone from the arena during his splits.
 - **Greer:** the orbs, and a leg that is lifted for each stomp.

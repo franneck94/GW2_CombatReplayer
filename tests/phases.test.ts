@@ -190,3 +190,17 @@ describe("phases of the strikes", () => {
     expect(phasesOf(log)).toEqual([["Vermilion, Indigo 100% - 60%", 5000, 60_000]]);
   });
 });
+
+describe("phases of the Twin Largos", () => {
+  it("are Nikare alone, then Kenut alone, then both together", () => {
+    const log = addEnemy(fight(21105, [[0, 100]]), 3000, 21089).move(START + 60_000, BOSS, 100, 0, 0);
+    log.event(
+      ...buff(762, 10_000, 12_000),
+      ...buff(762, 40_000, 43_000),
+      ...buff(762, 0, 15_000, 3000),
+      ...buff(762, 25_000, 28_000, 3000),
+      ...buff(762, 38_000, 45_000, 3000),
+    );
+    expect(phasesOf(log)).toEqual([["Nikare P1", 0, 10_000], ["Kenut P1", 15_000, 25_000], ["Nikare P2 + Kenut P2", 28_000, 40_000], ["Nikare P3 + Kenut P3", 45_000, 60_000]]);
+  });
+});
