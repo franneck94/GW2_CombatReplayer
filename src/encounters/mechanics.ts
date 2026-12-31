@@ -538,6 +538,7 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Knocked", title: "Knocked away by Rake the Rot or Sweep the Mold, without stability", find: hitBy(GREER_KNOCKS, 1500, withoutStability) },
     { name: "Stripped", title: "Boons taken away by a wave (Wave of Corruption)", find: strippedByWave },
     { name: "Orbs", title: "Stopped an orb on its way to Greer (Empowering Blast)", find: removedOrbs },
+    { name: "Corona", title: "Got the red circle and has to stay away from the others (Infectious Rot, Plague Rot)", find: gained([74900, 74883]) },
   ],
   DecimaTheStormsinger: [
     { name: "Arrow", title: "Target of an arrow (Fluxlance)", find: gained(FLUXLANCE_TARGETS) },

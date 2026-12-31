@@ -11,6 +11,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Dhuum:** the mechanics count the shackles of each player.
 - **Special action key:** the skill bar shows it at the bosses that give one.
 - **Dagda:** the balls of light that players pick up are shown, and in the challenge mode the numbers over the chosen players.
+- **Greer:** the Mechanics tab counts how often each player got the red circle that spreads (Corona).
 - **Twin Largos:** Sea Swell fills only the platform, is orange in the challenge mode, and the Largos spins while it runs.
 
 ### Changed
