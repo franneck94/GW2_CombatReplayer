@@ -10,34 +10,30 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 
 | Encounter     | Boss model | Arena model | Mechanics | Animations | Overall |
 | ------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Vale Guardian | 7          | 8           | 8         | 6          | 7       |
-| Spirit Woods  | 3          | 4           | 3         | 2          | 3       |
-| Gorseval      | 8          | 8           | 8         | 7          | 8       |
-| Sabetha       | 8          | 8           | 8         | 7          | 8       |
+| Vale Guardian | 9          | 8           | 9         | 7          | 8       |
+| Gorseval      | 7          | 8           | 9         | 7          | 8       |
+| Sabetha       | 9          | 8           | 8         | 7          | 8       |
 
 ### Wing 2
 
 | Encounter   | Boss model | Arena model | Mechanics | Animations | Overall |
 | ----------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Slothasor   | 8          | 7           | 8         | 7          | 8       |
-| Bandit Trio | 3          | 5           | 2         | 2          | 3       |
+| Slothasor   | 10         | 7           | 8         | 7          | 8       |
 | Matthias    | 8          | 8           | 8         | 7          | 8       |
 
 ### Wing 3
 
 | Encounter      | Boss model | Arena model | Mechanics | Animations | Overall |
 | -------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Escort         | 3          | 4           | 3         | 2          | 3       |
-| Keep Construct | 7          | 7           | 8         | 6          | 7       |
-| Twisted Castle | 3          | 5           | 3         | 2          | 3       |
+| Keep Construct | 8          | 8           | 8         | 6          | 8       |
 | Xera           | 7          | 8           | 8         | 7          | 7       |
 
 ### Wing 4
 
 | Encounter        | Boss model | Arena model | Mechanics | Animations | Overall |
 | ---------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Cairn            | 7          | 8           | 7         | 5          | 7       |
-| Mursaat Overseer | 7          | 7           | 8         | 6          | 7       |
+| Cairn            | 8          | 8           | 7         | 5          | 7       |
+| Mursaat Overseer | 8          | 7           | 8         | 6          | 7       |
 | Samarog          | 7          | 7           | 8         | 6          | 7       |
 | Deimos           | 8          | 8           | 8         | 7          | 8       |
 
@@ -45,11 +41,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 
 | Encounter                        | Boss model | Arena model | Mechanics | Animations | Overall |
 | -------------------------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Soulless Horror                  | 7          | 7           | 8         | 6          | 7       |
-| River of Souls                   | 5          | 6           | 5         | 4          | 5       |
-| Statue of Ice (Broken King)      | 5          | 6           | 5         | 4          | 5       |
-| Statue of Death (Eater of Souls) | 4          | 5           | 3         | 3          | 4       |
-| Statue of Darkness (Eyes)        | 4          | 5           | 3         | 3          | 4       |
+| Soulless Horror                  | 7          | 7           | 8         | 6          | 8       |
 | Dhuum                            | 7          | 8           | 8         | 7          | 8       |
 
 ### Wing 6
