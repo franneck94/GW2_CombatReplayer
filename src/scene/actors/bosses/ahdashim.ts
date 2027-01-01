@@ -156,6 +156,8 @@ class EarthHand extends Creature {
 /** The small enemies of Sabir */
 const WISP = colors(0x9ab4e0, 0x36486c, 0xd6e8ff);
 const TORNADO = colors(0xdcd2de, 0x9c92ac, 0xffcfe8);
+/** The large one of the challenge mode, which kills */
+const LARGE_TORNADO = colors(0xe6a26a, 0xa45c34, 0xffa850);
 
 export const AHDASHIM: LookTable = [
   [[22006], { build: adina, scale: 1.74 }],
@@ -163,7 +165,7 @@ export const AHDASHIM: LookTable = [
   [[21955, 21975], { kind: "orb", ...WISP, scale: 1.2 }],
   [[21961], { kind: "tornado", ...TORNADO, scale: 3.4 }],
   [[21957], { kind: "tornado", ...TORNADO, scale: 5.5 }],
-  [[21987], { kind: "tornado", ...TORNADO, scale: 11 }],
+  [[21987], { kind: "tornado", ...LARGE_TORNADO, scale: 11 }],
   [[22000], { build: peerless, scale: 3.1 }],
   /* the one that looks at the platform from outside */
   [[21953], { build: peerless, scale: 11 }],

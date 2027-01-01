@@ -100,7 +100,7 @@ export const sabir: EncounterModule = {
         (actor.countdowns ??= []).push({ ...span, zero: span.start + STASIS_CAGE.time, title: "Revive" });
       }
       const radius = TORNADOES[actor.speciesId];
-      if (radius) replay.shapes.push(area({ size: [radius], start: actor.start, end: actor.end, color: "#ffd0ea", opacity: 0.16, anchor: actor.id }));
+      if (radius) replay.shapes.push(area({ size: [radius], start: actor.start, end: actor.end, color: actor.speciesId === LARGE_TORNADO ? ORANGE : "#ffd0ea", opacity: 0.16, anchor: actor.id }));
     }
 
     /* the lightning jumps from him to everybody that it hits, and from a wisp to whom it paralyzes */
