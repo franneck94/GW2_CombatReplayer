@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **MAMA:** her Blastwave, her leap and the attacks of her knights show their areas, her orbs and grenades have their colors, the split phases are named after their knight, and the mechanics log counts who got hit.
 - **Dagda:** a low blue wall around the platform shows that nobody can leave it.
 - **Minister Li:** the timeline shows when each add of a split phase is killed.
 - **Dhuum:** in the challenge mode, the timeline shows when Ender's Echo picks up a player, until the ritual at 15 %.

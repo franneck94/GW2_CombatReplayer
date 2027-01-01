@@ -504,6 +504,14 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Feast", title: "Hit by a soul (Soul Feast)", find: hitBy([70567], 2000, landed) },
     { name: "Crash", title: "Hit by the Planet Crash", find: hitBy([69683], 1500, landed) },
   ],
+  MAMA: [
+    { name: "Wave", title: "Knocked back by the ring around MAMA (Blastwave)", find: hitBy([37408, 37103], 1500, landed) },
+    { name: "Tantrum", title: "Hit by her Tantrum", find: hitBy([37391], 700, landed) },
+    { name: "Orbs", title: "Hit by red or green orbs", find: hitBy([37173, 37450, 37437, 37180, 37172], 1000, landed) },
+    { name: "Miasma", title: "Stood in a puddle of Nightmare Miasma", find: hitBy([37217], 1500, landed) },
+    { name: "Pull", title: "Pulled in by a knight (Extraction)", find: hitBy([36903], 1500, landed) },
+    { name: "Leap", title: "Hit by her leap", find: hitBy([37577], 1500, landed) },
+  ],
   TempleOfFebe: [
     { name: "Gaze", title: "Hit by the turning wall (Envious Gaze)", find: hitBy([69814, 70790, 69601, 69829, 70538, 72200], 2000, landed) },
     { name: "Rage", title: "Hit by the Cry of Rage", find: hitBy([70235, 70261, 70668, 71005], 1500, landed) },

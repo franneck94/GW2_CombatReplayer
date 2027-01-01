@@ -13,6 +13,7 @@ import { greer } from "./greer.ts";
 import { dhuum } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
 import { twinLargos } from "./mythwright.ts";
+import { mama } from "./nightmare.ts";
 import { cosmicObservatory } from "./observatory.ts";
 import { qadimThePeerless } from "./peerless.ts";
 import { qadim } from "./qadim.ts";
@@ -64,4 +65,5 @@ export const encounterModules: Record<string, EncounterModule | undefined> = {
   TempleOfFebe: cerus,
   CosmicObservatory: cosmicObservatory,
   NexusOfEternity: vloxx,
+  MAMA: mama,
 };
