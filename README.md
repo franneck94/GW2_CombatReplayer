@@ -51,6 +51,12 @@ npm run open -- "https://dps.report/…"
 
 If the desktop app is already open, its window shows the log.
 
+Give two logs of the same boss to compare them:
+
+```sh
+GW2-Combat-Replayer-Portable.exe "C:\path\to\first.zevtc" "C:\path\to\second.zevtc"
+```
+
 ### Links from Wingman and dps.report
 
 Paste a link into the search, for example `https://gw2wingman.nevermindcreations.de/log/…` or `https://dps.report/…`, and open it with a click or with `Enter`. This also works for logs of others. The websites do not offer the original file, so the replay is made from the report of Elite Insights, see [below](#replays-from-a-report). It can take half a minute until the website has it ready. If the same log is on your computer, it is listed as well, and shows more.

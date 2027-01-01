@@ -4,9 +4,9 @@
  */
 import { join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, Menu, net, protocol, session, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, net, protocol, session, shell } from "electron";
 import { answerArenaRequest, ROUTE as ARENA_ROUTE } from "../server/arena-cache.ts";
-import { answerLogRequest, defaultLogFolder, FolderSetting, openArgument, ROUTE, SETTINGS_FILE } from "../server/local-logs.ts";
+import { answerLogRequest, compareError, defaultLogFolder, FolderSetting, logArguments, openArgument, ROUTE, SETTINGS_FILE } from "../server/local-logs.ts";
 import { withoutFrameBan } from "./frames.ts";
 
 const SCHEME = "replayer";
@@ -62,10 +62,10 @@ function openWindow(hash: string): void {
 
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
-/** Of the log or link in the command line, if there is one */
+/** Of the logs or link in the command line, if there is one */
 function hashOf(setting: FolderSetting, args: string[], folder?: string): string {
   const asked = openArgument(args, folder);
-  if (asked?.file) setting.opened = asked.file;
+  if (asked?.files) setting.opened = asked.files;
   return asked?.hash ?? "";
 }
 
@@ -99,10 +99,20 @@ function start(): void {
   });
 }
 
-if (app.requestSingleInstanceLock()) {
-  app.on("window-all-closed", () => app.quit());
-  /* Not with await, because Electron only gets ready after this file has run to its end. */
-  void app.whenReady().then(start);
-} else {
-  app.quit();
-}
+/* Before the lock, so that the error shows in the command line that asked, also if the app is already open. */
+void compareError(logArguments(process.argv.slice(1))).then((error) => {
+  if (error) {
+    console.error(error);
+    /* the portable app is started by a launcher, which does not pass the output on */
+    if (process.env.PORTABLE_EXECUTABLE_FILE) dialog.showErrorBox("GW2 Combat Replayer", error);
+    app.exit(1);
+    return;
+  }
+  if (app.requestSingleInstanceLock()) {
+    app.on("window-all-closed", () => app.quit());
+    /* Not with await, because Electron only gets ready after this file has run to its end. */
+    void app.whenReady().then(start);
+  } else {
+    app.quit();
+  }
+});

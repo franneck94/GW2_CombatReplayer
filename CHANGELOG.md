@@ -2,6 +2,12 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
+## 0.10.0
+
+### Added
+
+- **Command line:** give two logs of the same boss to open them side by side in the compare view.
+
 ## 0.9.0
 
 ### Added

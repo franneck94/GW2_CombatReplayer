@@ -48,7 +48,7 @@ export type LogAnswer = { status: number; data: unknown } | { file: string; size
 /** The folder is chosen on the page. It is kept in a file, so that it is the same in every browser. */
 export class FolderSetting {
   /** The log that the app or the server was started with. It can be outside of the folder. */
-  opened?: string;
+  opened: string[] = [];
 
   constructor(
     private readonly file: string,
@@ -141,29 +141,47 @@ async function changeFolder(folder: unknown, setting: FolderSetting): Promise<Lo
   return { status: 200, data: await readLogFolder(setting) };
 }
 
-/** The page opens this log as soon as it loads with this after its address. */
-export function openedHash(file: string): string {
-  return `#log=${encodeURIComponent(`opened/${basename(file)}`)}`;
+/** The path of a log from the command line. With the index, as two logs can have the same name. */
+function openedPath(file: string, index: number): string {
+  return `opened/${index}/${basename(file)}`;
 }
 
-/** The log among the arguments of a command line, as a full path. Undefined without one. */
-export function logArgument(args: string[], folder = process.cwd()): string | undefined {
-  const file = args.findLast((argument) => LOG_FILE.test(argument));
-  return file === undefined ? undefined : resolve(folder, file);
+/** The page opens one log, or compares two, as soon as it loads with this after its address. */
+export function openedHash([left, right]: string[]): string {
+  const first = encodeURIComponent(openedPath(left, 0));
+  return right === undefined ? `#log=${first}` : `#compare=${first}&with=${encodeURIComponent(openedPath(right, 1))}`;
+}
+
+/** The logs among the arguments of a command line, as full paths. At most the last two. */
+export function logArguments(args: string[], folder = process.cwd()): string[] {
+  return args.filter((argument) => LOG_FILE.test(argument)).slice(-2).map((file) => resolve(folder, file));
+}
+
+/** Why these two logs cannot be compared. Undefined if they can, or if there are not two. */
+export async function compareError(files: string[]): Promise<string | undefined> {
+  if (files.length < 2) return undefined;
+  const bosses: LogBoss[] = [];
+  for (const file of files) {
+    const boss = await readLogBoss(file).catch(() => undefined);
+    if (!boss) return `This log cannot be read: ${file}`;
+    bosses.push(boss);
+  }
+  const [left, right] = bosses.map(({ id, name }) => name ?? `boss ${id}`);
+  return bosses[0].id === bosses[1].id ? undefined : `Only logs of the same boss can be compared, these are of ${left} and ${right}.`;
 }
 
 /* the page checks the link itself */
 const REPORT_LINK = /^https?:\/\/(?:(?:b\.)?(?:dps|wvw)\.report|gw2wingman\.nevermindcreations\.de)\//i;
 
 /**
- * What a command line asks to open: a log as a path, or a link from Wingman or dps.report.
- * `hash` comes after the address of the page, `file` is the log to send to it. Undefined without either.
+ * What a command line asks to open: one or two logs as paths, or a link from Wingman or dps.report.
+ * `hash` comes after the address of the page, `files` are the logs to send to it. Undefined without either.
  */
-export function openArgument(args: string[], folder?: string): { hash: string; file?: string } | undefined {
+export function openArgument(args: string[], folder?: string): { hash: string; files?: string[] } | undefined {
   const link = args.findLast((argument) => REPORT_LINK.test(argument));
   if (link) return { hash: `#report=${encodeURIComponent(link)}` };
-  const file = logArgument(args, folder);
-  return file === undefined ? undefined : { hash: openedHash(file), file };
+  const files = logArguments(args, folder);
+  return files.length === 0 ? undefined : { hash: openedHash(files), files };
 }
 
 /** The path is what comes after the route, still encoded. */
@@ -179,7 +197,8 @@ export async function answerLogRequest(method: string, encodedPath: string, read
     const path = decodeURIComponent(encodedPath).replace(/^\//, "");
     if (path === "") return { status: 200, data: await readLogFolder(setting) };
     const { opened } = setting;
-    if (opened && path === `opened/${basename(opened)}`) return { file: opened, size: (await stat(opened)).size };
+    const asked = opened.find((file, index) => path === openedPath(file, index));
+    if (asked) return { file: asked, size: (await stat(asked)).size };
     const folder = resolve(await setting.read());
     const file = resolve(folder, path);
     /* join, because a drive like D:\ already ends with a separator */
@@ -204,7 +223,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse,
 export function localLogs(defaultFolder = defaultLogFolder()): Plugin {
   const addRoute = ({ middlewares, config }: ViteDevServer | PreviewServer) => {
     const setting = new FolderSetting(join(config.root, SETTINGS_FILE), defaultFolder);
-    setting.opened = process.env.REPLAY_LOG;
+    setting.opened = [process.env.REPLAY_LOG, process.env.REPLAY_LOG_2].filter((file) => file !== undefined);
     middlewares.use(ROUTE, (request: IncomingMessage, response: ServerResponse) => void handleRequest(request, response, setting));
   };
   return { name: "local-logs", configureServer: addRoute, configurePreviewServer: addRoute };
