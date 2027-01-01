@@ -18,7 +18,7 @@ const LARGE_BODY = 3;
 const GROWING = 2000;
 const EMPTY_HANDS = { mainHand: "", offHand: "" };
 
-/** One actor in the scene. Its body is only built when it is needed. */
+/** One actor in the scene. Its body is only in there while it is visible, as even hidden ones take time in each frame. */
 export class ActorView {
   readonly place: ActorPlace = { position: new Vector3(), facing: 0, height: PLAYER_HEIGHT, isVisible: false };
   pose: ActorPose | undefined;
@@ -87,6 +87,7 @@ export class ActorView {
     }
     const body = this.build();
     if (!body) return;
+    this.enter(body);
     body.root.visible = true;
     body.root.position.copy(this.place.position);
     /* only the body, as its place on the ground is what others have to avoid */
@@ -105,11 +106,23 @@ export class ActorView {
     body.setOpacity(this.opacity * this.clearness * this.built!.opacity);
   }
 
-  /** Builds the body while the fight loads. The clothes of some bosses take a second to paint, which would stop the replay when they appear. */
+  /** Builds the body while the fight loads, as that would stop the replay when it appears. The clothes of some bosses take a second to paint. */
   prepare(): void {
     if (this.isHidden) return;
     this.build();
     this.hide();
+  }
+
+  /** Puts the body into the scene with this opacity, wherever it is. Only for `World.warmUp`, the next update puts everything right. */
+  exhibit(opacity: number): void {
+    if (!this.body) return;
+    this.enter(this.body);
+    this.body.setOpacity(opacity);
+  }
+
+  private enter({ root, loose }: BuiltBody["body"]): void {
+    if (!root.parent) this.scene.add(root);
+    if (loose && !loose.parent) this.scene.add(loose);
   }
 
   keepViewClear(camera: Vector3, elapsed: number): void {
@@ -129,6 +142,8 @@ export class ActorView {
     if (this.body?.root.visible) this.body.setOpacity(0);
     if (this.body) this.body.root.visible = false;
     if (this.body?.loose) this.body.loose.visible = false;
+    this.body?.root.removeFromParent();
+    this.body?.loose?.removeFromParent();
   }
 
   private build(): BuiltBody["body"] | undefined {
@@ -136,8 +151,6 @@ export class ActorView {
       this.isBuilt = true;
       this.built = this.actor.kind === "player" ? { body: buildPlayer(this.actor, this.model), opacity: 1 } : buildBody(this.actor, this.model);
       if (this.built) {
-        this.scene.add(this.built.body.root);
-        if (this.built.body.loose) this.scene.add(this.built.body.loose);
         this.place.height = this.built.body.height;
         this.usualScale = this.built.body.root.scale.x;
       }

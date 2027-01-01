@@ -89,7 +89,9 @@ export class ReplayScreen {
     container.append(stage);
     try {
       const [world, picture] = await Promise.all([World.create(stage, replay, onProgress), loadBossPicture(replay.encounter)]);
-      return new ReplayScreen(replay, world, picture, stage, onClose);
+      const screen = new ReplayScreen(replay, world, picture, stage, onClose);
+      world.warmUp();
+      return screen;
     } catch (error) {
       stage.remove();
       throw error;

@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, HalfFloatType, Mesh, MeshBasicMaterial, PMREMGenerator, Raycaster, RingGeometry, Scene, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  ACESFilmicToneMapping, HalfFloatType, InstancedBufferGeometry, InstancedMesh, Light, Mesh, MeshBasicMaterial, PMREMGenerator, Raycaster, RingGeometry, Scene, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Object3D,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -80,7 +80,6 @@ export class World {
   /** Those with their hitbox on the ground, which shows where they are better than the ring of the target */
   private readonly bordered: Set<number>;
   /** Of the canvas on the page, as asking for it is slow */
-  /** Of the canvas, in pixels of the page. Asking the canvas itself is slow. */
   readonly size = new Vector2(1, 1);
 
   static async create(container: HTMLElement, replay: Replay, onProgress?: (percent: number) => void): Promise<World> {
@@ -122,7 +121,7 @@ export class World {
     this.views = replay.actors.map((actor) => {
       return new ActorView(actor, model, this.scene, replay.bosses.includes(actor.id), idle.has(actor.id));
     });
-    for (const boss of replay.bosses) this.views[boss]?.prepare();
+    for (const view of this.views) view.prepare();
     this.skillLights = new SkillLights(replay, this.lights, this.orbs, (actor) => this.views[actor]?.place, (actor) => this.showsEffectsOf(actor), (...effect) => arena.sinkAt(...effect));
     this.camera = new CameraRig(this.canvas);
 
@@ -172,10 +171,54 @@ export class World {
     this.quality = quality;
     this.bloom.enabled = quality.bloom;
     this.renderer.shadowMap.enabled = quality.shadows;
-    this.scene.traverse((object) => {
-      if (object instanceof Mesh) for (const material of [object.material].flat()) material.needsUpdate = true;
-    });
+    /* also those who are not there at the moment */
+    for (const root of [this.scene, ...this.views.flatMap(({ body }) => (body ? [body.root, body.loose ?? []].flat() : []))]) {
+      root.traverse((object) => {
+        if (object instanceof Mesh) for (const material of [object.material].flat()) material.needsUpdate = true;
+      });
+    }
     this.resize();
+  }
+
+  /**
+   * Draws everything once into a tiny picture while the fight loads. Shaders, shapes and textures only get to the graphics card when they
+   * are first drawn, which would stop the replay whenever something new appears.
+   */
+  warmUp(): void {
+    this.environment.apply(this.arena.stageAt(0).theme);
+    /* another number of lights would need other shaders */
+    const lit = new Set<Object3D>();
+    this.scene.traverseVisible((object) => void (object instanceof Light && lit.add(object)));
+    /* one of each kind is enough, as there can be hundreds of illusions */
+    const samples = [...new Map(this.views.map((view) => [view.actor.kind === "player" ? view : view.actor.speciesId, view])).values()];
+    const picture = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+    this.renderer.setRenderTarget(picture);
+    /* whoever fades has another shader */
+    for (const opacity of [0.5, 1]) {
+      for (const view of samples) view.exhibit(opacity);
+      const undo: (() => void)[] = [];
+      this.scene.traverse((object) => {
+        const { visible, frustumCulled } = object;
+        undo.push(() => void Object.assign(object, { visible, frustumCulled }));
+        object.visible = !(object instanceof Light) || lit.has(object);
+        object.frustumCulled = false;
+        /* effects that are not there yet have no pieces, and nothing would be drawn */
+        if (object instanceof InstancedMesh && object.count === 0) {
+          object.count = 1;
+          undo.push(() => void (object.count = 0));
+        } else if (object instanceof Mesh && object.geometry instanceof InstancedBufferGeometry && object.geometry.instanceCount === 0) {
+          const { geometry } = object;
+          geometry.instanceCount = 1;
+          undo.push(() => void (geometry.instanceCount = 0));
+        }
+      });
+      /* first all at once, as the graphics driver does that on several threads */
+      this.renderer.compile(this.scene, this.camera.camera);
+      this.renderer.render(this.scene, this.camera.camera);
+      for (const back of undo) back();
+    }
+    this.renderer.setRenderTarget(null);
+    picture.dispose();
   }
 
   private resize(): void {
