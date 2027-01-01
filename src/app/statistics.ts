@@ -1,6 +1,9 @@
 /* Adds up what was read from the logs, for the players, the guilds, the encounters and the specializations */
 import type { KnownDetail } from "./details.ts";
 
+/** Who gave less than this did not play for the boons, in percent */
+const BOON_ROLE = 10;
+
 export interface StatisticsLog {
   bossName: string;
   /** Of the file, to open it */
@@ -17,18 +20,26 @@ function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
 }
 
 export function playersOf(logs: StatisticsLog[]) {
+  /* `time` is that of the logs in this role, `given` the boon uptime times it, so that short tries count less */
+  const role = () => ({ logs: 0, time: 0, given: 0 });
+  const uptime = ({ logs, time, given }: ReturnType<typeof role>) => ({ logs, uptime: time ? given / time / 100 : undefined });
   /* who recorded any of the logs, also with other accounts */
   const recorders = new Set(logs.map(({ detail }) => detail.own?.account));
-  const players = new Map<string, { account: string; logs: number; characters: Set<string> }>();
+  const players = new Map<string, { account: string; logs: number; characters: Set<string>; dps: ReturnType<typeof role>; heal: ReturnType<typeof role> }>();
   for (const { detail } of logs) {
-    for (const { account, name } of detail.players) {
+    for (const { account, name, boons, isHealer } of detail.players) {
       if (!account) continue;
-      const player = entry(players, account, () => ({ account, logs: 0, characters: new Set<string>() }));
+      const player = entry(players, account, () => ({ account, logs: 0, characters: new Set<string>(), dps: role(), heal: role() }));
       player.logs++;
       player.characters.add(name);
+      if (boons < BOON_ROLE) continue;
+      const played = isHealer ? player.heal : player.dps;
+      played.logs++;
+      played.time += detail.length;
+      played.given += boons * detail.length;
     }
   }
-  return [...players.values()].map((player) => ({ ...player, isOwn: recorders.has(player.account) }));
+  return [...players.values()].map(({ dps, heal, ...player }) => ({ ...player, boonDps: uptime(dps), boonHeal: uptime(heal), isOwn: recorders.has(player.account) }));
 }
 
 /** The guild with the id "" are those without one. */
@@ -133,9 +144,6 @@ export function ownSpecsOf(logs: StatisticsLog[]) {
 
 /** With fewer kills to compare with, there is no grade */
 const GRADED_KILLS = 5;
-/** Who gave less than this did not play for the boons, in percent */
-const BOON_ROLE = 10;
-
 export interface Standing {
   /** The fastest kill of this boss in this mode */
   isFastest?: boolean;

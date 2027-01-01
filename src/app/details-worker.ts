@@ -4,6 +4,7 @@ import { StateChange } from "../evtc/statechange.ts";
 import { aliasesOf, buyersOf } from "../hud/names.ts";
 import { generationAt } from "../replay/boons.ts";
 import { assembleReplay } from "../replay/build/build.ts";
+import type { Actor } from "../replay/model.ts";
 import { damageAt, perSecond } from "../replay/damage.ts";
 import { collectEvents } from "../replay/build/events.ts";
 import { modeOf, type Mode } from "../replay/mode.ts";
@@ -18,6 +19,9 @@ export interface LogPlayer {
   spec: string;
   /** The id of the guild as the API of the game writes it, empty without one */
   guild: string;
+  /** The Quickness or Alacrity given to the own subgroup, whichever is more, in percent */
+  boons: number;
+  isHealer: boolean;
 }
 
 export interface LogDetail {
@@ -40,7 +44,7 @@ export interface LogDetail {
     spec: string;
     profession: string;
     dps: number;
-    /** The Quickness or Alacrity given to the own subgroup, whichever is more, in percent */
+    /** Like `LogPlayer.boons` */
     boons: number;
     /** The buff of those `boons`, undefined if none was given */
     boon?: number;
@@ -83,16 +87,27 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
     const aliases = aliasesOf(replay.actors);
     const buyers = buyersOf(replay.actors);
     const guilds = guildsOf(log);
+    const healers = new Set(log.agents.filter((agent) => agent.healing > 0).map((agent) => agent.account));
+    /* the boon that was given the most to the own subgroup */
+    const boonOf = ({ id, subgroup }: Actor) =>
+      (replay.boons ?? [])
+        .filter((sum) => sum.player === id && sum.group === subgroup)
+        .map((sum) => ({ buff: sum.buff, share: generationAt(sum, replay.end) * 100 }))
+        .sort((a, b) => b.share - a.share)[0];
     const players = replay.actors
       .filter((actor) => actor.kind === "player" && actor.side !== "enemy")
-      .map(({ id, name, account, subgroup, profession, spec }) => ({ ...(buyers.has(id) ? { name: aliases.get(id)!, account: "", guild: "" } : { name, account: account.replace(/^:/, ""), guild: guilds.get(account.replace(/^:/, "")) ?? "" }), subgroup, profession, spec }))
+      .map((actor) => {
+        const { id, name, subgroup, profession, spec } = actor;
+        const account = actor.account.replace(/^:/, "");
+        const who = buyers.has(id) ? { name: aliases.get(id)!, account: "", guild: "" } : { name, account, guild: guilds.get(account) ?? "" };
+        return { ...who, subgroup, profession, spec, boons: boonOf(actor)?.share ?? 0, isHealer: healers.has(account) };
+      })
       .sort((a, b) => a.subgroup - b.subgroup || a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
     const recorder = replay.actors.find((actor) => actor.isRecorder);
     const damage = replay.damage.find((sum) => sum.player === recorder?.id);
-    const given = replay.boons?.filter((sum) => sum.player === recorder?.id && sum.group === recorder.subgroup) ?? [];
     /* amounts like CC are not something that happens to a player */
     const counted = replay.mechanics?.filter((mechanic) => !mechanic.isAmount) ?? [];
-    const most = given.map((sum) => ({ buff: sum.buff, share: generationAt(sum, replay.end) * 100 })).sort((a, b) => b.share - a.share)[0];
+    const most = recorder && boonOf(recorder);
     const own = recorder
       ? {
           account: recorder.account.replace(/^:/, ""),

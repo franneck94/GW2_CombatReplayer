@@ -137,7 +137,7 @@ class ReportEvents implements Events {
     const index = this.agents.agents.length;
     const [start, end] = [Math.max(aware[0], 0), Math.min(aware[1], this.end)];
     const added: Agent = {
-      address: BigInt(index + 1), index, instance: 0, speciesId: 0, profession: 0, elite: NO_ELITE, hitboxWidth: 0, hitboxHeight: 0, account: "", subgroup: 0,
+      address: BigInt(index + 1), index, instance: 0, speciesId: 0, profession: 0, elite: NO_ELITE, healing: 0, hitboxWidth: 0, hitboxHeight: 0, account: "", subgroup: 0,
       start, end, presence: without([start, end], path?.dc), isDead: false, ...agent,
     };
     this.agents.agents.push(added);

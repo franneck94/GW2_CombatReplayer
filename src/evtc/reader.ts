@@ -16,6 +16,8 @@ export interface RawAgent {
   speciesId: number;
   profession: number;
   elite: number;
+  /** Healing power compared to the others of the squad, from 0 to 10 */
+  healing: number;
   hitboxWidth: number;
   hitboxHeight: number;
   name: string;
@@ -196,6 +198,7 @@ export function readLog(buffer: ArrayBuffer): RawLog {
       speciesId: isPlayer ? 0 : profession & 0xffff,
       profession: isPlayer ? profession : 0,
       elite: isPlayer ? elite : 0,
+      healing: isPlayer ? view.getUint16(offset + 20, true) : 0,
       hitboxWidth: view.getUint16(offset + 22, true),
       hitboxHeight: view.getUint16(offset + 26, true),
       name,

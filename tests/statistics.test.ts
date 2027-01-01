@@ -4,7 +4,7 @@ import { guildId } from "../src/app/details-worker.ts";
 const META = { startedAt: 0, gameBuild: 0, encounter: "Deimos", bossId: 17154 };
 import { boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, standingsOf, type StatisticsLog } from "../src/app/statistics.ts";
 
-const player = (account: string, name: string, guild = "") => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand" });
+const player = (account: string, name: string, guild = "") => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand", boons: 0, isHealer: false });
 const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { ...META, mode: "NM", isKill, length, players } });
 
 describe("statistics", () => {
@@ -19,6 +19,12 @@ describe("statistics", () => {
       ["g", 1, 2],
       ["", 1, 1],
     ]);
+  });
+
+  it("average the boon uptime by role, weighted by the length", () => {
+    const boon = (boons: number, isHealer = false) => [{ ...player("a.1", "Ann"), boons, isHealer }];
+    const [found] = playersOf([log(true, 300, boon(40)), log(false, 100, boon(20)), log(true, 100, boon(80, true)), log(true, 100, boon(5, true))]);
+    expect(found).toMatchObject({ logs: 4, boonDps: { logs: 2, uptime: 0.35 }, boonHeal: { logs: 1, uptime: 0.8 } });
   });
 
   it("add up successes and failures", () => {

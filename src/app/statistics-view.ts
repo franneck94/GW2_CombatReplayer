@@ -174,10 +174,16 @@ export class StatisticsView {
 
   private tableOf(name: string): Table {
     if (name === "Players") {
+      /* -1 for who never played the role, to sort them below all others */
+      const uptime = (label: string) => ({ label, format: (share: number) => (share < 0 ? "–" : percent(share)) });
       return {
-        columns: [{ label: "Account name" }, { label: "Log count" }, { label: "Characters" }],
+        columns: [{ label: "Account name" }, { label: "Log count" }, { label: "Characters" }, { label: "Boon DPS logs" }, uptime("Boon DPS uptime"), { label: "Boon heal logs" }, uptime("Boon heal uptime")],
         sorted: 1,
-        rows: playersOf(this.logs).map(({ account, logs, characters, isOwn }) => ({ cells: [account, logs, characters.size], text: textOf([account], characters), isOwn })),
+        rows: playersOf(this.logs).map(({ account, logs, characters, boonDps, boonHeal, isOwn }) => ({
+          cells: [account, logs, characters.size, boonDps.logs, boonDps.uptime ?? -1, boonHeal.logs, boonHeal.uptime ?? -1],
+          text: textOf([account], characters),
+          isOwn,
+        })),
       };
     }
     if (name === "Guilds") {
