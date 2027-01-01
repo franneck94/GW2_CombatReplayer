@@ -134,6 +134,18 @@ describe("effects", () => {
     expect([...sparks.points]).toEqual([120, -340, 50]);
   });
 
+  it("belong to the boss if its helper makes them, and to the player if a minion does", () => {
+    const [helper, pet, boss] = [7000, 7001, 7002];
+    const log = guardianLog()
+      .agent({ address: helper, name: "Helper", species: 900 })
+      .agent({ address: pet, name: "Pet", species: 901 })
+      .agent({ address: boss, name: "Other boss", species: 902 })
+      .event(define(1, known), hit(10, 1))
+      .event(...[[boss, 71], [PLAYER, 72]].flatMap(([source, sourceInstance]) => [START, START + 900].map((time) => ({ time, state: StateChange.HealthPercent, source, target: 10_000, sourceInstance }))))
+      .event(...[[helper, 71], [pet, 72]].map(([source, sourceMaster], id) => ({ time: START + 500 + id, state: StateChange.EffectGroundCreate, source, sourceMaster, skill: 1, shorts: [16, 12, -34, 5] as [number, ...number[]], id: id + 1 })));
+    expect(buildReplay(log.read()).shapes.filter(({ style }) => style !== "border").map(({ isPlayerSkill }) => isPlayerSkill)).toEqual([false, true]);
+  });
+
   it("belong to the one who has it, and not to the one who made it", () => {
     const log = guardianLog().event(define(2, WELL), hit(10, 1), { time: START + 500, state: StateChange.EffectAgentCreate, source: BOSS, target: PLAYER, skill: 2, id: 1 });
     const { actors, sparks } = buildReplay(log.read());

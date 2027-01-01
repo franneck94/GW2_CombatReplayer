@@ -76,7 +76,7 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
   for (const effect of events.effects) {
     const isAroundNobody = effect.anchor !== undefined && idOf(effect.anchor) < 0;
     if (ignored.has(effect.guid) || isAroundNobody) continue;
-    const isPlayer = effect.source !== undefined && (effect.source.kind === "player" || effect.source.master !== undefined);
+    const isPlayer = effect.source !== undefined && ownerOf(effect.source).kind === "player";
     const look = lookOf(effects[effect.guid], encounter, isPlayer);
     if (!look || (effect.anchor && !look.shapes.some((shape) => shape.onAgent))) {
       glowing.push(effect);
