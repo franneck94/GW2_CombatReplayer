@@ -1,26 +1,27 @@
 /*
- * Ura: a titan of crusted round stones like those around hot springs. The springs themselves are on her back and on her left arm.
- * The places are traced from docs/bosses/real_pics/ura.png and are given in its pixels, the depth in meters at the scale 1.
- * The left side of the picture is the right side of Ura.
+ * Ura, after measures and views of the game, with the springs and the bloodstone shards of her fight.
+ * She has the joints of Greer, and one skin of clay with the colors of crusted stones, water and lava.
  */
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Vector3 } from "three";
 import { createRandom } from "../../arena/random.ts";
-import { ball, boulder, cone, ring, shard, tinted, tube, turned } from "../../figure/geometry.ts";
-import type { ActorPose } from "../body.ts";
-import { burning, glowing, painted, rough, smooth } from "../creature.ts";
-import { both, crawling, floating, nodding, Sculpture, type Motion } from "../sculpture.ts";
-import { pointTo, stones, type Point } from "./bones.ts";
-import { collect, jointed, picture, type Pieces } from "./traced.ts";
+import { Clay, type Skin } from "../../figure/clay.ts";
+import { ball, tinted, tube, turned } from "../../figure/geometry.ts";
+import { burning, glowing, painted, smooth } from "../creature.ts";
+import { Sculpture, type Motion } from "../sculpture.ts";
+import { pointTo, type Point } from "./bones.ts";
+import { between, BROWN, crusted, crustSurface, grainAt, holeOf, limit, rise, SULFUR, thorns, type Crater, type Strand } from "./crust.ts";
+import { TITAN_MOVES } from "./greer-moves.ts";
+import { hung, type Hold } from "./hung.ts";
+import { inTurn, type Key } from "./moves.ts";
+import { METER, titanBody, type Leg } from "./titan-body.ts";
+import { URA_MOVES } from "./ura-moves.ts";
 
 /** From the middle of the water to its edge */
-const WATER: [part: number, color: number][] = [[0, 0x0a2468], [0.32, 0x0d4a86], [0.52, 0x0d7f78], [0.7, 0x3a9e52], [0.85, 0x9dbd55], [1, 0xe9d592]];
+const SPRING_WATER: [part: number, color: number][] = [[0, 0x0a2468], [0.32, 0x0d4a86], [0.52, 0x0d7f78], [0.7, 0x3a9e52], [0.85, 0x9dbd55], [1, 0xe9d592]];
 const EDGE_POINTS = 14;
 
 /** The outline of a spring is never quite round. */
 const waveAt = (angle: number, seed: number) => 1 + Math.sin(angle * 3 + seed) * 0.1 + Math.sin(angle * 5 + seed * 2.3) * 0.05;
-
-/** Like an egg, without the flat sides of other stones */
-export const pebble = (width: number, height: number, depth: number, seed: number) => boulder(width, height, depth, seed, 0.17, 5, 0.06);
 
 /** A crater full of hot water that opens to a direction, with a thick edge */
 export function spring(radius: number, at: Point, opensTo: Point, seed: number): { water: BufferGeometry; edge: BufferGeometry; wall: BufferGeometry } {
@@ -32,7 +33,7 @@ export function spring(radius: number, at: Point, opensTo: Point, seed: number):
     }
     return geometry;
   };
-  const water = waved(tinted(turned([[0, -0.34], [0.3, -0.3], [0.52, -0.21], [0.7, -0.12], [0.86, -0.04], [1, 0.04]], 30), (x, _, z) => [Math.hypot(x, z), WATER]));
+  const water = waved(tinted(turned([[0, -0.34], [0.3, -0.3], [0.52, -0.21], [0.7, -0.12], [0.86, -0.04], [1, 0.04]], 30), (x, _, z) => [Math.hypot(x, z), SPRING_WATER]));
   const wall = waved(turned([[1.3, -1.1], [1.34, -0.7], [1.24, -0.3], [1.08, 0]], 22));
   const outline = Array.from({ length: EDGE_POINTS + 1 }, (_, index): Point => {
     const angle = (index / EDGE_POINTS) * Math.PI * 2;
@@ -44,188 +45,212 @@ export function spring(radius: number, at: Point, opensTo: Point, seed: number):
   return { water: place(water), edge: place(edge), wall: place(wall) };
 }
 
-/** Fingers like strings of beads, with a pointed one at the end */
-function claw(hand: Point, fingers: Point[], thickness: number, seed: number): BufferGeometry[] {
-  return fingers.flatMap(([x, y, z], index) => {
-    const [startX, startY, startZ] = hand;
-    const end: Point = [startX + x, startY + y, startZ + z];
-    const middle: Point = [startX + x * 0.62, startY + y * 0.12 + 0.1, startZ + z * 0.62];
-    return [
-      ...stones([hand, middle, end], [thickness, thickness * 0.85, thickness * 0.5], 5, seed + index * 9, 1.25, 0.16, 0.08),
-      pointTo(cone(thickness * 0.5, thickness * 2.6, 7), [x * 0.3, -1, z * 0.3]).translate(end[0], end[1] - thickness * 0.7, end[2]),
-    ];
-  });
-}
+/* ---- the places of her body, in meters of the game ---- */
 
-/** Steam Prison, which puts the rings around players. Both hands are raised high for it. */
-const STEAM_PRISON = 74932;
-
-/** From 0 to 1 while the hands go up, and back at the end */
-function raised({ action }: ActorPose): number {
-  if (action?.skill !== STEAM_PRISON) return 0;
-  const part = Math.max(0, Math.min(1, action.progress / 0.2, (1 - action.progress) / 0.12));
-  return part * part * (3 - 2 * part);
-}
-
-/** An arm stands on its claw. It is lifted for a strike, and for each step. */
-const leaning = (side: 1 | -1): Motion => (part, { time, stride, strike, pose }) => {
-  const step = Math.max(0, Math.sin((stride + (side > 0 ? 1 : 0)) * Math.PI)) * 0.3;
-  const up = raised(pose);
-  /* while the hands are up, they do not strike */
-  const hit = pose.action?.skill === STEAM_PRISON ? 0 : strike;
-  part.rotation.x = -step - hit * (side > 0 ? 0.5 : 1) - up * 2.4;
-  part.rotation.z = side * (hit * 0.14 + up * 0.25 + Math.sin(time * 1.1 + side) * 0.012);
+/** The hip, the lowest bend, the knee, and the top and the tip of the foot, which is like an egg that stands on its tip */
+const LEGS: Record<Leg, [hip: Point, bend: Point, knee: Point, top: Point, tip: Point]> = {
+  frontLeft: [[1.47, 5.91, -0.26], [5.4, 2.52, 1.84], [6.27, 4.9, 4.58], [6.77, 7.6, 6.7], [8.09, 0, 6.34]],
+  backLeft: [[0.33, 5.41, -1.17], [2.06, 4.3, -4.31], [3.95, 8.92, -6.6], [7.34, 8.26, -10.09], [9.2, 0, -10.91]],
+  frontRight: [[0.03, 5.87, 1.32], [-1.19, 2.11, 5.29], [-3.36, 4.04, 7.63], [-4.53, 7.6, 9.03], [-6.02, 0, 9.99]],
+  backRight: [[-0.96, 5.38, 0.25], [-4.03, 3.2, 0.35], [-5.68, 6.63, -3.59], [-8.09, 6.75, -7.24], [-12.63, 0, -9.83]],
 };
+/** Stones around the bones of the legs, two next to each other at each place */
+const LEG_STONES = (() => {
+  const random = createRandom(77);
+  return Object.values(LEGS).flatMap(([hip, bend, knee, top, tip]) => [[between(hip, bend, 0.12), 1.05], [between(hip, bend, 0.4), 0.95], [between(hip, bend, 0.7), 0.95], [bend, 1.3], [between(bend, knee, 0.4), 0.9], [between(bend, knee, 0.72), 0.85], [knee, 1.1], [between(knee, between(top, tip, 0.35), 0.35), 0.95], [between(knee, between(top, tip, 0.35), 0.65), 0.95]] as [Point, number][])
+    .flatMap(([place, radius]) => [1, -1].map((side): [Point, number] => [place.map((value) => value + side * (random() - 0.3) * radius * 0.5) as Point, radius * (0.8 + random() * 0.25)]));
+})();
+const FEET = Object.values(LEGS).map(([, , , top, tip]): Strand => [[0.14, 0.34, 0.55, 0.78, 0.95].map((part) => between(top, tip, part)), [1.1, 1.85, 1.75, 1.1, 0.4]]);
+/** Bulges on the feet, around their axis */
+const BULGES = Object.values(LEGS).flatMap(([, , , top, tip], leg): [Point, number][] => [[0.2, 1.5, 0], [0.36, 1.45, 2.1], [0.42, 1.4, 4.2], [0.58, 1.15, 1], [0.62, 1.1, 3.2], [0.74, 0.85, 5.2]].map(([part, radius, turn]) => {
+  const [x, y, z] = between(top, tip, part);
+  return [[x + Math.cos(turn + leg) * 0.75, y, z + Math.sin(turn + leg) * 0.75], radius];
+}));
+const SHOULDERS: [Point, Point][] = [[[-2.75, 10.64, 1.37], [-4.6, 7.39, 0.63]], [[2.19, 11.89, 1.24], [3.76, 8.73, -0.19]]];
 
-/** Of the picture in one meter */
-const PIXELS = 230;
-const at = picture(PIXELS, 560, 830);
+const TRUNK: Strand[] = [
+  /* the mountain on her back, and the large bulges below it */
+  [[[-0.7, 11.3, -1.5], [-1, 14, -1.7], [-1.1, 15.6, -1.9], [-1.2, 16.9, -2]], [3.05, 3.25, 2.8, 2]], [[[-1.1, 16, -1.9], [-1.15, 16.6, -2], [-1.2, 17.1, -2.05]], [2.9, 2.6, 2.1]],
+  [[[-1.2, 9.8, -2], [0.6, 10.2, -2.2]], [1.7, 1.9]], [[[2.3, 11.6, -2.4], [2.6, 13, -2]], [1.8, 1.7]],
+  /* the eggs to her left */
+  [[[2, 13.6, 0.5], [2, 15, 0.3], [1.9, 15.9, 0.1]], [1.15, 1.2, 0.75]], [[[3, 13, -1.3], [3.35, 14.8, -1.6], [3.3, 15.7, -1.6]], [1.5, 1.4, 0.85]],
+  /* the small springs in front of it */
+  [[[-2.8, 12.7, 1.1], [-3.1, 14, 1.5], [-3.3, 14.9, 1.8]], [1.2, 1.15, 0.85]], [[[0.7, 12.8, 1.9], [0.8, 14.2, 2.3]], [0.9, 0.72]],
+  [[[-1.1, 13.9, 1.9], [-1.1, 13.5, 2.2]], [1.1, 1.05]], [[[-0.6, 12.3, 2], [-0.3, 12.7, 2.3]], [1.5, 1.4]], [[[2.9, 12.5, 1.6], [3, 12.6, 1.8]], [0.72, 0.72]],
+  /* the ball of thorns on her right shoulder */
+  [[[-3.9, 12.3, -2.4], [-4.3, 12.3, -0.3], [-4.2, 12.1, 1.5], [-3.5, 11.6, 2.5]], [1.9, 2.1, 1.75, 1]],
+  /* the loose stones of the chest and the hips */
+  [[[-1.5, 8.2, 1.1], [-1, 7.9, 1.6]], [1.3, 1.2]], [[[-2.2, 9.3, 0.6], [-2, 9.6, 0.9]], [1.05, 0.9]], [[[3, 9, 1], [3.1, 9.4, 1.3]], [1.1, 1]], [[[3.3, 10.8, 0.7], [3.4, 11, 1]], [0.95, 0.9]], [[[1.9, 7.7, 1.3], [2, 7.8, 1.5]], [0.75, 0.7]],
+  [[[0.5, 7.1, 1.3], [0.7, 7, 1.5]], [0.9, 0.85]], [[[0.4, 6.1, -0.2], [0.3, 6, 0.1]], [1.75, 1.7]], [[[0.1, 7.9, -0.9], [0, 8.8, -1]], [1.5, 1.7]], [[[1, 4.3, 0.2], [0.9, 4.1, 0.5]], [1, 0.9]], [[[-0.6, 4.2, -0.3], [-0.5, 4, 0]], [0.95, 0.9]],
+];
+const ARMS: Strand[] = [
+  ...SHOULDERS.flatMap(([from, to]) => ([[0.08, 1.05], [0.4, 0.85], [0.7, 0.95], [1, 0.95]] as const).map(([part, radius]): Strand => [[between(from, to, part), between(from, to, part + 0.04)], [radius, radius]])),
+  /* her right forearm, and the palm */
+  [[[-6.3, 7.7, -1.1], [-6.9, 7.1, 1], [-7.2, 6.5, 3.2], [-7.4, 6.3, 4.8]], [1.55, 2.05, 1.85, 1.15]], [[[-7.7, 6.5, 5.5], [-8, 6.3, 6.3]], [1.05, 0.9]],
+  /* the pod on her left one, which has lumps around its spring */
+  [[[5.1, 8.3, -1.3], [6.7, 8.5, 0.2], [7.9, 8.3, 2.2], [9.2, 7.9, 4.5], [9.9, 7.7, 5.7]], [1.5, 2.65, 2.6, 1.85, 0.95]],
+  ...([[5.5, 9.4, 2.4], [6.4, 10.2, 1.9], [7.4, 10.2, 2.9], [8.7, 9.8, 2.5], [6.3, 9.2, 3.6], [5.1, 8, 1.7]] as Point[]).map((place): Strand => [[place, [place[0] + 0.1, place[1], place[2]]], [1.1, 1.1]]),
+  [[[7.7, 7.7, 4.6], [8, 7.7, 5.8]], [1.05, 0.95]],
+];
+/** The joints of each finger. The last place is the tip of its claw. */
+const FINGERS: Record<-1 | 1, Point[][]> = {
+  [-1]: [
+    [[-8.3, 6.4, 6.5], [-9.3, 6.3, 7.6], [-10.1, 6.2, 8.5], [-10.3, 7, 9.4], [-10.1, 8.4, 9.9]],
+    [[-7.9, 6.4, 6.6], [-8.5, 6.1, 7.8], [-8.6, 6.5, 8.8], [-8.1, 7.5, 9], [-7.3, 8.8, 8.7]],
+    [[-8.5, 7.1, 6.2], [-9.4, 7.5, 7], [-10.3, 7.9, 7.7], [-11.6, 8.2, 8.8]],
+  ],
+  1: [
+    [[8.1, 8.1, 5.1], [8.8, 8.4, 6.3], [9.5, 8.6, 7.4], [9.4, 9.3, 8.4], [8.9, 10.5, 9]],
+    [[7.8, 8, 5.1], [8.2, 7.9, 6.5], [8.4, 8, 7.6], [7.8, 8.7, 8.4], [7, 9.8, 8.6]],
+    [[8.1, 8.9, 4.8], [8.2, 9.7, 5.8], [8.35, 10.3, 6.7], [8.4, 10.9, 8.2]],
+  ],
+};
+const KNUCKLES = [...FINGERS[-1], ...FINGERS[1]].flatMap((places) => places.slice(0, -1).map((place, index): Strand => [[place, between(place, places[index + 1], 0.45)], [0.56 - index * 0.04, 0.46 - index * 0.04]]));
 
-/** The crust of the stones, from their dark undersides to the yellow sulfur on top */
-const CRUST: [part: number, color: number][] = [[0, 0x4e3324], [0.28, 0x8a5434], [0.5, 0xbd7a3c], [0.72, 0xcf9d4a], [0.88, 0xb9b45a], [1, 0xd9cd8e]];
+/** The head looks a bit to its left. Its places are those before that, from its middle on. */
+const HEAD: Point = [1.2, 11.35, 4.4];
+const onHead = (places: Point[]): Point[] => places.map((place) => new Vector3(...place).applyEuler(new Euler(0.1, 0.32, 0)).add(new Vector3(...HEAD)).toArray());
+const SKULL: Strand[] = ([
+  [[[0, 0, -1.2], [0, 0.15, 0], [0, 0, 0.8], [0, -0.35, 1.7]], [0.95, 1.15, 0.85, 0.34]],
+  /* the brows and the cheeks */
+  ...([1, -1] as const).flatMap((side): Strand[] => [[[[side * 0.12, 0.25, 1.35], [side * 0.7, 0.42, 1.05], [side * 1.25, 0.6, 0.4]], [0.24, 0.27, 0.2]], [[[side * 0.3, -0.5, 1.2], [side * 0.95, -0.35, 0.6]], [0.24, 0.3]]]),
+  [[[0, -1.4, 0.1], [0, -1.55, 0.9]], [0.6, 0.42]],
+] as Strand[]).map(([points, radii]) => [onHead(points), radii]);
+/** Thorns on the head, on both sides of it or in the middle: from, to, and how thick */
+const CROWN: [from: Point, to: Point, thick: number][] = [
+  [[0, 0.35, 0.9], [0, 0.75, 3], 0.5], [[0, 0.7, 0.4], [0, 1.9, 1.3], 0.5], [[0, 0.8, -0.5], [0, 2.1, -0.3], 0.5],
+  ...([1, -1] as const).flatMap((side): [Point, Point, number][] => [
+    [[side * 0.45, 0.6, 0.4], [side * 0.95, 1.5, 1.1], 0.42], [[side * 0.7, 0.6, -0.5], [side * 1.5, 2.4, -0.9], 0.45], [[side * 0.9, 0.4, 0.4], [side * 2.1, 1.05, 0.7], 0.42], [[side * 0.9, 0.1, 0.2], [side * 2.3, 0.2, 0.2], 0.42],
+    [[side * 0.75, -0.35, 0.6], [side * 1.7, -0.7, 1], 0.32], [[side * 0.35, -0.7, 1.2], [side * 0.45, -1.3, 1.7], 0.18],
+    /* those of the jaw */
+    [[side * 0.3, -1.35, 0.6], [side * 1.45, -1.1, 1.1], 0.34], [[side * 0.2, -1.4, 0.9], [side * 0.7, -1.3, 1.9], 0.3], [[side * 0.35, -1.55, 0.3], [side * 1.3, -1.95, 0.6], 0.3],
+  ]),
+];
+/** Thorns on the right shoulder and the right forearm */
+const SHOULDER_THORNS: [from: Point, to: Point, thick: number][] = [
+  [[-4.7, 13.6, 0.2], [-5.8, 16.7, 0.5], 0.5], [[-5.4, 13.2, 0.9], [-7, 15.2, 1.6], 0.45], [[-4.3, 13.6, 1.2], [-4.9, 15.5, 1.9], 0.4], [[-5.6, 12.4, 1.6], [-7, 13.2, 3], 0.38], [[-5.2, 11.6, 2], [-6.3, 11.9, 3.6], 0.35], [[-4.3, 12.8, 2.3], [-4.9, 13.9, 3.7], 0.35],
+  [[-3.7, 11.6, 3], [-4, 12, 4.4], 0.32], [[-5.9, 12.9, -0.3], [-7.3, 14.2, 0], 0.36], [[-4.9, 13.7, -0.9], [-5.9, 15.5, -1], 0.4], [[-3.9, 13.2, 1.9], [-3.9, 14.3, 2.9], 0.26], [[-5.4, 11, 1], [-6.6, 10.8, 2.2], 0.3],
+];
+const FOREARM_THORNS: [from: Point, to: Point, thick: number][] = [
+  [[-8, 7.9, -0.6], [-9.9, 9.1, -2], 0.42], [[-8.5, 7.5, 0.6], [-10.9, 8.1, -0.6], 0.42], [[-8.7, 6.8, 1.6], [-11.2, 6.7, 0.3], 0.42], [[-8.6, 6.2, 2.6], [-10.9, 5.6, 1.4], 0.4], [[-8.3, 8.1, 1.6], [-9.7, 9.4, 0.9], 0.34], [[-8.7, 7.2, 2.9], [-10.3, 7.6, 2.3], 0.34],
+  [[-8.3, 5.5, 1.3], [-10.3, 4.6, 0.1], 0.36], [[-7.5, 8.6, 0.2], [-8.4, 10.2, -0.6], 0.34], [[-8.5, 6.4, 3.9], [-9.9, 6.2, 3.5], 0.28], [[-7.3, 8.1, 3], [-7.8, 9.2, 2.9], 0.24],
+];
 
-type Surface = "crust" | "pale" | "horn" | "water" | "lava" | "hot" | "eyes" | "dark";
+const CRATERS: Crater[] = ([
+  [[-1.15, 16.4, -1.5], [-0.05, 0.9, 0.42], 1.6, 2.6], [[7.6, 9.1, 0.6], [0.28, 0.86, -0.42], 1.45, 2.1], [[-3.2, 14.2, 1.7], [-0.25, 0.75, 0.6], 0.62, 1.4], [[0.8, 14, 2.3], [0.05, 0.85, 0.5], 0.42, 0.8], [[3.6, 11.9, -0.5], [0.75, -0.2, 0.6], 0.9, 1],
+] as [Point, Point, number, number][]).map(([bottom, opensTo, radius, depth]) => ({ bottom, opensTo: new Vector3(...opensTo).normalize().toArray(), radius, depth }));
 
-/** Colors a stone by the height in the body, a bit patchy */
-const crusted = (geometry: BufferGeometry, shift = 0) =>
-  tinted(geometry, (x, y, z) => [Math.max(0, Math.min(1, y / 3 + Math.sin(x * 7.3 + z * 5.1) * 0.09 + Math.sin(z * 11 - x * 4 + y * 6) * 0.07 + shift)), CRUST]);
+/** Lumps of sulfur around the mountain's crater, which make its edge uneven. At the front they would look like eyes. */
+const RIM: [Point, number][] = [3.1, 4, 5.1, 5.8].map((turn, index) => [[-1.2 + Math.cos(turn) * 2, 17.9 - Math.sin(turn) * 0.75, -0.95 + Math.sin(turn) * 1.8], 0.42 + (index % 3) * 0.12]);
 
-/** A round stone at a place, its width and height in pixels of the picture, with the pale rings of barnacles on its front and top */
-function knob(place: Point, width: number, height: number, seed: number, bumps = 12, shift = 0): Pieces<Surface> {
-  const random = createRandom(seed);
-  const [w, h] = [width / PIXELS, height / PIXELS];
-  const d = w * 0.9;
-  const crusts = Array.from({ length: bumps }, () => {
-    const [around, up] = [(random() - 0.5) * Math.PI * 1.5, random() * 1.5 - 0.45];
-    const out = new Vector3(Math.sin(around) * Math.cos(up), Math.sin(up), Math.cos(around) * Math.cos(up));
-    const size = 0.022 + random() * 0.04;
-    const spot: Point = [place[0] + out.x * w * 0.49, place[1] + out.y * h * 0.49, place[2] + out.z * d * 0.49];
-    const normal = new Vector3(out.x / w, out.y / h, out.z / d).normalize().toArray() as Point;
-    return pointTo(ring(size, size * 0.32).rotateX(Math.PI / 2), normal).translate(...spot);
-  });
-  return { crust: [crusted(pebble(w, h, d, seed).translate(...place), shift)], pale: crusts };
+/** Lava that is seen between the stones: below the head, and at the joints */
+const LAVA: Strand[] = [
+  [[[-1.5, 11, 1.7], [-0.5, 10.1, 2.3], [0.5, 8.9, 2.4], [1, 7.9, 2.1]], [1.1, 1.3, 1, 0.45]], [[[0.9, 10.2, 2.3], [2.4, 10.6, 2.1]], [1.15, 0.75]],
+  ...Object.values(LEGS).flatMap(([hip, bend, knee, top, tip]): Strand[] => [[[hip, between(hip, bend, 0.5), bend], [0.5, 0.5, 0.5]], [[bend, between(bend, knee, 0.5), knee], [0.5, 0.5, 0.5]], [[knee, between(knee, between(top, tip, 0.35), 0.5)], [0.5, 0.5]]]),
+];
+const ARM_LAVA: Strand[] = [
+  ...SHOULDERS.map(([from, to]): Strand => [[from, between(from, to, 0.5), to], [0.55, 0.55, 0.55]]),
+  [[[-7.4, 6.3, 4.8], [-8, 6.4, 6.6]], [0.75, 0.55]], [[[7.7, 7.9, 4.6], [8, 8.1, 6.1]], [0.75, 0.55]],
+  ...[...FINGERS[-1], ...FINGERS[1]].map((places): Strand => [places.slice(0, -1), places.slice(1).map(() => 0.3)]),
+];
+
+/* ---- her colors ---- */
+
+const [MOLTEN, EMBER] = [0xff8c08, 0xe02c50].map((color) => new Color(color));
+/** How far a place is outside of a strand */
+function outside(x: number, y: number, z: number, [points, radii]: Strand): number {
+  let least = Infinity;
+  for (let index = 0; index < points.length - 1; index++) {
+    const [[ax, ay, az], [bx, by, bz]] = [points[index], points[index + 1]];
+    const [dx, dy, dz] = [bx - ax, by - ay, bz - az];
+    const part = limit(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz));
+    least = Math.min(least, Math.hypot(x - ax - dx * part, y - ay - dy * part, z - az - dz * part) - radii[index] - (radii[index + 1] - radii[index]) * part);
+  }
+  return least;
+}
+const paintStone = crusted(CRATERS, ({ x, y, z, up }, color, patch, grain) => {
+  color.lerp(BROWN, rise(5, 1, y) * 0.4);
+  /* the thorny side is darker, and the sulfur lies on top of the springs and of the pod */
+  color.lerp(BROWN, rise(-2.6, -4.4, x) * rise(10, 11, y) * 0.6);
+  color.lerp(SULFUR, Math.max(rise(15.6, 17.6, y + grain), rise(0.45, 0.95, up) * rise(12, 14, y) * 0.8, rise(0.52, 0.66, patch) * rise(4.5, 6, x) * rise(5, 6.5, y) * rise(-5, -3, z) * 0.8));
+});
+function paintBody(skin: Skin, color: Color): void {
+  paintStone(skin, color);
+  if ([...LAVA, ...ARM_LAVA].some((strand) => outside(skin.x, skin.y, skin.z, strand) < 0.07)) color.copy(MOLTEN).lerp(EMBER, rise(0.56, 0.68, grainAt(skin)[1]) * 0.8).multiplyScalar(1.5);
 }
 
-/** A crater of hot water on a stone */
-function crater(pixels: number, place: Point, opensTo: Point, seed: number): Pieces<Surface> {
-  const { water, edge, wall } = spring(pixels / PIXELS, place, opensTo, seed);
-  return { water: [water], pale: [edge], crust: [crusted(wall, 0.08)] };
-}
+/* ---- her skin ---- */
 
-/** A pointed spike of horn, from a place of the picture to another */
-function spike(from: Point, to: Point, width: number): BufferGeometry {
-  const along = new Vector3(...to).sub(new Vector3(...from));
-  return pointTo(cone(width / PIXELS, along.length(), 6).translate(0, along.length() / 2, 0), along.normalize().toArray() as Point).translate(...from);
-}
+/** Which limb holds the skin where, see TitanPlan */
+const HOLDS: Hold[] = [
+  { limb: 0, from: [0.4, 4.2, 0.2], to: [0.4, 6.1, 0], thick: 1.5, start: 0 },
+  ...Object.values(LEGS).flatMap(([hip, bend, knee, top, tip], leg): Hold[] => [
+    { limb: 1 + leg * 2, from: between(hip, bend, 0.15), to: bend, thick: 1.1, start: 0 }, { limb: 1 + leg * 2, from: bend, to: knee, thick: 1.1, start: 0 },
+    { limb: 2 + leg * 2, from: between(knee, between(top, tip, 0.35), 0.5), to: between(top, tip, 0.35), thick: 1.1, start: 0 }, { limb: 2 + leg * 2, from: top, to: tip, thick: 1.5, start: 0 },
+  ]),
+  { limb: 9, from: [0.2, 7.9, 0.4], to: [-0.5, 11, 0.3], thick: 2, start: 0 }, { limb: 9, from: [-0.8, 11.3, -1.6], to: [-1.1, 17, -2], thick: 2.9, start: 0 }, { limb: 9, from: [2.4, 12.3, -1], to: [2.6, 15.5, -1], thick: 1.9, start: 0 },
+  { limb: 9, from: [-3.9, 12.3, -2.4], to: [-4, 12, 2], thick: 1.9, start: 0 }, { limb: 9, from: [-3, 13, 1.4], to: [0.8, 13.4, 2.2], thick: 1.2, start: 0 },
+  { limb: 10, from: onHead([[0, 0, -0.9]])[0], to: onHead([[0, -0.2, 1.7]])[0], thick: 1, start: 0 }, { limb: 10, from: onHead([[0, -1.4, 0.1]])[0], to: onHead([[0, -1.55, 0.9]])[0], thick: 0.5, start: 0 },
+  ...SHOULDERS.map(([from, to], index): Hold => ({ limb: 11 + index * 2, from: between(from, to, 0.2), to: between(from, to, 0.85), thick: 0.85, start: 0 })),
+  { limb: 12, from: [-6.3, 7.7, -1.1], to: [-7.4, 6.3, 4.8], thick: 1.8, start: 0 }, { limb: 12, from: [-7.6, 6.4, 5.4], to: [-9, 7, 8.8], thick: 1, start: 0 },
+  { limb: 14, from: [5.4, 8.4, -1], to: [9.5, 7.9, 5], thick: 2.4, start: 0 }, { limb: 14, from: [7.8, 8, 4.8], to: [8.6, 8.8, 8.4], thick: 1, start: 0 },
+];
 
-/** Stones in a row, with glowing lava where they meet */
-function chainOf(points: Point[], sizes: number[], seed: number): Pieces<Surface> {
-  const links = sizes.map((size, index): Pieces<Surface> => {
-    const [start, end] = [new Vector3(...points[index]), new Vector3(...points[index + 1])];
-    const middle = start.clone().lerp(end, 0.5).toArray() as Point;
-    return collect(knob(middle, size, size * 1.08, seed + index, 5, -0.05), { lava: [ball((size / PIXELS) * 0.28, 1).translate(...points[index + 1])] });
-  });
-  return collect(...links);
+function kneaded(strands: Strand[], balls: [Point, number][], holds: Hold[]): BufferGeometry {
+  const clay = new Clay(0.16, 0.045);
+  for (const [points, radii] of strands) clay.strand(points, radii);
+  for (const [place, radius] of balls) clay.ball(place, radius);
+  for (const crater of CRATERS) clay.cut(...holeOf(crater));
+  /* the sockets of the eyes */
+  for (const side of [1, -1]) clay.cut(onHead([[side * 0.3, 0.02, 1.5], [side * 0.72, 0.16, 1.15]]), [0.12, 0.17]);
+  return hung(clay.build(paintBody), holds).scale(METER, METER, METER);
 }
+let skin: BufferGeometry[] | undefined;
+/** Kneaded only once. The arms are on their own, as her left hand would grow together with the foot next to it. */
+const crust = () => skin ??= [
+  kneaded([...TRUNK, ...SKULL, ...FEET, ...LAVA], [...LEG_STONES, ...BULGES, ...RIM], HOLDS.filter(({ limb = 0 }) => limb < 11)),
+  kneaded([...ARMS, ...KNUCKLES, ...ARM_LAVA], [], HOLDS.filter(({ limb = 0 }) => limb >= 11)),
+];
 
+const claws = (side: -1 | 1) => FINGERS[side].map((places) => tinted(tube([places.at(-2)!, between(places.at(-2)!, places.at(-1)!, 0.5), places.at(-1)!], [0.42, 0.34, 0.03], 8), () => [0, [[0, 0x6d4a34]]]));
+
+/* ---- what she does ---- */
+
+const { stomp, heave, heaveEnd, breathe, breatheEnd, aim, aimEnd } = TITAN_MOVES;
+const { crouch, hang, land, dive, climb } = URA_MOVES;
+const [DIVE, RETURN] = [74961, 74759];
+/** The times are those of the log, where they are the same in every cast. */
+const ACTS = new Map<number, Key[]>([
+  /* Slam: the hits are at 1.9, 2.9 and 5 s. */
+  [74965, stomp],
+  /* Propel lands at 3.6 s, and Create Titanspawn Geyser at 3.2 s. */
+  [74669, inTurn([0, crouch], [1.67, hang], [2.2, hang], [2.84, land])], [75077, inTurn([0, crouch], [1.67, hang], [2.48, land])],
+  [DIVE, dive], [RETURN, climb],
+  /* Steam Prison: the rings appear as the arms go up, at 3.4 s. */
+  [74932, inTurn([0, heave], [6.19, heaveEnd])],
+  /* Pressure Blast: the bubbles burst as it is over, at 5 s. */
+  [75022, inTurn([0, breathe], [4.11, breatheEnd])],
+  /* Geysers that open near players. That she aims with the pod is not certain: another movement is as long. */
+  ...[74640, 74811].map((skill): [number, Key[]] => [skill, inTurn([0, aim], [3.72, aimEnd])]),
+]);
+
+/** A titan of crusted round stones like those around hot springs, with the springs themselves on her back and on her left arm */
 export function ura(scale: number): Sculpture {
-  const surfaces = {
-    crust: painted({ roughness: 0.8 }, { depth: 1.5 }),
-    pale: rough(0xdcc7a0, { roughness: 0.75 }, { depth: 1.2 }),
-    horn: rough(0x9a7256, { roughness: 0.6 }, { depth: 1.3 }),
-    water: painted({ roughness: 0.3 }, { depth: 1.6 }),
-    lava: rough(0xff8a0c, { emissive: 0xf05800, emissiveIntensity: 0.9, roughness: 0.4 }, { contrast: 1.4 }),
-    hot: glowing(0xffc222, 1.1),
-    eyes: glowing(0xff7a12, 1.3),
-    dark: rough(0x3c261c, { roughness: 0.7 }),
-  };
-  const limb = jointed<Surface>(surfaces);
-  const horns = (list: [fromX: number, fromY: number, toX: number, toY: number, width: number, z: number, toZ: number][]) =>
-    list.map(([fromX, fromY, toX, toY, width, z, toZ]) => spike(at(fromX, fromY, z), at(toX, toY, toZ), width));
-
-  /* stubby legs, two in front and two behind */
-  const legs = both((side) => {
-    const front = side > 0 ? { hip: at(720, 600, 0.3), foot: at(830, 760, 0.62) } : { hip: at(440, 590, 0.3), foot: at(345, 765, 0.66) };
-    const back = { hip: at(560 + side * 110, 560, -0.5), foot: at(560 + side * 270, 760, -0.75) };
-    return [front, back].map(({ hip, foot }, index) => limb(hip, crawling((side > 0 ? 0 : Math.PI) + index * Math.PI, side), collect(
-      chainOf([hip, at(560 + (foot[0] * PIXELS) * 0.82, 670, foot[2] * 0.9), foot], [130, 150], 500 + index * 10 + side),
-      knob([foot[0], 0.24, foot[2] + 0.04], 165, 115, 505 + index * 10 + side, 7, -0.12),
-      { horn: [0, 1, 2].map((toe) => pointTo(cone(0.09, 0.26, 5), [(toe - 1) * 0.5, -0.45, 1]).translate(foot[0] + (toe - 1) * 0.17, 0.11, foot[2] + 0.36)) },
-    )));
-  }).flat();
-
-  /* the arm on her left carries a large spring */
-  const loaded = limb(at(740, 450, 0.1), leaning(1), collect(
-    chainOf([at(740, 450, 0.1), at(855, 560, 0.35), at(880, 665, 0.75)], [150, 140], 520),
-    knob(at(898, 520, 0.18), 265, 260, 523, 34, 0.05),
-    crater(82, at(876, 378, 0.34), [-0.16, 0.7, 0.7], 4),
-    { crust: claw(at(880, 660, 0.8), [[-0.4, -0.42, 0.25], [0.02, -0.5, 0.4], [0.3, -0.42, 0.25]], 0.13, 530).map((shape) => crusted(shape, -0.05)) },
-    { horn: horns([[830, 650, 778, 700, 24, 1.05, 1.15], [905, 690, 915, 800, 28, 1.15, 1.25], [940, 670, 962, 760, 24, 0.95, 1.05]]), lava: [ball(0.09, 1).translate(...at(865, 620, 0.85))] },
-  ));
-
-  /* the other one is long, full of thorns, and ends in a claw */
-  const thorned = limb(at(400, 460, 0.1), leaning(-1), collect(
-    chainOf([at(400, 460, 0.1), at(295, 470, 0.45), at(235, 560, 0.85)], [145, 135], 540),
-    knob(at(345, 440, 0.2), 150, 135, 543, 10),
-    { crust: claw(at(235, 565, 0.9), [[-0.38, -0.12, 0.2], [-0.15, -0.55, 0.45], [0.18, -0.4, 0.5], [0.3, -0.05, 0.3]], 0.11, 550).map((shape) => crusted(shape, -0.08)) },
-    {
-      horn: horns([
-        [285, 445, 205, 340, 30, 0.4, 0.45], [255, 455, 150, 425, 28, 0.55, 0.65], [230, 490, 110, 478, 24, 0.75, 0.9], [330, 430, 300, 345, 24, 0.35, 0.3],
-        [175, 575, 130, 605, 22, 1.1, 1.25], [205, 665, 158, 762, 28, 1.3, 1.45], [265, 640, 262, 740, 22, 1.35, 1.5],
-      ]),
-      lava: [ball(0.08, 1).translate(...at(268, 560, 0.75))],
+  const surfaces = { horn: painted({ roughness: 0.65 }, { depth: 0.8 }), eyes: glowing(0xff5a12, 1.6) };
+  return titanBody<keyof typeof surfaces>({
+    height: 19.3,
+    skin: { surface: crustSurface(), shapes: crust() },
+    surfaces,
+    pieces: {
+      head: { horn: thorns(CROWN.map(([from, to, thick]) => { const [start, end] = onHead([from, to]); return [start, end, thick]; })), eyes: onHead([[0.5, 0.05, 1.12], [-0.5, 0.05, 1.12]]).map((place) => ball(0.07, 2).translate(...place)) },
+      chest: { horn: thorns(SHOULDER_THORNS) },
+      rightLower: { horn: [...thorns(FOREARM_THORNS), ...claws(-1)] },
+      leftLower: { horn: claws(1) },
     },
-  ));
-
-  const head = limb(at(565, 500, 0.6), nodding(0.3), collect({
-    crust: [crusted(boulder(0.66, 0.46, 0.5, 560, 0.14).translate(...at(565, 472, 0.72)), 0.14), ...both((side) => crusted(boulder(0.26, 0.22, 0.34, 562 + side, 0.16, 3).translate(...at(565 + side * 56, 488, 0.84))))],
-    horn: [
-      ...horns([
-        [572, 450, 575, 385, 22, 0.86, 0.9], [550, 445, 522, 392, 16, 0.86, 0.85], [596, 445, 628, 392, 16, 0.86, 0.85], [520, 455, 462, 418, 18, 0.8, 0.7], [612, 455, 672, 418, 18, 0.8, 0.7],
-        [530, 488, 478, 515, 16, 0.85, 0.85], [604, 488, 655, 515, 16, 0.85, 0.85], [566, 470, 566, 545, 26, 0.96, 1.1],
-      ]),
-      ...both((side) => tube([at(565 + side * 14, 445, 0.98), at(565 + side * 46, 448, 0.99), at(565 + side * 70, 434, 0.93)], [0.045, 0.035, 0.012], 5)),
-    ],
-    dark: both((side) => ball(0.07, 2).scale(1.3, 0.75, 0.6).rotateZ(side * 0.4).translate(...at(565 + side * 34, 466, 0.95))),
-    eyes: both((side) => ball(0.026, 2).scale(1.6, 0.7, 0.8).rotateZ(side * 0.4).translate(...at(565 + side * 30, 469, 1.0))),
-    pale: both((side) => [0, 1, 2].map((index) => cone(0.018, 0.09, 5).rotateX(Math.PI).translate(...at(565 + side * (18 + index * 20), 512 - index * 4, 0.94)))).flat(),
-  }));
-
-  /* the molten throat below the face */
-  const throat: Pieces<Surface> = {
-    lava: [pointTo(shard(0.52, 0.56, 0.3, 6), [0, -1, 0.15]).translate(...at(566, 540, 0.72)), ...both((side) => ball(0.12, 1).scale(1.3, 0.8, 0.8).translate(...at(565 + side * 58, 520, 0.68)))],
-    hot: [pointTo(shard(0.24, 0.34, 0.1, 5), [0, -1, 0.15]).translate(...at(566, 540, 0.86))],
-  };
-
-  const ridge: Pieces<Surface> = {
-    horn: horns([
-      [400, 380, 338, 262, 34, -0.1, -0.1], [440, 350, 405, 215, 36, -0.2, -0.25], [470, 330, 462, 225, 26, -0.35, -0.45], [375, 420, 290, 348, 30, 0, 0],
-      [368, 468, 300, 432, 22, 0.15, 0.2], [430, 395, 385, 305, 24, 0.12, 0.2], [395, 345, 340, 320, 20, -0.3, -0.4],
-    ]),
-  };
-
-  const body = limb([0, 0, 0], floating(0, 0.025), collect(
-    knob(at(560, 620, -0.05), 330, 260, 570, 14, -0.1),
-    knob(at(560, 500, -0.2), 350, 300, 571, 12),
-    /* the tall spring on her back */
-    knob(at(575, 336, -0.22), 265, 275, 572, 44, 0.05),
-    crater(74, at(572, 186, -0.06), [-0.08, 0.72, 0.69], 1),
-    knob(at(715, 370, -0.05), 165, 175, 573, 18, 0.08),
-    knob(at(410, 420, -0.1), 180, 165, 574, 10, -0.08),
-    knob(at(522, 405, 0.3), 120, 110, 575, 10),
-    knob(at(648, 415, 0.3), 110, 100, 576, 10, 0.06),
-    knob(at(705, 475, 0.35), 95, 90, 577, 8, -0.1),
-    knob(at(660, 565, 0.45), 90, 100, 578, 8, -0.18),
-    knob(at(470, 580, 0.45), 95, 105, 579, 8, -0.18),
-    knob(at(560, 660, 0.5), 110, 110, 580, 8, -0.2),
-    crater(36, at(465, 345, 0.4), [-0.35, 0.55, 0.76], 6),
-    crater(27, at(622, 385, 0.62), [0.15, 0.5, 0.85], 7),
-    ridge,
-    throat,
-  ));
-  body.limbs = [loaded, thorned, head];
-
-  return new Sculpture({ height: 3.1, limbs: [...legs, body] }, scale);
+    acts: ACTS,
+    below: new Set([DIVE, RETURN]),
+    looksUp: 1,
+  }, scale);
 }
 
 /** Along the length of a bloodstone shard: the place, and half of its height and depth there, in meters */

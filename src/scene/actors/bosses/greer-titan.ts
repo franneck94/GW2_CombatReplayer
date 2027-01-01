@@ -2,23 +2,20 @@
  * Greer, its helpers Reeg, Gree and Ereg, and the Proto-Greerlings, after measures and views of the game. All of them are the same lean body on four
  * bent legs, one skin of clay that bends with its joints. That of a Proto-Greerling is bare and glows, the others wear broken wood over it.
  */
-import { Color, Euler, Line3, MathUtils, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { Color, Line3, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { createRandom, createSpaceNoise } from "../../arena/random.ts";
 import { Clay, type Skin } from "../../figure/clay.ts";
 import { ball, bowl, cone, tinted, tube } from "../../figure/geometry.ts";
 import { glowing, painted, rough, shineWhereBright, smooth } from "../creature.ts";
-import { all, around, nodding, Sculpture, waving, type Limb, type Moment, type Motion } from "../sculpture.ts";
+import { around, waving, type Limb, type Sculpture } from "../sculpture.ts";
 import { bundle, GREER_BARK, plank, type Paint, type Plank } from "./bark.ts";
 import { pointTo, type Point } from "./bones.ts";
 import { TITAN_MOVES } from "./greer-moves.ts";
 import { hung, type Hold } from "./hung.ts";
-import { acting, inTurn, type Key } from "./moves.ts";
-import { collect, jointed, type Pieces } from "./traced.ts";
+import { inTurn, type Key } from "./moves.ts";
+import { BARE, bare, METER, titanBody, type Leg, type Part } from "./titan-body.ts";
+import { collect, type Pieces } from "./traced.ts";
 
-/** The places of Greer are in meters of the game, where the body is almost six times as large as at the scale 1. */
-const METER = 1 / 5.82;
-/** The places of the bare body are in meters of a Proto-Greerling, which is so much smaller. */
-const BARE = 1 / 0.6;
 const HEIGHT = 17.2;
 
 const limit = (value: number) => Math.min(1, Math.max(0, value));
@@ -112,20 +109,6 @@ function paintInside(skin: Skin, color: Color): void {
 
 /* ---- how it hangs on the joints ---- */
 
-const bare = ([x, y, z]: Point): Point => [x * BARE, y * BARE, z * BARE];
-/** Around it both the hips and the chest turn. */
-const CHEST: Point = bare([0.23, 3.94, 0.13]);
-const NECK: Point = bare([-0.2, 7.05, 0.8]);
-type Joints = [root: Point, middle: Point, end: Point];
-/** The shoulder, the elbow, and the place inside the fingers that touches the ground */
-const JOINTS: Record<-1 | 1, Joints> = {
-  [-1]: [bare([-1.65, 6.38, 0.82]), bare([-2.8, 4.42, 0.42]), [-9.8, 6.5, 9.6]],
-  1: [bare([1.31, 7.14, 0.74]), bare([2.28, 5.22, -0.11]), [8.9, 8.4, 8.4]],
-};
-type Leg = keyof typeof LEGS;
-const LEG_NAMES = Object.keys(LEGS) as Leg[];
-/** The hip, the knee and the foot */
-const LEG_JOINTS = (name: Leg): Joints => [bare(LEGS[name][0]), bare(LEGS[name][4]), bare(LEGS[name][8])];
 /** In the order of the plan: the hips, the upper and the lower part of each leg, the chest, the head, and both arms from the shoulder on */
 const HOLDS: Hold[] = [
   { limb: 0, from: [0.25, 3.1, 0], to: [0.25, 3.7, 0.1], thick: 0.7, start: 0 },
@@ -168,8 +151,6 @@ const [bareSkin, insideSkin] = [kneaded(paintBare), kneaded(paintInside)];
 
 /* ---- its wood ---- */
 
-/** What the limbs wear */
-type Part = keyof typeof GREER_BARK | "head" | `${Leg}Lower`;
 type Surface = "wood" | "core" | "fungus";
 
 const wooden: Paint = (ridge, along, own) => new Color().copy(GROOVE).lerp(BARK, rise(0, 0.45, ridge)).lerp(RIDGE, rise(0.55, 1, ridge) * (0.45 + own * 0.5))
@@ -248,7 +229,7 @@ function fungi(from: Point, to: Point, seed: number): BufferGeometry[] {
   });
 }
 
-/* ---- how it moves ---- */
+/* ---- what it does ---- */
 
 /** What Greer and its helpers do in their attacks. The times are those of the log, where they are the same in every cast. */
 const ACTS = new Map<number, Key[]>();
@@ -279,108 +260,13 @@ act([74881, 75089, 75294], [0, slam]);
 /* Scattering Sporeblast: a throw every 0.5 s from 1.6 s on */
 act([75330, 75262], [0, throwStart], ...[1.51, 2.02, 2.53, 3.04, 3.55].map((at): [number, Key[]] => [at, throwOne]), [4.15, throwEnd]);
 
-/** The pose of TITAN_MOVES in which it stands */
-const RESTING = [...JOINTS[-1][2], ...JOINTS[1][2], ...Array<number>(21).fill(0)];
-/** Where in a pose the feet, the place of the body, and the turns of the hips and of the chest start */
-const [FEET, BODY, HIPS, TURNED] = [6, 18, 21, 24];
-/** The height of a hand that lies on the ground */
-const GROUND = 1.5;
-const isActing = ({ pose }: Moment) => ACTS.has(pose.action?.skill ?? 0);
-
-/** How much knees and elbows go up for each meter that the body comes down */
-const SUNK = 0.5;
-
-/** The hips or the chest */
-const bending = (now: number[], from: number): Motion => (part, { time }) => {
-  part.rotation.set(now[from] + (from === TURNED ? Math.sin(time * 1.4) * 0.012 : 0), now[from + 1], now[from + 2], "YXZ");
-  part.position.set(now[BODY], now[BODY + 1], now[BODY + 2]).multiplyScalar(METER);
-};
-
-/**
- * Bends an arm or a leg at its middle joint so that its end is at the goal, wherever the hips or the chest are that it is attached to. Their turn starts at `from`.
- * The middle joint stays on the side where it is while the body stands, and goes up where the body comes down, so that it does not get into the ground.
- */
-function reaching(joints: Joints, now: number[], from: number, aimAt: (goal: Vector3, moment: Moment) => void): [upper: Motion, lower: Motion] {
-  const [root, middle, end] = joints.map((place) => new Vector3(...place));
-  const [upper, lower] = [middle.clone().sub(root), end.clone().sub(middle)];
-  const [short, long] = [upper.length(), lower.length()];
-  [upper, lower].forEach((bone) => bone.normalize());
-  const [turned, bent, goal, out, fore, up, turn] = [new Quaternion(), new Quaternion(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Euler()];
-  return [
-    (part, moment) => {
-      aimAt(goal, moment);
-      turned.setFromEuler(turn.set(now[from], now[from + 1], now[from + 2], "YXZ"));
-      const sunk = root.y - CHEST[1] - now[BODY + 1] - out.set(root.x - CHEST[0], root.y - CHEST[1], root.z - CHEST[2]).applyQuaternion(turned).y;
-      up.set(0, Math.max(0, sunk) * SUNK, 0).applyQuaternion(turned.invert());
-      goal.set(goal.x - CHEST[0] - now[BODY], goal.y - CHEST[1] - now[BODY + 1], goal.z - CHEST[2] - now[BODY + 2]).applyQuaternion(turned);
-      goal.set(goal.x + CHEST[0] - root.x, goal.y + CHEST[1] - root.y, goal.z + CHEST[2] - root.z);
-      const distance = MathUtils.clamp(goal.length(), Math.abs(long - short) + 0.1, long + short - 0.05);
-      goal.normalize();
-      out.copy(upper).add(up);
-      out.addScaledVector(goal, -out.dot(goal)).normalize();
-      const along = (short * short + distance * distance - long * long) / (2 * distance);
-      out.multiplyScalar(Math.sqrt(Math.max(0, short * short - along * along))).addScaledVector(goal, along);
-      fore.copy(goal).multiplyScalar(distance).sub(out).normalize();
-      part.quaternion.setFromUnitVectors(upper, out.normalize());
-      bent.setFromUnitVectors(lower, fore).premultiply(turned.copy(part.quaternion).invert());
-    },
-    (part) => void part.quaternion.copy(bent),
-  ];
-}
-
-function arm(side: 1 | -1, now: number[]): [upper: Motion, lower: Motion] {
-  const [x, , z] = JOINTS[side][0];
-  const first = side < 0 ? 0 : 3;
-  return reaching(JOINTS[side], now, TURNED, (goal, moment) => {
-    const { time, stride, strike, pose } = moment;
-    goal.fromArray(now, first);
-    if (!isActing(moment)) {
-      /* it swings with the steps, and other skills just lift the hands */
-      const swing = side * Math.sin((stride * 0.8 + (side > 0 ? 1 : 0)) * Math.PI) * Math.min(1, pose.speed / 1.5) * 0.14;
-      const [dx, dz] = [goal.x - x, goal.z - z];
-      goal.set(x + dx * Math.cos(swing) + dz * Math.sin(swing), goal.y + strike * 4 + Math.sin(time * 1.3 + side) * 0.18, z + dz * Math.cos(swing) - dx * Math.sin(swing));
-    }
-    goal.y = Math.max(GROUND, goal.y);
-  });
-}
-
-/** The leg of a spider, which lifts off the ground and reaches to the front. All of its feet are on the ground while it stands. */
-function leg(name: Leg, now: number[]): [upper: Motion, lower: Motion] {
-  const joints = LEG_JOINTS(name);
-  const [hip, , foot] = joints.map((place) => new Vector3(...place));
-  const first = FEET + LEG_NAMES.indexOf(name) * 3;
-  const side = name.endsWith("Left") ? 1 : -1;
-  const phase = (name.startsWith("front") ? 0 : Math.PI) + (side > 0 ? Math.PI : 0);
-  const step = new Euler();
-  return reaching(joints, now, HIPS, (goal, { stride, pose }) => {
-    const angle = stride * Math.PI * 1.6 + phase;
-    const share = Math.min(1, pose.speed / 1.5);
-    goal.copy(foot).sub(hip).applyEuler(step.set(0, side * Math.sin(angle) * 0.2 * share, side * Math.max(0, Math.cos(angle)) * 0.14 * share)).add(hip);
-    goal.set(goal.x + now[first], Math.max(foot.y, goal.y + now[first + 1]), goal.z + now[first + 2]);
-  });
-}
-
-/** Leaves out the general strike during these attacks */
-const unlessActing = (motion: Motion): Motion => (part, moment) => motion(part, isActing(moment) ? { ...moment, strike: 0 } : moment);
-
 function titan(scale: number, skin: { surface: MeshStandardMaterial; shapes: BufferGeometry[] }, pieces: Partial<Record<Part, Pieces<Surface>>>, extras: Limb[] = []): Sculpture {
-  const limb = jointed<Surface>({
+  const surfaces = {
     wood: painted({ roughness: 0.88 }, { contrast: 0.4, depth: 1.1 }),
     core: glowing(0xffb80c, 2.1),
     fungus: rough(0x94646c, { roughness: 0.6, emissive: 0x2a141c }, { contrast: 0.3 }),
-  });
-  const at = (place: Point): Point => [place[0] * METER, place[1] * METER, place[2] * METER];
-  const small = (shapes: Pieces<Surface> = {}): Pieces<Surface> => { for (const shape of Object.values(shapes).flat()) shape.scale(METER, METER, METER); return shapes; };
-  const now = [...RESTING];
-  const jointedTwice = (upperName: Part, lowerName: Part, [root, middle]: Joints, [upper, lower]: [Motion, Motion]): Limb =>
-    ({ ...limb(at(root), upper, small(pieces[upperName]), at(CHEST)), limbs: [limb(at(middle), lower, small(pieces[lowerName]), at(root))] });
-  const hips = { ...limb(at(CHEST), all(acting(now, RESTING, ACTS, HIPS), bending(now, HIPS)), {}), limbs: LEG_NAMES.map((name) => jointedTwice(name, `${name}Lower`, LEG_JOINTS(name), leg(name, now))) };
-  const chest = {
-    ...limb(at(CHEST), bending(now, TURNED), small(pieces.chest)),
-    limbs: [limb(at(NECK), unlessActing(nodding(0.22)), small(pieces.head), at(CHEST)), jointedTwice("rightUpper", "rightLower", JOINTS[-1], arm(-1, now)), jointedTwice("leftUpper", "leftLower", JOINTS[1], arm(1, now))],
   };
-  /* the numbers of the limbs in HOLDS are those of this order */
-  return new Sculpture({ height: HEIGHT * METER, limbs: [hips, chest, ...extras], skin }, scale);
+  return titanBody<Surface>({ height: HEIGHT, skin, surfaces, pieces, acts: ACTS, extras }, scale);
 }
 
 export function greerTitan(scale: number): Sculpture {

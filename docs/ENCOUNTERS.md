@@ -66,7 +66,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | --------- | ---------- | ----------- | --------- | ---------- | ------- |
 | Greer     | 9          | 7           | 7         | 9          | 7       |
 | Decima    | 7          | 7           | 6         | 4          | 6       |
-| Ura       | 7          | 7           | 7         | 5          | 6       |
+| Ura       | 9          | 7           | 7         | 8          | 7       |
 
 ## Strikes
 

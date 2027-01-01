@@ -1,7 +1,7 @@
 /* Ura: a titan of hot springs. It jumps to other places, and geysers break open around it. */
 import type { AgentHistory, Events, RawEffect } from "../replay/build/events.ts";
 import type { Agent } from "../replay/build/agents.ts";
-import type { Actor, GroundShape, Leap } from "../replay/model.ts";
+import type { Actor, GroundShape } from "../replay/model.ts";
 import { facingAt } from "../replay/tracks.ts";
 import { titanSize } from "./titan-size.ts";
 import { area, findGadgets, standing, timesWith } from "./tools.ts";
@@ -14,12 +14,9 @@ const SPRING = 210;
 /** Stays where it dives. Only its place is in the log, so it is as large as the titan. */
 const WHIRLPOOL = titanSize(269, 250);
 
-const Skill = { Propel: 74669, TitanspawnGeyser: 75077, Teleport: 74759, FullSteam: 74994, RockSmash: [75229, 75108], BlastBack: 74863 };
-/** In milliseconds after the start of the skill */
-const PROPEL = { start: 1500, end: 3640, height: 460, radius: 600 };
-const IN_PLACE = { start: 1300, end: 3040, height: 380 };
-/** It dives into a whirlpool, and comes out in the middle of the arena. */
-const DIVE = { time: 1500, height: titanSize(-504, -480) };
+const Skill = { Propel: 74669, Dive: 74961, Return: 74759, FullSteam: 74994, RockSmash: [75229, 75108], BlastBack: 74863 };
+/** Where it lands after Propel */
+const LANDING = 600;
 
 const GEYSER_HEALTH = [448_200, 4_482_000];
 /** The boxes of the geysers. A whirlpool has the same health, but none. */
@@ -94,19 +91,6 @@ const SPLASHES: Record<string, { radius?: number; perScale?: number; seconds: nu
   [VENT_JET]: { radius: 225, seconds: 2.6, color: WATER },
 };
 
-function findLeaps({ casts, path }: Actor): Leap[] {
-  const teleports = [...path.times].filter((_, index) => path.jumps[index] === 1);
-  return casts
-    .flatMap((cast): Leap[] => {
-      const leap = cast.skill === Skill.Propel ? PROPEL : cast.skill === Skill.TitanspawnGeyser ? IN_PLACE : undefined;
-      /* it can be stopped before it lands */
-      if (leap && cast.end > cast.start + leap.start + 300) return [{ start: cast.start + leap.start, end: Math.min(cast.end, cast.start + leap.end), height: leap.height }];
-      const teleport = cast.skill === Skill.Teleport && teleports.find((time) => Math.abs(time - cast.start) < 1000);
-      return teleport ? [{ start: teleport - DIVE.time, end: teleport + DIVE.time, height: DIVE.height }] : [];
-    })
-    .sort((a, b) => a.start - b.start);
-}
-
 function drawGeysers({ effects, histories }: Events, actors: Actor[], shapes: GroundShape[], actorOf: (agent: Agent | undefined) => Actor | undefined): void {
   const spawns = new Map<Actor, { look: "toxic-geyser" | "sulfuric-geyser"; spans: RawEffect[] }>();
   for (const effect of effects) {
@@ -165,7 +149,11 @@ export const ura: EncounterModule = {
     if (boss) {
       const life = { start: boss.start, end: Math.min(boss.end, replayEnd), anchor: boss.id };
       shapes.push(area({ ...life, size: [SPRING], color: "#2f7ab0", style: "spring" }), area({ ...life, size: [AURA], color: "#ff2a1a", isOutline: true }));
-      boss.leaps = findLeaps(boss);
+      /* it stays below the ground from its dive into a whirlpool until it comes out in the middle of the arena */
+      for (const [index, cast] of boss.casts.entries()) {
+        const next = boss.casts[index + 1];
+        if (cast.skill === Skill.Dive && next?.skill === Skill.Return && next.start - cast.end < 1000) cast.end = next.start;
+      }
     }
 
     for (const { agent, point } of findGadgets(events, ({ agent, history }) => agent.hitboxWidth < 2 && history.maxHealth === GEYSER_HEALTH[0])) {
@@ -176,7 +164,7 @@ export const ura: EncounterModule = {
     const impacts = events.effects.filter(({ guid, scale }) => guid === Effect.Impact && scale === undefined);
     for (const { start } of boss?.casts.filter(({ skill }) => skill === Skill.Propel) ?? []) {
       const landing = impacts.find(({ time }) => time > start + 2000 && time < start + 5000);
-      if (landing) shapes.push(area({ start, end: landing.time, size: [PROPEL.radius], color: WARNING, isGrowing: true, point: landing.point }));
+      if (landing) shapes.push(area({ start, end: landing.time, size: [LANDING], color: WARNING, isGrowing: true, point: landing.point }));
     }
 
     for (const { guid, time, end, point, rotation, scale = 1, source, anchor } of events.effects) {
