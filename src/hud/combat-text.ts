@@ -54,7 +54,7 @@ export class CombatText {
   }
 
   private resize(): void {
-    const { clientWidth: width, clientHeight: height } = this.world.canvas;
+    const { x: width, y: height } = this.world.size;
     const ratio = Math.min(2, window.devicePixelRatio);
     if (this.root.width !== Math.round(width * ratio) || this.root.height !== Math.round(height * ratio)) {
       this.root.width = Math.round(width * ratio);
@@ -98,7 +98,7 @@ export class CombatText {
       this.point.y = (this.world.views[selected]?.place.position.y ?? place.position.y) + 1.5;
       if (!this.world.project(this.point, this.pixel)) return false;
     }
-    this.pixel.y = Math.max(this.pixel.y, this.world.canvas.clientHeight * TOP);
+    this.pixel.y = Math.max(this.pixel.y, this.world.size.y * TOP);
 
     const floater = isTotal && kind === HitKind.Condition ? FLOATERS[this.replay.hits.skills[index]] : undefined;
     if (floater) return this.drawFloater(index, age * DURATION, isIncoming);

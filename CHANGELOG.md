@@ -21,6 +21,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Performance:** a replay needs less of the processor, above all while the target has its red outline.
 - **Command line:** one log, also by double click, opens the page of its boss, not the replay. The list has only that log, and its time stands next to your other kills.
 
 ## 0.9.0

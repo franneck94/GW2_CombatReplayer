@@ -80,7 +80,8 @@ export class World {
   /** Those with their hitbox on the ground, which shows where they are better than the ring of the target */
   private readonly bordered: Set<number>;
   /** Of the canvas on the page, as asking for it is slow */
-  private readonly size = new Vector2(1, 1);
+  /** Of the canvas, in pixels of the page. Asking the canvas itself is slow. */
+  readonly size = new Vector2(1, 1);
 
   static async create(container: HTMLElement, replay: Replay, onProgress?: (percent: number) => void): Promise<World> {
     const [arena, model] = await Promise.all([Arena.build(replay, onProgress), FigureModel.load(MODEL_URL)]);
@@ -227,7 +228,7 @@ export class World {
     this.map.update(time, stage, height);
     this.composer.render();
     const body = this.outlinesTarget && targetPlace?.isVisible ? this.views[target].body : undefined;
-    if (body) this.outline.draw(this.renderer, this.scene, this.camera.camera, body.root);
+    if (body) this.outline.draw(this.renderer, this.camera.camera, body.root);
   }
 
   /** The hitbox of a clicked target on the ground. Bosses have their own for as long as they can be attacked. */

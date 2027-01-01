@@ -1,8 +1,8 @@
 /* A red line around the body of the target, drawn over the finished picture */
-import { AdditiveBlending, Color, DoubleSide, Mesh, MeshBasicMaterial, Plane, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type Object3D, type PerspectiveCamera, type Scene, type WebGLRenderer } from "three";
+import { AdditiveBlending, Color, DoubleSide, Mesh, MeshBasicMaterial, Plane, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type Object3D, type PerspectiveCamera, type WebGLRenderer } from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
-/** Only what is on this layer is drawn into the mask. The map of the arena has the first one. */
+/** Only what is on this layer is drawn into the mask. */
 const LAYER = 2;
 /** In pixels of the screen */
 const WIDTH = 2.2;
@@ -38,6 +38,8 @@ function isSolid(object: Object3D): boolean {
 
 export class Outline {
   private readonly mask = new WebGLRenderTarget(1, 1, { samples: 4 });
+  /** Holds only the body. In the scene of the arena its lights would seem to go off and on, and three.js would check the shaders of all surfaces again in each frame. */
+  private readonly stage = new Scene();
   private readonly silhouette = new MeshBasicMaterial({ side: DoubleSide, fog: false });
   private readonly material = new ShaderMaterial({ uniforms: { mask: { value: this.mask.texture }, reach: { value: new Vector2() } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthTest: false, depthWrite: false });
   private readonly quad = new FullScreenQuad(this.material);
@@ -45,13 +47,19 @@ export class Outline {
   private readonly clearColor = new Color();
   private readonly ground = new Plane(new Vector3(0, 1, 0));
 
+  constructor() {
+    this.stage.overrideMaterial = this.silhouette;
+    /* the picture before has moved everything */
+    this.stage.matrixWorldAutoUpdate = false;
+  }
+
   /** Is called after the picture of the scene is on the screen */
-  draw(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, body: Object3D): void {
+  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, body: Object3D): void {
     renderer.getDrawingBufferSize(this.size);
     this.mask.setSize(this.size.x, this.size.y);
     const width = WIDTH * renderer.getPixelRatio();
     (this.material.uniforms.reach.value as Vector2).set(width / this.size.x, width / this.size.y);
-    this.drawMask(renderer, scene, camera, body);
+    this.drawMask(renderer, camera, body);
     const { autoClear } = renderer;
     renderer.autoClear = false;
     renderer.setRenderTarget(null);
@@ -67,8 +75,7 @@ export class Outline {
   }
 
   /** The body alone, as a shape without light and in front of nothing. Everything is put back afterwards. */
-  private drawMask(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, body: Object3D): void {
-    const { background, overrideMaterial, matrixWorldAutoUpdate } = scene;
+  private drawMask(renderer: WebGLRenderer, camera: PerspectiveCamera, body: Object3D): void {
     const { autoUpdate } = renderer.shadowMap;
     const layers = camera.layers.mask;
     renderer.getClearColor(this.clearColor);
@@ -82,20 +89,16 @@ export class Outline {
     this.ground.constant = -body.position.y;
     this.silhouette.clippingPlanes = body.userData.isSunk ? [this.ground] : null;
     renderer.localClippingEnabled = true;
-    scene.background = null;
-    scene.overrideMaterial = this.silhouette;
-    /* the picture before has moved everything and drawn the shadows */
-    scene.matrixWorldAutoUpdate = false;
+    /* without `add`, as that would take it out of the arena */
+    this.stage.children = [body];
+    /* the picture before has drawn the shadows */
     renderer.shadowMap.autoUpdate = false;
     camera.layers.set(LAYER);
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.mask);
     renderer.clear();
-    renderer.render(scene, camera);
+    renderer.render(this.stage, camera);
 
-    scene.background = background;
-    scene.overrideMaterial = overrideMaterial;
-    scene.matrixWorldAutoUpdate = matrixWorldAutoUpdate;
     renderer.shadowMap.autoUpdate = autoUpdate;
     camera.layers.mask = layers;
     renderer.localClippingEnabled = localClippingEnabled;
