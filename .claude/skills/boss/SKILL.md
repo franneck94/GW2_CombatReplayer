@@ -8,6 +8,7 @@ Never present a guess as a fact. What the sources do not settle is a question fo
 ## 1. Research
 
 - What exists: the module in `src/encounters`, the row in `docs/ENCOUNTERS.md`, the entry in `docs/GAPS.md`, the pictures in `docs/bosses/real_pics` and `real_boss_models`.
+- IDs and detection: the Elite Insights source, see `CLAUDE.md`.
 - Mechanics: the [wiki](https://wiki.guildwars2.com) and the guide on [Hardstuck](https://hardstuck.gg/gw2/guides/raids).
 - Logs: which skills, buffs and effects appear, and when. The `screenshot` skill says where the logs are.
 - Looks: frames of YouTube videos, see below.

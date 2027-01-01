@@ -32,6 +32,14 @@
 - To see the page, use the `screenshot` skill. Use Playwright for the console, the DOM or longer interaction; hide player names there too.
 - For how code connects (callers, impact, tests), ask the graphify graph first. It only knows what is pushed, so check recent changes in the files.
 
+## Elite Insights source
+
+For IDs, effects, buffs, phases and how a mechanic is detected, search the local copy in `.cache/elite-insights` instead of the web. It is not in git.
+
+- Missing: `git -c core.longpaths=true clone --depth 1 https://github.com/baaron4/GW2-Elite-Insights-Parser.git .cache/elite-insights`. `npm run update-data` clones it too, and updates it.
+- Below `GW2EI.Library/GW2EI.Services/GW2EIEvtcParser`: `LogLogic/` has one file per boss, `ParserHelpers/IDs/` the skill, species and mechanic IDs, `ParserHelpers/GUIDs/EffectGUIDs.cs` the effects.
+- Pass that path to `Grep` and `Glob`: they may skip ignored folders otherwise.
+
 ## Conventions
 
 - Files use LF and 2 spaces.
