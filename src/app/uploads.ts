@@ -1,11 +1,14 @@
 import { element, setText } from "../hud/dom.ts";
-import { downloadLocalLog } from "./logs.ts";
+import { downloadLocalLog, linkOf } from "./logs.ts";
 
 /* the second one is for those who cannot reach the first */
 const UPLOAD_HOSTS = ["https://dps.report", "https://b.dps.report"];
 /** Fights of World vs. World get a link to wvw.report. */
 export const REPORT_PAGE = /^https:\/\/(?:b\.)?(?:dps|wvw)\.report\/[\w-]+$/;
 const STORE = "uploaded-logs";
+const WINGMAN_STORE = "wingman-logs";
+/** Wingman's own upload needs the files of Elite Insights, so it gets the link of dps.report instead. */
+const WINGMAN_API = "https://gw2wingman.nevermindcreations.de/api";
 /** How long the button says that the link was copied. In milliseconds */
 const COPIED_TIME = 1500;
 
@@ -39,17 +42,38 @@ export async function uploadLog(name: string, log: ArrayBuffer): Promise<string>
   throw new Error(answer?.error ? `dps.report could not make a report: ${answer.error}` : `dps.report could not make a report (error ${response.status}). Try it again later.`);
 }
 
-function loadLinks(): Record<string, string> {
+/** Undefined if Wingman gives no usable answer */
+async function askWingman<T>(endpoint: string, link: string): Promise<T | undefined> {
   try {
-    return JSON.parse(localStorage.getItem(STORE) ?? "{}") as Record<string, string>;
+    const response = await fetch(`${WINGMAN_API}/${endpoint}?link=${encodeURIComponent(link)}`, { referrerPolicy: "no-referrer" });
+    return (await response.json()) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Puts a log of dps.report into the import queue of Wingman, and gives its link there. */
+export async function sendToWingman(link: string): Promise<string> {
+  const answer = await askWingman<{ success?: number; note?: string }>("importLogQueued", link);
+  if (!answer) throw new Error("Wingman cannot be reached.");
+  /* it also refuses a log that it has already, for example from another player of the squad */
+  const known = answer.success === 1 ? undefined : await askWingman<{ inQueue?: boolean; inDB?: boolean }>("checkLogQueuedOrDB", link);
+  if (answer.success !== 1 && !known?.inQueue && !known?.inDB) throw new Error(`Wingman did not take the log: ${answer.note ?? "no reason given"}`);
+  /* Wingman lists the logs of dps.report under the same names */
+  return linkOf({ website: "Wingman", id: link.split("/").at(-1)! });
+}
+
+function loadLinks(store: string): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(store) ?? "{}") as Record<string, string>;
   } catch {
     return {};
   }
 }
 
-function saveLink(path: string, link: string): void {
+function saveLink(store: string, key: string, link: string): void {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...loadLinks(), [path]: link }));
+    localStorage.setItem(store, JSON.stringify({ ...loadLinks(store), [key]: link }));
   } catch {
     /* the storage is full, then the link is only there until the page is closed */
   }
@@ -61,11 +85,45 @@ export interface UploadView {
   result: HTMLElement;
 }
 
+/** The button that sends an uploaded log on to Wingman, or the link there */
+function wingmanOf(link: string): HTMLElement {
+  const line = element("span");
+  const showPage = (address: string) => {
+    const page = element("a", "Open on gw2wingman ↗");
+    page.href = address;
+    page.target = "_blank";
+    page.rel = "noreferrer";
+    page.title = "Wingman adds logs one after the other, so this can take a while";
+    line.replaceChildren(page);
+  };
+  const known = loadLinks(WINGMAN_STORE)[link];
+  if (known) {
+    showPage(known);
+    return line;
+  }
+  const button = element("button", "Send to Wingman");
+  button.title = "Wingman shows the log with the names of all players and counts it in its statistics";
+  button.onclick = async () => {
+    button.disabled = true;
+    line.replaceChildren(button, " Sending…");
+    try {
+      const address = await sendToWingman(link);
+      saveLink(WINGMAN_STORE, link, address);
+      showPage(address);
+    } catch (error) {
+      button.disabled = false;
+      line.replaceChildren(button, ` ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  line.append(button);
+  return line;
+}
+
 /** The uploads to dps.report. The links are kept in this browser, so that nobody has to upload a log twice. */
 export class Uploads {
   /** The list is built again while logs are uploaded, so each log keeps its elements. */
   private readonly views = new Map<string, UploadView>();
-  private readonly links = loadLinks();
+  private readonly links = loadLinks(STORE);
 
   constructor(private readonly openPage: (link: string) => void) {}
 
@@ -89,7 +147,7 @@ export class Uploads {
     setText(view.result, "Uploading to dps.report, this can take some minutes…");
     try {
       const link = await uploadLog(path.split("/").at(-1)!, await downloadLocalLog(path));
-      saveLink(path, link);
+      saveLink(STORE, path, link);
       this.showLink(view, link);
     } catch (error) {
       view.result.classList.add("error");
@@ -117,6 +175,6 @@ export class Uploads {
       setText(copy, isCopied ? "Copied" : "Could not be copied");
       setTimeout(() => setText(copy, "Copy"), COPIED_TIME);
     };
-    result.replaceChildren(page, open, copy);
+    result.replaceChildren(page, open, copy, wingmanOf(link));
   }
 }

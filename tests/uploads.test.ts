@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { uploadLog } from "../src/app/uploads.ts";
+import { sendToWingman, uploadLog } from "../src/app/uploads.ts";
 
 const LINK = "https://dps.report/AbCd-20261224-235900_cairn";
 const log = new Uint8Array([1, 2, 3]).buffer;
@@ -53,5 +53,41 @@ describe("uploading a log", () => {
   it("does not take a link to another website", async () => {
     useWebsite(() => Response.json({ permalink: "javascript:alert(1)" }));
     await expect(uploadLog("a.zevtc", log)).rejects.toThrow("could not make a report");
+  });
+});
+
+describe("sending a log to Wingman", () => {
+  const PAGE = "https://gw2wingman.nevermindcreations.de/log/AbCd-20261224-235900_cairn";
+
+  /** Answers by endpoint. Without an answer Wingman cannot be reached. */
+  function useWingman(answers: Record<string, object>): string[] {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (address: string) => {
+      const { pathname, searchParams } = new URL(address);
+      const endpoint = pathname.split("/").at(-1)!;
+      asked.push(endpoint);
+      expect(searchParams.get("link")).toBe(LINK);
+      if (!answers[endpoint]) throw new TypeError("Failed to fetch");
+      return Response.json(answers[endpoint]);
+    });
+    return asked;
+  }
+
+  it("queues the link of dps.report and gives the one of Wingman", async () => {
+    const asked = useWingman({ importLogQueued: { success: 1 } });
+    expect(await sendToWingman(LINK)).toBe(PAGE);
+    expect(asked).toEqual(["importLogQueued"]);
+  });
+
+  it("gives the link of a log that Wingman has already", async () => {
+    useWingman({ importLogQueued: { success: 0, note: "Log is already in wingman DB" }, checkLogQueuedOrDB: { inDB: true, inQueue: false } });
+    expect(await sendToWingman(LINK)).toBe(PAGE);
+  });
+
+  it("tells why there is no link", async () => {
+    useWingman({});
+    await expect(sendToWingman(LINK)).rejects.toThrow("cannot be reached");
+    useWingman({ importLogQueued: { success: 0, note: "URL cannot be reached." }, checkLogQueuedOrDB: { inDB: false, inQueue: false } });
+    await expect(sendToWingman(LINK)).rejects.toThrow("URL cannot be reached.");
   });
 });

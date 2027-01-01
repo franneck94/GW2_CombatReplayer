@@ -12,7 +12,7 @@ Watch [arcdps](https://www.deltaconnected.com/arcdps/) logs of Guild Wars 2 as a
 - [Numbers of each boss](#bosses), with your best, median and slowest kill
 - [Players, guilds and statistics](#players-guilds-and-statistics) over all your logs
 - [Flames](#flames): who did what wrong or well
-- Links from Wingman and dps.report, and uploads to dps.report
+- Links from Wingman and dps.report, and uploads to dps.report and on to Wingman
 
 ## Getting started
 
@@ -66,6 +66,8 @@ You can also open or drop the `.json` file that Elite Insights writes.
 ### Upload to dps.report
 
 The ⬆ next to a log uploads it to [dps.report](https://dps.report) and then shows the link below it, to open or copy. **Open here** shows the report in the app, with the names of all players. This can take some minutes. The link is kept in your browser, so it is still there the next time.
+
+**Send to Wingman** next to the link adds the log to [Wingman](https://gw2wingman.nevermindcreations.de), which gets it from dps.report. Wingman adds logs one after the other, so its page can take a while.
 
 ## Start page
 
@@ -172,7 +174,7 @@ A report contains less than a log. Positions, health, boons, conditions, casts, 
 
 ## Privacy
 
-Logs are read on your computer. They are only uploaded if you click on the ⬆ next to one, which sends this log to dps.report. Everybody with the link then sees the names of all players in it, also if **Hide names of others** is on. The list of local logs is only available on this computer.
+Logs are read on your computer. They are only uploaded if you click on the ⬆ next to one, which sends this log to dps.report, and with **Send to Wingman** afterwards, which passes the link on to Wingman. Everybody with the link then sees the names of all players in it, also if **Hide names of others** is on. The list of local logs is only available on this computer.
 
 Only if you open the report of a link, it is loaded from Wingman or dps.report, which then see which log you open. **Open here** next to an uploaded log shows the page of dps.report itself, which also loads scripts from other websites. It cannot read your logs or settings.
 
