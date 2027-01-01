@@ -3,7 +3,7 @@
  * its right arm and a shield of crystal on its left one. The places are traced from the front view in docs/bosses/real_pics/greer.png and are
  * given in its pixels, the depth in meters at the scale 1. The left side of the picture is the right side of Greer.
  */
-import { CatmullRomCurve3, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { CatmullRomCurve3, MathUtils, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { createRandom } from "../../arena/random.ts";
 import { ball, bowl, cone, crag, ring, shard, tube } from "../../figure/geometry.ts";
 import { glowing, rough, smooth } from "../creature.ts";
@@ -356,6 +356,49 @@ const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
   part.rotation.z += side * lift * 0.35;
 };
 
+/** Sweep the Mold with the right arm and Rake the Rot with the left one, of Greer and its helpers. They hit so many seconds after they start, in every log. */
+const SWEEPS = new Map<number, { side: 1 | -1; hit: number }>();
+for (const skill of [74804, 75070, 75210]) SWEEPS.set(skill, { side: -1, hit: 2.3 });
+for (const skill of [75036, 75195, 75286]) SWEEPS.set(skill, { side: 1, hit: 3.2 });
+
+type Reach = [out: number, turn: number];
+/** An arm is drawn back to its side and sweeps low over the ground to the other side. The seconds are those around the hit, when it is in front. */
+const SWEEP_KEYS: [at: number, reach: Reach][] = [[-0.4, [0.55, 0.8]], [0.15, [0.25, -1.6]], [0.35, [0.25, -1.65]], [1.3, [0, 0]]];
+
+function reachAt(since: number, hit: number): Reach {
+  let [from, last]: [number, Reach] = [0, [0, 0]];
+  for (const [at, reach] of SWEEP_KEYS) {
+    if (since < hit + at) {
+      const part = MathUtils.smoothstep(since, from, hit + at);
+      return [last[0] + (reach[0] - last[0]) * part, last[1] + (reach[1] - last[1]) * part];
+    }
+    [from, last] = [hit + at, reach];
+  }
+  return last;
+}
+
+/** Follows the sweep of one arm. If the skill is interrupted, it goes back from where it is. */
+function sweeping(side: 1 | -1, follow: (part: Parameters<Motion>[0], reach: Reach) => void): Motion {
+  let reach: Reach = [0, 0];
+  let before = 0;
+  return (part, { time, pose: { action } }) => {
+    const sweep = SWEEPS.get(action?.skill ?? 0);
+    const left = Math.exp((before - time) * 5);
+    reach = sweep?.side === side ? reachAt(action?.since ?? 0, sweep.hit) : [reach[0] * left, reach[1] * left];
+    before = time;
+    follow(part, reach);
+  };
+}
+const sweepingArm = (side: 1 | -1) => sweeping(side, (part, [out, turn]) => {
+  part.rotation.y = side * turn;
+  part.rotation.z += side * out;
+});
+/** The chest turns along with both arms. */
+const twisting = () => all((part) => void (part.rotation.y = 0), ...both((side) => sweeping(side, (part, [, turn]) => void (part.rotation.y += side * turn * 0.3))));
+
+/** Leaves out the general strike during a sweep, so that only one arm moves and the legs stay on the ground. */
+const unlessSweeping = (motion: Motion): Motion => (part, moment) => motion(part, SWEEPS.has(moment.pose.action?.skill ?? 0) ? { ...moment, strike: 0 } : moment);
+
 export function greerTitan(scale: number): Sculpture {
   const grain = { grain: [1, 0.2, 1] as [number, number, number], depth: 2.6, contrast: 1.35 };
   const moss = { color: 0x46502a, amount: 0.34, size: 1.1 };
@@ -378,7 +421,8 @@ export function greerTitan(scale: number): Sculpture {
   });
   const legs = both((side) => [true, false].map((isFront): Limb => {
     const phase = (isFront ? 0 : Math.PI) + (side > 0 ? Math.PI : 0);
-    const motion = isFront && side > 0 ? all(crawling(phase, side), stomping(side)) : crawling(phase, side);
+    const crawl = unlessSweeping(crawling(phase, side));
+    const motion = isFront && side > 0 ? all(crawl, stomping(side)) : crawl;
     return part(sided(side)(560, 480, isFront ? 0 : -0.2), motion, leg(side, isFront));
   })).flat();
 
@@ -399,11 +443,11 @@ export function greerTitan(scale: number): Sculpture {
       /* the floating moves a joint of its own, as that of the chest is at its place */
       {
         motion: floating(0, 0.022), shapes: [], limbs: [{
-          ...part(chest, undefined, collect(torso(), shoulders(), fixed)),
+          ...part(chest, twisting(), collect(torso(), shoulders(), fixed)),
           limbs: [
-            part(right, striking(-1, 0.9), claw(), chest),
-            part(left, striking(1, 0.9), shield(), chest),
-            part(neck, nodding(0.22), heart, chest),
+            part(right, all(unlessSweeping(striking(-1, 0.9)), sweepingArm(-1)), claw(), chest),
+            part(left, all(unlessSweeping(striking(1, 0.9)), sweepingArm(1)), shield(), chest),
+            part(neck, unlessSweeping(nodding(0.22)), heart, chest),
           ],
         }],
       },

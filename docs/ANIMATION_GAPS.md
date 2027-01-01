@@ -14,12 +14,7 @@ Each chapter is sorted from the highest importance to the lowest.
 
 The replay already knows these skills (warning, mechanic, state or timeline mark in `src/encounters`).
 
-- **10** Dhuum: Death Mark `48176` (11×, 3.6 s)
 - **10** Cardinal Sabir: Electrical Repulsion `56403` (12×, 20.4 s)
-- **10** Greer, the Blightbringer: Sweep the Mold `75070` (40×, 4.1 s)
-- **10** Greer, the Blightbringer: Rake the Rot `75195` (35×, 5.6 s)
-- **10** Greer, the Blightbringer: Sweep the Mold `74804` (29×, 4.1 s)
-- **10** Greer, the Blightbringer: Rake the Rot `75036` (26×, 5.7 s)
 - **9** Nikare: Vapor Rush `52876` (72×, 3.6 s)
 - **9** Kenut: Sea Swell `53018` (25×, 3.3 s)
 - **9** Kenut: Aquatic Domain `52374` (24×, 5.7 s)

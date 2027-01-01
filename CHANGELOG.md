@@ -14,6 +14,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Greer:** he and his helpers swing the right arm at Sweep the Mold and the left one at Rake the Rot, and hit at the right moment.
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
 
 ### Changed
