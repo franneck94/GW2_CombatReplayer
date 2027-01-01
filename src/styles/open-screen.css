@@ -526,6 +526,11 @@ button.primary:hover {
   background: rgba(255, 224, 170, 0.1);
 }
 
+/* The log from the command line */
+.log.marked {
+  border-color: var(--gold);
+}
+
 /* A fight that did not end in a kill */
 .log.failed {
   background: linear-gradient(90deg, rgba(200, 50, 30, 0.24), rgba(200, 50, 30, 0.08));

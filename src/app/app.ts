@@ -59,8 +59,12 @@ export class App {
     const report = parseReportLink(parameters.get("report") ?? "");
     const page = parameters.get("page") ?? "";
     const [left, right] = [parameters.get("compare"), parameters.get("with")];
+    const boss = parameters.get("boss");
     if (left && right) await this.showCompare(left, right);
-    else if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
+    else if (boss) {
+      this.close();
+      await this.openScreen.showBossOf(boss);
+    } else if (path) await this.open(`Reading ${path.split("/").at(-1)}`, () => downloadLocalLog(path), time);
     else if (flames && hasFlameRules) await this.showFlames(flames);
     else if (report) await this.open(waitingFor(report), () => downloadReport(report), time, linkOf(report));
     else if (REPORT_PAGE.test(page)) this.showPage(page);

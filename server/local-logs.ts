@@ -40,6 +40,8 @@ interface LogFolder {
   folder: string;
   defaultFolder: string;
   logs?: LocalLog[];
+  /** The one log from the command line, which can be outside of the folder */
+  opened?: LocalLog;
 }
 
 /** Either data for the page or a log */
@@ -118,9 +120,20 @@ async function listLogs(folder: string): Promise<LocalLog[]> {
   return logs.sort((a, b) => b.modified - a.modified);
 }
 
+async function describeOpened(file: string): Promise<LocalLog> {
+  const { size, mtimeMs } = await stat(file);
+  return { path: openedPath(file, 0), size, modified: Math.round(mtimeMs), boss: await readLogBoss(file) };
+}
+
 async function readLogFolder(setting: FolderSetting): Promise<LogFolder> {
   const folder = await setting.read();
-  return { folder, defaultFolder: setting.defaultFolder, logs: await listLogs(folder).catch(() => undefined) };
+  const { opened } = setting;
+  return {
+    folder,
+    defaultFolder: setting.defaultFolder,
+    logs: await listLogs(folder).catch(() => undefined),
+    opened: opened.length === 1 ? await describeOpened(opened[0]).catch(() => undefined) : undefined,
+  };
 }
 
 function sendJson(response: ServerResponse, status: number, data: unknown): void {
@@ -146,10 +159,10 @@ function openedPath(file: string, index: number): string {
   return `opened/${index}/${basename(file)}`;
 }
 
-/** The page opens one log, or compares two, as soon as it loads with this after its address. */
+/** The page shows the boss of one log, or compares two, as soon as it loads with this after its address. */
 export function openedHash([left, right]: string[]): string {
   const first = encodeURIComponent(openedPath(left, 0));
-  return right === undefined ? `#log=${first}` : `#compare=${first}&with=${encodeURIComponent(openedPath(right, 1))}`;
+  return right === undefined ? `#boss=${first}` : `#compare=${first}&with=${encodeURIComponent(openedPath(right, 1))}`;
 }
 
 /** The logs among the arguments of a command line, as full paths. At most the last two. */

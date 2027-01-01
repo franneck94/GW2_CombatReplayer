@@ -17,6 +17,8 @@ export interface LogFolder {
   defaultFolder: string;
   /** Undefined if the folder cannot be read */
   logs?: LocalLog[];
+  /** The one log from the command line, which can be outside of the folder */
+  opened?: LocalLog;
 }
 
 /** The names of logs are the time when they ended, like 20261225-002826. Links to dps.report and Wingman also have it. */

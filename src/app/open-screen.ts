@@ -158,6 +158,11 @@ export class OpenScreen {
   private readonly filters = element(".log-filters");
   private readonly more = new LogFilters(() => this.showLogs());
   private refresh: number | undefined;
+  /** The log from the command line, until the list of the folder has arrived */
+  private wanted: string | undefined;
+  /** It stays marked in the list, also if failed ones are hidden */
+  private marked: ListedLog | undefined;
+  private scrollsToMarked = false;
   /** Counts how often the list was built, so that what was asked for an earlier one is ignored */
   private builds = 0;
 
@@ -262,6 +267,25 @@ export class OpenScreen {
     if (folder) this.showFolder(folder);
   }
 
+  /** Shows the page of the boss of a log from the command line, with that log marked */
+  async showBossOf(path: string): Promise<void> {
+    this.wanted = path;
+    /* at the start, `load` is still on its way. Later the server has another log than the list. */
+    if (!this.reload.hidden) await this.reloadLogs();
+  }
+
+  private mark(opened: LocalLog): void {
+    this.wanted = undefined;
+    /* the same log in the folder has more to it, like the name of its folder */
+    const name = opened.path.split("/").at(-1);
+    this.marked = this.logs.find((log) => log.size === opened.size && log.path.split("/").at(-1) === name) ?? describe(opened);
+    this.scrollsToMarked = true;
+    this.tab = TABS[0];
+    [...this.tabs.children].forEach((tab, index) => tab.setAttribute("aria-pressed", String(index === 0)));
+    /* also builds the list */
+    this.boss.choose(this.marked.bossId);
+  }
+
   /** What was searched for stays. */
   private async reloadLogs(): Promise<void> {
     this.reload.disabled = true;
@@ -278,10 +302,12 @@ export class OpenScreen {
     this.tabs.hidden = false;
     this.folder.show(folder);
     this.logs = (folder.logs ?? []).map(describe);
+    this.marked = this.logs.find((log) => log.path === this.marked?.path) ?? this.marked;
     this.more.show(this.logs.map((log) => log.category));
     this.search.placeholder = this.logs.length > 0 ? `Search for a boss or a date, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;
     /* somebody can already have pasted a link while the list was loading */
-    this.showLogs();
+    if (this.wanted && folder.opened?.path === this.wanted) this.mark(folder.opened);
+    else this.showLogs();
     if (folder.logs?.length === 0 && !this.search.value) setText(this.note, "There are no logs in this folder.");
   }
 
@@ -343,7 +369,7 @@ export class OpenScreen {
     }
     const byDay = new Map<string, ListedLog[]>();
     /* only the list hides them, as the success rates need them. With no mode ticked it is about golems, which are not killed */
-    const shown = this.hideFailed && this.modes.size > 0 ? found.filter((log) => this.details.peek(log)?.isKill !== false) : found;
+    const shown = this.hideFailed && this.modes.size > 0 ? found.filter((log) => log === this.marked || this.details.peek(log)?.isKill !== false) : found;
     for (const log of shown) {
       const day = dayFormat.format(log.date);
       if (!byDay.get(day)?.push(log)) byDay.set(day, [log]);
@@ -353,11 +379,18 @@ export class OpenScreen {
     if (onlyFailed) setText(this.note, "No log fits your search.");
     let before = 0;
     const days = [...byDay].flatMap(([day, logs]) => {
-      const isOpen = this.openDays.get(day) ?? before < OPEN_LOGS;
+      const isOpen = this.openDays.get(day) ?? (before < OPEN_LOGS || logs.includes(this.marked!));
       before += logs.length;
       return this.buildDay(day, logs, isOpen);
     });
-    this.list.replaceChildren(...days);
+    /* one from outside of the folder is not part of the days */
+    const outside = this.marked && !this.logs.some((log) => log.path === this.marked!.path) ? [this.buildRow(this.marked)] : [];
+    this.list.replaceChildren(...outside, ...days);
+    /* only once all are read, as the numbers above the list still grow until then */
+    if (this.scrollsToMarked && listed.every((log) => this.details.peek(log) !== undefined)) {
+      this.scrollsToMarked = false;
+      this.list.querySelector(".log.marked")?.scrollIntoView({ block: "center" });
+    }
   }
 
   /** The list grows while the logs are read. */
@@ -416,6 +449,7 @@ export class OpenScreen {
     length.title = "Length of the fight";
     const standing = this.standings.get(log.path);
     const row = element("button.log", icon(iconUrl(speciesIcons[log.bossId])), element("span.boss", log.bossName), ...(standing ? buildStanding(standing, this.details.peek(log)?.own) : []), mode, length, element("span.time", timeFormat.format(log.date)), element("span.size", `${(log.size / 1e6).toFixed(1)} MB`));
+    row.classList.toggle("marked", log === this.marked);
     this.details.ask(log, (detail) => {
       if (!detail) return;
       const { mode: name, length: milliseconds, isKill } = detail;

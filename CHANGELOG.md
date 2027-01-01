@@ -8,6 +8,10 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
 
+### Changed
+
+- **Command line:** one log, also by double click, opens the page of its boss with the log marked, not the replay.
+
 ## 0.9.0
 
 ### Added

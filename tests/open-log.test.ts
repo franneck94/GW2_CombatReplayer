@@ -43,8 +43,9 @@ describe("a log from the command line", () => {
     const setting = new FolderSetting(join(folder, "settings.json"), join(folder, "logs"));
     setting.opened = [file];
     const ask = (name: string) => answerLogRequest("GET", name, async () => undefined, setting);
-    const path = new URLSearchParams(openedHash([file]).slice(1)).get("log")!;
+    const path = new URLSearchParams(openedHash([file]).slice(1)).get("boss")!;
     expect(await ask(path)).toEqual({ file, size: 3 });
+    expect(await ask("")).toMatchObject({ data: { opened: { path, size: 3 } } });
     expect(await ask("opened/0/two.zevtc")).not.toHaveProperty("file");
   });
 });

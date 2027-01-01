@@ -42,7 +42,7 @@ You can also change the default with the environment variable `ARCDPS_LOGS`. It 
 
 ### Open a log from the command line
 
-Give the path of a `.zevtc` or `.evtc` file, or a link from Wingman or dps.report, and its replay loads right away:
+Give the path of a `.zevtc` or `.evtc` file, or a link from Wingman or dps.report, and it shows right away. A single log opens the page of its boss, with the log marked in the list. A link loads its replay:
 
 ```sh
 GW2-Combat-Replayer-Portable.exe "C:\path\to\log.zevtc"

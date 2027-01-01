@@ -141,6 +141,13 @@ export class BossPanel {
     this.select(undefined);
   }
 
+  /** Chooses the boss with this id, or none if the bar does not have it */
+  choose(bossId: number): void {
+    const boss = this.bosses.find(({ ids }) => ids.includes(String(bossId)));
+    if (boss) this.showPage(pageOf(boss.category));
+    this.select(boss);
+  }
+
   private select(boss: Boss | undefined): void {
     this.selected = boss;
     this.mode = MODE_CHOICES[0];
