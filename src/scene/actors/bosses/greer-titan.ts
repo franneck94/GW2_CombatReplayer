@@ -356,48 +356,95 @@ const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
   part.rotation.z += side * lift * 0.35;
 };
 
-/** Sweep the Mold with the right arm and Rake the Rot with the left one, of Greer and its helpers. They hit so many seconds after they start, in every log. */
-const SWEEPS = new Map<number, { side: 1 | -1; hit: number }>();
-for (const skill of [74804, 75070, 75210]) SWEEPS.set(skill, { side: -1, hit: 2.3 });
-for (const skill of [75036, 75195, 75286]) SWEEPS.set(skill, { side: 1, hit: 3.2 });
+/** Outward, drawn back (or across to the other side if it is negative) and raised to the front, in radians */
+type Arm = [out: number, back: number, up: number];
+/** Bent forward, turned to its left, and how far it goes down in meters */
+type Chest = [lean: number, turn: number, down: number];
+type Stance = [...right: Arm, ...left: Arm, ...chest: Chest];
+/** When it has reached each stance, in seconds after the cast started. It stays in the last one until the cast ends. */
+type Keys = [at: number, stance: Stance][];
 
-type Reach = [out: number, turn: number];
-/** An arm is drawn back to its side and sweeps low over the ground to the other side. The seconds are those around the hit, when it is in front. */
-const SWEEP_KEYS: [at: number, reach: Reach][] = [[-0.4, [0.55, 0.8]], [0.15, [0.25, -1.6]], [0.35, [0.25, -1.65]], [1.3, [0, 0]]];
+const HANGING: Arm = [0, 0, 0];
+const RESTING: Stance = [...HANGING, ...HANGING, 0, 0, 0];
+const withBoth = (arm: Arm, ...chest: Chest): Stance => [...arm, ...arm, ...chest];
+/* Where the hands are on the ground, the angles are measured so that they touch it. */
+const PLANTED = withBoth([0.2, 0, 0.35], 0.3, 0, 0.4);
+const CROUCHED = withBoth([0.13, 0, 0.7], 0.45, 0, 0.4);
+const POUNDING = withBoth([0, 0, 0.6], 0.35, 0, 0.25);
+const RAISED = withBoth([0.35, 0, 2.3], -0.15, 0, 0);
+const SLAMMED: Stance = [0, 0, 0.6, ...HANGING, 0.35, 0.25, 0.25];
 
-function reachAt(since: number, hit: number): Reach {
-  let [from, last]: [number, Reach] = [0, [0, 0]];
-  for (const [at, reach] of SWEEP_KEYS) {
-    if (since < hit + at) {
-      const part = MathUtils.smoothstep(since, from, hit + at);
-      return [last[0] + (reach[0] - last[0]) * part, last[1] + (reach[1] - last[1]) * part];
+/** One arm is drawn back to its side and sweeps low over the ground to the other side. It is in front when it hits. */
+function sweep(side: 1 | -1, hit: number): Keys {
+  const stance = (out: number, back: number): Stance => [...(side < 0 ? [out, back, 0, ...HANGING] : [...HANGING, out, back, 0]) as [...Arm, ...Arm], 0, side * back * 0.3, 0];
+  return [[hit - 0.4, stance(0.55, 0.8)], [hit + 0.15, stance(0.25, -1.6)], [hit + 0.35, stance(0.25, -1.65)], [hit + 1.3, RESTING]];
+}
+
+/** What Greer and its helpers do with their arms. The times are those of the log, where they are the same in every cast. */
+const ACTS = new Map<number, Keys>();
+const act = (skills: number[], keys: Keys): void => skills.forEach((skill) => void ACTS.set(skill, keys));
+/* Sweep the Mold and Rake the Rot */
+act([74804, 75070, 75210], sweep(-1, 2.3));
+act([75036, 75195, 75286], sweep(1, 3.2));
+/* Rot the World: it stays down until its defiance bar is broken. */
+act([75287, 75425], [[1.6, withBoth([1.1, 0, 0.5], -0.2, 0, 0)], [2.2, withBoth([1.1, 0, 0.7], -0.22, 0, 0)], [3.2, CROUCHED]]);
+/* Enfeebling Miasma */
+act([74851, 75288, 75702, 75749, 75919, 75994], [[1.5, PLANTED], [6, PLANTED], [6.7, RESTING]]);
+/* Eruption of Rot */
+act([74976, 75037, 75182, 75414, 75532, 75607], [[1.9, PLANTED], [5.3, PLANTED], [6.1, RESTING]]);
+/* Cage of Decay: the arrows come at 0, 2 and 4 s, but the cast ends before the last ones. */
+act([74773, 74917, 75025, 75554, 75873], [[0.4, POUNDING], [0.7, POUNDING], [1.6, RAISED], [2, POUNDING], [2.4, POUNDING], [3.3, RAISED], [3.7, POUNDING]]);
+/* Ripples of Rot: the left arm points ahead until the right one comes down. */
+act([75123, 75332, 75456, 75519], [[0.7, [...HANGING, 0, 0, 1.3, 0, -0.15, 0]], [2.8, [...HANGING, 0, 0, 1.3, 0, -0.15, 0]], [3.5, [0.2, 0, 2.5, 0.1, 0, 0.6, -0.15, -0.3, 0]], [3.9, SLAMMED], [4.4, SLAMMED], [5.1, RESTING]]);
+/* Rain of Spores */
+act([74679, 75289], [[1.3, CROUCHED], [1.9, CROUCHED], [2.4, RAISED], [5.8, RAISED], [7, RESTING]]);
+/* Blob of Blight: the blob appears under the right hand. */
+act([74881, 75089, 75294], [[1.5, [0.3, 0.2, 2.4, ...HANGING, -0.15, -0.3, 0]], [1.9, [0.3, 0.2, 2.5, ...HANGING, -0.15, -0.3, 0]], [2.3, SLAMMED], [2.8, SLAMMED], [3.7, RESTING]]);
+
+function stanceAt(keys: Keys, since: number): Stance {
+  let [from, last]: [number, Stance] = [0, RESTING];
+  for (const [at, stance] of keys) {
+    if (since < at) {
+      const part = MathUtils.smoothstep(since, from, at);
+      return last.map((value, index) => value + (stance[index] - value) * part) as Stance;
     }
-    [from, last] = [hit + at, reach];
+    [from, last] = [at, stance];
   }
   return last;
 }
 
-/** Follows the sweep of one arm. If the skill is interrupted, it goes back from where it is. */
-function sweeping(side: 1 | -1, follow: (part: Parameters<Motion>[0], reach: Reach) => void): Motion {
-  let reach: Reach = [0, 0];
-  let before = 0;
-  return (part, { time, pose: { action } }) => {
-    const sweep = SWEEPS.get(action?.skill ?? 0);
-    const left = Math.exp((before - time) * 5);
-    reach = sweep?.side === side ? reachAt(action?.since ?? 0, sweep.hit) : [reach[0] * left, reach[1] * left];
-    before = time;
-    follow(part, reach);
+/** Keeps the stance of a body up to date. Where a cast starts, ends or is interrupted, it goes on from the stance that it has. */
+function acting(now: Stance): Motion {
+  const rest = [...RESTING];
+  let [before, doing, done] = [0, 0, 0];
+  return (_, { time, pose: { action } }) => {
+    const keys = ACTS.get(action?.skill ?? 0);
+    const [skill, since] = keys ? [action!.skill!, action!.since ?? 0] : [0, 0];
+    const goal = keys ? stanceAt(keys, since) : RESTING;
+    const fading = Math.exp((before - time) * 5);
+    const isNew = skill !== doing || since < done;
+    for (const index of now.keys()) {
+      if (isNew) rest[index] = now[index] - goal[index];
+      rest[index] *= fading;
+      now[index] = goal[index] + rest[index];
+    }
+    [before, doing, done] = [time, skill, since];
   };
 }
-const sweepingArm = (side: 1 | -1) => sweeping(side, (part, [out, turn]) => {
-  part.rotation.y = side * turn;
+/** On top of how the arm sways */
+const reaching = (side: 1 | -1, now: Stance): Motion => (part) => {
+  const [out, back, up] = side < 0 ? now.slice(0, 3) : now.slice(3, 6);
+  part.rotation.x -= up;
+  part.rotation.y = side * back;
   part.rotation.z += side * out;
-});
-/** The chest turns along with both arms. */
-const twisting = () => all((part) => void (part.rotation.y = 0), ...both((side) => sweeping(side, (part, [, turn]) => void (part.rotation.y += side * turn * 0.3))));
+};
+const bending = (now: Stance): Motion => (part) => {
+  part.rotation.set(now[6], now[7], 0);
+  part.position.y = -now[8];
+};
 
-/** Leaves out the general strike during a sweep, so that only one arm moves and the legs stay on the ground. */
-const unlessSweeping = (motion: Motion): Motion => (part, moment) => motion(part, SWEEPS.has(moment.pose.action?.skill ?? 0) ? { ...moment, strike: 0 } : moment);
+/** Leaves out the general strike during these attacks, so that only the arms move and the legs stay on the ground. */
+const unlessActing = (motion: Motion): Motion => (part, moment) => motion(part, ACTS.has(moment.pose.action?.skill ?? 0) ? { ...moment, strike: 0 } : moment);
 
 export function greerTitan(scale: number): Sculpture {
   const grain = { grain: [1, 0.2, 1] as [number, number, number], depth: 2.6, contrast: 1.35 };
@@ -421,7 +468,7 @@ export function greerTitan(scale: number): Sculpture {
   });
   const legs = both((side) => [true, false].map((isFront): Limb => {
     const phase = (isFront ? 0 : Math.PI) + (side > 0 ? Math.PI : 0);
-    const crawl = unlessSweeping(crawling(phase, side));
+    const crawl = unlessActing(crawling(phase, side));
     const motion = isFront && side > 0 ? all(crawl, stomping(side)) : crawl;
     return part(sided(side)(560, 480, isFront ? 0 : -0.2), motion, leg(side, isFront));
   })).flat();
@@ -435,6 +482,7 @@ export function greerTitan(scale: number): Sculpture {
 
   const { fixed, heart } = head();
   const [chest, right, left, neck] = [at(600, 450), at(500, 250), at(690, 255), at(596, 275, 0.2)];
+  const now: Stance = [...RESTING];
   return new Sculpture({
     height: 3.6,
     limbs: [
@@ -442,12 +490,12 @@ export function greerTitan(scale: number): Sculpture {
       ...blight,
       /* the floating moves a joint of its own, as that of the chest is at its place */
       {
-        motion: floating(0, 0.022), shapes: [], limbs: [{
-          ...part(chest, twisting(), collect(torso(), shoulders(), fixed)),
+        motion: all(floating(0, 0.022), acting(now)), shapes: [], limbs: [{
+          ...part(chest, bending(now), collect(torso(), shoulders(), fixed)),
           limbs: [
-            part(right, all(unlessSweeping(striking(-1, 0.9)), sweepingArm(-1)), claw(), chest),
-            part(left, all(unlessSweeping(striking(1, 0.9)), sweepingArm(1)), shield(), chest),
-            part(neck, unlessSweeping(nodding(0.22)), heart, chest),
+            part(right, all(unlessActing(striking(-1, 0.9)), reaching(-1, now)), claw(), chest),
+            part(left, all(unlessActing(striking(1, 0.9)), reaching(1, now)), shield(), chest),
+            part(neck, unlessActing(nodding(0.22)), heart, chest),
           ],
         }],
       },
