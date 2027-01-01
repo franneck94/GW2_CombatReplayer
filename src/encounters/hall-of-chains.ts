@@ -23,6 +23,12 @@ const STAND_TIME = 3000;
 /** Down the stairs, as parts of the rest of the cast */
 const WAY_DOWN: [share: number, point: [number, number, number]][] = [[0.3, [17740, 632, FLOOR - 233]], [0.65, [17300, 650, FLOOR]]];
 
+/**
+ * At 10 % Desmina shelters the players in a dome around him, for as long as this emote of hers lasts. Outside of it they are hurt:
+ * in the logs from about 390 away from the middle.
+ */
+const DOME = { emote: 23303, radius: 390 };
+
 /** A player who collects souls above the arena is a spirit: the buff Mortal Coil. */
 const MORTAL_COIL = 48281;
 /** While somebody is up there, a pillar of light stands in the middle. Nobody gets closer than about 200 to its middle and lives. */
@@ -115,6 +121,16 @@ function layDown(replay: Replay): void {
   const track = new StepTrackBuilder(true);
   track.push(ritual.start, 1);
   boss.lying = track.build();
+}
+
+function addDome(replay: Replay): void {
+  const shield = replay.phases.find(({ name }) => name === "Shielded Dhuum");
+  const desmina = replay.actors.find((actor) => actor.speciesId === DESMINA);
+  if (!shield || !desmina) return;
+  for (const { skill, start, end } of desmina.casts) {
+    /* stronger than her dome on the River of Souls, as this one is golden from afar */
+    if (skill === DOME.emote && start >= shield.start) replay.shapes.push(area({ start, end: Math.min(end, replay.end), size: [DOME.radius], point: PILLAR, color: "#d99a2b", opacity: 0.08, style: "dome" }));
+  }
 }
 
 function addPillar(replay: Replay): void {
@@ -213,6 +229,7 @@ export const dhuum: EncounterModule = {
     replay.bosses = replay.bosses.filter((id) => replay.actors[id].speciesId !== REAPER);
     addThrone(replay);
     layDown(replay);
+    addDome(replay);
     addPillar(replay);
     addSuck(replay);
     addBombs(replay);

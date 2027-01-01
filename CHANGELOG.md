@@ -16,6 +16,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Boss overview:** the numbers can be of all time or only of the current patch.
 - **Filters:** the button is filled in gold and names what is filtered, and the boss overview says so too.
+- **Dhuum:** at 10 % the golden dome of Desmina stands in the middle.
 - **Wingman:** an uploaded log has a **Send to Wingman** button, which adds it to gw2wingman.
 - **Greer:** he, his helpers, the Proto-Greerlings and the Empowering Beasts move like in the game for each of their attacks, with the whole body and with legs that bend. Hits, landings and orbs come at the right moment.
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
