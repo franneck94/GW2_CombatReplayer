@@ -15,8 +15,7 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Mount Balrior
 
-- **Decima, areas:** the Aftershock circles (`B4381223`, `FBABC667`, r 200 to 320 by distance) and, in the CM, the Sparkwave cone of the Transcendent Boulder (r 6000, 120°, 1.8 s) are missing.
-- **Decima, order and rings:** Foreshock shows its three areas at once instead of one after the other (right 700 ms before the front, left 1967 ms). Seismic Crash and Reposition show one ring instead of 6 (from 300 in steps of 140). Fluxlance has no order numbers 1 to 5.
+- **Decima, to check:** that she strikes with the right hand for Mainshock, spins for Earthrend and holds up both arms for Flux Nova is chosen by the length of the movement and the time of the hits, not seen. How she moves when conduits appear (74805, 75015, 75311, CM 75691) and for the pulses of the last phase (74816, CM 75508, 75568) is not known.
 - **Greer:** Aura of Corruption is missing.
 - **Ura, to check:** that she aims with the pod for the geysers near players (74640, 74811) and how she moves for Pressure Blast are chosen by the length of the movement, not seen.
 - **Ventshots:** they have no movements of their own for their attacks, as no local log is of the challenge mode.

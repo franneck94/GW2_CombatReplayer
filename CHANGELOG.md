@@ -20,12 +20,15 @@ What changed for each version of the GW2 Combat Replayer.
 - **Wingman:** an uploaded log has a **Send to Wingman** button, which adds it to gw2wingman.
 - **Greer:** he, his helpers, the Proto-Greerlings and the Empowering Beasts move like in the game for each of their attacks, with the whole body and with legs that bend. Hits, landings and orbs come at the right moment.
 - **Ura:** she and the fumarollers move like in the game for their attacks: slams, jumps, the dive and the climb back out, raised arms and the rolling Mantle Grinder.
+- **Decima:** she moves like in the game for her attacks: stomps, jumps, the arm that points up for the arrows, and the fall after her defiance bar is broken. Where an attack hits, golden spikes and lightning break out of the ground.
+- **Decima:** the circles of Aftershock, the cone of the Transcendent Boulders, and the shield during Flux Nova show.
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
 
 ### Changed
 
 - **Greer:** new models for him, Reeg, Gree, Ereg, the Empowering Beasts and the Proto-Greerlings, much closer to the game.
 - **Ura:** new models for her, the fumarollers and the ventshots, much closer to the game.
+- **Decima:** new models for her and the Transcendent Boulders, much closer to the game. The three areas of Foreshock show one after the other, and her jumps have all their rings.
 - **Performance:** a replay needs less of the processor, above all while the target has its red outline.
 - **Performance:** the replay no longer stops for a moment when minions, enemies or effects appear for the first time. Loading a fight takes one or two seconds longer for it.
 - **Command line:** one log, also by double click, opens the page of its boss, not the replay. The list has only that log, and its time stands next to your other kills.

@@ -65,7 +65,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | Encounter | Boss model | Arena model | Mechanics | Animations | Overall |
 | --------- | ---------- | ----------- | --------- | ---------- | ------- |
 | Greer     | 9          | 7           | 7         | 9          | 7       |
-| Decima    | 7          | 7           | 6         | 4          | 6       |
+| Decima    | 9          | 7           | 8         | 8          | 7       |
 | Ura       | 9          | 7           | 7         | 8          | 7       |
 
 ## Strikes

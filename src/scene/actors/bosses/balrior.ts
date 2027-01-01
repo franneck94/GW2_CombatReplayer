@@ -2,18 +2,15 @@
 import { Color, type BufferGeometry } from "three";
 import { titanSize } from "../../../encounters/titan-size.ts";
 import { createRandom } from "../../arena/random.ts";
-import { ball, boulder, box, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { glowing, rough, smooth } from "../creature.ts";
 import type { LookTable } from "../look.ts";
 import { all, around, floating, Sculpture, turning, type Limb, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
-import { decima } from "./decima.ts";
+import { decima, transcendentBoulder } from "./decima.ts";
 import { greerTitan, protoGreerling } from "./greer-titan.ts";
 import { blightBeast, fumaroller, ventshot } from "./titanspawn.ts";
 import { ura } from "./ura.ts";
-
-/** Its columns grow on the rock */
-const COLUMNS: [x: number, height: number, z: number][] = [[0.1, 0.5, 0.1], [0.26, 0.44, 0], [-0.08, 0.5, 0.02], [0.12, 0.4, -0.14], [0.36, 0.3, 0.12]];
 
 /** A crater with a jet of hot water */
 export const geyser = (color: number) => (scale: number): Sculpture => {
@@ -88,28 +85,16 @@ function green(scale: number): Sculpture {
   }, scale);
 }
 
-/** A block of rock full of lightning */
-function chargedBoulder(scale: number): Sculpture {
-  const [stone, light, crystal] = [rough(0x363d49, { roughness: 0.6 }), glowing(0xb070ff, 1.7), rough(0xbdb398, { roughness: 0.6 })];
-  return new Sculpture({
-    height: 1.9,
-    limbs: [
-      { shapes: [[stone, boulder(1.6, 1.5, 1.5, 351, 0.35).translate(0, 0.72, 0), ...around(5, (angle, index) => shard(0.4, 0.9 + (index % 2) * 0.4, 0.3, 4).rotateX(0.7).translate(0, 0.4, 0.75).rotateY(angle))], [light, ...around(7, (angle, index) => box(0.05, 0.7, 0.04).rotateZ(index % 2 ? 0.5 : -0.6).translate(0, 0.7 + (index % 3) * 0.14, 0.76).rotateY(angle))], [crystal, ...COLUMNS.map(([x, height, z]) => box(0.16, height * 1.4, 0.16).translate(x, 1.4 + height * 0.5, z))]] },
-      { at: [0, 1, 0], motion: turning(2), shapes: [[light, ring(1.05, 0.016).rotateX(1.2), ring(0.98, 0.012).rotateX(1.9)]] },
-    ],
-  }, scale);
-}
-
 export const BALRIOR: LookTable = [
   /* the bosses are 44 % smaller than the models and size factors of the game, which hide too much of the arena. */
   [[26725], { build: greerTitan, scale: titanSize(2.91, 2.9) }],
   /* Reeg, Gree and Ereg look like Greer, only smaller */
   [[26742, 26859, 26771], { build: greerTitan, scale: titanSize(1.74, 2.2) }],
   [[26862], { build: protoGreerling, scale: titanSize(1.74, 2.2) }],
-  [[26774, 26867], { build: decima, scale: titanSize(3.19, 2.8) }],
+  [[26774, 26867], { build: decima, scale: titanSize(2.95, 2.59) }],
   [[26709, 26826], { build: conduit, scale: 1 }],
   [[26798, 26884, 26783, 26813, 26727, 26871], { build: green, scale: 1 }],
-  [[26856], { build: chargedBoulder, scale: 2.6 }],
+  [[26856], { build: transcendentBoulder, scale: titanSize(2.95, 2.59) }],
   [[26712], { build: ura, scale: titanSize(3.53, 3.4) }],
   /* the large one, and the small one that comes with the geysers */
   [[26744], { build: fumaroller, scale: titanSize(4, 2.1) }],

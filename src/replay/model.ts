@@ -211,7 +211,7 @@ export interface Actor {
 /** The models are in src/scene/arena/fixtures. */
 export type FixtureKind =
   | "triangle" | "sinking" | "tile" | "ring"
-  | "barrier" | "beacon" | "button" | "cage" | "chain" | "chunks" | "disc" | "fence" | "fire-wall" | "flames" | "fountain" | "gale" | "grate" | "hands" | "inflow" | "leyline" | "light-column" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "pillar" | "ribbons" | "ring-wall" | "sand-wall" | "shroom" | "spikes" | "splash" | "statue" | "stone-ring" | "thorns" | "updraft" | "waterspout";
+  | "barrier" | "beacon" | "button" | "cage" | "chain" | "chunks" | "disc" | "fence" | "fire-wall" | "flames" | "fountain" | "gale" | "grate" | "hands" | "inflow" | "leyline" | "light-column" | "maze" | "mushroom" | "orb" | "palisade" | "passage" | "pillar" | "ribbons" | "ring-wall" | "sand-wall" | "shroom" | "spikes" | "splash" | "statue" | "stone-burst" | "stone-ring" | "thorns" | "updraft" | "waterspout";
 
 /** A part of the arena that moves or changes in the fight, like a platform that falls */
 export interface Fixture {
@@ -223,6 +223,8 @@ export interface Fixture {
   radius?: number;
   color?: string;
   secondColor?: string;
+  /** The part of its circle that it fills: without the inner radius, only as wide as an angle in degrees around where it faces, and only inside of the floor */
+  sector?: { inner?: number; angle?: number; limit?: [x: number, y: number, radius: number] };
   /** In inches, how far each piece of it rises */
   heights?: number[];
   /** Turns it by this many radians in a second */

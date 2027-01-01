@@ -1,6 +1,7 @@
 /* Decima, a titan with lightning */
 import type { Actor, StateTrack } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
+import { addAttacks, breakOpen, DECIMA_EFFECTS } from "./decima-attacks.ts";
 import { area, barTimes, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
@@ -29,13 +30,15 @@ const CHARGE_BALL = { guid: "F8BEBAA1D2B67548856914173DC52441", radius: 190 };
 export const decima: EncounterModule = {
   isRelevant: (agent, events) => agent.kind === "gadget" && agent.hitboxWidth === CONDUIT.width && events.histories.get(agent)?.maxHealth === CONDUIT.health,
 
-  effects: [EARTHREND.effect, CHORUS.effect],
+  effects: [EARTHREND.effect, CHORUS.effect, ...DECIMA_EFFECTS],
   links: [
     { buffs: [74761, 75763], kind: "warning", color: "#ff3848", width: 60 },
     { buffs: [74962, 75479], kind: "lightning", color: "#7428ff", width: 72 },
   ],
 
-  adjust({ events, replay, actorOf, guidOf }) {
+  adjust(context) {
+    const { events, replay, actorOf, guidOf } = context;
+    addAttacks(context);
     const spansOf = (actor: Actor, buffs: number[]) => buffs.flatMap((buff) => timesWith(actor, buff));
     for (const actor of replay.actors) {
       if (actor.kind === "gadget" && actor.maxHealth === CONDUIT.health) {
@@ -76,7 +79,9 @@ export const decima: EncounterModule = {
     const slices = events.effects.filter(({ guid }) => guid === guidOf(EARTHREND.effect));
     for (const { time, end, source } of slices.filter((slice, index) => index === 0 || slice.time - slices[index - 1].time > 1000)) {
       const boss = actorOf(source);
-      if (boss) replay.shapes.push(area({ start: time, end, kind: "doughnut", size: EARTHREND.radius, color: "#e01414", style: "lava", anchor: boss.id, rotation: "facing" }));
+      if (!boss) continue;
+      breakOpen(replay, { kind: "doughnut", size: EARTHREND.radius, point: pointOf(boss, end), rotation: 0 }, end);
+      replay.shapes.push(area({ start: time, end, kind: "doughnut", size: EARTHREND.radius, color: "#e01414", style: "lava", anchor: boss.id, rotation: "facing" }));
     }
     for (const { time, end, point } of events.effects.filter(({ guid }) => guid === CHARGE_BALL.guid)) {
       const states: StateTrack = { times: [time, end], names: ["on", "off"] };

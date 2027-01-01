@@ -48,7 +48,7 @@ export function spring(radius: number, at: Point, opensTo: Point, seed: number):
 /* ---- the places of her body, in meters of the game ---- */
 
 /** The hip, the lowest bend, the knee, and the top and the tip of the foot, which is like an egg that stands on its tip */
-const LEGS: Record<Leg, [hip: Point, bend: Point, knee: Point, top: Point, tip: Point]> = {
+export const LEGS: Record<Leg, [hip: Point, bend: Point, knee: Point, top: Point, tip: Point]> = {
   frontLeft: [[1.47, 5.91, -0.26], [5.4, 2.52, 1.84], [6.27, 4.9, 4.58], [6.77, 7.6, 6.7], [8.09, 0, 6.34]],
   backLeft: [[0.33, 5.41, -1.17], [2.06, 4.3, -4.31], [3.95, 8.92, -6.6], [7.34, 8.26, -10.09], [9.2, 0, -10.91]],
   frontRight: [[0.03, 5.87, 1.32], [-1.19, 2.11, 5.29], [-3.36, 4.04, 7.63], [-4.53, 7.6, 9.03], [-6.02, 0, 9.99]],
@@ -66,7 +66,7 @@ const BULGES = Object.values(LEGS).flatMap(([, , , top, tip], leg): [Point, numb
   const [x, y, z] = between(top, tip, part);
   return [[x + Math.cos(turn + leg) * 0.75, y, z + Math.sin(turn + leg) * 0.75], radius];
 }));
-const SHOULDERS: [Point, Point][] = [[[-2.75, 10.64, 1.37], [-4.6, 7.39, 0.63]], [[2.19, 11.89, 1.24], [3.76, 8.73, -0.19]]];
+export const SHOULDERS: [Point, Point][] = [[[-2.75, 10.64, 1.37], [-4.6, 7.39, 0.63]], [[2.19, 11.89, 1.24], [3.76, 8.73, -0.19]]];
 
 const TRUNK: Strand[] = [
   /* the mountain on her back, and the large bulges below it */

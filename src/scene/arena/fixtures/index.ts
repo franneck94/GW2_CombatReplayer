@@ -27,6 +27,7 @@ import { buildRingWalls } from "./ring-walls.ts";
 import { buildSandWalls } from "./sand-walls.ts";
 import { buildSplashes } from "./splashes.ts";
 import { buildStatues } from "./statues.ts";
+import { buildStoneBursts } from "./stone-bursts.ts";
 import { buildStoneRings } from "./stone-rings.ts";
 import { buildThorns } from "./thorns.ts";
 import { buildTiles } from "./tiles.ts";
@@ -67,6 +68,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   spikes: buildSpikes,
   splash: buildSplashes,
   statue: buildStatues,
+  "stone-burst": buildStoneBursts,
   "stone-ring": buildStoneRings,
   thorns: buildThorns,
   updraft: buildUpdrafts,
