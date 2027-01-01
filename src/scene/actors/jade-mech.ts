@@ -35,7 +35,7 @@ function shaped(geometry: BufferGeometry, change: (place: Vector3) => void): Buf
 /** A wheel that faces the front */
 const disc = (radius: number, depth: number, sides = 20) => rod(radius, radius, depth, sides).rotateX(Math.PI / 2);
 
-type Parts = Partial<Record<"bronze" | "silver" | "shade" | "jade" | "light", BufferGeometry[]>>;
+type Parts = Partial<Record<"bronze" | "silver" | "frame" | "shade" | "jade" | "light", BufferGeometry[]>>;
 
 function torso(): Parts {
   const pair = (build: (side: 1 | -1) => BufferGeometry[]) => both(build).flat();
@@ -53,11 +53,15 @@ function torso(): Parts {
       facing([[-0.05, 3.06], [0.05, 3.06], [0.115, 2.9], [0.055, 2.68], [-0.055, 2.68], [-0.115, 2.9]], 0.1, 0.35),
       facing([[-0.05, 2.36], [0.05, 2.36], [0.04, 2.26], [-0.04, 2.26]], 0.3, 0.53),
       ring(0.05, 0.016).translate(0, 2.66, 0.39),
-      ring(0.165, 0.028).translate(0, 1.99, 0.4),
       facing([[-0.13, 1.72], [0.13, 1.72], [0.1, 1.65], [-0.1, 1.65]], 0, 0.3),
       /* where the pipes of jade are plugged in */
       ...pair((side) => [ring(0.075, 0.03).rotateX(-0.8).translate(side * 0.22, 2.77, -0.41), ring(0.07, 0.028).rotateX(-0.6).translate(side * 0.19, 2.55, -0.42)]),
+    ],
+    /* around the core, and the back */
+    frame: [
+      ring(0.165, 0.028).translate(0, 1.99, 0.4),
       ring(0.1, 0.03).translate(0, 2.3, -0.34),
+      block([[0, 2.68, -0.19, 0.27, 0.15], [0, 2.56, -0.19, 0.34, 0.17], [0, 2.3, -0.18, 0.36, 0.17], [0, 2.1, -0.14, 0.34, 0.16], [0, 2.0, -0.1, 0.27, 0.14]], 0.62),
     ],
     silver: [
       /* the worn plates at both sides of the round core */
@@ -224,11 +228,28 @@ function foot(): Parts {
   };
 }
 
-export function playerMech(scale: number): Sculpture {
+const bronze = () => metal(0x7a6440, { metalness: 0.6, roughness: 0.42 }, { contrast: 0.5, depth: 0.1 });
+const BRONZE = () => ({
+  bronze: bronze(),
+  frame: bronze(),
+  silver: metal(0x9a8f78, { metalness: 0.6, roughness: 0.42 }, { contrast: 0.9, depth: 0.12 }),
+  shade: metal(0x3c3226, { metalness: 0.6, roughness: 0.5 }, { depth: 0.1 }),
+});
+/** The same machine in the white of the Ministry of Purity */
+const WHITE = () => ({
+  bronze: metal(0xb4b9c2, { metalness: 0.3, roughness: 0.38 }, { contrast: 0.25, depth: 0.1 }),
+  silver: metal(0xd0d4da, { metalness: 0.3, roughness: 0.34 }, { contrast: 0.3, depth: 0.1 }),
+  frame: metal(0x2c2e30, { metalness: 0.45, roughness: 0.45 }, { depth: 0.1 }),
+  shade: metal(0x26282c, { metalness: 0.45, roughness: 0.5 }, { depth: 0.1 }),
+});
+
+export const playerMech = (scale: number) => jadeMech(scale, BRONZE());
+export const ministryMech = (scale: number) => jadeMech(scale, WHITE(), 0.08, 0.5);
+
+/** It can stand broader by some meters, with its forearms turned to the front by an angle */
+function jadeMech(scale: number, plates: ReturnType<typeof BRONZE>, broader = 0, forward = 0): Sculpture {
   const surfaces = {
-    bronze: metal(0x7a6440, { metalness: 0.6, roughness: 0.42 }, { contrast: 0.5, depth: 0.1 }),
-    silver: metal(0x9a8f78, { metalness: 0.6, roughness: 0.42 }, { contrast: 0.9, depth: 0.12 }),
-    shade: metal(0x3c3226, { metalness: 0.6, roughness: 0.5 }, { depth: 0.1 }),
+    ...plates,
     jade: rough(0x0f7a2e, { emissive: 0x0c9a34, emissiveIntensity: 0.42, roughness: 0.18, metalness: 0.05 }, { contrast: 1, depth: 0.05 }),
     light: glowing(0x4dff6a, 2),
   };
@@ -236,6 +257,7 @@ export function playerMech(scale: number): Sculpture {
   /** Parts that are built at their place on the left side of the body, moved to their joint */
   const shapes = (parts: Parts, [x, y, z]: Point = [0, 0, 0], side: 1 | -1 = 1): Limb["shapes"] =>
     (Object.keys(parts) as (keyof Parts)[]).map((surface) => [surfaces[surface], ...onSide(side, parts[surface]!.map((part) => part.translate(-x, -y, -z)))]);
+  const outside = ([x, y, z]: Point): Point => [x + broader, y, z];
   const from = (joint: Point, parent: Point, side: 1 | -1): Point => [(joint[0] - parent[0]) * side, joint[1] - parent[1], joint[2] - parent[2]];
   const start: Point = [0, 0, 0];
   const pivot: Point = [0.8, 2.5, 0.05];
@@ -246,16 +268,16 @@ export function playerMech(scale: number): Sculpture {
       { motion: all(floating(0, 0.018), lunging(0.16)), shapes: shapes(torso()) },
       { motion: floating(0.4, 0.01), shapes: shapes(hips()) },
       ...both((side): Limb => ({
-        at: from(pivot, start, side),
+        at: from(outside(pivot), start, side),
         motion: floating(side, 0.022),
         shapes: shapes(shoulder(), pivot, side),
         limbs: [
           { motion: floating(side * 1.6, 0.012), shapes: shapes(guard(), pivot, side) },
-          { at: from(ELBOW, pivot, side), motion: striking(side, 1.1), shapes: shapes(forearm(), start, side) },
+          { at: from(ELBOW, pivot, side), motion: all(striking(side, 1.1), (part) => void (part.rotation.x -= forward)), shapes: shapes(forearm(), start, side) },
         ],
       })),
       ...both((side): Limb => ({
-        at: from(HIP, start, side),
+        at: from(outside(HIP), start, side),
         motion: trudging(side > 0 ? 0 : 1, 0.36),
         shapes: shapes(thigh(), HIP, side),
         limbs: [{ at: from(KNEE, HIP, side), shapes: shapes(shin(), KNEE, side), limbs: [{ at: from(ANKLE, KNEE, side), shapes: shapes(foot(), ANKLE, side) }] }],

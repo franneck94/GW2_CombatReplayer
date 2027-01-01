@@ -78,8 +78,9 @@ Aetherblade Hideout, Xunlai Jade Junkyard, Kaineng Overlook, Harvest Temple and 
 - [ ] Aetherblade Hideout, challenge mode: the three coloured bombs and their beams, the ferrous bombs
 - [ ] Harvest Temple: the claw wave of the Void Obliterator was not looked at in a log
 - [ ] Kaineng Overlook: the red circles during Dragon Slash Burst and the circle of the Enforcer in the middle, which have no look in Elite Insights
+- [ ] Kaineng Overlook: the bosses and the mech do not move like in the game for their attacks. The Enforcer has one blade, and the colors of the spirits are not checked against a clear picture of the fight
 - [ ] Sizes and timing against the game. Elite Insights calls several of its ring sizes estimates
-- [ ] Looks of Mai Trin, Minister Li, the prototypes of Old Lion's Court and the five arenas against real pictures
+- [ ] Looks of Mai Trin, the prototypes of Old Lion's Court and the five arenas against real pictures
 - [ ] Pictures in `docs/bosses/tool_pics` of the models of Minister Li and the prototypes
 
 ### Secrets of the Obscure

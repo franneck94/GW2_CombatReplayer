@@ -29,6 +29,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Greer:** new models for him, Reeg, Gree, Ereg, the Empowering Beasts and the Proto-Greerlings, much closer to the game.
 - **Ura:** new models for her, the fumarollers and the ventshots, much closer to the game.
 - **Decima:** new models for her and the Transcendent Boulders, much closer to the game. The three areas of Foreshock show one after the other, and her jumps have all their rings.
+- **Kaineng Overlook:** new models for Minister Li, the Enforcer, the Mindblade, the Ritualist, the Sniper, the mech and the spirits, much closer to the game. The mech has its real size, about 10 m.
 - **Performance:** a replay needs less of the processor, above all while the target has its red outline.
 - **Performance:** the replay no longer stops for a moment when minions, enemies or effects appear for the first time. Loading a fight takes one or two seconds longer for it.
 - **Command line:** one log, also by double click, opens the page of its boss, not the replay. The list has only that log, and its time stands next to your other kills.

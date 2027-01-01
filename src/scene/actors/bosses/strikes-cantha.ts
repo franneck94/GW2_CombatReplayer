@@ -1,20 +1,20 @@
 /* The strike missions of End of Dragons */
 import { Color, type MeshStandardMaterial } from "three";
-import { pair, skirt, type Part } from "../../figure/armor.ts";
+import { pair } from "../../figure/armor.ts";
 import { ball, boulder, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
-import { burning, glowing, metal, rough, smooth } from "../creature.ts";
-import { colors, type Costume, type LookTable } from "../look.ts";
-import { all, around, both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
-import { belt, boots, bun, cap, eyes, gloves, hem, lamellar, longHair, petals, plumedHelmet, sleeves, spikesOnShoulders, top, trousers, wideHat, wideSleeves } from "./clothes.ts";
+import { burning, glowing, rough } from "../creature.ts";
+import { type Costume, type LookTable } from "../look.ts";
+import { all, around, both, Sculpture, waving, type Limb } from "../sculpture.ts";
+import { belt, boots, cap, eyes, gloves, petals, sleeves, spikesOnShoulders, top, trousers } from "./clothes.ts";
+import { canthanSpirit } from "./canthan-spirit.ts";
 import { PEERLESS } from "./djinn.ts";
 import { voidHeart } from "./dragonvoid.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
+import { ministryMech } from "../jade-mech.ts";
 import { MAI_TRIN } from "./mai-trin.ts";
+import { ENFORCER, MINDBLADE, MINISTER_LI, RITUALIST, SNIPER } from "./ministry.ts";
 import { destroyerCrab } from "./mythwright.ts";
 import { wyvern } from "./wyvern.ts";
-
-const SKIN = { body: 0xd2a684, joints: 0x8e6a50 };
-const BLACK_HAIR = { glow: 0x15131a, shine: 0 };
 
 /** A sylvari with leaves as hair, and a huge glove full of machines */
 const SCARLET: Costume = {
@@ -31,47 +31,6 @@ const SCARLET: Costume = {
     { bone: "forearmR", finish: "glow", build: () => join(ball(0.045, 1).translate(-0.76, 1.53, 0), ...[-0.54, -0.6, -0.66].map((x) => ring(0.08, 0.009).rotateY(Math.PI / 2).translate(x, 1.46, -0.02))) },
   ],
 };
-
-/** What everybody from the ministries wears: a split coat, a sash, and plates of metal */
-const ministry = (coat: number, metals: number, sash: number, head: Part[], other: Partial<Costume["colors"]>): Costume => ({
-  colors: { ...SKIN, armor: metals, cloth: coat, accent: sash, ...other },
-  parts: [
-    ...lamellar("armor", "cloth"), ...wideSleeves("accent"), ...gloves("armor"), ...trousers("accent"), ...boots("cloth"), ...skirt(0.5, 0.31), ...hem("armor", 0.5, 0.31), belt("accent", 0.042),
-    { bone: "hips", finish: "accent", build: () => join(ball(0.055, 1).scale(1.3, 1, 0.8).translate(0, 1.02, 0.17), ...both((side) => plate([[-0.03, 0], [0.03, 0], [0.04, -0.34], [-0.03, -0.3]], 0.01).rotateZ(side * 0.16).translate(side * 0.03, 1, 0.19))) },
-    { bone: "hips", finish: "armor", build: () => petals(8, 0.2, 0.062) },
-    ...head,
-  ],
-});
-const faceMask = (): Part => ({ bone: "head", finish: "cloth", build: () => join(turned([[0.1, 1.54], [0.122, 1.6], [0.126, 1.67]], 13), plate([[-0.06, 0.05], [0.06, 0.05], [0.035, -0.06], [-0.035, -0.06]], 0.02).translate(0, 1.62, 0.105)) });
-const hair = (): Part => ({ bone: "head", finish: "glow", build: bun });
-
-const MINISTER_LI = ministry(0x24242d, 0xa07a34, 0xa81a1a, [hair(), { bone: "head", finish: "glow", build: () => join(plate([[-0.035, 0], [0.035, 0], [0.012, -0.1], [-0.012, -0.1]], 0.015).translate(0, 1.6, 0.105), ...both((side) => tube([[side * 0.01, 1.655, 0.12], [side * 0.04, 1.65, 0.115], [side * 0.052, 1.59, 0.105]], [0.008, 0.008, 0.003], 4))) }], BLACK_HAIR);
-const MINDBLADE = ministry(0xb9bac8, 0xa07a34, 0xa81a1a, [{ bone: "head", finish: "armor", build: () => plumedHelmet(false) }, { bone: "head", finish: "accent", build: () => plumedHelmet(true) }, faceMask(), eyes("glow")], { glow: 0xb679ff });
-const ENFORCER = ministry(0x6a7294, 0x959eb2, 0xb98f38, [{ bone: "head", finish: "armor", build: () => join(plumedHelmet(false), ...both((side) => cone(0.02, 0.3, 4).rotateZ(-side * 1.25).translate(side * 0.24, 1.76, 0.02))) }, faceMask(), eyes("glow")], { body: 0x5a607a, joints: 0x262a38, glow: 0x3cff7c });
-const RITUALIST = ministry(0xc6c6cf, 0x6a5430, 0xa81a1a, [{ bone: "head", finish: "armor", build: wideHat }, { bone: "head", finish: "cloth", build: () => longHair(0.5) }, eyes("glow")], { body: 0x8d93aa, joints: 0x2b2e3a, glow: 0x3cffa0 });
-const SNIPER = ministry(0x76141a, 0x8f6a2c, 0xbd8a28, [hair(), eyes("glow")], BLACK_HAIR);
-
-/** White metal with arms and blades of green jade */
-function jadeMech(scale: number): Sculpture {
-  const [shell, dark, jade, light] = [metal(0xb4bccc, { metalness: 0.5 }), metal(0x3c434f), smooth(0x27d85a, { emissive: 0x18c848, emissiveIntensity: 0.55, roughness: 0.15, opacity: 0.86 }), glowing(0x4aff84, 1.7)];
-  const blade = (length: number, width: number) => plate([[0, 0], [width, length * 0.3], [width * 0.7, length * 0.8], [0, length], [width * 0.2, length * 0.5]], 0.05);
-  return new Sculpture({
-    height: 2.5,
-    limbs: [
-      { motion: floating(0, 0.015), shapes: [[shell, plate([[-0.36, 0.36], [0.36, 0.36], [0.44, 0.06], [0.22, -0.4], [-0.22, -0.4], [-0.44, 0.06]], 0.42, 0.08).translate(0, 1.66, 0), box(0.42, 0.24, 0.36).translate(0, 1.04, 0)], [dark, rod(0.15, 0.17, 0.34, 9).translate(0, 1.2, 0), ring(0.17, 0.045).translate(0, 1.7, 0.3)], [light, rod(0.12, 0.12, 0.08, 14).rotateX(Math.PI / 2).translate(0, 1.7, 0.3), ring(0.06, 0.014).translate(0, 1.7, 0.36)], [jade, ...both((side) => blade(0.5, 0.14 * side).rotateZ(-side * 0.7).translate(side * 0.2, 1.98, -0.18))]] },
-      { at: [0, 2.1, 0.06], motion: nodding(0.15), shapes: [[shell, plate([[-0.15, 0], [0.15, 0], [0.19, 0.18], [0.09, 0.36], [-0.09, 0.36], [-0.19, 0.18]], 0.24, 0.04)], [dark, box(0.26, 0.07, 0.05).translate(0, 0.18, 0.17)], [light, box(0.2, 0.03, 0.06).translate(0, 0.18, 0.18)]] },
-      ...both((side): Limb => ({
-        at: [side * 0.62, 1.86, 0], motion: striking(side, 1.3),
-        shapes: [
-          [shell, plate([[-0.22, -0.2], [0.24, -0.26], [0.34, 0.06], [0.08, 0.3], [-0.2, 0.2]], 0.4, 0.06).scale(side, 1, 1), box(0.24, 0.5, 0.26).translate(side * 0.3, -0.92, 0.1), ...[-1, 0, 1].map((finger) => box(0.06, 0.2, 0.09).translate(side * 0.3 + finger * 0.08, -1.26, 0.12))],
-          [dark, rod(0.08, 0.1, 0.4, 7).rotateZ(side * 0.4).translate(side * 0.2, -0.42, 0.04), ball(0.11, 1).translate(side * 0.28, -0.62, 0.06)],
-          [jade, tube([[side * 0.12, -0.2, 0.06], [side * 0.3, -0.42, 0.12], [side * 0.3, -0.7, 0.16]], [0.13, 0.15, 0.08], 7), blade(0.8, 0.22 * side).rotateZ(Math.PI + side * 0.08).translate(side * 0.62, -0.5, 0.06), ...[0, 1].map((index) => blade(0.44, 0.13 * side).rotateZ(-side * (0.5 + index * 0.55)).translate(side * (0.2 + index * 0.12), 0.18 - index * 0.1, -0.08))],
-        ],
-      })),
-      ...both((side): Limb => ({ at: [side * 0.25, 0.96, 0], motion: stepping(side > 0 ? 0 : 1, 0.45), shapes: [[shell, box(0.26, 0.34, 0.32).rotateX(0.2).translate(side * 0.05, -0.18, 0.04), box(0.22, 0.44, 0.24).translate(side * 0.08, -0.66, -0.02), box(0.26, 0.1, 0.46).translate(side * 0.08, -0.9, 0.08)], [dark, ball(0.1, 1).translate(side * 0.07, -0.42, 0.06)], [jade, plate([[-0.08, 0.12], [0.08, 0.12], [0.05, -0.2], [-0.05, -0.2]], 0.05).translate(side * 0.06, -0.2, 0.24)]] })),
-    ],
-  }, scale);
-}
 
 /** Black, with cracks where the colors of the dragons shine through */
 const voidOf = (light: number): [MeshStandardMaterial, MeshStandardMaterial] => [burning(new Color(light).multiplyScalar(0.45).getHex(), 0x100e17, 1.6, 0.14), glowing(light, 1.8)];
@@ -113,13 +72,14 @@ export const STRIKES_CANTHA: LookTable = [
   [[24768, 25247], { costume: SCARLET, scale: 3.2 }],
   [[24431, 23656, 24396, 25262], { costume: SCARLET, scale: 1.5, opacity: 0.8 }],
   [[24404], { costume: SCARLET, scale: 1.1, opacity: 0.6 }],
-  [[24485, 24266], { costume: MINISTER_LI, weapons: ["Sword", ""], scale: 1.7 }],
-  [[24254, 25280], { costume: MINDBLADE, weapons: ["Sword", "Sword"], scale: 2.3 }],
-  [[24261, 25236], { costume: ENFORCER, weapons: ["Greatsword", ""], scale: 2.3 }],
-  [[23618, 25242], { costume: RITUALIST, weapons: ["Staff", ""], scale: 2.3 }],
-  [[23612, 25259], { costume: SNIPER, weapons: ["Rifle", ""], scale: 2.3 }],
-  [[24660, 25271], { build: jadeMech, scale: 2.2 }],
-  [[23793], { kind: "ghost", ...colors(0x1c4a3a, 0x0d231c, 0x5affa0), scale: 2 }],
+  [[24485, 24266], { costume: MINISTER_LI, weapons: ["Gunsaber", ""], scale: 1.7 }],
+  [[24254, 25280], { costume: MINDBLADE, weapons: ["Jadesaber", "Jadesaber"], scale: 2.3 }],
+  [[24261, 25236], { costume: ENFORCER, weapons: ["Jadesword", ""], scale: 2.3 }],
+  [[23618, 25242], { costume: RITUALIST, weapons: ["Dragonstaff", ""], scale: 2.3 }],
+  [[23612, 25259], { costume: SNIPER, weapons: ["Jaderifle", ""], scale: 2.3 }],
+  [[24660, 25271], { build: ministryMech, scale: 3 }],
+  [[23793], { build: canthanSpirit("pain"), scale: 3 }],
+  [[23961], { build: canthanSpirit("destruction"), scale: 3 }],
   /* The enemies of the void */
   [[24375], { build: voidHeap(VOID_PURPLE), scale: 1.8 }],
   /* the last orb, which has to be defeated */

@@ -7,11 +7,6 @@ export const sleeves = (finish: Finish): Part[] => [
   ...pair("upper_arm", finish, () => rod(0.062, 0.056, 0.27, 9).rotateZ(Math.PI / 2).translate(0.32, 1.46, -0.01)),
   ...pair("forearm", finish, () => rod(0.056, 0.046, 0.25, 9).rotateZ(-Math.PI / 2).translate(0.58, 1.46, -0.02)),
 ];
-/** Sleeves that become wide at the hands */
-export const wideSleeves = (finish: Finish): Part[] => [
-  ...pair("upper_arm", finish, () => rod(0.062, 0.06, 0.27, 9).rotateZ(Math.PI / 2).translate(0.32, 1.46, -0.01)),
-  ...pair("forearm", finish, () => turned([[0.055, 0], [0.075, 0.12], [0.12, 0.25]], 12).rotateZ(-Math.PI / 2).translate(0.46, 1.45, -0.02)),
-];
 const hips = (finish: Finish): Part => ({ bone: "hips", finish, build: () => turned([[0.04, 0.83], [0.15, 0.86], [0.178, 0.95], [0.166, 1.06]], 14).scale(1, 1, 0.86) });
 export const trousers = (finish: Finish): Part[] => [hips(finish), ...pair("thigh", finish, () => rod(0.072, 0.1, 0.46, 9).translate(0.098, 0.73, 0))];
 export const boots = (finish: Finish): Part[] => [
@@ -48,20 +43,6 @@ export function face({ skin, iris, lips, brows }: { skin: number; iris: number; 
 
 /** Hair that lies on the head, with a free forehead */
 export const cap = (thickness = 0): Part["build"] => () => bowl(0.146 + thickness, Math.PI * 0.55).rotateX(-0.24).scale(0.96, 1.06, 1.06).translate(0, 1.69, -0.012);
-export const bun = () => join(cap()(), ball(0.05, 1).translate(0, 1.87, -0.07));
-export const longHair = (length: number) => join(cap(0.008)(), ...[-0.07, 0, 0.07].map((x) => tube([[x, 1.76, -0.09], [x * 1.3, 1.58, -0.17], [x * 1.4, 1.7 - length, -0.16]], [0.062, 0.055, 0.008], 6)));
-/** The armor of the Canthan ministries: plates of metal on the chest and in rows on the shoulders */
-export const lamellar = (finish: Finish, below: Finish): Part[] => [
-  waist(below),
-  { bone: "spine003", finish, build: () => join(turned([[0.168, 1.12], [0.182, 1.2], [0.2, 1.32], [0.192, 1.42], [0.11, 1.48]], 12).scale(1, 1, 0.8), ...[1.18, 1.25, 1.32].map((y) => ring(0.19, 0.008).scale(1, 0.8, 1).rotateX(Math.PI / 2).translate(0, y, 0))) },
-  ...pair("upper_arm", finish, () => join(...[0, 1, 2, 3].map((row) => plate([[-0.075, 0], [0.075, 0], [0.085, -0.07], [-0.085, -0.07]], 0.012).rotateX(-0.95 + row * 0.25).rotateY(Math.PI / 2).translate(0.21 + row * 0.042, 1.535 - row * 0.018, -0.01)))),
-];
-/** A flat hat with a wide brim */
-export const wideHat = () => join(turned([[0.29, 1.77], [0.13, 1.8], [0.115, 1.86], [0.02, 1.88]], 18), ring(0.29, 0.008).rotateX(Math.PI / 2).translate(0, 1.77, 0));
-/** With a high bunch of feathers */
-export const plumedHelmet = (feathers: boolean) => (feathers
-  ? join(...[0, 1, 2, 3].map((index) => plate([[-0.02, 0], [0.02, 0], [0.045, 0.16], [0, 0.32], [-0.045, 0.16]], 0.008).rotateX(-0.12 * index).translate(0, 1.86, 0.01 - index * 0.02)))
-  : join(bowl(0.14, Math.PI * 0.5).scale(0.95, 1.05, 1.05).translate(0, 1.71, -0.005), turned([[0.138, 1.715], [0.21, 1.67], [0.205, 1.66]], 16, 1.2, Math.PI * 2 - 2.4).rotateY(Math.PI), ...both((side) => tube([[side * 0.05, 1.8, 0.12], [side * 0.14, 1.88, 0.12], [side * 0.2, 1.98, 0.08]], [0.016, 0.014, 0.003], 5))));
 
 /** Many thin blades that stand behind the back like the feathers of a bird */
 export const bladeFan = (count: number, length: number, isLight: boolean) => join(...Array.from({ length: count }, (_, index) => {

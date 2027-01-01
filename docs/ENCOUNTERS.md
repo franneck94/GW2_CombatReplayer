@@ -93,7 +93,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | -------------------- | ---------- | ----------- | --------- | ---------- | ------- |
 | Aetherblade Hideout  | 7          | 6           | 5         | 5          | 6       |
 | Xunlai Jade Junkyard | 6          | 6           | 6         | 5          | 6       |
-| Kaineng Overlook     | 5          | 6           | 6         | 4          | 5       |
+| Kaineng Overlook     | 7          | 6           | 6         | 4          | 6       |
 | Harvest Temple       | 6          | 6           | 6         | 4          | 5       |
 | Old Lion's Court     | 4          | 6           | 5         | 4          | 5       |
 

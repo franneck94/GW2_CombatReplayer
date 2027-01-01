@@ -213,6 +213,68 @@ const MODELS: Record<string, WeaponModel> = {
       [0x1a1a26, 0.1, () => join(rod(0.015, 0.016, 0.26, 8).translate(0, -0.035, 0), ...Array.from({ length: 7 }, (_, index) => ring(0.0155, 0.0035).rotateX(Math.PI / 2 + (index % 2 ? 0.45 : -0.45)).translate(0, -0.14 + index * 0.035, 0)))],
     ],
   },
+  /* that of Minister Li: a long curved blade that glows, a firing block above a round guard, and a long wound grip */
+  Gunsaber: {
+    hold: "grip",
+    dyed: [
+      [0x4e86aa, 0.5, () => join(turned([[0.02, 0.125], [0.1, 0.13], [0.108, 0.142], [0.1, 0.154], [0.02, 0.156]], 18).scale(1, 1, 0.75), plate([[-0.028, 0.27], [0.03, 0.27], [0.024, 0.3], [-0.03, 0.31]], 0.05))],
+      [0x26364e, 0.55, () => join(box(0.06, 0.13, 0.055).translate(0.004, 0.215, 0), rod(0.02, 0.02, 0.2, 10).translate(0.046, 0.28, 0), box(0.03, 0.05, 0.062).translate(0.03, 0.2, 0), box(0.05, 0.055, 0.045).translate(0, -0.27, 0))],
+      [0x8a6a2c, 0.3, () => join(rod(0.016, 0.018, 0.36, 10).translate(0, -0.06, 0), ...Array.from({ length: 12 }, (_, index) => ring(0.0175, 0.004).rotateX(Math.PI / 2 + 0.2).translate(0, -0.22 + index * 0.027, 0)))],
+      [0x5a4038, 0.8, () => plate([[-0.03, 0.31], [-0.016, 0.31], [-0.012, 0.6], [-0.024, 0.9], [-0.062, 1.2], [-0.078, 1.2], [-0.046, 0.9], [-0.03, 0.6]], 0.008)],
+    ],
+    glow: () => plate([[-0.018, 0.31], [0.022, 0.31], [0.026, 0.6], [0.012, 0.9], [-0.03, 1.16], [-0.09, 1.29], [-0.064, 1.16], [-0.028, 0.9], [-0.014, 0.6]], 0.006),
+  },
+  /* one of the two of the Mindblade: curved green jade with a black back that has thorns */
+  Jadesaber: {
+    hold: "grip",
+    dyed: [
+      [0x17181c, 0.5, () => join(plate([[-0.03, 0.1], [-0.012, 0.1], [-0.012, 0.4], [-0.03, 0.7], [-0.068, 0.9], [-0.06, 0.7], [-0.04, 0.4]], 0.014), ...[0.2, 0.32, 0.44, 0.56, 0.68].map((y, index) => cone(0.016, 0.07, 4).rotateZ(1.1).translate(-0.05 - index * 0.005, y, 0)))],
+      [0xb08a3a, 0.75, () => join(ring(0.038, 0.01).rotateX(Math.PI / 2).translate(0, 0.085, 0), plate([[-0.05, 0.075], [0.05, 0.075], [0.07, 0.11], [0, 0.1], [-0.05, 0.12]], 0.02), ball(0.022, 1).translate(0, -0.12, 0))],
+      [0x241f22, 0.1, () => handle(0.2)],
+    ],
+    glow: () => plate([[-0.012, 0.1], [0.026, 0.1], [0.034, 0.4], [0.02, 0.7], [-0.03, 0.92], [-0.085, 1.0], [-0.05, 0.86], [-0.026, 0.7], [-0.01, 0.4]], 0.008),
+  },
+  /* that of the Enforcer: a long blade of green jade between black and gold */
+  Jadesword: {
+    hold: "grip",
+    dyed: [
+      [0x17181c, 0.5, () => join(plate([[-0.05, 0.17], [0.05, 0.17], [0.04, 0.42], [0.02, 0.56], [0, 0.44], [-0.02, 0.56], [-0.04, 0.42]], 0.03), plate([[-0.18, 0.12], [-0.05, 0.13], [0.05, 0.13], [0.18, 0.12], [0.21, 0.2], [0.08, 0.19], [-0.08, 0.19], [-0.21, 0.2]], 0.028))],
+      [0xb08a3a, 0.75, () => join(ball(0.036, 1).translate(0, -0.27, 0), ring(0.045, 0.012).translate(0, 0.16, 0), ...[-0.2, -0.06, 0.1].map((y) => ring(0.019, 0.006).rotateX(Math.PI / 2).translate(0, y, 0)), ...[-1, 1].map((side) => cone(0.02, 0.1, 5).rotateZ(-side * 0.5).translate(side * 0.21, 0.24, 0)))],
+      [0x241f22, 0.1, () => handle(0.44, -0.04)],
+    ],
+    glow: () => plate([[-0.036, 0.3], [0.036, 0.3], [0.05, 0.6], [0.044, 1.2], [0.062, 1.36], [0, 1.58], [-0.05, 1.3], [-0.044, 1.2], [-0.05, 0.6]], 0.012),
+  },
+  /* that of the Ritualist: two black dragons around a golden disc with a green stone, and a smaller disc at the lower end */
+  Dragonstaff: {
+    hold: "grip",
+    dyed: [
+      [0xc09a40, 0.75, () => join(
+        rod(0.115, 0.115, 0.036, 26).rotateX(Math.PI / 2).translate(0, 1.0, 0), ring(0.108, 0.014).translate(0, 1.0, 0), ring(0.066, 0.01).translate(0, 1.0, 0.02), ring(0.066, 0.01).translate(0, 1.0, -0.02), ...Array.from({ length: 14 }, (_, index) => cone(0.012, 0.03, 4).translate(0, 0.128, 0).rotateZ((index / 14) * Math.PI * 2).translate(0, 1.0, 0)),
+        turned([[0.02, 0.62], [0.045, 0.68], [0.03, 0.74], [0.05, 0.84], [0.03, 0.9]], 10), tube([[-0.03, 0.66, 0], [-0.09, 0.72, 0], [-0.12, 0.82, 0]], [0.02, 0.016, 0.003], 6), turned([[0.024, -0.5], [0.05, -0.56], [0.03, -0.7], [0.02, -0.72]], 10), ring(0.062, 0.016).translate(0, -0.79, 0), ...Array.from({ length: 10 }, (_, index) => cone(0.01, 0.026, 4).translate(0, 0.084, 0).rotateZ((index / 10) * Math.PI * 2).translate(0, -0.79, 0)),
+        ...Array.from({ length: 20 }, (_, index) => ring(0.021, 0.0035).rotateX(Math.PI / 2 + 0.5).translate(0, -0.44 + index * 0.054, 0)),
+      )],
+      [0x1a1b20, 0.55, () => join(
+        rod(0.019, 0.021, 1.3, 9).translate(0, 0.06, 0),
+        /* each of them winds halfway around the disc and looks away from it, with an open mouth and horns */
+        ...[1, -1].map((side) => join(
+          tube([[side * 0.02, 0.78, 0.03 * side], [side * 0.14, 0.84, 0.03 * side], [side * 0.19, 0.98, 0], [side * 0.13, 1.13, -0.02 * side], [side * 0.05, 1.2, 0], [side * 0.08, 1.28, 0], [side * 0.15, 1.3, 0]], [0.02, 0.032, 0.036, 0.034, 0.03, 0.032, 0.03], 7),
+          ball(0.04, 1).scale(1.3, 0.85, 0.8).translate(side * 0.17, 1.305, 0), plate([[0, 0], [0.085, 0.01], [0.09, -0.004], [0, -0.024]], 0.026).scale(side, 1, 1).translate(side * 0.19, 1.315, 0), plate([[0, 0], [0.07, -0.03], [0.064, -0.044], [-0.01, -0.02]], 0.022).scale(side, 1, 1).translate(side * 0.18, 1.285, 0),
+          ...[-1, 1].map((end) => tube([[side * 0.15, 1.33, end * 0.018], [side * 0.09, 1.37, end * 0.03], [side * 0.05, 1.42, end * 0.03]], [0.012, 0.009, 0.001], 5)), ...[0, 1, 2, 3].map((index) => cone(0.014, 0.05, 4).rotateZ(-side * (1.9 - index * 0.55)).translate(side * (0.2 - index * 0.022), 0.93 + index * 0.085, 0)),
+        )),
+      )],
+    ],
+    glow: () => join(...[1, -1].map((face) => ball(0.05, 2).scale(1, 1, 0.5).translate(0, 1.0, face * 0.016)), ball(0.04, 2).scale(1, 1, 0.6).translate(0, -0.79, 0), ...[1, -1].map((side) => ball(0.008, 1).translate(side * 0.18, 1.32, 0.03))),
+  },
+  /* that of the Sniper: dark red wood with golden ends, and a barrel of jade */
+  Jaderifle: {
+    hold: "aim",
+    dyed: [
+      [0x4a1a1a, 0.15, () => join(tube([[0, 0.05, 0.12], [0, 0.035, -0.06], [0, 0.0, -0.2], [0, -0.04, -0.38]], [0.028, 0.03, 0.038, 0.052], 8), box(0.042, 0.05, 0.4).translate(0, 0.035, 0.3))],
+      [0xb08a3a, 0.75, () => join(rod(0.056, 0.05, 0.04, 10).rotateX(Math.PI / 2 - 0.25).translate(0, -0.044, -0.4), rod(0.036, 0.028, 0.1, 12).rotateX(Math.PI / 2).translate(0, 0.085, 1.0), ...[0.3, 0.52, 0.74].map((z) => ring(0.027, 0.008).translate(0, 0.085, z)), rod(0.016, 0.016, 0.22, 10).rotateX(Math.PI / 2).translate(0, 0.15, 0.16), ...[0.08, 0.24].map((z) => box(0.014, 0.05, 0.02).translate(0, 0.125, z)))],
+      [0x202126, 0.5, () => join(box(0.046, 0.065, 0.24).translate(0, 0.07, 0.12), plate([[0, 0], [0.05, -0.02], [0.02, -0.06], [-0.04, -0.02]], 0.02).rotateY(Math.PI / 2).translate(0, 0.02, 0.62))],
+    ],
+    glow: () => rod(0.02, 0.022, 0.74, 10).rotateX(Math.PI / 2).translate(0, 0.085, 0.6),
+  },
   /* that of Artsariiv: a broad blade of dark red with teeth on its inner edge, on a bent pole */
   Bloodscythe: {
     hold: "grip",
@@ -302,7 +364,7 @@ MODELS.Trident = MODELS.Spear;
 MODELS.Speargun = MODELS.Rifle;
 
 /** The weapons where both hands are used */
-export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe", "Bloodscythe", "Dwarfstaff", "Stormspear"]);
+export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe", "Bloodscythe", "Dwarfstaff", "Stormspear", "Jadesword", "Dragonstaff", "Jaderifle"]);
 
 export function holdOf(weapon: string): Hold {
   return MODELS[weapon]?.hold ?? "grip";
