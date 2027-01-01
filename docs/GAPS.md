@@ -11,7 +11,6 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 ## Causes shared by many effects
 
 - **Areas on agents and turned areas:** `scripts/lib/elite-insights.mjs` sets `onAgent` and the turn only if the connector is written inside the decoration call. Decorations from helpers, casts and buffs are not extracted, radii that are multiplied by a scale come out as 0 or as a fixed size, and an effect without an entry of its own borrows that of another boss.
-- **Attacks of minions are hidden:** `replay/build/shapes.ts` counts every effect of an agent with a master as a player skill, so the setting for player skills hides it. The kind of the owner should decide.
 
 ## Mount Balrior
 
@@ -22,7 +21,7 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 ## Vloxx (CM and LCM)
 
 - **Stacks:** Ascension (80368) and Empowered (81002, 80608) are hidden, as `hud/buff-row.ts` drops buffs longer than an hour.
-- **False failure:** a "failed" circle (`#454b1b`) shows at every Ascension's Sacrifice.
+- **To check:** the circle of a failed Ascension's Sacrifice follows Elite Insights, but nobody failed it in our log.
 - **Orbs:** the Ascension orbs on the ground (44 gadgets of species 50542) are not shown.
 - **Warnings:** the half circles (`A5962B65`, 180°), the sword swings (`40EF37BF`, `B4868841`, `F2485AEE`) and the shock waves of the teleport (Annihilating Orb: 4 pulses to 1200; 1850 at the blue shields) are missing.
 - **Sizes:** the cone of Thousand Strikes is wrong, the areas of the ports of Slice Through Reality have no radius (220), and orbs and red circles are not to scale (180 to 240, 240, 200).
@@ -105,7 +104,6 @@ Cosmic Observatory (Dagda) and Temple of Febe (Cerus).
 
 ## Suggested order
 
-1. What misleads: the false failure circle at Vloxx, and the hidden attacks of minions.
-2. The shared cause in the extraction of effects, as it may settle many entries at once.
-3. Core mechanics of challenge modes: Vloxx stacks, the Aetherblade bomb puzzle (needs a log).
-4. The rest.
+1. The shared cause in the extraction of effects, as it may settle many entries at once.
+2. Core mechanics of challenge modes: Vloxx stacks, the Aetherblade bomb puzzle (needs a log).
+3. The rest.

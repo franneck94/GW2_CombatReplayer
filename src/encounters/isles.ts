@@ -2,11 +2,14 @@
 import type { EffectLook } from "../replay/build/shapes.ts";
 import type { OrbLook } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
+import { area } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const CURTAIN = { effect: "NexusOfEternityWorldpiercerLineBarrier", length: 365, height: 95, color: "#6a48ff" };
-/** The one who has to share a green circle is tied to Vloxx, half a second after it appeared. */
-const TETHER = { effect: "NexusOfEternityAscensionsSacrifice2PeopleGreenSelect", delay: 500, width: 46, color: "#1f7cff" };
+/** A green circle for two. Other attacks have the same explosion, so it only failed if that comes at its end and harms the chosen player. */
+const SACRIFICE = { effect: "NexusOfEternityAscensionsSacrifice2PeopleGreenSelect", explosion: "NexusOfEternityEternalReflectionAscensionsSacrificeExplosionAoE", skill: 81076, ascension: 80368, radius: 150, duration: 5000, tolerance: 50 };
+/** The one who has to share it is tied to Vloxx, half a second after it appeared. */
+const TETHER = { delay: 500, width: 46, color: "#1f7cff" };
 const SHIELD: EffectLook = { style: "sphere", color: "#3a16e0" };
 
 /*
@@ -31,8 +34,26 @@ function showPortOrbs({ events, replay, guidOf }: EncounterContext): void {
   }
 }
 
+function showSacrifices({ events, replay, actorOf, guidOf }: EncounterContext): void {
+  const [green, explosion] = [guidOf(SACRIFICE.effect), guidOf(SACRIFICE.explosion)];
+  for (const { guid, time, end: last, source, anchor } of events.effects) {
+    const [boss, player] = [actorOf(source), actorOf(anchor)];
+    if (guid !== green || !boss || !player) continue;
+    const end = last > time ? Math.min(last, time + SACRIFICE.duration) : time + SACRIFICE.duration;
+    replay.shapes.push(area({ size: [SACRIFICE.radius], start: time, end, color: "#008000", opacity: 0.2, anchor: player.id }));
+    replay.links.push({ kind: "braid", from: boss.id, to: player.id, start: time + TETHER.delay, end, color: TETHER.color, width: TETHER.width });
+
+    const isAtEnd = (moment: number) => Math.abs(moment - end) < SACRIFICE.tolerance;
+    const ascension = player.buffs.find(({ buff }) => buff === SACRIFICE.ascension);
+    const losesAscension = ascension?.times.some((moment, index) => isAtEnd(moment) && ascension.stacks[index] < (ascension.stacks[index - 1] ?? 0));
+    const isHarmed = losesAscension || events.hits.some((hit) => hit.skill === SACRIFICE.skill && hit.target === anchor && hit.amount > 0 && isAtEnd(hit.time));
+    const failure = isHarmed && events.effects.find((effect) => effect.guid === explosion && effect.source === source && isAtEnd(effect.time));
+    if (failure) replay.shapes.push(area({ size: [SACRIFICE.radius], start: failure.time, end: Math.max(failure.end, failure.time + 1), color: "#454b1b", opacity: 0.4, point: failure.point }));
+  }
+}
+
 export const vloxx: EncounterModule = {
-  effects: [CURTAIN.effect],
+  effects: [CURTAIN.effect, SACRIFICE.effect],
   looks: {
     NexusOfEternityCosmicChargeTrailAndProbabilityDistributionAoE: { style: "cosmos", color: "#141c6c", isScaled: true },
     NexusOfEternityWorldpiercerIndicator: { style: "energy", color: "#ff1f34", opacity: 0.75 },
@@ -46,10 +67,11 @@ export const vloxx: EncounterModule = {
   adjust(context) {
     const { events, replay, actorOf, guidOf } = context;
     showPortOrbs(context);
-    const [curtain, tether] = [guidOf(CURTAIN.effect), guidOf(TETHER.effect)];
+    showSacrifices(context);
+    const curtain = guidOf(CURTAIN.effect);
     const place = { x: 0, y: 0, z: 0 };
-    for (const { guid, time, end, point: [x, y], rotation, source, anchor } of events.effects) {
-      const [boss, player] = [actorOf(source), actorOf(anchor)];
+    for (const { guid, time, end, point: [x, y], rotation, source } of events.effects) {
+      const boss = actorOf(source);
       if (guid === curtain && boss) {
         /* the effect is a bit below the ground */
         positionAt(boss.path, time, place);
@@ -57,7 +79,6 @@ export const vloxx: EncounterModule = {
         const [reachX, reachY] = [(Math.cos(rotation) * CURTAIN.length) / 2, (Math.sin(rotation) * CURTAIN.length) / 2];
         replay.links.push({ kind: "curtain", from: [x - reachX, y - reachY, z], to: [x + reachX, y + reachY, z], start: time, end, color: CURTAIN.color, width: CURTAIN.height });
       }
-      if (guid === tether && boss && player) replay.links.push({ kind: "braid", from: boss.id, to: player.id, start: time + TETHER.delay, end, color: TETHER.color, width: TETHER.width });
     }
     replay.links.sort((a, b) => a.start - b.start);
   },
