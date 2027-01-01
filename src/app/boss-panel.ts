@@ -92,6 +92,8 @@ export class BossPanel {
   private logs: StatisticsLog[] = [];
   private hidesFailed = false;
   private reading = "";
+  /** The log from the command line, which is set against the others */
+  private given: Pick<StatisticsLog, "path" | "detail"> | undefined;
   private readonly modes = element(".boss-modes");
   private readonly back = element("button.boss-back", "← All bosses");
 
@@ -182,7 +184,8 @@ export class BossPanel {
   }
 
   /** `logs` are those of the chosen boss that were read so far, `reading` says if there are more */
-  show(logs: StatisticsLog[], reading: string, hidesFailed: boolean): void {
+  show(logs: StatisticsLog[], reading: string, hidesFailed: boolean, given?: Pick<StatisticsLog, "path" | "detail">): void {
+    this.given = given;
     this.hidesFailed = hidesFailed;
     this.logs = logs;
     this.reading = reading;
@@ -239,11 +242,16 @@ export class BossPanel {
     const { kills, failures, best, median, average } = durationsOf(logs);
     const spread = boxOf(logs.filter(({ detail }) => detail.isKill).map(({ detail }) => detail.length));
     const times: [string, number | undefined, string?][] = [["Best kill", best, "var(--gold)"], ["Median kill", median], ["Average kill", average], ["Slowest kill", spread?.max]];
+    /* times of another mode do not compare */
+    const given = isAll || this.given?.detail.mode === this.mode ? this.given?.detail : undefined;
+    const givenLabel = given?.isKill ? "This kill" : "This try";
+    if (given) times.unshift([givenLabel, given.length, "var(--text)"]);
     const longest = Math.max(...times.map(([, time]) => time ?? 0));
     const byLength = logs.filter(({ detail }) => detail.isKill).sort((a, b) => a.detail.length - b.detail.length);
     /* the median can lie between two kills, then the nearer or faster one is opened */
     const offMedian = ({ detail }: StatisticsLog) => Math.abs(detail.length - median!);
     const opened: Record<string, string | undefined> = {
+      [givenLabel]: this.given?.path,
       "Best kill": byLength[0]?.path,
       "Median kill": byLength.toSorted((a, b) => offMedian(a) - offMedian(b))[0]?.path,
       "Slowest kill": byLength.at(-1)?.path,
@@ -255,12 +263,21 @@ export class BossPanel {
       if (!path) return [row];
       const button = element("button.boss-open", ...row.childNodes);
       button.className += " boss-bar-row";
-      button.title = "Watch the replay of this kill";
+      button.title = "Watch this replay";
       button.onclick = () => this.onOpen(path);
       return [button];
     }));
 
-    if (spread) duration.append(element(".boss-spread", element("small", "Spread of the kills"), boxPlot(spread, spread.max, formatTime), element(".boss-axis", element("span", "0:00"), element("span", formatTime(spread.max)))));
+    if (spread) {
+      const scale = Math.max(spread.max, given?.isKill ? given.length : 0);
+      const plot = boxPlot(spread, scale, formatTime);
+      if (given?.isKill) {
+        const marker = element("i.given");
+        marker.style.left = `${(given.length / scale) * 100}%`;
+        plot.append(marker);
+      }
+      duration.append(element(".boss-spread", element("small", "Spread of the kills"), plot, element(".boss-axis", element("span", "0:00"), element("span", formatTime(scale)))));
+    }
 
     const rate = kills / logs.length;
     const ring = element(".boss-ring", element("b", `${Math.round(rate * 100)}%`), element("small", "success rate"));

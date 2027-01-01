@@ -10,7 +10,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
-- **Command line:** one log, also by double click, opens the page of its boss with the log marked, not the replay.
+- **Command line:** one log, also by double click, opens the page of its boss, not the replay. The list has only that log, and its time stands next to your other kills.
 
 ## 0.9.0
 
