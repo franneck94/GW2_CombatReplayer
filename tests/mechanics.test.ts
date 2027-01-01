@@ -92,6 +92,20 @@ describe("mechanics", () => {
     expect(counted(buildReplay(log.read())).Shackles).toEqual([[2000, 0], [2000, 1], [20_000, 0], [20_000, 1]]);
   });
 
+  it("tells apart the greens of Samarog that were done and those that were failed", () => {
+    const greens = (time: number) => [gain(PLAYER, 37966, time, 6000), gain(OTHER, 38247, time, 6000)];
+    /* the first pair stands together, while the circle hits the other one of the second pair */
+    const log = fight(17188, 0).event(...greens(2000), ...greens(12_000), hit(OTHER, 38260, 18_000));
+    const { "Big\ngreen": large, "Small\ngreen": small, "Failed\ngreen": failed } = counted(buildReplay(log.read()));
+    expect([large, small, failed]).toEqual([[[8000, 0]], [[8000, 1]], [[18_000, 0], [18_000, 1]]]);
+  });
+
+  it("counts the red tether of Qadim the Peerless only when it comes from another player", () => {
+    const tether = (source: number, time: number) => ({ ...gain(OTHER, 56118, time, 3000), source });
+    const log = fight(22000, 0).event(tether(BOSS, 2000), tether(PLAYER, 9000), tether(PLAYER, 10_000));
+    expect(counted(buildReplay(log.read())).Tether).toEqual([[9000, 1]]);
+  });
+
   it("has nothing to count in a fight without such mechanics", () => {
     expect(buildReplay(fight(16199, 0).read()).mechanics).toBeUndefined();
   });

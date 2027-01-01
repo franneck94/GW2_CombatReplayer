@@ -17,6 +17,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Boss overview:** the numbers can be of all time or only of the current patch.
 - **Filters:** the button is filled in gold and names what is filtered, and the boss overview says so too.
 - **Dhuum:** at 10 % the golden dome of Desmina stands in the middle.
+- **Mechanics:** at Samarog, the large and small green circles that were done and those that were failed. At Qadim the Peerless, the red tether caught from another player, and hits by magma and lightning.
 - **Wingman:** an uploaded log has a **Send to Wingman** button, which adds it to gw2wingman.
 - **Greer:** he, his helpers, the Proto-Greerlings and the Empowering Beasts move like in the game for each of their attacks, with the whole body and with legs that bend. Hits, landings and orbs come at the right moment.
 - **Ura:** she and the fumarollers move like in the game for their attacks: slams, jumps, the dive and the climb back out, raised arms and the rolling Mantle Grinder.

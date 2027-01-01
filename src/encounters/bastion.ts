@@ -89,8 +89,8 @@ const HELPERS = [{ species: 17208, fixate: 38223, color: "#5ab4ff" }, { species:
 const BOLT = { species: 17208, skill: 38314, earliest: 500, latest: 800, effect: "75283D5568D5AF4891C9E46335096684", radius: 300, flash: 500 };
 
 /** One has to bring somebody to the other one. */
-const BETRAYALS = [{ buff: 37966, radius: 300, color: "#2fd45a" }, { buff: 38247, radius: 80, color: "#8dff3a" }];
-const BETRAYAL_DURATION = 6000;
+export const BETRAYALS = [{ buff: 37966, radius: 300, color: "#2fd45a" }, { buff: 38247, radius: 80, color: "#8dff3a" }];
+export const BETRAYAL_DURATION = 6000;
 
 /**
  * Challenge mode: at fixed times four tiles turn blue, and whoever does not stand on one when they explode dies.

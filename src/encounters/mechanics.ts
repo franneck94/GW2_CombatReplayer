@@ -7,6 +7,7 @@ import type { Agent } from "../replay/build/agents.ts";
 import type { RawHit } from "../replay/build/events.ts";
 import { HitKind, LifeState, type Actor, type Control, type Highlight, type Mechanic } from "../replay/model.ts";
 import { bossHealthAt, indexAt, positionAt, valueAt } from "../replay/tracks.ts";
+import { BETRAYAL_DURATION, BETRAYALS } from "./bastion.ts";
 import { greensOf } from "./cairn.ts";
 import { ANNIHILATE } from "./deimos.ts";
 import { SHACKLES } from "./hall-of-chains.ts";
@@ -264,6 +265,34 @@ const SHOCKWAVE = 37996;
 /** Prisoner Sweep and Bludgeon, the two swings of his spear */
 const SPEAR_SWINGS = [38168, 38305];
 
+/** A green circle hits only others when its two players stood together (37851), and them too when they did not (38260). */
+const BETRAYAL_HITS = [37851, 38260];
+
+/** The two players of each pair of green circles, the one with the large circle first, and whether they stood together */
+function betrayals({ events, replay, actorOf }: EncounterContext): { end: number; pair: Actor[]; isFailed: boolean }[] {
+  const [large, small] = BETRAYALS.map(({ buff }) => events.buffApplies.filter((apply) => apply.buff === buff));
+  return large.flatMap(({ time, target }) => {
+    const other = small.find((apply) => Math.abs(apply.time - time) < 100);
+    const pair = [actorOf(target), actorOf(other?.target)];
+    const end = time + BETRAYAL_DURATION;
+    if (!pair.every(isPlayer) || end > replay.end) return [];
+    /* also one that was evaded or blocked shows that they were apart */
+    const isFailed = events.hits.some((hit) => BETRAYAL_HITS.includes(hit.skill) && Math.abs(hit.time - end) < 500 && pair.some((one) => one === actorOf(hit.target)));
+    return [{ end, pair, isFailed }];
+  });
+}
+
+/** Whoever had the circle of this size, if the two stood together. One who died before did neither. */
+const greenDone = (size: number): Rule => (context) =>
+  context.events.isSummary
+    ? undefined
+    : betrayals(context).flatMap(({ end, pair, isFailed }) =>
+        !isFailed && pair.every(({ life }) => valueAt(life, end, LifeState.Alive) !== LifeState.Dead) ? [{ time: end, player: pair[size].id, amount: 1 }] : [],
+      );
+
+const greenFailed: Rule = (context) =>
+  context.events.isSummary ? undefined : betrayals(context).flatMap(({ end, pair, isFailed }) => (isFailed ? pair.map(({ id }) => ({ time: end, player: id, amount: 1 })) : []));
+
 /* ---------------------------------------------------------------- Greer */
 
 /** The hit of the wave that goes out after each stomp of Greer. It takes boons away. */
@@ -408,7 +437,7 @@ const egged: Rule = ({ events, replay }) => {
   return eggs.flatMap((egg) => replay.actors.filter(isPlayer).filter((player) => player.path === egg.path).map((player) => ({ time: egg.start, player: player.id, amount: 1 })));
 };
 
-/* ---------------------------------------------------------------- Qadim the Peerless, the last three only in challenge mode */
+/* ---------------------------------------------------------------- Qadim the Peerless, the first three only in challenge mode */
 
 const PEERLESS = 22000;
 /** He aims at a player with an arrow, three times in a row. */
@@ -440,6 +469,23 @@ const broughtOrbs: Rule = ({ events, actorOf }) => {
     const player = buff === REBELLIOUS_POWER ? actorOf(source) : undefined;
     return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
   });
+};
+
+/** The red tether, which jumps from one player to the next. Qadim choosing somebody is no mistake, so it does not count. */
+const SAPPING_SURGE = 56118;
+/** Magma Field, Small Magma Field and the magma of a pylon. No log so far has a hit of the small one. */
+const MAGMA_FIELDS = [56180, 56378, 56541];
+/** Rain of Chaos, the growing circles at a player, and Brandstorm, the small ones */
+const LIGHTNING_HITS = [56527, 56656];
+
+const caughtTether: Rule = ({ events, actorOf }) => {
+  if (events.isSummary) return undefined;
+  const found = events.buffApplies.flatMap(({ buff, time, source, target }) => {
+    const player = buff === SAPPING_SURGE && isPlayer(actorOf(source)) ? actorOf(target) : undefined;
+    return isPlayer(player) ? [{ time, player: player.id, amount: 1 }] : [];
+  });
+  /* it goes back and forth between those who stay near each other */
+  return once(found, 5000);
 };
 
 const aimedAt: Rule = ({ replay }) => {
@@ -572,6 +618,9 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Tank CC", title: "Jumped on while his defiance bar is up (Brutalize)", find: gained([38199]) },
     { name: "Waves", title: "Hit by a shock wave", find: hitBy([SHOCKWAVE], 500, landed) },
     { name: "Swings", title: "Hit by a swing of his spear (Prisoner Sweep, Bludgeon)", find: hitBy(SPEAR_SWINGS, 1000, landed) },
+    { name: "Big\ngreen", title: "Had the large green circle and stood together with the other one (Inevitable Betrayal)", find: greenDone(0) },
+    { name: "Small\ngreen", title: "Had the small green circle and stood together with the other one (Inevitable Betrayal)", find: greenDone(1) },
+    { name: "Failed\ngreen", title: "Had a green circle, and the two did not stand together (Inevitable Betrayal)", find: greenFailed },
   ],
   MursaatOverseer: [
     { name: "Claim", title: "Claimed a tile (Claim)", find: claimed },
@@ -602,6 +651,9 @@ const COLUMNS: Record<string, Column[] | undefined> = {
     { name: "Floated", title: "Floated above the platform while others brought orbs", find: floated },
     { name: "Golden\norbs", title: "Collected golden orbs for the floating player (Rebellious Power)", find: broughtOrbs },
     { name: "Arrow", title: "Aimed the arrow (Caustic Chaos)", find: aimedAt },
+    { name: "Tether", title: "Caught the red tether from another player (Sapping Surge)", find: caughtTether },
+    { name: "Magma", title: "Hit by magma on the ground", find: hitBy(MAGMA_FIELDS, 2000, landed) },
+    { name: "Lightning", title: "Hit by lightning (Rain of Chaos, Brandstorm)", find: hitBy(LIGHTNING_HITS, 1000, landed) },
   ],
   Sabir: [
     { name: "Key", title: "Used the special action key (Flash Discharge)", find: discharges },
