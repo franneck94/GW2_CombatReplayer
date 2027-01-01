@@ -32,6 +32,25 @@ interface Table {
 }
 type Guild = { name: string; tag: string };
 
+/** The API refuses after a few hundred guilds in a row, so it is asked again after a while. Undefined if the id stays. */
+export async function fetchGuild(id: string, wait = 10_000, tries = 6): Promise<Guild | undefined> {
+  for (let left = tries; left > 0; left--) {
+    try {
+      const response = await fetch(GUILD_API + id);
+      if (response.ok) {
+        const { name, tag } = (await response.json()) as Guild;
+        return { name, tag };
+      }
+      /* there is no such guild anymore */
+      if (response.status === 404) return undefined;
+    } catch {
+      /* a refusal can also arrive as a failed request */
+    }
+    if (left > 1) await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+  return undefined;
+}
+
 function duration(milliseconds: number): string {
   const seconds = Math.round(milliseconds / 1000);
   const two = (value: number) => String(value).padStart(2, "0");
@@ -208,16 +227,11 @@ export class StatisticsView {
       if (!id || this.guilds[id] || this.asked.has(id)) continue;
       this.asked.add(id);
       this.asking = this.asking.then(async () => {
-        try {
-          const response = await fetch(GUILD_API + id);
-          if (!response.ok) return;
-          const { name, tag } = (await response.json()) as Guild;
-          this.guilds[id] = { name, tag };
-          localStorage.setItem(GUILD_STORE, JSON.stringify(this.guilds));
-          if (this.tab === "Guilds" && !this.root.hidden) this.draw();
-        } catch {
-          /* then the id stays */
-        }
+        const guild = await fetchGuild(id);
+        if (!guild) return;
+        this.guilds[id] = guild;
+        localStorage.setItem(GUILD_STORE, JSON.stringify(this.guilds));
+        if (this.tab === "Guilds" && !this.root.hidden) this.draw();
       });
     }
   }

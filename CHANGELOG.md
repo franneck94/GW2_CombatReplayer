@@ -4,6 +4,10 @@ What changed for each version of the GW2 Combat Replayer.
 
 ## 0.10.0
 
+### Fixed
+
+- **Guilds:** names that the API refused at first are asked again, instead of staying as a code until the next start.
+
 ### Added
 
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
