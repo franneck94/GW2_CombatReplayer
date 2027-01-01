@@ -283,7 +283,7 @@ function effectsOf(events: Events, guid: string | undefined): (species: number, 
 }
 
 export const cerus: EncounterModule = {
-  effects: ["EparchRedCircle"],
+  effects: ["EparchRedCircle", "TempleOfFebeEnviousGazeIndicator"],
   /* from him to whoever leaves a shadow behind */
   links: [{ buffs: MALICIOUS_INTENT, kind: "lightning", color: "#ff4a78", width: 30 }],
   looks: {

@@ -176,8 +176,11 @@ function removeDefeated(replay: Replay): void {
   replay.highlights?.sort((a, b) => a.start - b.start);
 }
 
+/** endOfDragons.kaineng draws it together with the beam. */
+const JADE_CANNON_WARNING = "C047F635A01A4441945CD0EB85AD3D2C";
+
 export const kainengOverlook: EncounterModule = {
-  effects: endOfDragons.kaineng.effects,
+  effects: [...endOfDragons.kaineng.effects, JADE_CANNON_WARNING],
 
   adjust(context) {
     const { events, replay } = context;

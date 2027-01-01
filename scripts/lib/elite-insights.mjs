@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { blockAfter, findCalls, splitArguments, stripComments } from "./csharp.mjs";
+import { blockAfter, findCalls, findClosing, splitArguments, stripComments } from "./csharp.mjs";
 
 const PARSER_FOLDER = "GW2EI.Library/GW2EI.Services/GW2EIEvtcParser";
 const LATEST_BUILD = Number.MAX_SAFE_INTEGER;
@@ -193,94 +193,200 @@ function readInstantCasts(sources, constants) {
 /* Written with a helper function in Elite Insights, so they are listed here. */
 const DEIMOS_OILS = Object.fromEntries([200, 300, 400, 500, 600, 700, 800, 900, 1000].map((radius) => [`DeimosRapidDecay${radius}Radius`, radius]));
 
-function readShape({ name, args, chain }, constants, number, before) {
+/** The value that a variable got last before the end of the text, and the text before that. Unknown if it depends on a condition. */
+function findValue(name, before) {
+  const match = [...before.matchAll(new RegExp(`(?<=[\\w>)\\]?] |[;{}]\\s*)${name} = ([^;]+);`, "g"))].at(-1);
+  if (!match) return undefined;
+  const isInClosedBlock = findClosing(`{${before.slice(match.index + match[0].length)}`, 0) <= before.length - match.index - match[0].length;
+  return isInClosedBlock ? { value: "unknown", before: "" } : { value: match[1], before: before.slice(0, match.index) };
+}
+
+/** Follows variables back to what they were set to, because connectors and angles are often kept in one. */
+function resolve(expression, before) {
+  const name = /^(?:new AngleConnector\()?([a-z]\w*)\)?$/.exec(expression?.trim() ?? "")?.[1];
+  const found = name && findValue(name, before);
+  return found ? resolve(found.value, found.before) : expression;
+}
+
+/** Puts the values of variables into a calculation. */
+function expand(expression, before) {
+  return expression
+    .replace(/\((?:u?int|u?long|float|double)\)/g, "")
+    .replace(/(?<![\w.])[A-Za-z]\w*(?!\w|\s*[.(])/g, (name) => {
+      const found = findValue(name, before);
+      return found ? `(${expand(found.value, found.before)})` : name;
+    });
+}
+
+/** A number or a simple calculation. An effect that is scaled counts as one of the scale 1. */
+function calculate(expression, before) {
+  const plain = expand(expression ?? "", before).replace(/\b\w+\.Scale\b/g, "1").replace(/(\d)[fFuUlLdD]+\b/g, "$1");
+  return /\d/.test(plain) && /^[\d.\s+*/()-]+$/.test(plain) ? Function(`return ${plain}`)() : undefined;
+}
+
+/** Null if it depends on something that is not known here, like whether the players succeeded */
+function readColor(expression, constants, before) {
+  const text = resolve(expression, before);
+  const choice = /^(\w+) \? (.+) : (.+)$/.exec(text ?? "");
+  if (!choice) return constants.color(text);
+  const condition = resolve(choice[1], before);
+  return /^(?:true|false)$/.test(condition) ? readColor(choice[condition === "true" ? 2 : 3], constants, before) : null;
+}
+
+function readShape({ name, args, chain }, constants, before) {
   const kind = name.replace("new ", "").replace("Decoration", "");
   const sizes = { Circle: 1, Doughnut: 2, Pie: 2, Rectangle: 2 }[kind];
   if (!sizes) return undefined;
   /* the sizes are followed by the lifespan, circles can also have a hole */
   const values = [];
   for (const arg of args) {
-    const value = number(arg);
+    const value = calculate(arg, before);
     if (value === undefined) break;
     values.push(value);
   }
-  if (values.length < sizes) return undefined;
-  const [color, opacity] = args.slice(values.length + 1);
+  /* a size of 0 is only set later, depending on something else */
+  if (values.length < sizes || !values[sizes - 1] || (kind !== "Doughnut" && !values[0])) return undefined;
+  const [lifespan, color, opacity] = args.slice(values.length);
+  /* a warning before an effect that only comes with the hit */
+  const earlier = /^\(\w+\.Time - ([^,]+), (?:Math\.Min\()?\w+\.Time\b/.exec(resolve(lifespan, before) ?? "");
+  const lead = earlier ? calculate(earlier[1], before) : undefined;
+  const knownColor = readColor(color, constants, before);
+  if ((earlier && !lead) || knownColor === null) return undefined;
+  const connector = resolve(args.at(-1), before);
+  const placement = readPlacement(connector, chain, before);
+  const isTurned = chain.some((call) => call.name === "UsingRotationConnector");
+  if (isTurned && placement.turn === undefined && placement.heading === undefined && (kind === "Pie" || kind === "Rectangle")) return undefined;
   return {
     shape: kind.toLowerCase(),
     size: values.slice(0, 2),
-    color: constants.color(color) ?? "#fa7800",
-    opacity: Number(opacity) || 0.2,
+    color: knownColor ?? "#fa7800",
+    opacity: calculate(opacity, before) || 0.2,
     outline: chain.some((call) => call.name === "UsingFilled" && call.args[0] === "false") || undefined,
     grows: chain.some((call) => call.name === "UsingGrowingEnd") || undefined,
-    ...readPlacement(args.at(-1), chain, number, before),
+    before: lead,
+    onAgent: /AgentConnector/.test(connector) || undefined,
+    scaled: /\.Scale\b/.test(expand(args[0], before)) || undefined,
+    ...placement,
   };
-}
-
-/** Follows variables back to what they were set to, because connectors and angles are often kept in one. */
-function resolve(expression, before) {
-  const name = /^(?:new AngleConnector\()?([a-z]\w*)\)?$/.exec(expression ?? "")?.[1];
-  const value = name && [...before.matchAll(new RegExp(`\\b(?:var|float|AngleConnector) ${name} = ([^;]+);`, "g"))].at(-1)?.[1];
-  return value ? resolve(value, before) : expression;
 }
 
 /** How the shape is turned and moved relative to the effect. The text before it has its variables. */
-function readPlacement(connector, chain, number, before) {
+function readPlacement(connector, chain, before) {
   const angle = resolve(chain.find((call) => call.name === "UsingRotationConnector")?.args[0], before);
   const turn = /Rotation\.Z\s*(?:([+-])\s*(\d+))?/.exec(angle ?? "");
+  const fixed = calculate(/^new AngleConnector\((.+)\)$/.exec(angle ?? "")?.[1], before);
+  const facing = /^(?:new AngleConnector\(facing\w*\.Value\)|facing\w*\.Value|new AgentFacingConnector\([\w.]+(?:, (-?\d+), [\w.]+AddToMaster)?\))$/.exec(angle ?? "");
   const [offset] = findCalls(connector, /WithOffset/);
-  const values = offset && splitArguments(offset.args[0].replace(/^new(?: Vector3)?\(|\)$/g, "")).map((value) => number(value.replace(/^-/, "")) * (value.startsWith("-") ? -1 : 1));
+  const place = resolve(offset?.args[0], before) ?? "";
+  const along = /^(.+) \* Vector3\.Unit([XY])$/.exec(place);
+  const parts = along ? (along[2] === "X" ? [along[1], "0"] : ["0", along[1]]) : splitArguments(place.replace(/^new(?: Vector3)?\(|\)$/g, "")).slice(0, 2);
+  const [forward, down] = parts.map((value) => calculate(value, before));
   return {
-    turn: turn ? Number(`${turn[1] ?? "+"}${turn[2] ?? 0}`) : undefined,
-    offset: values?.slice(0, 2).every(Number.isFinite) ? values.slice(0, 2) : undefined,
+    turn: turn ? Number(`${turn[1] ?? "+"}${turn[2] ?? 0}`) : facing?.[1] && Number(facing[1]),
+    heading: facing ? "facing" : fixed,
+    /* on its canvas y goes down, unless it is told to turn it */
+    offset: Number.isFinite(forward) && Number.isFinite(down) ? [forward, down && (offset.args[2] === "true" ? down : -down)] : undefined,
   };
 }
 
-function readEffects(sources, constants) {
+/** Leaves only the case of this effect, where the size or the color depends on it. */
+function chooseCase(block, name) {
+  const start = block.search(/switch \(\w+\.GUIDEvent\.GUID\)/);
+  if (start < 0) return block;
+  const cases = blockAfter(block, start);
+  const body = new RegExp(`== EffectGUIDs\\.${name}:(?:\\s*case [^:]+:)*([^]*?)\\bbreak;`).exec(cases)?.[1] ?? "";
+  return block.slice(0, start) + body + block.slice(block.indexOf("{", start) + cases.length + 2);
+}
+
+/** Of a function that draws something else if an argument is 0 */
+function chooseBranch(body, values) {
+  const match = /if \((\w+) == 0\)\s*(?=\{)/.exec(body);
+  const value = match && values.get(match[1]);
+  if (!/^\d+$/.test(value ?? "")) return body;
+  const first = blockAfter(body, match.index);
+  const rest = body.slice(body.indexOf("{", match.index) + first.length + 2);
+  const second = /^\s*else\s*\{/.test(rest) ? blockAfter(rest, 0) : "";
+  const after = second ? rest.slice(rest.indexOf("{") + second.length + 2) : rest;
+  return body.slice(0, match.index) + (Number(value) === 0 ? first : second) + after;
+}
+
+/** The functions that draw areas, by name */
+function readHelpers(text) {
+  const helpers = new Map();
+  for (const { name, args, end } of findCalls(text, /\bvoid Add\w+/)) {
+    const body = blockAfter(text, end);
+    if (/new (?:Circle|Doughnut|Pie|Rectangle)Decoration/.test(body)) helpers.set(name.replace("void ", ""), { names: args.map((arg) => /(\w+)(?: = .*)?$/.exec(arg)[1]), body });
+  }
+  return helpers;
+}
+
+/** Puts those functions in place of their calls, with the arguments as variables. */
+function inlineHelpers(text, shared) {
+  const helpers = new Map([...shared, ...readHelpers(text)]);
+  let result = "";
+  let last = 0;
+  for (const { name, args, start, end } of findCalls(text, /(?<!void )\bAdd\w+/)) {
+    const helper = helpers.get(name);
+    if (!helper || start < last) continue;
+    const variables = args.map((arg, index) => `var ${helper.names[index]} = ${arg};`).join(" ");
+    result += text.slice(last, start) + `{ ${variables} ${chooseBranch(helper.body, new Map(args.map((arg, index) => [helper.names[index], arg])))} }`;
+    last = end;
+  }
+  return result + text.slice(last);
+}
+
+/** What is drawn for an effect. The text around it has more variables. */
+function readLook(block, constants, around) {
+  const [lifespan] = findCalls(block, /\.Compute(?:Dynamic)?Lifespan\w*/);
+  const duration = lifespan && calculate(lifespan.args[1], around + block.slice(0, lifespan.start));
+  const shapes = [];
+  for (const call of findCalls(block, /new \w+Decoration/)) {
+    const shape = readShape(call, constants, around + block.slice(0, call.start));
+    if (!shape) continue;
+    const wrapper = block.slice(Math.max(0, call.start - 60), call.start);
+    const isGrown = /AddWithGrowing\($/.test(wrapper.trimEnd());
+    const variable = /var (\w+) = $/.exec(wrapper)?.[1];
+    shape.grows ||= isGrown || (variable && block.includes(`AddWithGrowing(${variable}`)) || undefined;
+    shapes.push(shape);
+  }
+  for (const { name, args, start } of findCalls(block, /Add(?:Circle|Doughnut|Rectangle)SkillDecoration/)) {
+    const before = around + block.slice(0, start);
+    const kind = /Add(\w+)Skill/.exec(name)[1].toLowerCase();
+    const first = /Connector/.test(resolve(args[4], before)) ? 6 : 5;
+    const size = args.slice(first, first + (kind === "circle" ? 1 : 2)).map((arg) => calculate(arg, before));
+    if (size.every((value) => value > 0)) shapes.push({ shape: kind, size, icon: constants.image(args.at(-1)), outline: true });
+  }
+  return { duration: duration && Math.round(duration), shapes };
+}
+
+export function readEffects(sources, constants) {
   const effects = {};
   for (const [name, guid] of constants.guids) effects[guid] ??= { name };
   for (const [name, radius] of Object.entries(DEIMOS_OILS)) {
-    effects[constants.guids.get(name)].skill = { duration: 1500, shapes: [{ shape: "circle", size: [radius], color: "#000000", opacity: 0.55, style: "oil" }] };
+    if (constants.guids.has(name)) effects[constants.guids.get(name)].skill = { duration: 1500, shapes: [{ shape: "circle", size: [radius], color: "#000000", opacity: 0.55, style: "oil" }] };
   }
 
-  for (const { path, text } of sources) {
+  /* of several bosses of one fractal */
+  const shared = new Map(sources.filter(({ path }) => /^LogLogic\/Fractals\/(?:FractalLogic|Nightmare\/Nightmare)\.cs$/.test(path)).flatMap(({ text }) => [...readHelpers(text)]));
+  for (const { path, text: source } of sources) {
     const isPlayerSkill = path.startsWith("EIData/ProfHelpers");
     if (!isPlayerSkill && !path.startsWith("LogLogic")) continue;
+    const text = isPlayerSkill ? source : inlineHelpers(source, shared);
+    const constantsOfClass = [...text.matchAll(/^ {4}[\w ]*\bconst \w+ \w+ = [^;]+;/gm)].join("\n");
     for (const query of findCalls(text, /TryGetEffectEvents\w+/)) {
-      const guids = [...query.args.join(",").matchAll(/EffectGUIDs\.(\w+)/g)].map((match) => constants.guids.get(match[1])).filter(Boolean);
+      /* the variables of the method around it */
+      const around = constantsOfClass + text.slice(text.lastIndexOf("\n    }", query.start) + 1, query.end);
+      const names = [...query.args.map((arg) => resolve(arg, around)).join(",").matchAll(/EffectGUIDs\.(\w+)/g)].map((match) => match[1]).filter((name) => constants.guids.has(name));
       const isCondition = /^\s*\)/.test(text.slice(query.end, query.end + 20));
-      if (guids.length === 0 || !isCondition) continue;
-      const block = blockAfter(text, query.end);
-
-      const locals = new Map([...block.matchAll(/\b(?:int|uint|long|float|const \w+|var) (\w+) = (-?[\d.]+)f?;/g)].map((match) => [match[1], Number(match[2])]));
-      const fields = new Map([...text.matchAll(/const \w+ (\w+) = (-?[\d.]+)f?;/g)].map((match) => [match[1], Number(match[2])]));
-      const number = (argument) => locals.get(argument) ?? fields.get(argument) ?? (/^-?[\d.]+f?$/.test(argument) ? Number.parseFloat(argument) : undefined);
-
-      const [lifespan] = findCalls(block, /\.Compute(?:Dynamic)?Lifespan\w*/);
-      const duration = number(lifespan?.args[1]);
-      const shapes = [];
-      for (const call of findCalls(block, /new \w+Decoration/)) {
-        const shape = readShape(call, constants, number, block.slice(0, call.start));
-        if (!shape) continue;
-        const wrapper = block.slice(Math.max(0, call.start - 60), call.start);
-        const isGrown = /AddWithGrowing\($/.test(wrapper.trimEnd());
-        const variable = /var (\w+) = $/.exec(wrapper)?.[1];
-        shape.grows ||= isGrown || (variable && block.includes(`AddWithGrowing(${variable}`)) || undefined;
-        if (/AgentConnector/.test(call.args.at(-1))) shape.onAgent = true;
-        shapes.push(shape);
-      }
-      for (const { name, args } of findCalls(block, /Add(?:Circle|Doughnut)SkillDecoration/)) {
-        const isCircle = name.includes("Circle");
-        const size = args.slice(5, isCircle ? 6 : 7).map(number);
-        if (size.some((value) => value === undefined)) continue;
-        shapes.push({ shape: isCircle ? "circle" : "doughnut", size, icon: constants.image(args.at(-1)), outline: true });
-      }
-      if (shapes.length === 0) continue;
+      if (!isCondition) continue;
       const encounter = path.split("/").at(-1).replace(".cs", "");
-      for (const guid of guids) {
+      for (const name of names) {
+        const look = readLook(chooseCase(blockAfter(text, query.end), name), constants, around);
+        const effect = effects[constants.guids.get(name)];
+        if (look.shapes.length === 0 || name in DEIMOS_OILS) continue;
         /* bosses can use the same effect with different sizes */
-        if (isPlayerSkill) effects[guid].skill ??= { duration, shapes };
-        else (effects[guid].encounters ??= {})[encounter] ??= { duration, shapes };
+        if (isPlayerSkill) effect.skill ??= look;
+        else (effect.encounters ??= {})[encounter] ??= look;
       }
     }
   }

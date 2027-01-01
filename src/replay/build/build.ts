@@ -7,7 +7,7 @@ import type { EncounterContext } from "../../encounters/types.ts";
 import type { RawLog } from "../../evtc/reader.ts";
 import { modeOf, type Mode } from "../mode.ts";
 import { DefianceState, LifeState, type Actor, type ActorRole, type Control, type Hits, type Message, type Replay, type Side } from "../model.ts";
-import { StepTrackBuilder, valueAt } from "../tracks.ts";
+import { facingAt, StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { buildBorders } from "./borders.ts";
 import { buildBoons } from "./boons.ts";
@@ -275,7 +275,11 @@ function assembleFight(events: Events, given: LogInfo): EncounterContext {
   };
   const ignoredEffects = new Set([...PORTAL_EFFECTS, ...HIDDEN_EFFECTS, ...(encounterModule?.effects ?? []).map((effect) => guidOf(effect) ?? effect)]);
   const looks = new Map(Object.entries(encounterModule?.looks ?? {}).map(([name, look]) => [guidOf(name) ?? name, look]));
-  const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks);
+  const facingOf = (agent: Agent | undefined, time: number) => {
+    const facing = actors[idOf(agent)]?.facing;
+    return facing?.times.length ? facingAt(facing, time, 0) : undefined;
+  };
+  const { shapes, sparks } = buildShapes(events, info?.key ?? "", idOf, colorOf, ignoredEffects, looks, facingOf);
   const hits = buildHits(events.hits, idOf);
   const bosses = findBosses(actors, hits, info, log.bossId);
   hideHelpers(actors, bosses);

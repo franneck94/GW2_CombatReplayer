@@ -12,6 +12,8 @@ const MAX_MISSILE_DURATION = 4000;
 /** Of those that fly slowly to a place */
 const MAX_FLIGHT = 15_000;
 const DEFAULT_MISSILE_SPEED = 1200;
+/** Until a boss looks where it attacks, as in Elite Insights */
+const TURNING = 300;
 
 const guidsByName = new Map(Object.entries(effects).map(([guid, info]) => [info!.name, guid]));
 
@@ -20,14 +22,12 @@ export function guidOf(name: string): string | undefined {
 }
 
 type IdOf = (agent: Agent | undefined) => number;
+type FacingOf = (agent: Agent | undefined, time: number) => number | undefined;
 
 const REFLECTIONS = new Set(["MesmerFeedback", "GuardianWallOfReflection", "GuardianSanctuary", "GuardianShieldOfTheAvenger"].map(guidOf));
 
 /** What is different from the usual shape of an effect, or from the first one if it has several */
-export interface EffectLook extends Partial<GroundShape> {
-  /** The known size is that of an effect with the scale 1. */
-  isScaled?: boolean;
-}
+export type EffectLook = Partial<GroundShape>;
 
 /** Skills of players that would be hard to see as a plain circle */
 const PLAYER_LOOKS = new Map<string, EffectLook>([[guidOf("MesmerFeedback")!, { style: "dome", color: "#c46bff", opacity: 0.4, isOutline: false }]]);
@@ -35,20 +35,24 @@ const PLAYER_LOOKS = new Map<string, EffectLook>([[guidOf("MesmerFeedback")!, { 
 function lookOf(info: EffectInfo | undefined, encounter: string, isPlayer: boolean) {
   if (!info) return undefined;
   const own = info.encounters?.[encounter] ?? info.skill;
-  /* the same effect at another boss is still better than nothing */
-  return own ?? (isPlayer ? undefined : Object.values(info.encounters ?? {})[0]);
+  if (own || isPlayer) return own;
+  /* the same effect at another boss is still better than nothing, but where it points and what comes after it may only be there */
+  const other = Object.values(info.encounters ?? {})[0];
+  return other && other.shapes[0].heading === undefined ? { ...other, shapes: other.shapes.slice(0, 1) } : undefined;
 }
 
-function toShape(effect: RawEffect, look: EffectShape, end: number, color: string, isPlayer: boolean, idOf: IdOf): GroundShape {
-  const rotation = effect.rotation + ((look.turn ?? 0) * Math.PI) / 180;
+function toShape(effect: RawEffect, look: EffectShape, end: number, color: string, isPlayer: boolean, idOf: IdOf, facingOf: FacingOf): GroundShape {
+  const facing = look.heading === "facing" ? facingOf(effect.anchor ?? effect.source, effect.time + TURNING) : look.heading && (look.heading * Math.PI) / 180;
+  const rotation = (facing ?? effect.rotation) + ((look.turn ?? 0) * Math.PI) / 180;
   const [x, y, z] = effect.point;
   const [forward, side] = look.offset ?? [0, 0];
-  const [radius, startRadius] = look.size;
+  const size = look.scaled ? look.size.map((value, index) => (look.shape === "pie" && index === 1 ? value : value * (effect.scale || 1))) : look.size;
+  const [radius, startRadius] = size;
   return {
     kind: look.shape,
-    ...(look.shape === "circle" ? { size: [radius], startRadius } : { size: look.size }),
-    start: effect.time,
-    end,
+    ...(look.shape === "circle" ? { size: [radius], startRadius } : { size }),
+    start: effect.time - (look.before ?? 0),
+    end: look.before ? effect.time : end,
     color: look.color ?? color,
     opacity: look.opacity ?? 0.5,
     isOutline: look.outline ?? false,
@@ -56,6 +60,7 @@ function toShape(effect: RawEffect, look: EffectShape, end: number, color: strin
     style: look.style,
     icon: look.icon,
     anchor: idOf(effect.anchor),
+    ...(effect.anchor && forward ? { ahead: forward } : {}),
     point: [x + forward * Math.cos(rotation) - side * Math.sin(rotation), y + forward * Math.sin(rotation) + side * Math.cos(rotation), z],
     rotation,
     isPlayerSkill: isPlayer,
@@ -70,7 +75,7 @@ function endOf(effect: RawEffect, known: number | undefined): number {
   return hasEnd ? Math.min(effect.end, effect.time + known) : effect.time + known;
 }
 
-export function buildShapes(events: Events, encounter: string, idOf: IdOf, colorOf: (agent: Agent | undefined) => string, ignored: Set<string>, looks: Map<string, EffectLook> = new Map()): { shapes: GroundShape[]; sparks: Sparks } {
+export function buildShapes(events: Events, encounter: string, idOf: IdOf, colorOf: (agent: Agent | undefined) => string, ignored: Set<string>, looks: Map<string, EffectLook>, facingOf: FacingOf): { shapes: GroundShape[]; sparks: Sparks } {
   const shapes: GroundShape[] = [];
   const glowing: RawEffect[] = [];
   for (const effect of events.effects) {
@@ -82,10 +87,9 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
       glowing.push(effect);
       continue;
     }
-    const { isScaled, ...own } = looks.get(effect.guid) ?? PLAYER_LOOKS.get(effect.guid) ?? {};
+    const own = looks.get(effect.guid) ?? PLAYER_LOOKS.get(effect.guid) ?? {};
     for (const [index, known] of look.shapes.entries()) {
-      const shape = toShape(effect, known, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf);
-      if (isScaled && effect.scale) shape.size = shape.size.map((size) => size * effect.scale!);
+      const shape = toShape(effect, known, endOf(effect, look.duration), colorOf(effect.source), isPlayer, idOf, facingOf);
       if (REFLECTIONS.has(effect.guid)) shape.isReflection = true;
       shapes.push(index === 0 ? { ...shape, ...own } : shape);
     }

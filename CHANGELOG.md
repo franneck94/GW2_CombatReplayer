@@ -9,6 +9,8 @@ What changed for each version of the GW2 Combat Replayer.
 - **Guilds:** names that the API refused at first are asked again, instead of staying as a code until the next start.
 - **Vloxx:** the circle of a failed green at Ascension's Sacrifice only shows if it really failed.
 - **Freezie, Harvest Temple, Greer, Ura and Eparch:** attack areas of the boss's helpers no longer count as skills of players. They stay when those are turned off, and the large ones show on the minimap.
+- **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
+- **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
 
 ### Added
 

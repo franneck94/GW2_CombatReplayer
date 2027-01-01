@@ -55,7 +55,7 @@ function showSacrifices({ events, replay, actorOf, guidOf }: EncounterContext): 
 export const vloxx: EncounterModule = {
   effects: [CURTAIN.effect, SACRIFICE.effect],
   looks: {
-    NexusOfEternityCosmicChargeTrailAndProbabilityDistributionAoE: { style: "cosmos", color: "#141c6c", isScaled: true },
+    NexusOfEternityCosmicChargeTrailAndProbabilityDistributionAoE: { style: "cosmos", color: "#141c6c" },
     NexusOfEternityWorldpiercerIndicator: { style: "energy", color: "#ff1f34", opacity: 0.75 },
     NexusOfEternityBlueShield: SHIELD,
     NexusOfEternityAnnihilatingOrbPostTeleportBlueShield: SHIELD,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { effects } from "../src/data/index.ts";
 import { StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
+import { guidOf } from "../src/replay/build/shapes.ts";
 import { PORTAL_EFFECTS } from "../src/replay/build/portals.ts";
 import { HitKind, Slot } from "../src/replay/model.ts";
 import { buffAt, valueAt } from "../src/replay/tracks.ts";
@@ -144,6 +145,14 @@ describe("effects", () => {
       .event(...[[boss, 71], [PLAYER, 72]].flatMap(([source, sourceInstance]) => [START, START + 900].map((time) => ({ time, state: StateChange.HealthPercent, source, target: 10_000, sourceInstance }))))
       .event(...[[helper, 71], [pet, 72]].map(([source, sourceMaster], id) => ({ time: START + 500 + id, state: StateChange.EffectGroundCreate, source, sourceMaster, skill: 1, shorts: [16, 12, -34, 5] as [number, ...number[]], id: id + 1 })));
     expect(buildReplay(log.read()).shapes.filter(({ style }) => style !== "border").map(({ isPlayerSkill }) => isPlayerSkill)).toEqual([false, true]);
+  });
+
+  it("grow with their scale, and start before an effect that only marks the hit", () => {
+    const [scaled, hitOnly] = ["NexusOfEternityVloxxEchoingBladeExcisionExtremisIndicator", "HarvestTempleZhaitanTailSlamImpact"].map((name) => guidOf(name)!);
+    const at = (skill: number) => ({ time: START + 5000, state: StateChange.EffectGroundCreate, source: BOSS, skill, id: skill, shorts: [16, 12, -34, 5] as [number, ...number[]], bytes: [58, Uint8Array.of(0xb8, 0x0b)] as [number, Uint8Array] });
+    const { shapes } = buildReplay(guardianLog().event(define(1, scaled), define(2, hitOnly), hit(10, 1), at(1), at(2)).read());
+    expect(shapes.find(({ kind }) => kind === "pie")).toMatchObject({ size: [600, 180], start: 5000 });
+    expect(shapes.find(({ size }) => size[0] === 620)).toMatchObject({ start: 2000, end: 5000 });
   });
 
   it("belong to the one who has it, and not to the one who made it", () => {

@@ -10,7 +10,8 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 
 ## Causes shared by many effects
 
-- **Areas on agents and turned areas:** `scripts/lib/elite-insights.mjs` sets `onAgent` and the turn only if the connector is written inside the decoration call. Decorations from helpers, casts and buffs are not extracted, radii that are multiplied by a scale come out as 0 or as a fixed size, and an effect without an entry of its own borrows that of another boss.
+- **Not read from Elite Insights:** areas that follow a cast or a buff instead of an effect, shock waves and rings (`AddShockwave`, `AddContrenticRings`), and sizes that depend on the skill or the mode. `scripts/lib/elite-insights.mjs` skips them, so their effects only glow.
+- **Borrowed areas:** an effect without an entry of its own takes the first area of another boss. Its size can be wrong, as bosses use the same effect in different sizes.
 
 ## Mount Balrior
 
@@ -23,18 +24,18 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 - **Stacks:** Ascension (80368) and Empowered (81002, 80608) are hidden, as `hud/buff-row.ts` drops buffs longer than an hour.
 - **To check:** the circle of a failed Ascension's Sacrifice follows Elite Insights, but nobody failed it in our log.
 - **Orbs:** the Ascension orbs on the ground (44 gadgets of species 50542) are not shown.
-- **Warnings:** the half circles (`A5962B65`, 180°), the sword swings (`40EF37BF`, `B4868841`, `F2485AEE`) and the shock waves of the teleport (Annihilating Orb: 4 pulses to 1200; 1850 at the blue shields) are missing.
-- **Sizes:** the cone of Thousand Strikes is wrong, the areas of the ports of Slice Through Reality have no radius (220), and orbs and red circles are not to scale (180 to 240, 240, 200).
+- **Warnings:** the sword swings (`40EF37BF`, `B4868841`, `F2485AEE`) and the shock waves of the teleport (Annihilating Orb: 4 pulses to 1200; 1850 at the blue shields) are missing.
+- **Sizes:** the areas of the ports of Slice Through Reality have no radius (220), and orbs and red circles are not to scale (180 to 240, 240, 200).
 - **Shield and fixation:** the blue shield needs a red ring during the Visions, and Fixation (34508) can hardly be seen.
 - **Minor:** the red ring of Cosmic Bulwark (`4CAB3D62`), and the final form with its enrage timer.
 - **To check:** whether the hitbox ring shows while he is invulnerable by buff 80608 (not in the list in `replay/build/borders.ts`).
 
 ## Strikes
 
-- **Aetherblade Hideout:** the bomb puzzle of the CM (buffs 67820, 67868, 67871, 67852, 67858, 67948; rectangles 2000 × 320); the Electric Blast circles (size 0); the Torment Wave shock wave (to 1200); Focused Destruction (green, r 165, likely missing); the line of Heartpiercer. Death beam phantoms are not checked.
+- **Aetherblade Hideout:** the bomb puzzle of the CM (buffs 67820, 67868, 67871, 67852, 67858, 67948; rectangles 2000 × 320); the Electric Blast circles (size 0); the Torment Wave shock wave (to 1200); the line of Heartpiercer. Death beam phantoms are not checked.
 - **Xunlai Jade Junkyard:** Death's Hand is r 380 in the CM, not 300; the Sanctuary Prisms are missing; Reanimated Antipathy has a body only; the stack of Power of the Void is not marked. Drop and pool of the CM are not checked.
-- **Kaineng Overlook:** the tether of the sniper ricochet; the numbers of Target Order; the size of Dragon Slash Wave (cone r 1200, 160°); the moving circle of Storm of Swords.
-- **Harvest Temple:** the greens of Share the Void (r 180) with success and failure; the sizes of Void Explosion and Influence of the Void.
+- **Kaineng Overlook:** the tether of the sniper ricochet; the numbers of Target Order; the moving circle of Storm of Swords.
+- **Harvest Temple:** the sizes of Void Explosion and Influence of the Void.
 - **Cosmic Observatory:** in the CM the tether of Purifying Light and Soul Feast; Rain of Comets is likely turned by 90°; the marks of Target Order and Lost Control.
 - **Temple of Febe (LCM):** the stacks of Empowered are only in the buff row. The permanent embodiments are not checked.
 
@@ -104,6 +105,6 @@ Cosmic Observatory (Dagda) and Temple of Febe (Cerus).
 
 ## Suggested order
 
-1. The shared cause in the extraction of effects, as it may settle many entries at once.
-2. Core mechanics of challenge modes: Vloxx stacks, the Aetherblade bomb puzzle (needs a log).
+1. Core mechanics of challenge modes: Vloxx stacks, the Aetherblade bomb puzzle (needs a log).
+2. Shock waves and rings, as they are missing at many bosses.
 3. The rest.

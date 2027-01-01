@@ -80,10 +80,16 @@ export interface EffectShape {
   outline?: boolean;
   grows?: boolean;
   onAgent?: boolean;
+  /** Its size is that of an effect with the scale 1. */
+  scaled?: boolean;
+  /** It is a warning that ends with the effect, and starts so many milliseconds before it. */
+  before?: number;
   icon?: string;
   style?: "oil";
   /** Degrees to add to the rotation of the effect */
   turn?: number;
+  /** Where it points instead: where its maker looks, or always the same way, in degrees */
+  heading?: "facing" | number;
   /** In the direction of the rotation */
   offset?: [number, number];
 }
