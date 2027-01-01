@@ -2,7 +2,7 @@
 import { PROFESSION_COLORS } from "../data/index.ts";
 import patches from "../data/patches.json" with { type: "json" };
 import { element } from "../hud/dom.ts";
-import { encountersOf, guildsOf, ownSpecsOf, patchesOf, playersOf, specializationsOf, type StatisticsLog } from "./statistics.ts";
+import { encountersOf, guildsOf, ownSpecsOf, patchesOf, playersOf, specializationsOf, type BoonRecords, type StatisticsLog } from "./statistics.ts";
 
 const GUILD_API = "https://api.guildwars2.com/v2/guild/";
 const GUILD_STORE = "guild-names";
@@ -76,7 +76,7 @@ export class StatisticsView {
   private readonly asked = new Set<string>();
   private asking = Promise.resolve();
 
-  constructor() {
+  constructor(private readonly boons: BoonRecords) {
     this.filter.type = "search";
     this.filter.oninput = () => this.draw();
     for (const kind of ["Encounters", "Specializations", "Patches"]) {
@@ -147,6 +147,7 @@ export class StatisticsView {
     });
     this.body.replaceChildren(
       element("table", element("thead", element("tr", ...head)), element("tbody", ...body)),
+      ...(name === "Players" ? [element("p.note", "The boon columns are of all fights that were ever read, also of deleted logs. The filters of the list do not change them.")] : []),
       ...(isTop ? [element("p.note", `The ${TOP_ROWS} of ${table.rows.length.toLocaleString()} ${name.toLowerCase()} in the most logs, search to find the others`)] : []),
       ...(rows.length > SHOWN_ROWS ? [element("p.note", `The first ${SHOWN_ROWS} of ${rows.length.toLocaleString()} rows`)] : []),
     );
@@ -179,7 +180,7 @@ export class StatisticsView {
       return {
         columns: [{ label: "Account name" }, { label: "Log count" }, { label: "Characters" }, { label: "Boon DPS logs" }, uptime("Boon DPS uptime"), { label: "Boon heal logs" }, uptime("Boon heal uptime")],
         sorted: 1,
-        rows: playersOf(this.logs).map(({ account, logs, characters, boonDps, boonHeal, isOwn }) => ({
+        rows: playersOf(this.logs, this.boons).map(({ account, logs, characters, boonDps, boonHeal, isOwn }) => ({
           cells: [account, logs, characters.size, boonDps.logs, boonDps.uptime ?? -1, boonHeal.logs, boonHeal.uptime ?? -1],
           text: textOf([account], characters),
           isOwn,

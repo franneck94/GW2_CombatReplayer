@@ -1,14 +1,17 @@
 /*
  * The mode, the length, the result and the players of the logs, for the list, its search and the statistics.
- * Each log has to be read for them, so what was read is kept in the browser. Only that is kept, and everything
- * else is added up from it when it is shown.
+ * Each log has to be read for them, so what was read is kept in the browser. Everything else is added up from
+ * it when it is shown, except the boon uptimes of the players, which are also kept by player.
  */
 import type { DetailAnswer, LogDetail, LogPlayer } from "./details-worker.ts";
 import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
+import { recordBoons, type BoonFight, type BoonRecords } from "./statistics.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
 const DATABASE = "log-details-11";
 const STORE = "logs";
+/* of its own and never renamed, as it has fights whose logs are gone */
+const BOON_DATABASE = "boon-players";
 /** How many logs are read at once */
 const READERS = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
 
@@ -22,6 +25,8 @@ export class LogDetails {
   private queue: [log: LocalLog, show: (detail: KnownDetail | null) => void][] = [];
   private readers = 0;
   private database: IDBDatabase | undefined;
+  private boonDatabase: IDBDatabase | undefined;
+  readonly boons: BoonRecords = new Map();
   /** Resolves once what was kept is loaded */
   readonly ready: Promise<void>;
 
@@ -39,7 +44,7 @@ export class LogDetails {
     this.queue = [];
   }
 
-  /** Deletes all that was kept, so that every log is read again */
+  /** Deletes what was kept of the logs, so that every log is read again. The boon records of the players stay. */
   forget(): void {
     this.queue = [];
     this.known.clear();
@@ -144,16 +149,38 @@ export class LogDetails {
   private keep(key: string, detail: KnownDetail | null): void {
     this.known.set(key, detail);
     this.database?.transaction(STORE, "readwrite").objectStore(STORE).put(detail, key);
+    if (detail) this.record(key, detail);
+  }
+
+  private record(key: string, detail: KnownDetail): void {
+    const changed = recordBoons(this.boons, detail, key);
+    if (!this.boonDatabase || changed.length === 0) return;
+    const store = this.boonDatabase.transaction(STORE, "readwrite").objectStore(STORE);
+    for (const account of changed) store.put(this.boons.get(account), account);
   }
 
   private async load(): Promise<void> {
-    const open = indexedDB.open(DATABASE);
-    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-    this.database = await done(open);
-    const store = this.database.transaction(STORE).objectStore(STORE);
-    const [keys, values] = await Promise.all([done(store.getAllKeys()), done(store.getAll())]);
-    keys.forEach((key, index) => this.known.set(String(key), values[index] as KnownDetail | null));
+    /* the records first, as writing one that was not loaded would lose its older fights */
+    const boons = await openStore(BOON_DATABASE);
+    for (const [account, fights] of await entriesOf(boons)) this.boons.set(account, fights as Map<string, BoonFight>);
+    this.boonDatabase = boons;
+    this.database = await openStore(DATABASE);
+    for (const [key, detail] of await entriesOf(this.database)) this.known.set(key, detail as KnownDetail | null);
+    /* logs that were read before there were records */
+    for (const [key, detail] of this.known) if (detail) this.record(key, detail);
   }
+}
+
+function openStore(name: string): Promise<IDBDatabase> {
+  const open = indexedDB.open(name);
+  open.onupgradeneeded = () => open.result.createObjectStore(STORE);
+  return done(open);
+}
+
+async function entriesOf(database: IDBDatabase): Promise<[key: string, value: unknown][]> {
+  const store = database.transaction(STORE).objectStore(STORE);
+  const [keys, values] = await Promise.all([done(store.getAllKeys()), done(store.getAll())]);
+  return keys.map((key, index) => [String(key), values[index]]);
 }
 
 function done<T>(request: IDBRequest<T>): Promise<T> {

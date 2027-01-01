@@ -155,7 +155,7 @@ export class OpenScreen {
   private hideFailed = true;
   private tab = TABS[0];
   private readonly tabs = element(".mode-filter.tabs");
-  private readonly statistics = new StatisticsView();
+  private readonly statistics = new StatisticsView(this.details.boons);
   private readonly filters = element(".log-filters");
   private readonly more = new LogFilters(() => this.showLogs());
   private refresh: number | undefined;
@@ -182,7 +182,7 @@ export class OpenScreen {
     this.rescan.title = "Delete what was read from the logs and read them all again";
     this.rescan.hidden = true;
     this.rescan.onclick = () => {
-      if (!confirm("Delete everything that was read from the logs and read them all again?\n\nThis can take a long time. Until it is done, numbers and results are incomplete. The log files themselves are not touched.")) return;
+      if (!confirm("Delete everything that was read from the logs and read them all again?\n\nThis can take a long time. Until it is done, numbers and results are incomplete. The log files themselves are not touched, and the boon uptimes of the players are kept.")) return;
       this.details.forget();
       this.showLogs();
     };

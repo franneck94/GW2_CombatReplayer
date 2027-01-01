@@ -19,27 +19,60 @@ function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
   return value;
 }
 
-export function playersOf(logs: StatisticsLog[]) {
-  /* `time` is that of the logs in this role, `given` the boon uptime times it, so that short tries count less */
-  const role = () => ({ logs: 0, time: 0, given: 0 });
-  const uptime = ({ logs, time, given }: ReturnType<typeof role>) => ({ logs, uptime: time ? given / time / 100 : undefined });
+/** A fight in which a player gave Quickness or Alacrity */
+export interface BoonFight {
+  /** Like `LogPlayer.boons` */
+  boons: number;
+  length: number;
+  isHealer: boolean;
+}
+
+/** By account and then by fight. Kept apart from the logs, so that it stays when they are deleted. */
+export type BoonRecords = Map<string, Map<string, BoonFight>>;
+
+/**
+ * Adds the boon players of a log to their records and returns the accounts whose record changed.
+ * A fight that is read again does not count twice. `file` tells apart the fights of logs without a time.
+ */
+export function recordBoons(records: BoonRecords, { bossId, startedAt, length, players }: KnownDetail, file: string): string[] {
+  const fight = `${bossId}|${startedAt || file}`;
+  const changed: string[] = [];
+  for (const { account, boons, isHealer } of players) {
+    if (!account || boons < BOON_ROLE) continue;
+    const fights = entry(records, account, () => new Map<string, BoonFight>());
+    const known = fights.get(fight);
+    if (known?.boons === boons && known.isHealer === isHealer && known.length === length) continue;
+    fights.set(fight, { boons, length, isHealer });
+    changed.push(account);
+  }
+  return changed;
+}
+
+/** The average over the time of the fights, so that short tries count less */
+function uptimeOf(fights: BoonFight[]) {
+  const time = fights.reduce((sum, { length }) => sum + length, 0);
+  const given = fights.reduce((sum, { boons, length }) => sum + boons * length, 0);
+  return { logs: fights.length, uptime: time ? given / time / 100 : undefined };
+}
+
+export function playersOf(logs: StatisticsLog[], records: BoonRecords) {
   /* who recorded any of the logs, also with other accounts */
   const recorders = new Set(logs.map(({ detail }) => detail.own?.account));
-  const players = new Map<string, { account: string; logs: number; characters: Set<string>; dps: ReturnType<typeof role>; heal: ReturnType<typeof role> }>();
+  const players = new Map<string, { account: string; logs: number; characters: Set<string> }>();
   for (const { detail } of logs) {
-    for (const { account, name, boons, isHealer } of detail.players) {
+    for (const { account, name } of detail.players) {
       if (!account) continue;
-      const player = entry(players, account, () => ({ account, logs: 0, characters: new Set<string>(), dps: role(), heal: role() }));
+      const player = entry(players, account, () => ({ account, logs: 0, characters: new Set<string>() }));
       player.logs++;
       player.characters.add(name);
-      if (boons < BOON_ROLE) continue;
-      const played = isHealer ? player.heal : player.dps;
-      played.logs++;
-      played.time += detail.length;
-      played.given += boons * detail.length;
     }
   }
-  return [...players.values()].map(({ dps, heal, ...player }) => ({ ...player, boonDps: uptime(dps), boonHeal: uptime(heal), isOwn: recorders.has(player.account) }));
+  return [...players.values()].map((player) => {
+    const fights = [...(records.get(player.account)?.values() ?? [])];
+    const boonDps = uptimeOf(fights.filter((fight) => !fight.isHealer));
+    const boonHeal = uptimeOf(fights.filter((fight) => fight.isHealer));
+    return { ...player, boonDps, boonHeal, isOwn: recorders.has(player.account) };
+  });
 }
 
 /** The guild with the id "" are those without one. */

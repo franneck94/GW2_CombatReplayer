@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { guildId } from "../src/app/details-worker.ts";
 
 const META = { startedAt: 0, gameBuild: 0, encounter: "Deimos", bossId: 17154 };
-import { boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, standingsOf, type StatisticsLog } from "../src/app/statistics.ts";
+import { boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, recordBoons, standingsOf, type BoonRecords, type StatisticsLog } from "../src/app/statistics.ts";
 
 const player = (account: string, name: string, guild = "") => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand", boons: 0, isHealer: false });
 const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { ...META, mode: "NM", isKill, length, players } });
@@ -11,7 +11,7 @@ describe("statistics", () => {
   const logs = [log(true, 100, [player("a.1", "Ann", "g"), player("b.2", "Bo", "g")]), log(false, 40, [player("a.1", "Amy"), player("", "Player 1")])];
 
   it("count each account once per log, without buyers", () => {
-    expect(playersOf(logs).map(({ account, logs, characters }) => [account, logs, characters.size])).toEqual([
+    expect(playersOf(logs, new Map()).map(({ account, logs, characters }) => [account, logs, characters.size])).toEqual([
       ["a.1", 2, 2],
       ["b.2", 1, 1],
     ]);
@@ -23,8 +23,15 @@ describe("statistics", () => {
 
   it("average the boon uptime by role, weighted by the length", () => {
     const boon = (boons: number, isHealer = false) => [{ ...player("a.1", "Ann"), boons, isHealer }];
-    const [found] = playersOf([log(true, 300, boon(40)), log(false, 100, boon(20)), log(true, 100, boon(80, true)), log(true, 100, boon(5, true))]);
-    expect(found).toMatchObject({ logs: 4, boonDps: { logs: 2, uptime: 0.35 }, boonHeal: { logs: 1, uptime: 0.8 } });
+    const fights = [log(true, 300, boon(40)), log(false, 100, boon(20)), log(true, 100, boon(80, true)), log(true, 100, boon(5, true))];
+    const records: BoonRecords = new Map();
+    const changed = fights.map(({ detail }, file) => recordBoons(records, detail, String(file)));
+    expect(changed).toEqual([["a.1"], ["a.1"], ["a.1"], []]);
+    /* read again, it does not count twice */
+    expect(recordBoons(records, fights[0].detail, "0")).toEqual([]);
+    /* only the last log is still there */
+    const [found] = playersOf(fights.slice(-1), records);
+    expect(found).toMatchObject({ logs: 1, boonDps: { logs: 2, uptime: 0.35 }, boonHeal: { logs: 1, uptime: 0.8 } });
   });
 
   it("add up successes and failures", () => {
