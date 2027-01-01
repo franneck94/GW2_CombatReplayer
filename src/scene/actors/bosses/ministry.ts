@@ -171,6 +171,13 @@ function curls(x: number, v: number): number {
   return Math.max(line(step(away * 3.1 - angle), 0.17, 0.08) * smooth(0.62, 0.54, away), line(up * turned + 0.38, 0.07, 0.04) * smooth(0.25, 0.4, Math.abs(side)));
 }
 
+/** Closes the sleeve at the shoulder, which comes out of the breastplate when an arm aims */
+const sleeveEnd = (shape: Build) => cloth(44, 6, (u, v) => {
+  const size = shape.arm(0.195);
+  const [, y, z] = onArm(shape, around(u), 0.195, v * (size + 0.018) - size);
+  return [0.195 - 0.05 * Math.sqrt(1 - v * v), y, z];
+}, ofArm, true);
+
 function clothesOf(style: Clothes): Skin[] {
   const { shape, armor, fingers } = style;
   const [coat, braid, sleeve, pants, weave, sash] = [style.coat, style.braid, style.sleeves, style.trousers, style.weave, style.sash].map(rgb);
@@ -233,7 +240,7 @@ function clothesOf(style: Clothes): Skin[] {
     { build: () => torso(plain, { from: BELLY_LOW, to: BELLY_HIGH, columns: 84, rows: 20, lift: 0.012 }), material: paintedWith(armor.belly) },
     { build: () => cloth(108, 30, (u, v) => { const angle = around(u); const y = mix(arch(angle), PLATE_HIGH, v); return onTorso(plain, angle, y, 0.03 - 0.014 * smooth(1.4, PLATE_HIGH, y) + 0.006 * bump(0, v, 1, 0.07)); }, ofTorso, true), material: paintedWith(armor.breast) },
     /* arms */
-    { build: () => merged(twice([arm(shape, { from: 0.15, to: 0.495, columns: 44, rows: 36, lift: (angle, x) => mix(0.01, 0.05, smooth(0.22, 0.41, x)) * smooth(0.497, 0.43, x) + 0.008 + 0.005 * Math.sin(angle * 7 + x * 22) * smooth(0.2, 0.3, x) })])), material: paintedWith(silk(sleeve, 30)) },
+    { build: () => merged(twice([arm(shape, { from: 0.195, to: 0.495, columns: 44, rows: 36, lift: (angle, x) => mix(0.01, 0.05, smooth(0.22, 0.41, x)) * smooth(0.497, 0.43, x) + 0.008 + 0.005 * Math.sin(angle * 7 + x * 22) * smooth(0.2, 0.3, x) }), sleeveEnd(shape)])), material: paintedWith(silk(sleeve, 30)) },
     { build: () => merged(twice([arm(shape, { from: BRACER_FROM - 0.01, to: BRACER_TO, columns: 64, rows: 24, lift: (angle) => 0.008 + 0.01 * smooth(1.85, 1.7, Math.abs(angle)) })])), material: paintedWith(armor.bracer) },
     { build: () => merged(twice(fingers === undefined ? hand(shape, 0.003) : hand(shape, 0.003).slice(0, 1))), material: paintedWith(armor.glove) },
     ...(fingers === undefined ? [] : [{ build: () => merged(twice(hand(shape).slice(1))), material: paintedWith(once(() => painting(32, 64, (_, v) => (v < 0.36 ? { color: [40, 37, 38], rough: 0.6 } : { color: lit(rgb(fingers), 1 - 0.3 * line(v - 0.36, 0.05)), rough: 0.55 })))) }]),
@@ -293,13 +300,22 @@ const headwear = (pieces: () => Pieces, roughness: number, metalness: number, fi
   },
   material: colored(roughness, metalness),
 });
-/** The two halves of a collar that cross each other at the throat */
-const collarOf = (color: number, high = 1.575): Skin => ({
+/** From the chest up into the head, with a shadow below the jaw */
+const neckOf = (color: number, wide: number): Skin => ({
+  build: () => cloth(32, 14, (u, v) => {
+    const angle = around(u);
+    const size = wide * (1 + 0.28 * smooth(0.35, 0, v));
+    return [Math.sin(angle) * size, mix(1.45, 1.635, v), Math.cos(angle) * size * 1.04 + mix(-0.022, 0.004, v)];
+  }, (x, y, z) => ofTorso(x * 0.3, y, z), true),
+  material: paintedWith(once(() => painting(64, 64, (u, v) => ({ color: blend(rgb(color), lit(rgb(color), 0.5), 0.75 * smooth(0.55, 0.85, v) + 0.12 * line(Math.abs(u - 0.5) - 0.09, 0.03)), rough: 0.55 })))),
+});
+/** The two halves of a collar that cross each other at the throat, close around a neck and open below the chin */
+const collarOf = (color: number, wide: number): Skin => ({
   build: () => merged(both((side) => cloth(40, 10, (u, v) => {
     const angle = side * mix(-0.42, Math.PI + 0.1, u);
     const front = smooth(0.3, 1, Math.cos(angle));
-    const radius = mix(0.09, 0.083, v) + (side > 0 ? 0.004 : 0);
-    return [Math.sin(angle) * radius * (1 - 0.25 * front * (1 - v)), mix(1.47 - 0.012 * front, high - 0.04 * bump(u, 0, 0.16, 1), v), Math.cos(angle) * radius - 0.012 + 0.016 * v + 0.026 * front * (1 - v)];
+    const radius = wide + mix(0.022, 0.009, v) + (side > 0 ? 0.004 : 0);
+    return [Math.sin(angle) * radius * (1 - 0.25 * front * (1 - v)), mix(1.47 - 0.012 * front, 1.562 - 0.058 * bump(u, 0, 0.2, 1), v), Math.cos(angle) * radius - 0.02 + 0.014 * v + 0.026 * front * (1 - v)];
   }, (x, _, z) => ofTorso(x * 0.3, 1.49, z)))),
   material: paintedWith(once(() => painting(128, 64, (u, v) => dim(fabric(rgb(color), u, v, { worn: 0.1 }), 1 - 0.25 * line(Math.min(v, 1 - v) - 0.12, 0.02))))),
 });
@@ -368,7 +384,7 @@ const FIT = { wide: 1.06, raised: 0.28 };
 const LI_TIE: Point = [0, 1.836, -0.022];
 const LI_HEAD: Skin[] = [
   ...headOf({ skin: 0xc08a66, lips: 0xa8685a, iris: 0x38241a, irisLight: 0x6a4a34, brows: 0x17110f, male: 1, ears: true, makeUp: [0x3a2620, 0.25], paint: bearded(0x17110f), fit: FIT }),
-  hairOf(() => combed(LI_TIE, true), BLACK_HAIR, FIT), ribbon(FIT), beard(0x17110f, FIT), collarOf(0xe8ecf0),
+  hairOf(() => combed(LI_TIE, true), BLACK_HAIR, FIT), ribbon(FIT), beard(0x17110f, FIT), neckOf(0xc08a66, 0.057), collarOf(0xe8ecf0, 0.057),
   headwear(() => [
     /* a small crown around the knot, and two pins through it that bend up */
     ...inCircle(20, (angle): Pieces[number] => [box(0.0085, 0.034, 0.005).translate(0, 0, 0.033).rotateX(0.12).rotateY(angle).translate(0, LI_TIE[1] + 0.017, LI_TIE[2]), 0xb8472a]),
@@ -401,7 +417,7 @@ const ENFORCER_HEAD: Skin[] = [
 
 const WOMAN_FIT = { wide: 1.1, raised: 0.28 };
 const FAIR = { skin: 0xe6c6b6, lips: 0xbe6a72, iris: 0x2c211c, irisLight: 0x5c4a3e, brows: 0x1c1412, makeUp: [0x3a2a28, 0.45] as [number, number], ears: true, fit: WOMAN_FIT };
-const SNIPER_HEAD: Skin[] = [...headOf(FAIR), hairOf(() => combed([0, 1.79, -0.092], false), BLACK_HAIR, WOMAN_FIT), collarOf(0xdce4ec)];
+const SNIPER_HEAD: Skin[] = [...headOf(FAIR), hairOf(() => combed([0, 1.79, -0.092], false), BLACK_HAIR, WOMAN_FIT), neckOf(0xe6c6b6, 0.046), collarOf(0xdce4ec, 0.046)];
 const MINDBLADE_HEAD: Skin[] = [
   ...SNIPER_HEAD, ribbon(WOMAN_FIT),
   headwear(() => helmet(0xa4703a, 0x17161a, 0x8a4a26, 0x38d888), 0.38, 0.65, WOMAN_FIT),
@@ -431,7 +447,7 @@ const RITUALIST_HEAD: Skin[] = [
     const fold = 0.0045 * Math.abs(Math.sin(part * 17 + Math.sin(angle + 0.6) * 3));
     return [Math.sin(angle) * (0.087 + fold) * size, y, Math.cos(angle) * (0.107 + fold) * size - 0.002];
   }, ofBone("head"), true)], once(() => painting(256, 192, (u, v) => { const fold = Math.abs(Math.sin(v * 19.8 + Math.sin(around(u) + 0.6) * 3)); return folded(fabric(rgb(0x4c4a46), u * 2, v * 2, { worn: 0.4, weave: 0.05 }), fold, 0.75); }, 8)), FIT),
-  { build: () => cloth(40, 14, (u, v) => { const angle = around(u); const y = mix(1.44, 1.612, v); const fold = 0.003 * Math.sin(y * 110 + angle * 2); return [Math.sin(angle) * (mix(0.118, 0.073, v ** 0.7) + fold), y, Math.cos(angle) * (mix(0.098, 0.075, v ** 0.7) + fold) - 0.012 + 0.016 * v]; }, (x, _, z) => ofTorso(x * 0.3, 1.52, z), true), material: paintedWith(once(() => painting(128, 96, (u, v) => folded(fabric(rgb(0x1c1c26), u, v), Math.sin(v * 24 + u * 9) * 0.5 + 0.5, 0.6)))) },
+  { build: () => cloth(40, 14, (u, v) => { const angle = around(u); const y = mix(1.44, 1.612, v); const fold = 0.003 * Math.sin(y * 110 + angle * 2); return [Math.sin(angle) * (mix(0.118, 0.06, v ** 0.45) + fold), y, Math.cos(angle) * (mix(0.098, 0.063, v ** 0.45) + fold) - 0.02 + 0.022 * v]; }, (x, _, z) => ofTorso(x * 0.3, 1.52, z), true), material: paintedWith(once(() => painting(128, 96, (u, v) => folded(fabric(rgb(0x1c1c26), u, v), Math.sin(v * 24 + u * 9) * 0.5 + 0.5, 0.6)))) },
   headwear(() => [
     /* a buckle on the forehead, and strings of small beads */
     [box(0.05, 0.026, 0.01).rotateZ(0.5).rotateY(-0.25).translate(-0.026, 1.768, 0.107), 0x6a6a62], [box(0.034, 0.014, 0.014).rotateZ(0.5).rotateY(-0.25).translate(-0.026, 1.768, 0.109), 0x3a3a36],
@@ -446,7 +462,7 @@ const figure = (shape: Build, skin: number, glow: number, skins: Skin[]): Costum
   colors: { body: skin, joints: skin, armor: 0x8a6a38, cloth: 0x2a2428, accent: 0x6a1a1a, glow, shine: 0.55 },
   proportions: { head: shape === WOMAN ? 0.95 : 0.98 },
   ...(shape === WOMAN && { narrow: 0.9 }),
-  upright: 0.55,
+  upright: 0.8,
   openHands: 0.3,
   parts: [],
   skins,
