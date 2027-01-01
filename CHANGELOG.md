@@ -21,6 +21,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Greer:** new models for him, Reeg, Gree, Ereg, the Empowering Beasts and the Proto-Greerlings, much closer to the game.
 - **Performance:** a replay needs less of the processor, above all while the target has its red outline.
 - **Performance:** the replay no longer stops for a moment when minions, enemies or effects appear for the first time. Loading a fight takes one or two seconds longer for it.
 - **Command line:** one log, also by double click, opens the page of its boss, not the replay. The list has only that log, and its time stands next to your other kills.

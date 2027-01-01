@@ -8,7 +8,7 @@ import type { LookTable } from "../look.ts";
 import { all, around, floating, Sculpture, turning, type Limb, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
 import { decima } from "./decima.ts";
-import { greerTitan } from "./greer-titan.ts";
+import { greerTitan, protoGreerling } from "./greer-titan.ts";
 import { blightBeast, fumaroller, ventshot } from "./titanspawn.ts";
 import { ura } from "./ura.ts";
 
@@ -101,10 +101,11 @@ function chargedBoulder(scale: number): Sculpture {
 }
 
 export const BALRIOR: LookTable = [
-  /* the bosses are 44 % smaller than the models and size factors of the game, which hide too much of the arena. Greer stands more upright here, so he is a bit narrower. */
+  /* the bosses are 44 % smaller than the models and size factors of the game, which hide too much of the arena. */
   [[26725], { build: greerTitan, scale: titanSize(2.91, 2.9) }],
   /* Reeg, Gree and Ereg look like Greer, only smaller */
   [[26742, 26859, 26771], { build: greerTitan, scale: titanSize(1.74, 2.2) }],
+  [[26862], { build: protoGreerling, scale: titanSize(1.74, 2.2) }],
   [[26774, 26867], { build: decima, scale: titanSize(3.19, 2.8) }],
   [[26709, 26826], { build: conduit, scale: 1 }],
   [[26798, 26884, 26783, 26813, 26727, 26871], { build: green, scale: 1 }],

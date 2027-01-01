@@ -1,12 +1,13 @@
 /* Slothasor, after measures and views of the game: head, hump and shoulders are one mass, with a flat face at its front. He walks on his fists, with the claws curled in,
  * and has a thorn at each elbow. His hide is one skin of clay that bends with his joints, maroon and brown above, ochre at the sides and pale below, with fine folds around trunk and limbs. */
-import { BufferAttribute, Color, type BufferGeometry, type Group, type MeshStandardMaterial } from "three";
+import { Color, type BufferGeometry, type Group, type MeshStandardMaterial } from "three";
 import { createSpaceNoise } from "../../arena/random.ts";
 import { Clay, type Skin } from "../../figure/clay.ts";
 import { ball, tinted, tube, type Gradient } from "../../figure/geometry.ts";
 import { glowing, painted, smooth } from "../creature.ts";
 import { both, Sculpture, type Moment, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
+import { hung, type Hold } from "./hung.ts";
 import { jointed, type Pieces } from "./traced.ts";
 
 /** All places are in meters of the game, where he is three times as large as his model. */
@@ -197,13 +198,6 @@ const HIP: Point = [0.85, 3.45, -2.35];
 const KNEE: Point = [1.18, 1.85, -2.2];
 const HEEL: Point = [1.24, 1.22, -3.15];
 
-/** Each limb with the line inside of it that holds the skin, how thick it is there, and how far its start is along the folds. The order is that of the plan below. */
-interface Hold {
-  from: Point;
-  to: Point;
-  thick: number;
-  start: number;
-}
 const sided = ({ from, to, ...rest }: Hold, side: number): Hold => ({ from: [from[0] * side, from[1], from[2]], to: [to[0] * side, to[1], to[2]], ...rest });
 const HOLDS: Hold[] = [
   { from: [0, 3.7, -2.7], to: [0, 3.85, -1.4], thick: 1, start: 0 },
@@ -221,33 +215,6 @@ const HOLDS: Hold[] = [
   ]),
   { from: [0, 3.35, -3.35], to: [0, 2.55, -3.7], thick: 0.14, start: 0.8 },
 ];
-/** Over how many meters one limb goes over into the next one */
-const SOFT = 0.17;
-
-/** Tells each corner of the skin which limbs hold it. `fold` grows along the trunk and the limbs. */
-function hung(skin: BufferGeometry): BufferGeometry {
-  const { array, count } = skin.attributes.position;
-  const [indices, weights, folds] = [new Uint16Array(count * 4), new Float32Array(count * 4), new Float32Array(count)];
-  for (let corner = 0; corner < count; corner++) {
-    const [x, y, z] = [array[corner * 3], array[corner * 3 + 1], array[corner * 3 + 2]];
-    const near = HOLDS.map(({ from, to, thick, start }, limb) => {
-      const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-      const length = Math.hypot(dx, dy, dz);
-      const along = ((x - from[0]) * dx + (y - from[1]) * dy + (z - from[2]) * dz) / length;
-      const part = limit(along / length);
-      const away = Math.hypot(x - from[0] - dx * part, y - from[1] - dy * part, z - from[2] - dz * part) - thick;
-      return { limb, weight: Math.exp(-away / SOFT), fold: start + along };
-    }).sort((a, b) => b.weight - a.weight).slice(0, 4);
-    const sum = near.reduce((all, { weight }) => all + weight, 0);
-    near.forEach(({ limb, weight, fold }, index) => {
-      indices[corner * 4 + index] = limb;
-      weights[corner * 4 + index] = weight / sum;
-      folds[corner] += (fold * weight) / sum;
-    });
-  }
-  return skin.setAttribute("skinIndex", new BufferAttribute(indices, 4)).setAttribute("skinWeight", new BufferAttribute(weights, 4)).setAttribute("fold", new BufferAttribute(folds, 1));
-}
-
 /** The face needs smaller corners than the rest. Both parts are cut from the same clay, so they fit, and lie on each other for a bit. */
 const FACE_FROM = { y: 4.55, z: 1.9 };
 function skins(): BufferGeometry[] {
@@ -257,7 +224,7 @@ function skins(): BufferGeometry[] {
   const isFace = (corner: number) => array[corner * 3 + 1] > FACE_FROM.y + 0.1 && array[corner * 3 + 2] > FACE_FROM.z + 0.1;
   const faces = Array.from(rest.index!.array);
   rest.setIndex(faces.filter((_, at) => { const first = at - (at % 3); return !(isFace(faces[first]) && isFace(faces[first + 1]) && isFace(faces[first + 2])); }));
-  return [rest, face].map((skin) => hung(skin).scale(METER, METER, METER));
+  return [rest, face].map((skin) => hung(skin, HOLDS).scale(METER, METER, METER));
 }
 
 /** Fine folds that go around trunk and limbs. They fade out where they would be smaller than a pixel. */

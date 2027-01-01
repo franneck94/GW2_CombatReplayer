@@ -1,383 +1,283 @@
 /*
- * Greer itself: a titan of broken wood on four legs, with a glowing heart in a mane of roots, fire in the cracks of its body, a long claw on
- * its right arm and a shield of crystal on its left one. The places are traced from the front view in docs/bosses/real_pics/greer.png and are
- * given in its pixels, the depth in meters at the scale 1. The left side of the picture is the right side of Greer.
+ * Greer, its helpers Reeg, Gree and Ereg, and the Proto-Greerlings, after measures and views of the game. All of them are the same lean body on four
+ * bent legs, one skin of clay that bends with its joints. That of a Proto-Greerling is bare and glows, the others wear broken wood over it.
  */
-import { CatmullRomCurve3, MathUtils, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
-import { createRandom } from "../../arena/random.ts";
-import { ball, bowl, cone, crag, ring, shard, tube } from "../../figure/geometry.ts";
-import { glowing, rough, smooth } from "../creature.ts";
-import { all, around, both, crawling, floating, nodding, Sculpture, striking, waving, type Limb, type Motion } from "../sculpture.ts";
+import { Color, Euler, MathUtils, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { createRandom, createSpaceNoise } from "../../arena/random.ts";
+import { Clay, type Skin } from "../../figure/clay.ts";
+import { ball, bowl, cone, tinted, tube } from "../../figure/geometry.ts";
+import { glowing, painted, rough, shineWhereBright, smooth } from "../creature.ts";
+import { all, around, nodding, Sculpture, waving, type Limb, type Motion } from "../sculpture.ts";
+import { bundle, GREER_BARK, plank, type Paint, type Plank } from "./bark.ts";
 import { pointTo, type Point } from "./bones.ts";
+import { hung, type Hold } from "./hung.ts";
+import { collect, jointed, type Pieces } from "./traced.ts";
 
-/** Of the picture in one meter */
-const PIXELS = 220;
-/** The middle of the body and the ground in the picture */
-const [MIDDLE, GROUND] = [595, 805];
+/** The places of Greer are in meters of the game, where the body is almost six times as large as at the scale 1. */
+const METER = 1 / 5.82;
+/** The places of the bare body are in meters of a Proto-Greerling, which is so much smaller. */
+const BARE = 1 / 0.6;
+const HEIGHT = 17.2;
 
-const at = (x: number, y: number, z = 0): Point => [(x - MIDDLE) / PIXELS, (GROUND - y) / PIXELS, z];
-/** A place of the picture, on the other side if the side is 1. Its x is then that of the left half of the picture. */
-const sided = (side: number) => (x: number, y: number, z = 0): Point => at(side < 0 ? x : 2 * MIDDLE - x, y, z);
+const limit = (value: number) => Math.min(1, Math.max(0, value));
+const rise = (from: number, to: number, value: number) => ((part) => part * part * (3 - 2 * part))(limit((value - from) / (to - from)));
 
-type Surface = "wood" | "old" | "pale" | "crystal" | "fire" | "core" | "fungus";
-type Pieces = Partial<Record<Surface, BufferGeometry[]>>;
+/* ---- the bare body ---- */
 
-function collect(...all: Pieces[]): Pieces {
-  const result: Pieces = {};
-  for (const pieces of all) for (const [surface, shapes] of Object.entries(pieces) as [Surface, BufferGeometry[]][]) (result[surface] ??= []).push(...shapes);
-  return result;
-}
+type Strand = [points: Point[], radii: number[]];
+const TRUNK: Strand[] = [
+  /* the hips, the waist and the chest */
+  [[[0.25, 2.95, 0], [0.26, 3.55, 0.12], [0.25, 4.1, 0.05], [0.2, 4.55, 0.05], [0.05, 5.2, 0.02], [-0.1, 5.8, 0], [-0.2, 6.4, 0], [-0.25, 6.8, 0.2]], [0.4, 0.72, 0.66, 0.5, 0.62, 0.85, 1.02, 0.9]],
+  /* the hump of the back */
+  [[[-0.05, 5.7, -0.35], [-0.15, 6.5, -0.45], [-0.1, 6.95, -0.1], [0, 7.1, 0.5]], [0.45, 0.72, 0.62, 0.55]],
+  /* skull and jaw */
+  [[[-0.1, 7.1, 0.9], [0.25, 7.2, 1.5], [0.5, 6.95, 2], [0.56, 6.72, 2.3]], [0.5, 0.46, 0.48, 0.38]],
+  [[[0.42, 6.55, 1.6], [0.55, 6.32, 2.2]], [0.26, 0.28]],
+  /* the shoulders */
+  [[[-0.5, 7, 0.5], [-1.2, 6.85, 0.7], [-1.65, 6.4, 0.85]], [0.55, 0.5, 0.42]],
+  [[[0.4, 7.15, 0.5], [1, 7.2, 0.6], [1.35, 7, 0.75]], [0.55, 0.5, 0.42]],
+];
+const ARMS: Strand[] = [
+  [[[-1.65, 6.4, 0.85], [-2.1, 5.5, 0.65], [-2.6, 4.7, 0.5], [-2.85, 4.4, 0.45], [-3.6, 4.2, 1.7], [-4.3, 4.05, 2.8], [-4.66, 4, 3.31]], [0.42, 0.28, 0.26, 0.32, 0.28, 0.24, 0.2]],
+  [[[-4.66, 4, 3.3], [-5.1, 3.95, 4], [-5.4, 3.95, 4.6]], [0.2, 0.3, 0.22]],
+  [[[-5.1, 4.25, 3.8], [-5.7, 4.6, 4.4], [-6.3, 4.75, 4.7], [-6.7, 4.95, 5.2]], [0.16, 0.11, 0.1, 0.05]],
+  [[[-5.5, 3.95, 4.7], [-6.1, 3.7, 5.3], [-6.2, 3.9, 5.7], [-6.05, 4.8, 6]], [0.14, 0.11, 0.1, 0.05]],
+  [[[-5.2, 3.9, 4.7], [-5.2, 3.65, 5.2], [-5, 3.9, 5.4], [-4.55, 5, 5.25]], [0.14, 0.11, 0.1, 0.05]],
+  [[[1.35, 7, 0.75], [1.8, 6.2, 0.3], [2.1, 5.5, 0], [2.3, 5.2, -0.1], [3.2, 5.05, 0.9], [4.1, 4.95, 1.9], [4.68, 4.87, 2.42]], [0.42, 0.28, 0.26, 0.32, 0.28, 0.24, 0.2]],
+  [[[4.68, 4.87, 2.42], [5, 4.85, 3.1], [5.1, 4.9, 3.7]], [0.2, 0.3, 0.22]],
+  [[[4.8, 5.2, 3], [4.9, 5.9, 3.7], [5.05, 6.2, 4.2], [5.1, 6.35, 4.85]], [0.16, 0.11, 0.1, 0.05]],
+  [[[5.2, 4.85, 3.8], [5.65, 4.8, 4.5], [5.75, 5.1, 5], [5.35, 6.1, 5.5]], [0.14, 0.11, 0.1, 0.05]],
+  [[[4.9, 4.75, 3.9], [4.95, 4.65, 4.5], [4.85, 4.85, 4.9], [4.25, 5.6, 5.25]], [0.14, 0.11, 0.1, 0.05]],
+];
+/** From the hip down, up to the knee and down to the pointed foot. The knee is the fifth place. */
+const LEGS: Record<"frontLeft" | "backLeft" | "frontRight" | "backRight", Point[]> = {
+  frontLeft: [[0.88, 3.55, -0.1], [2.1, 2.5, 0.5], [3.24, 1.51, 1.11], [3.5, 2.25, 1.95], [3.76, 2.94, 2.75], [4.2, 2.45, 3.3], [4.5, 1.95, 3.79], [4.75, 1, 3.8], [4.72, 0.06, 3.55]],
+  backLeft: [[0.3, 3.35, -0.55], [0.75, 2.85, -1.7], [1.24, 2.58, -2.59], [1.8, 4, -3.3], [2.37, 5.35, -3.96], [3.4, 4.3, -4.85], [4.34, 3.29, -5.68], [5.1, 2.2, -6.2], [5.45, 0.06, -6.45]],
+  frontRight: [[0.02, 3.52, 0.7], [-0.35, 2.3, 2], [-0.72, 1.27, 3.17], [-1.35, 1.85, 3.9], [-2.01, 2.43, 4.58], [-2.6, 2.2, 5.1], [-3.13, 1.91, 5.64], [-3.55, 1.1, 5.95], [-3.65, 0.06, 5.95]],
+  backRight: [[-0.45, 3.3, 0.15], [-1.5, 2.5, 0.2], [-2.42, 1.92, 0.21], [-2.9, 2.95, -0.95], [-3.41, 3.98, -2.16], [-4.4, 3.2, -3.2], [-5.51, 2.47, -4.26], [-6.7, 1.5, -5.4], [-7.7, 0.06, -5.8]],
+};
+const LEG_RADII = [0.52, 0.34, 0.3, 0.24, 0.28, 0.23, 0.27, 0.2, 0.04];
+/** The open chest below the head */
+const HOLLOW: Strand = [[[-0.4, 6.35, 1.35], [-0.1, 5.95, 1.15], [0.25, 5.4, 0.9], [0.48, 4.95, 0.78]], [0.55, 0.58, 0.42, 0.16]];
 
-const curveOf = (points: Point[]) => new CatmullRomCurve3(points.map((point) => new Vector3(...point)), false, "centripetal");
+const GRAIN = createSpaceNoise(23, 5, 3);
+const PATCHES = createSpaceNoise(57, 4, 2);
+const [GOLD, AMBER, WINE, VIOLET, RUST, UMBER, PLUM] = [0xffb400, 0xc87800, 0x8e1a3c, 0x54105a, 0x6e4520, 0x33210f, 0x6a1488].map((color) => new Color(color));
 
-/** Between the values of a list, from 0 to 1 */
-function between(values: number[], part: number): number {
-  const place = part * (values.length - 1);
-  const from = Math.min(values.length - 2, Math.floor(place));
-  return values[from] + (values[from + 1] - values[from]) * (place - from);
-}
+const [GROOVE, BARK, RIDGE, RAW, MOSS] = [0x2a1e12, 0x66553a, 0x93805e, 0xa8946e, 0x565a34].map((color) => new Color(color));
 
-/** A splinter of wood that points from a place in a direction */
-function splinter(from: Vector3, direction: Vector3, width: number, length: number, flat = 0.55): BufferGeometry {
-  const tip = direction.clone().normalize();
-  return pointTo(shard(width, length, width * flat, 4).translate(0, length * 0.3, 0), tip.toArray() as Point).translate(from.x, from.y, from.z);
-}
-
-/**
- * A piece of a broken trunk: a core with edges, ridges of bark along it that stick out at their ends, and splinters where it is broken.
- * The radii are pixels of the picture.
- */
-function trunk(points: Point[], pixels: number[], seed: number, { ridges = 9, splinters = 6, flat = 0.75, bark = "old" as Surface } = {}): Pieces {
-  const random = createRandom(seed);
-  const curve = curveOf(points);
-  const radii = pixels.map((pixel) => pixel / PIXELS);
-  const frames = (part: number) => {
-    const along = curve.getTangentAt(part);
-    const side = new Vector3(0, 0, 1).cross(along);
-    if (side.lengthSq() < 0.05) side.set(1, 0, 0);
-    side.normalize();
-    return { place: curve.getPointAt(part), along, side, front: along.clone().cross(side).normalize() };
-  };
-  const out = (part: number, angle: number, reach: number): Vector3 => {
-    const { place, side, front } = frames(part);
-    return place.addScaledVector(side, Math.cos(angle) * reach).addScaledVector(front, Math.sin(angle) * reach * flat);
-  };
-  const core = tube(points, radii.map((radius) => radius * 0.93), 7);
-  const strips: Record<"old" | "pale", BufferGeometry[]> = { old: [], pale: [] };
-  for (let index = 0; index < ridges; index++) {
-    const angle = (index / ridges) * Math.PI * 2 + random() * 0.4;
-    const [start, end] = [random() * 0.3, 0.68 + random() * 0.32];
-    const [twist, lift] = [(random() - 0.5) * 0.9, 1 + random() * 0.3];
-    const line = [0, 0.33, 0.66, 1].map((step) => {
-      const part = start + (end - start) * step;
-      return out(part, angle + twist * step, between(radii, part) * 0.86 * (step === 1 ? lift : 1)).toArray() as Point;
-    });
-    const thick = between(radii, (start + end) / 2) * (0.2 + random() * 0.2);
-    strips[index % 3 === 0 ? "pale" : "old"].push(tube(line, [thick * 0.5, thick, thick * 0.8, 0.004], 4));
+/** How far away the middle of the closest hole is, in a pattern of holes that are about 0.4 m apart */
+function toHole(x: number, y: number, z: number): number {
+  const place = [x / 0.4, y / 0.52, z / 0.4];
+  const cell = place.map(Math.floor);
+  let least = 9;
+  for (let index = 0; index < 27; index++) {
+    const [a, b, c] = [cell[0] + (index % 3) - 1, cell[1] + (Math.floor(index / 3) % 3) - 1, cell[2] + Math.floor(index / 9) - 1];
+    const dice = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+    const [u, v, w] = [dice, dice * 7.13, dice * 13.7].map((value) => 0.2 + (value - Math.floor(value)) * 0.6);
+    least = Math.min(least, Math.hypot(place[0] - a - u, place[1] - b - v, place[2] - c - w));
   }
-  const broken = Array.from({ length: Math.ceil(splinters * 0.65) }, (_, index) => {
-    const part = 0.25 + random() * 0.75;
-    const angle = (index / Math.ceil(splinters * 0.65)) * Math.PI * 2 + random();
-    const from = out(part, angle, between(radii, part) * 0.75);
-    const away = from.clone().sub(curve.getPointAt(part)).normalize();
-    const direction = curve.getTangentAt(part).multiplyScalar(index % 3 === 0 ? -1 : 1).addScaledVector(away, 0.2 + random() * 0.3);
-    const size = between(radii, part);
-    return splinter(from, direction, size * (0.5 + random() * 0.35), size * (0.9 + random() * 1.1));
-  });
-  return collect({ wood: [core] }, { old: strips.old, pale: strips.pale }, { [bark]: broken });
+  return least;
+}
+/** How deep a place is in the open chest, from 0 to 1 */
+function inChest({ x, y, z }: Skin): number {
+  let inside = 0;
+  const [places, radii] = HOLLOW;
+  places.forEach(([px, py, pz], index) => void (inside = Math.max(inside, rise(radii[index] + 0.14, radii[index] + 0.02, Math.hypot(x - px, y - py, z - pz)))));
+  return inside;
+}
+/** It glows like gold, with specks in red and purple. */
+function paintBare(skin: Skin, color: Color): void {
+  const { x, y, z, hollow } = skin;
+  const [speck, patch] = [GRAIN(x / 1.3, y / 1.3, z / 1.3), PATCHES(x / 2.6, y / 2.6, z / 2.6)];
+  color.setHex(0xffa200).multiplyScalar(1.2).lerp(AMBER, rise(0.5, 0.64, patch) * 0.6);
+  color.lerp(WINE, rise(0.57, 0.63, speck)).lerp(VIOLET, rise(0.64, 0.7, speck)).lerp(WINE, inChest(skin) * 0.7).lerp(AMBER, rise(0.3, 0.9, hollow) * 0.5);
+}
+/** Below the bark it is dark, with a purple hollow in its chest and glowing holes around the waist and below the shoulders. */
+function paintInside(skin: Skin, color: Color): void {
+  const { x, y, z, hollow } = skin;
+  const patch = PATCHES(x / 2.4, y / 2.4, z / 2.4);
+  const chest = inChest(skin);
+  color.copy(RUST).lerp(UMBER, rise(0.4, 0.62, patch) * 0.7 + rise(0.3, 0.9, hollow) * 0.3).lerp(PLUM, chest);
+  const waist = rise(3.2, 3.7, y) * rise(5, 4.5, y) * rise(1.2, 0.9, Math.abs(x - 0.2));
+  const sides = rise(5.9, 6.3, y) * rise(1.3, 1.7, Math.abs(x + 0.1));
+  const glow = limit(waist + sides + 0.3) * (1 - chest) * rise(0.42, 0.3, toHole(x, y, z));
+  /* arms and legs are wood down to the core */
+  const limbs = Math.max(rise(1.5, 2, Math.abs(x + 0.1)), rise(2.9, 2.5, y), rise(1, 1.5, Math.abs(z)) * rise(4.5, 4, y));
+  color.lerp(new Color().copy(BARK).lerp(GROOVE, rise(0.4, 0.62, patch) * 0.6 + rise(0.3, 0.8, hollow) * 0.4), limbs * 0.9);
+  color.lerp(new Color().copy(GOLD).multiplyScalar(1.9), glow * (1 - limbs * 0.75));
 }
 
-/** A large wedge of wood with a sharp end, like those on the shoulders. The width is in pixels of the picture. */
-function wedge(from: Point, to: Point, width: number, seed: number): Pieces {
-  const random = createRandom(seed);
-  const [start, end] = [new Vector3(...from), new Vector3(...to)];
-  const along = end.clone().sub(start);
-  const [length, size] = [along.length(), width / PIXELS];
-  const main = splinter(start, along, size * 1.18, length, 0.6);
-  const layers = Array.from({ length: 4 }, (_, index) => {
-    const shift = new Vector3((random() - 0.5) * size * 0.7, (random() - 0.5) * size * 0.4, (random() - 0.3) * size * 0.5);
-    return splinter(start.clone().add(shift), along, size * (0.28 + random() * 0.2), length * (0.55 + index * 0.12), 0.5);
-  });
-  return { old: [main], wood: layers.filter((_, index) => index % 2 === 0), pale: layers.filter((_, index) => index % 2 === 1) };
-}
+/* ---- how it hangs on the joints ---- */
 
-/** A thin dry branch with side branches */
-function twig(points: Point[], radius: number, seed: number): Pieces {
-  const random = createRandom(seed);
-  const curve = curveOf(points);
-  const sides = [0.3, 0.5, 0.68, 0.84].map((part, index) => {
-    const from = curve.getPointAt(part);
-    const along = curve.getTangentAt(part);
-    const away = new Vector3(index % 2 ? -along.y : along.y, index % 2 ? along.x : -along.x, (random() - 0.5) * 0.8).normalize();
-    const length = 0.1 + random() * 0.16;
-    const middle = from.clone().addScaledVector(away, length * 0.6).addScaledVector(along, length * 0.2);
-    const end = from.clone().addScaledVector(away, length * 0.75).addScaledVector(along, length * 0.85);
-    return tube([from, middle, end].map((point) => point.toArray() as Point), [radius * 0.5, radius * 0.35, 0.003], 4);
-  });
-  return { pale: [tube(points, [radius, radius * 0.7, radius * 0.45, 0.004], 5), ...sides] };
-}
+const bare = ([x, y, z]: Point): Point => [x * BARE, y * BARE, z * BARE];
+const CHEST: Point = bare([0.23, 3.94, 0.13]);
+const NECK: Point = bare([-0.2, 7.05, 0.8]);
+/** The shoulder, the elbow, and the place inside the fingers that touches the ground */
+const JOINTS: Record<-1 | 1, [shoulder: Point, elbow: Point, hand: Point]> = {
+  [-1]: [bare([-1.65, 6.38, 0.82]), bare([-2.8, 4.42, 0.42]), [-9.8, 6.5, 9.6]],
+  1: [bare([1.31, 7.14, 0.74]), bare([2.28, 5.22, -0.11]), [8.9, 8.4, 8.4]],
+};
+/** In the order of the plan: the hips, the chest, the head, both arms from the shoulder on, and the legs */
+const HOLDS: Hold[] = [
+  { limb: 0, from: [0.25, 3.1, 0], to: [0.25, 3.7, 0.1], thick: 0.7, start: 0 },
+  { limb: 1, from: [0.2, 4.5, 0.05], to: [-0.2, 6.7, 0], thick: 0.9, start: 0 },
+  { limb: 2, from: [0.25, 7.15, 1.4], to: [0.55, 6.6, 2.3], thick: 0.45, start: 0 },
+  { limb: 3, from: [-1.7, 6.3, 0.85], to: [-2.6, 4.8, 0.5], thick: 0.3, start: 0 },
+  { limb: 4, from: [-3.05, 4.33, 0.8], to: [-5.9, 4, 5.4], thick: 0.3, start: 0 },
+  { limb: 5, from: [1.4, 6.9, 0.7], to: [2.1, 5.55, 0.05], thick: 0.3, start: 0 },
+  { limb: 6, from: [2.55, 5.17, 0.2], to: [5.1, 5, 4.9], thick: 0.3, start: 0 },
+  ...Object.values(LEGS).flatMap((places, leg) => [[1, 2], [2, 4], [4, 6], [6, 8]].map(([from, to]) => ({ limb: 7 + leg, from: places[from], to: places[to], thick: 0.25, start: 0 }))),
+];
 
-/** A glowing hole: a flat drop of fire, which is long in the direction of its angle */
-const ember = (place: Point, width: number, height: number, lean = 0, seed = 1): BufferGeometry =>
-  crag(width / PIXELS, height / PIXELS, (width / PIXELS) * 0.75, seed, 7, 3).rotateZ(lean).translate(...place);
-
-/** A larger one, deep orange at its rim and yellow in its middle, in a ring of charred wood */
-function hearth([x, y, z]: Point, width: number, height: number, lean: number, seed: number): Pieces {
-  const size = Math.min(width, height);
-  return {
-    fire: [ember([x, y, z], width, height, lean, seed)],
-    core: size < 9 ? [] : [ember([x, y, z + (size / PIXELS) * 0.3], width * 0.45, height * 0.45, lean, seed + 1)],
-    wood: [ring(0.5, 0.11).scale((width * 1.12) / PIXELS, (height * 1.12) / PIXELS, size / PIXELS / 2).rotateZ(lean).translate(x, y, z + 0.012)],
+/** Kneaded only once for all bodies of a fight that look the same */
+function kneaded(paint: (skin: Skin, color: Color) => void): () => BufferGeometry {
+  let skin: BufferGeometry | undefined;
+  return () => {
+    if (skin) return skin;
+    const clay = new Clay(0.09, 0.06);
+    for (const [points, radii] of [...TRUNK, ...ARMS]) clay.strand(points, radii);
+    for (const points of Object.values(LEGS)) {
+      clay.strand(points, LEG_RADII);
+      /* the bone stands out below the first bend and above the knee */
+      clay.strand([points[1], points[2], points[2].map((value, axis) => value + (points[2][axis] - points[1][axis]) * 0.22) as Point], [0.2, 0.24, 0.1]);
+    }
+    clay.cut(...HOLLOW);
+    /* the line of the mouth */
+    clay.cut([[0.2, 6.62, 2.1], [0.55, 6.5, 2.75], [0.95, 6.6, 2.1]], [0.04, 0.06, 0.04]);
+    skin = hung(clay.build(paint), HOLDS).scale(BARE * METER, BARE * METER, BARE * METER);
+    return skin;
   };
 }
+const [bareSkin, insideSkin] = [kneaded(paintBare), kneaded(paintInside)];
 
-/** Rows of thin shelves of pink fungus */
-function fungi(place: Point, size: number, seed: number): Pieces {
-  const random = createRandom(seed);
-  const [x, y, z] = place;
-  return {
-    fungus: Array.from({ length: 16 }, (_, index) => {
-      const radius = size * (0.022 + random() * 0.026);
-      return bowl(radius, Math.PI / 2.3).scale(1.25, 0.45, 1).translate(x + (random() - 0.5) * size * 0.2, y + (index / 16 - 0.5) * size * 0.34, z + (random() - 0.5) * size * 0.06);
-    }),
-  };
-}
+/* ---- its wood ---- */
 
-/** Long dark crystals that lie on each other, like a shield made of them */
-function crystals(from: Point, to: Point, spread: number, count: number, seed: number): BufferGeometry[] {
-  const random = createRandom(seed);
-  const [start, end] = [new Vector3(...from), new Vector3(...to)];
-  const along = end.clone().sub(start);
-  return Array.from({ length: count }, (_, index) => {
-    const column = (index % 5) / 4 - 0.5;
-    const length = along.length() * (0.28 + random() * 0.34);
-    const center = start.clone().addScaledVector(along, random() * 0.72 + 0.14);
-    center.x += (column * spread) / PIXELS;
-    center.z += (0.5 - Math.abs(column)) * 0.24 + random() * 0.08;
-    const width = 0.075 + random() * 0.055;
-    /* a column with a point at both ends */
-    const prism = tube([[0, -length / 2, 0], [0, -length * 0.36, 0], [0, length * 0.36, 0], [0, length / 2, 0]], [0.004, width / 2, width / 2, 0.004], 4).rotateY(random() * 1.5);
-    return pointTo(prism, along.clone().multiplyScalar(-1).toArray() as Point).translate(center.x, center.y, center.z);
-  });
-}
+/** What the limbs wear */
+type Part = keyof typeof GREER_BARK | "head";
+type Surface = "wood" | "core" | "fungus";
 
-/* The parts that stay together with the body */
+const wooden: Paint = (ridge, along, own) => new Color().copy(GROOVE).lerp(BARK, rise(0, 0.45, ridge)).lerp(RIDGE, rise(0.55, 1, ridge) * (0.45 + own * 0.5))
+  .lerp(MOSS, own > 0.6 ? rise(0.3, 0.7, ridge) * 0.35 : 0).lerp(RAW, rise(0.82, 1, along) * 0.5);
 
-function torso(): Pieces {
-  const random = createRandom(801);
-  /* plates of bark that stand out of the belly and the back */
-  const scales = Array.from({ length: 34 }, (_, index) => {
-    const height = random();
-    const angle = (index / 34) * Math.PI * 2 * 3 + random() * 0.5;
-    const reach = 0.2 + Math.sin(height * Math.PI) * 0.14;
-    const from = new Vector3(...at(600, 480 - height * 210, -0.05));
-    from.x += Math.sin(angle) * reach;
-    from.z += Math.cos(angle) * reach * 0.8;
-    const direction = new Vector3(Math.sin(angle) * 0.8, random() * 1.6 - 0.5, Math.cos(angle) * 0.5);
-    /* not over the fire in front */
-    if (Math.cos(angle) > 0.55) from.x += Math.sign(from.x || 1) * 0.16;
-    return splinter(from, direction, 0.11 + random() * 0.09, 0.3 + random() * 0.3, 0.45);
-  });
-  const fires = ([
-    [522, 297, 22, 30, -0.3], [545, 322, 9, 30, 0.3], [562, 338, 8, 26, -0.15], [590, 332, 16, 22, 0], [610, 336, 7, 30, 0.35], [628, 322, 8, 26, -0.4],
-    [588, 368, 30, 56, 0.25], [604, 388, 24, 26, 0], [572, 352, 11, 18, 0.6],
-    [580, 418, 9, 46, 0.9], [604, 430, 10, 40, 0.65], [566, 436, 8, 30, 1.1], [626, 400, 7, 34, -0.3], [590, 455, 8, 34, 1.2],
-    [640, 422, 17, 22, 0], [658, 436, 15, 19, 0], [634, 446, 16, 19, 0], [652, 458, 13, 17, 0], [620, 462, 12, 15, 0], [642, 470, 11, 13, 0], [666, 418, 9, 13, 0], [610, 478, 10, 12, 0.3],
-  ] as const).map(([x, y, width, height, lean], index) => hearth(at(x, y, 0.37 - Math.abs(x - 598) / 900 + (y > 400 ? 0.03 : 0)), width, height, lean, 1200 + index * 2));
-  return collect(
-    trunk([at(606, 505, -0.12), at(612, 440, 0.02), at(585, 370, 0.02), at(592, 300, 0), at(596, 250, -0.1)], [46, 72, 46, 56, 62], 802, { ridges: 22, splinters: 0, flat: 0.85, bark: "wood" }),
-    { old: scales },
-    ...fires,
-    /* lips of bark around the large holes */
-    trunk([at(548, 390, 0.26), at(586, 430, 0.34), at(640, 480, 0.28)], [12, 17, 7], 803, { ridges: 4, splinters: 4 }),
-    trunk([at(636, 366, 0.2), at(668, 420, 0.3), at(640, 482, 0.24)], [13, 18, 8], 804, { ridges: 4, splinters: 4 }),
-    trunk([at(556, 300, 0.24), at(548, 360, 0.3), at(568, 405, 0.3)], [14, 16, 8], 805, { ridges: 4, splinters: 3 }),
-    fungi(at(575, 395, 0.34), 0.55, 806),
-    fungi(at(650, 340, 0.17), 0.45, 807),
-  );
-}
-
-/** The wedges and boulders around the neck */
-function shoulders(): Pieces {
-  const pieces = both((side) => {
-    const p = sided(side);
-    return collect(
-      wedge(p(505, 225, -0.1), p(376, 120, -0.05), 66, 830 + side),
-      wedge(p(515, 250, 0.05), p(350, 192, 0.18), 58, 832 + side),
-      wedge(p(520, 215, -0.2), p(438, 98, -0.35), 52, 834 + side),
-      wedge(p(505, 270, 0.1), p(392, 262, 0.3), 46, 836 + side),
-      wedge(p(540, 200, -0.3), p(505, 95, -0.45), 44, 838 + side),
-      trunk([p(575, 245, -0.15), p(505, 232, -0.05), p(440, 268, 0.02)], [42, 50, 36], 840 + side, { ridges: 10, splinters: 8 }),
-    );
-  });
-  return collect(...pieces, { old: [crag(0.3, 0.2, 0.26, 842).translate(...at(470, 262, 0.22)), crag(0.24, 0.18, 0.2, 843).translate(...at(498, 290, 0.2))] });
-}
-
-/** The head: roots that grow from the glowing heart to all sides, a crest of them and of crystal above */
-function head(): { fixed: Pieces; heart: Pieces } {
+/** The eye, which the wood of the head grows around */
+const EYE: Point = [1.15, 11.3, 4.85];
+/** Broken wood that grows from around the eye to the back, longer to the top, like a mane */
+function mane(): Plank[] {
   const random = createRandom(850);
-  const center = new Vector3(...at(596, 262, 0.42));
-  const roots = (count: number, start: number, length: number, forward: number, thickness: number) => Array.from({ length: count }, (_, index) => {
-    const angle = (index / count) * Math.PI * 2 + random() * 0.3;
-    /* longer to the top, where they make the crest */
-    const own = length * (0.6 + random() * 0.6) * (1 + Math.max(0, Math.sin(angle)) * 0.85);
-    const bend = (random() - 0.5) * 0.7 + Math.cos(angle) * 0.25 * (Math.sin(angle) > 0 ? 1 : -0.3);
-    const reach = (part: number): Point => {
-      const [turn, far] = [angle + bend * part * part, start + own * part];
-      return [center.x + Math.cos(turn) * far, center.y + Math.sin(turn) * far, center.z + forward * Math.sin(part * 2.4) - part * part * 0.24 + Math.sin(index + part * 5) * 0.025];
-    };
-    return tube([reach(0), reach(0.35), reach(0.7), reach(1)], [thickness, thickness * 0.85, thickness * 0.5, 0.004], 5);
-  });
-  const crest = ([
-    [578, 118, 0.05, 40], [612, 92, -0.08, 46], [640, 130, 0, 36], [556, 140, -0.12, 34], [660, 165, -0.05, 32], [530, 175, -0.02, 30], [595, 135, 0.1, 30],
-  ] as const).map(([x, y, z, width], index) => wedge(at(596 + (x - 596) * 0.45, 225, z), at(x, y, z + 0.05), width * 0.8, 860 + index));
-  const stones = Array.from({ length: 22 }, (_, index) => {
-    const x = 535 + random() * 140;
-    const top = 40 + Math.abs(x - 598) * 0.8;
-    const height = (45 + random() * 55) / PIXELS;
-    return shard((22 + random() * 16) / PIXELS, height, 0.11, 5).rotateZ((598 - x) / 260).translate(...at(x, top + 30 + random() * 45, -0.28 + (index % 4) * 0.05));
-  });
-  const twigs = [
-    twig([at(590, 150, 0.05), at(620, 100, 0.1), at(598, 62, 0.08), at(596, 32, 0.05)], 0.028, 870),
-    twig([at(630, 150, 0.1), at(668, 130, 0.14), at(676, 100, 0.1), at(682, 70, 0.08)], 0.024, 871),
-    twig([at(560, 160, 0.08), at(540, 112, 0.12), at(500, 95, 0.1), at(468, 72, 0.05)], 0.022, 872),
-    twig([at(665, 180, 0.1), at(720, 165, 0.14), at(752, 150, 0.1), at(762, 122, 0.05)], 0.022, 873),
-  ];
-  /* a mane of broken bark in layers around the heart, that hides where the wedges start */
-  const mane = Array.from({ length: 74 }, (_, index) => {
-    const layer = index % 3;
-    const angle = -0.35 + (index / 74) * (Math.PI + 0.7) + (random() - 0.5) * 0.2;
+  /* small ones in front of the edge of the eye */
+  const lids = around(15, (angle): Plank => {
     const [x, y] = [Math.cos(angle), Math.sin(angle)];
-    const far = 0.24 + layer * 0.17 + random() * 0.08;
-    const from = new Vector3(center.x + x * far * 1.15, center.y + y * far, center.z - 0.08 - layer * 0.15);
-    return splinter(from, new Vector3(x * 1.1, y + (random() - 0.5) * 0.4, 0.45 - layer * 0.25), 0.1 + random() * 0.08, 0.3 + random() * 0.26 + layer * 0.06, 0.4);
+    const inner = 0.28 + random() * 0.14;
+    return [[EYE[0] + x * 0.9, EYE[1] + y * 0.9, EYE[2] - 0.15], [EYE[0] + x * inner, EYE[1] + y * inner, EYE[2] + 0.34], [-y, x, 0], 0.17, 0.1, 0.3, 0.7, 0.05];
   });
-  return {
-    fixed: collect({ wood: mane.filter((_, index) => index % 4 === 1), old: mane.filter((_, index) => index % 4 > 1), pale: mane.filter((_, index) => index % 4 === 0) }, ...crest, ...twigs, { crystal: stones, old: roots(30, 0.15, 0.33, 0.06, 0.056), pale: roots(14, 0.19, 0.28, 0.1, 0.022) }),
-    heart: {
-      wood: [...roots(24, 0.085, 0.17, 0.2, 0.036), ball(0.2, 2).scale(1, 1, 0.6).translate(center.x, center.y, center.z - 0.12)],
-      old: roots(16, 0.11, 0.24, 0.12, 0.026),
-      core: [ember(at(596, 260, 0.52), 34, 38, 0, 880), ember(at(608, 250, 0.54), 20, 16, 0.5, 881), ember(at(586, 274, 0.53), 16, 20, -0.3, 882)],
-      fire: around(9, (angle, index) => ember([center.x + Math.cos(angle) * 0.13, center.y + Math.sin(angle) * 0.13, center.z + 0.04], 8 + (index % 3) * 3, 20, angle - Math.PI / 2, 883 + index)),
-    },
-  };
+  return [...lids, ...[[24,0.5, 0], [30, 0.9, -0.6], [30, 1.35, -1.4]].flatMap(([count, ring, back]) => around(count, (angle): Plank => {
+    const turn = angle + random() * 0.4;
+    const [x, y] = [Math.cos(turn), Math.sin(turn)];
+    const length = (1.6 + Math.max(0, y) * 1.1 + random() ** 2 * 2.2) * (y < -0.3 ? 0.75 : 1);
+    const from: Point = [EYE[0] + x * ring, EYE[1] + y * ring, EYE[2] - 0.1 + back * 0.8];
+    const to: Point = [from[0] + x * length * 0.62, from[1] + y * length * (y > 0 ? 0.6 + random() * 0.2 : 0.3), from[2] - length * (0.72 - Math.max(0, y) * 0.2)];
+    return [from, to, [-y, x, 0], 0.16 + random() * 0.24, 0.12 + random() * 0.1, 0.4, 0.4, 0.12];
+  }))];
 }
+/** The boards on the hump, which point to the back */
+function hump(): Plank[] {
+  const random = createRandom(851);
+  return [[11, 2.15, 1.9, 2.9], [10, 2.35, 0.3, 2.9]].flatMap(([count, far, front, length], row) => Array.from({ length: count }, (_, index): Plank => {
+    const turn = ((index + 0.5) / count - 0.5) * 3.9 + (random() - 0.5) * 0.15;
+    const [x, y] = [Math.sin(turn), Math.cos(turn)];
+    const [near, end] = [far * (0.94 + random() * 0.1), far * (0.8 + random() * 0.25)];
+    return [[-0.3 + x * near * 1.08, 10.9 + y * near, front + random() * 0.4], [-0.3 + x * end, 10.7 + y * end - row * 0.3, front - length - random() * 1.1], [y, -x, 0], 0.5 + random() * 0.2, 0.2, 0.5, 0.6, 0.5];
+  }));
+}
+/** Around the upper arms, where the measured pieces leave gaps */
+const UPPER_ARMS: Record<-1 | 1, Plank[]> = {
+  [-1]: [[[-2.5, 11.4, 1.3], [-4.8, 7.1, 0.7], [0.9, 0.5, 0], 1.35, 1.35, 0.3, 0.9, 0.7]],
+  1: [[[2.2, 12.4, 1.2], [3.9, 8.2, -0.2], [0.9, 0.4, 0], 1.35, 1.35, 0.3, 0.9, 0.7]],
+};
+/** Palm, fingers and claws, as the measures of the wood do not have them */
+const HANDS: Record<-1 | 1, Plank[]> = {
+  [-1]: [
+    [[-7.7, 6.8, 5.2], [-9.1, 6.4, 8.1], [1, 0.1, 0.4], 0.85, 0.5, 0.5, 0.6, 0.6],
+    [[-9.2, 6.2, 7.5], [-10.4, 5.8, 9.9], [1, 0, 0.5], 0.4, 0.34, 0.4, 0.7, 0.5], [[-10.5, 5.7, 9.5], [-9.6, 8.1, 10.4], [0.8, -0.2, 0.5], 0.44, 0.3, 0.3, 0.6, 0.06],
+    [[-8.6, 6.2, 7.5], [-8.6, 5.7, 9.5], [1, 0, 0], 0.4, 0.34, 0.4, 0.7, 0.5], [[-8.6, 5.6, 9.1], [-7.5, 8.5, 8.9], [0.8, -0.3, 0.5], 0.44, 0.3, 0.3, 0.6, 0.06],
+    [[-8.5, 7.3, 6], [-10.1, 7.9, 7.5], [0.3, 0, 1], 0.42, 0.32, 0.4, 0.7, 0.5], [[-9.7, 7.9, 7], [-11.4, 8.2, 9.2], [0.6, 0.2, -0.5], 0.44, 0.3, 0.3, 0.6, 0.06],
+  ],
+  1: [
+    [[7.6, 8.1, 3.8], [8.6, 7.9, 6.7], [1, 0, -0.3], 0.85, 0.5, 0.5, 0.6, 0.6],
+    [[8.8, 7.9, 6.2], [9.6, 8.1, 8.6], [1, 0, -0.3], 0.4, 0.34, 0.4, 0.7, 0.5], [[9.7, 8, 8.2], [8.9, 10.6, 9.3], [0.8, 0.2, 0.3], 0.44, 0.3, 0.3, 0.6, 0.06],
+    [[8.1, 7.8, 6.3], [8.1, 7.8, 8.5], [1, 0, 0], 0.4, 0.34, 0.4, 0.7, 0.5], [[8.1, 7.7, 8.1], [7, 9.7, 8.8], [0.8, 0.4, 0.3], 0.44, 0.3, 0.3, 0.6, 0.06],
+    [[7.9, 8.5, 4.9], [8.2, 10, 6.4], [1, 0, 0], 0.42, 0.32, 0.4, 0.7, 0.5], [[8.2, 9.9, 5.9], [8.5, 11, 8.3], [1, 0, 0], 0.44, 0.3, 0.3, 0.6, 0.06],
+  ],
+};
 
-/* The limbs */
+/** Thin dry branches, each from its root to its tip */
+const BRANCHES: Record<"head" | "rightUpper" | "leftLower", [points: Point[], radius: number][]> = {
+  head: [
+    [[[1.2, 13.4, 3], [1.1, 14.8, 2.6], [0.9, 15.4, 2.5], [0, 16.2, 2.5], [-1.1, 16.6, 2.4]], 0.24], [[[1, 15.1, 2.5], [1.3, 15.7, 2.4], [1.35, 16.3, 2.5]], 0.1], [[[0.5, 15.8, 2.5], [0, 15.6, 2.7], [-0.2, 16.3, 2.9]], 0.07],
+    [[[-0.4, 13.8, 2.6], [-0.9, 14.9, 2.3], [-1.4, 15.8, 2.2]], 0.13], [[[-0.8, 14.7, 2.3], [-1.2, 15.1, 2.5], [-1.5, 15.3, 2.7]], 0.06], [[[2, 13.4, 2.9], [2.2, 14.4, 2.6], [2.5, 14.9, 2.5]], 0.14], [[[2.1, 14.2, 2.6], [2, 14.8, 2.5], [1.9, 15.4, 2.4]], 0.07],
+  ],
+  rightUpper: [[[[-3.6, 10.8, 1.2], [-4.8, 11.4, 1.6], [-5.6, 11.6, 1.8], [-6.6, 12.6, 1.9]], 0.15], [[[-5.2, 11.5, 1.7], [-6.2, 11.3, 2], [-6.9, 11.6, 2.1]], 0.07]],
+  leftLower: [[[[7.2, 8.6, 3], [8.6, 9.6, 2.8], [9.4, 10.6, 2.9]], 0.12], [[[8.3, 9.3, 2.8], [9.2, 9.4, 2.4], [9.8, 9.9, 2.3]], 0.06]],
+};
+const branches = (which: keyof typeof BRANCHES): BufferGeometry[] =>
+  BRANCHES[which].map(([points, radius]) => tinted(tube(points, [radius, radius * 0.3], 5), () => [0, [[0, 0x7c6a4c]]]));
 
-/** The right arm: thin and burning above the elbow, a long forearm of broken bark, and a claw */
-function claw(): Pieces {
-  const chunks = Array.from({ length: 24 }, (_, index) => {
-    const part = (index % 12) / 11;
-    const [x, y] = [385 - part * 150 + (index < 12 ? -22 : 16), 372 + part * 190 - (index < 12 ? 18 : -14)];
-    return crag((44 + (index % 3) * 12) / PIXELS, (34 + (index % 4) * 8) / PIXELS, 0.17, 900 + index, 8, 4).rotateZ(0.6 + (index % 5) * 0.14).translate(...at(x, y, 0.24 + part * 0.14 + ((index * 7) % 5) * 0.03));
+/** Rows of thin shelves of pink fungus, along a line on the wood */
+function fungi(from: Point, to: Point, seed: number): BufferGeometry[] {
+  const random = createRandom(seed);
+  return Array.from({ length: 20 }, (_, index) => {
+    const part = index / 19;
+    const [x, y, z] = from.map((value, axis) => value + (to[axis] - value) * part + (random() - 0.5) * 0.4);
+    return bowl(0.1 + random() * 0.12, Math.PI / 2.1).scale(1.2, 0.55, 1.2).rotateX((random() - 0.5) * 0.7).rotateZ((random() - 0.5) * 0.7).translate(x, y, z);
   });
-  const fingers = ([
-    [[[232, 565, 0.42], [175, 610, 0.52], [140, 668, 0.62], [128, 704, 0.66], [152, 728, 0.7]], 24],
-    [[[245, 578, 0.36], [200, 635, 0.5], [180, 700, 0.66], [188, 744, 0.74], [214, 768, 0.76]], 22],
-    [[[260, 560, 0.3], [252, 640, 0.34], [238, 680, 0.34], [222, 722, 0.34], [232, 752, 0.3]], 17],
-    [[[236, 552, 0.3], [184, 572, 0.3], [150, 612, 0.32], [132, 645, 0.36]], 16],
-  ] as const).map(([points, width], index) => trunk(points.map(([x, y, z]) => at(x, y, z)), points.map((_, step) => width * (1 - (step / points.length) * 0.82)), 930 + index, { ridges: 5, splinters: 3 }));
-  /* the comb of pale pegs */
-  const pegs = Array.from({ length: 7 }, (_, index) => splinter(new Vector3(...at(262 + index * 10, 585 - index * 9, 0.42)), new Vector3(0.05, 1, 0.05), 0.05, 0.34 + (index % 3) * 0.05));
-  const glow = ([[462, 285, 26, 11, 0.7], [444, 301, 22, 13, 0.8], [428, 318, 13, 15, 0], [421, 333, 12, 12, 0], [414, 350, 19, 17, 0.4], [397, 357, 17, 19, 0], [403, 372, 14, 12, 0]] as const)
-    .map(([x, y, width, height, lean], index) => hearth(at(x, y, 0.34 + index * 0.012), width, height, lean, 1300 + index * 2));
-  return collect(
-    trunk([at(500, 250, -0.02), at(445, 300, 0.14), at(385, 372, 0.2)], [36, 40, 34], 910, { ridges: 10, splinters: 5, bark: "wood" }),
-    trunk([at(392, 365, 0.2), at(338, 440, 0.24), at(285, 520, 0.32), at(240, 570, 0.38)], [40, 48, 42, 30], 911, { ridges: 12, splinters: 14 }),
-    { old: chunks.filter((_, index) => index % 3), pale: [...chunks.filter((_, index) => index % 3 === 0), ...pegs] },
-    ...glow,
-    ...fingers,
-    twig([at(418, 270, 0.2), at(385, 262, 0.22), at(362, 240, 0.2), at(342, 218, 0.18)], 0.024, 950),
-  );
 }
 
-/** The left arm, with the shield of crystal on its forearm */
-function shield(): Pieces {
-  const slabs: [from: Point, to: Point, width: number][] = [
-    [at(850, 420, 0.3), at(872, 330, 0.34), 74], [at(880, 430, 0.34), at(930, 345, 0.3), 58], [at(852, 440, 0.34), at(935, 700, 0.42), 96], [at(905, 420, 0.3), at(975, 640, 0.3), 86],
-    [at(880, 560, 0.26), at(985, 752, 0.32), 72], [at(838, 470, 0.32), at(880, 640, 0.4), 58], [at(910, 390, 0.16), at(1000, 505, 0.14), 56],
-  ];
-  return collect(
-    trunk([at(690, 255, -0.02), at(770, 278, 0.08), at(852, 338, 0.16)], [42, 44, 38], 960, { ridges: 10, splinters: 6, bark: "wood" }),
-    trunk([at(850, 335, 0.16), at(895, 430, 0.2), at(930, 550, 0.24), at(965, 690, 0.28)], [46, 60, 52, 16], 961, { ridges: 14, splinters: 16 }),
-    trunk([at(835, 370, 0.3), at(848, 470, 0.36), at(900, 560, 0.38)], [24, 34, 16], 962, { ridges: 7, splinters: 7 }),
-    ...slabs.map(([from, to, width], index) => wedge(from, to, width, 965 + index)),
-    ...[0, 1, 2, 3].map((index) => trunk([at(884 + index * 24, 372 + index * 18, 0.38), at(922 + index * 20, 540 + index * 12, 0.42), at(962 + index * 7, 718 - index * 10, 0.36)], [13, 17, 3], 990 + index, { ridges: 3, splinters: 2, bark: "pale" })),
-    {
-      crystal: [
-        ...crystals(at(912, 338, 0.46), at(968, 700, 0.44), 88, 34, 975),
-        ...Array.from({ length: 16 }, (_, index) => shard(0.05, 0.22 + (index % 4) * 0.04, 0.05, 4).rotateZ(-0.35).translate(...at(898 + (index % 8) * 11, 385 + Math.floor(index / 8) * 26 - (index % 8) * 6, 0.56))),
-      ],
-    },
-  );
-}
+/* ---- how it moves ---- */
 
-/** A leg of the front pair or the back pair: a slab from the hip to a knee near the ground, and from there logs to a foot like a stump */
-function leg(side: 1 | -1, isFront: boolean): Pieces {
-  const p = sided(side);
-  const seed = 1000 + (side > 0 ? 100 : 0) + (isFront ? 0 : 50);
-  if (!isFront) {
-    return collect(
-      trunk([p(570, 470, -0.2), p(505, 420, -0.45), p(430, 395, -0.65)], [42, 46, 34], seed, { ridges: 9, splinters: 8 }),
-      trunk([p(435, 390, -0.66), p(385, 520, -0.85), p(330, 640, -1)], [42, 36, 30], seed + 1, { ridges: 9, splinters: 7 }),
-      trunk([p(345, 590, -0.98), p(312, 690, -1.06), p(318, 802, -1.1)], [38, 36, 22], seed + 2, { ridges: 8, splinters: 5, bark: "wood" }),
-      wedge(p(440, 420, -0.66), p(398, 335, -0.8), 48, seed + 3),
-    );
-  }
-  return collect(
-    trunk([p(565, 485, 0.02), p(522, 462, 0.18), p(478, 460, 0.3)], [34, 40, 36], seed, { ridges: 8, splinters: 5, bark: "wood" }),
-    /* the tall broken slab of the thigh */
-    trunk([p(468, 440, 0.3), p(496, 540, 0.38), p(510, 650, 0.46)], [46, 40, 26], seed + 1, { ridges: 12, splinters: 9, flat: 0.55 }),
-    wedge(p(480, 500, 0.28), p(432, 345, 0.24), 70, seed + 2),
-    wedge(p(495, 505, 0.34), p(500, 372, 0.4), 52, seed + 3),
-    wedge(p(470, 510, 0.3), p(392, 408, 0.32), 46, seed + 4),
-    /* the logs that lie across to the foot */
-    trunk([p(530, 648, 0.44), p(440, 640, 0.6), p(352, 668, 0.66)], [20, 25, 22], seed + 5, { ridges: 7, splinters: 5 }),
-    trunk([p(512, 690, 0.4), p(445, 668, 0.54), p(360, 700, 0.6)], [15, 19, 17], seed + 6, { ridges: 6, splinters: 4 }),
-    /* the foot and its splinters that point up to the body */
-    trunk([p(330, 645, 0.66), p(338, 715, 0.72), p(338, 802, 0.76)], [44, 40, 24], seed + 7, { ridges: 10, splinters: 4 }),
-    wedge(p(332, 700, 0.74), p(416, 560, 0.72), 58, seed + 8),
-    wedge(p(312, 690, 0.66), p(342, 575, 0.62), 42, seed + 9),
-    wedge(p(352, 705, 0.74), p(282, 728, 0.82), 30, seed + 10),
-    { fire: [ember(p(492, 468, 0.56), 16, 7, 0.4 * side, seed + 11)] },
-    fungi(p(503, 540, 0.5), 0.62, seed + 12),
-  );
-}
+/** The leg of a spider, which lifts off the ground and reaches to the front. All of its feet are on the ground while it stands. */
+const crawling = (phase: number, side: 1 | -1): Motion => (part, { stride, pose }) => {
+  const angle = stride * Math.PI * 1.6 + phase;
+  const share = Math.min(1, pose.speed / 1.5);
+  part.rotation.y = side * Math.sin(angle) * 0.2 * share;
+  part.rotation.z = side * Math.max(0, Math.cos(angle)) * 0.14 * share;
+};
 
-/**
- * A front leg that is lifted high and brought down hard, 0.9 s after it started to rise. See src/encounters/greer.ts for when.
- * It comes on top of its crawling.
- */
+/** A front leg that is lifted high and brought down hard, 0.9 s after it started to rise. See src/encounters/greer.ts for when. It comes on top of its crawling. */
 const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
   const since = state?.name === "stomp" ? state.since : Infinity;
   const lift = since < 0.65 ? Math.sin((since / 0.65) * (Math.PI / 2)) : since < 0.75 ? 1 : since < 0.9 ? 1 - ((since - 0.75) / 0.15) ** 2 : 0;
-  part.rotation.x = -lift * 0.6;
-  part.rotation.z += side * lift * 0.35;
+  part.rotation.x = -lift * 0.3;
+  part.rotation.z += side * lift * 0.4;
 };
 
-/** Outward, drawn back (or across to the other side if it is negative) and raised to the front, in radians */
-type Arm = [out: number, back: number, up: number];
-/** Bent forward, turned to its left, and how far it goes down in meters */
+/** Where a hand is, seen from its shoulder: turned to its own outside from straight ahead in radians, how far away, and how high above the ground. In meters of the game */
+type Arm = [out: number, far: number, high: number];
+/** Bent forward, turned to its left, and how far it goes down in meters of the game */
 type Chest = [lean: number, turn: number, down: number];
 type Stance = [...right: Arm, ...left: Arm, ...chest: Chest];
 /** When it has reached each stance, in seconds after the cast started. It stays in the last one until the cast ends. */
 type Keys = [at: number, stance: Stance][];
 
-const HANGING: Arm = [0, 0, 0];
-const RESTING: Stance = [...HANGING, ...HANGING, 0, 0, 0];
+const idle = (side: 1 | -1): Arm => {
+  const [[x, , z], , [handX, high, handZ]] = JOINTS[side];
+  return [Math.atan2(side * (handX - x), handZ - z), Math.hypot(handX - x, handZ - z), high];
+};
+const [RIGHT, LEFT] = [idle(-1), idle(1)];
+const RESTING: Stance = [...RIGHT, ...LEFT, 0, 0, 0];
 const withBoth = (arm: Arm, ...chest: Chest): Stance => [...arm, ...arm, ...chest];
-/* Where the hands are on the ground, the angles are measured so that they touch it. */
-const PLANTED = withBoth([0.2, 0, 0.35], 0.3, 0, 0.4);
-const CROUCHED = withBoth([0.13, 0, 0.7], 0.45, 0, 0.4);
-const POUNDING = withBoth([0, 0, 0.6], 0.35, 0, 0.25);
-const RAISED = withBoth([0.35, 0, 2.3], -0.15, 0, 0);
-const SLAMMED: Stance = [0, 0, 0.6, ...HANGING, 0.35, 0.25, 0.25];
+/** The height of a hand that lies on the ground */
+const GROUND = 1.5;
+const PLANTED = withBoth([0.15, 8.6, GROUND], 0.22, 0, 0.8);
+const CROUCHED = withBoth([0.1, 9.4, GROUND], 0.4, 0, 1.2);
+const POUNDING = withBoth([-0.05, 9, GROUND], 0.32, 0, 0.8);
+const RAISED = withBoth([0.5, 4.5, 21], -0.15, 0, 0);
+const SLAMMED: Stance = [0, 9.4, GROUND, ...LEFT, 0.32, 0.25, 0.8];
 
 /** One arm is drawn back to its side and sweeps low over the ground to the other side. It is in front when it hits. */
 function sweep(side: 1 | -1, hit: number): Keys {
-  const stance = (out: number, back: number): Stance => [...(side < 0 ? [out, back, 0, ...HANGING] : [...HANGING, out, back, 0]) as [...Arm, ...Arm], 0, side * back * 0.3, 0];
-  return [[hit - 0.4, stance(0.55, 0.8)], [hit + 0.15, stance(0.25, -1.6)], [hit + 0.35, stance(0.25, -1.65)], [hit + 1.3, RESTING]];
+  const stance = (out: number, far: number, high: number, turn: number): Stance => [...(side < 0 ? [out, far, high, ...LEFT] : [...RIGHT, out, far, high]) as [...Arm, ...Arm], 0.1, -side * turn, 0.4];
+  return [[hit - 0.4, stance(1.75, 13, 5, -0.25)], [hit + 0.15, stance(-0.75, 10.4, 1.8, 0.4)], [hit + 0.35, stance(-0.85, 10.2, 2, 0.42)], [hit + 1.3, RESTING]];
 }
 
 /** What Greer and its helpers do with their arms. The times are those of the log, where they are the same in every cast. */
@@ -387,7 +287,7 @@ const act = (skills: number[], keys: Keys): void => skills.forEach((skill) => vo
 act([74804, 75070, 75210], sweep(-1, 2.3));
 act([75036, 75195, 75286], sweep(1, 3.2));
 /* Rot the World: it stays down until its defiance bar is broken. */
-act([75287, 75425], [[1.6, withBoth([1.1, 0, 0.5], -0.2, 0, 0)], [2.2, withBoth([1.1, 0, 0.7], -0.22, 0, 0)], [3.2, CROUCHED]]);
+act([75287, 75425], [[1.6, withBoth([1.3, 10, 14], -0.2, 0, 0)], [2.2, withBoth([1.3, 10, 15], -0.22, 0, 0)], [3.2, CROUCHED]]);
 /* Enfeebling Miasma */
 act([74851, 75288, 75702, 75749, 75919, 75994], [[1.5, PLANTED], [6, PLANTED], [6.7, RESTING]]);
 /* Eruption of Rot */
@@ -395,11 +295,13 @@ act([74976, 75037, 75182, 75414, 75532, 75607], [[1.9, PLANTED], [5.3, PLANTED],
 /* Cage of Decay: the arrows come at 0, 2 and 4 s, but the cast ends before the last ones. */
 act([74773, 74917, 75025, 75554, 75873], [[0.4, POUNDING], [0.7, POUNDING], [1.6, RAISED], [2, POUNDING], [2.4, POUNDING], [3.3, RAISED], [3.7, POUNDING]]);
 /* Ripples of Rot: the left arm points ahead until the right one comes down. */
-act([75123, 75332, 75456, 75519], [[0.7, [...HANGING, 0, 0, 1.3, 0, -0.15, 0]], [2.8, [...HANGING, 0, 0, 1.3, 0, -0.15, 0]], [3.5, [0.2, 0, 2.5, 0.1, 0, 0.6, -0.15, -0.3, 0]], [3.9, SLAMMED], [4.4, SLAMMED], [5.1, RESTING]]);
+const POINTING: Stance = [...RIGHT, 0.1, 13, 11.5, 0, -0.15, 0];
+act([75123, 75332, 75456, 75519], [[0.7, POINTING], [2.8, POINTING], [3.5, [0.3, 4, 21.5, 0.2, 11, 9, -0.15, -0.3, 0]], [3.9, SLAMMED], [4.4, SLAMMED], [5.1, RESTING]]);
 /* Rain of Spores */
 act([74679, 75289], [[1.3, CROUCHED], [1.9, CROUCHED], [2.4, RAISED], [5.8, RAISED], [7, RESTING]]);
 /* Blob of Blight: the blob appears under the right hand. */
-act([74881, 75089, 75294], [[1.5, [0.3, 0.2, 2.4, ...HANGING, -0.15, -0.3, 0]], [1.9, [0.3, 0.2, 2.5, ...HANGING, -0.15, -0.3, 0]], [2.3, SLAMMED], [2.8, SLAMMED], [3.7, RESTING]]);
+const REARED: Stance = [0.5, 4, 21.5, ...LEFT, -0.15, -0.3, 0];
+act([74881, 75089, 75294], [[1.5, REARED], [1.9, REARED], [2.3, SLAMMED], [2.8, SLAMMED], [3.7, RESTING]]);
 
 function stanceAt(keys: Keys, since: number): Stance {
   let [from, last]: [number, Stance] = [0, RESTING];
@@ -415,7 +317,7 @@ function stanceAt(keys: Keys, since: number): Stance {
 
 /** Keeps the stance of a body up to date. Where a cast starts, ends or is interrupted, it goes on from the stance that it has. */
 function acting(now: Stance): Motion {
-  const rest = [...RESTING];
+  const rest = RESTING.map(() => 0);
   let [before, doing, done] = [0, 0, 0];
   return (_, { time, pose: { action } }) => {
     const keys = ACTS.get(action?.skill ?? 0);
@@ -431,47 +333,85 @@ function acting(now: Stance): Motion {
     [before, doing, done] = [time, skill, since];
   };
 }
-/** On top of how the arm sways */
-const reaching = (side: 1 | -1, now: Stance): Motion => (part) => {
-  const [out, back, up] = side < 0 ? now.slice(0, 3) : now.slice(3, 6);
-  part.rotation.x -= up;
-  part.rotation.y = side * back;
-  part.rotation.z += side * out;
+const bending = (now: Stance): Motion => (part, { time }) => {
+  part.rotation.set(now[6] + Math.sin(time * 1.4) * 0.012, now[7], 0);
+  part.position.y = -now[8] * METER;
 };
-const bending = (now: Stance): Motion => (part) => {
-  part.rotation.set(now[6], now[7], 0);
-  part.position.y = -now[8];
-};
+
+/** Bends shoulder and elbow so that the hand is where the stance has it, wherever the chest is */
+function reaching(side: 1 | -1, now: Stance): [upper: Motion, lower: Motion] {
+  const [shoulder, elbow, hand] = JOINTS[side].map((place) => new Vector3(...place));
+  const [upper, lower] = [elbow.clone().sub(shoulder), hand.clone().sub(elbow)];
+  const [long, short] = [lower.length(), upper.length()];
+  [upper, lower].forEach((bone) => bone.normalize());
+  const chest = new Vector3(...CHEST);
+  const [turned, bent, goal, out, fore, chestTurn] = [new Quaternion(), new Quaternion(), new Vector3(), new Vector3(), new Vector3(), new Euler()];
+  return [
+    (part, { time, stride, strike, pose }) => {
+      const isActing = ACTS.has(pose.action?.skill ?? 0);
+      const [angle, far, high] = side < 0 ? now.slice(0, 3) : now.slice(3, 6);
+      const swing = isActing ? 0 : Math.sin((stride * 0.8 + (side > 0 ? 1 : 0)) * Math.PI) * Math.min(1, pose.speed / 1.5) * 0.14;
+      /* other skills just lift the hands */
+      const lift = isActing ? 0 : strike * 4 + Math.sin(time * 1.3 + side) * 0.18;
+      goal.set(shoulder.x + side * Math.sin(angle + swing) * far, high + lift, shoulder.z + Math.cos(angle + swing) * far);
+      goal.y += now[8];
+      goal.sub(chest).applyQuaternion(turned.setFromEuler(chestTurn.set(now[6], now[7], 0)).invert()).add(chest).sub(shoulder);
+      const distance = MathUtils.clamp(goal.length(), long - short + 0.1, long + short - 0.05);
+      goal.normalize();
+      /* the elbow stays on the side where it is while the body stands */
+      out.copy(upper).addScaledVector(goal, -upper.dot(goal)).normalize();
+      const along = (short * short + distance * distance - long * long) / (2 * distance);
+      out.multiplyScalar(Math.sqrt(Math.max(0, short * short - along * along))).addScaledVector(goal, along);
+      fore.copy(goal).multiplyScalar(distance).sub(out).normalize();
+      part.quaternion.setFromUnitVectors(upper, out.normalize());
+      bent.setFromUnitVectors(lower, fore).premultiply(turned.copy(part.quaternion).invert());
+    },
+    (part) => void part.quaternion.copy(bent),
+  ];
+}
 
 /** Leaves out the general strike during these attacks, so that only the arms move and the legs stay on the ground. */
 const unlessActing = (motion: Motion): Motion => (part, moment) => motion(part, ACTS.has(moment.pose.action?.skill ?? 0) ? { ...moment, strike: 0 } : moment);
 
-export function greerTitan(scale: number): Sculpture {
-  const grain = { grain: [1, 0.2, 1] as [number, number, number], depth: 2.6, contrast: 1.35 };
-  const moss = { color: 0x46502a, amount: 0.34, size: 1.1 };
-  const surfaces: Record<Surface, MeshStandardMaterial> = {
-    wood: rough(0x3a3026, { emissive: 0x050403 }, grain),
-    old: rough(0x574c3a, { roughness: 0.86, emissive: 0x070604 }, { ...grain, cover: moss }),
-    pale: rough(0x746850, { roughness: 0.82, emissive: 0x090805 }, grain),
-    crystal: smooth(0x4c342a, { roughness: 0.34, metalness: 0.4, emissive: 0x080504 }),
-    fire: glowing(0xff7204, 1.45),
-    core: glowing(0xffc814, 2.1),
-    fungus: rough(0x8a5a86, { roughness: 0.6, emissive: 0x2c1230 }, { contrast: 0.3 }),
-  };
-  /* built at its place in the body, and then moved to its joint */
-  const part = (joint: Point, motion: Motion | undefined, pieces: Pieces, origin: Point = [0, 0, 0]): Limb => ({
-    at: [joint[0] - origin[0], joint[1] - origin[1], joint[2] - origin[2]],
-    motion,
-    shapes: (Object.entries(pieces) as [Surface, BufferGeometry[]][])
-      .filter(([, shapes]) => shapes.length > 0)
-      .map(([surface, shapes]) => [surfaces[surface], ...shapes.map((shape) => shape.translate(-joint[0], -joint[1], -joint[2]))]),
+function titan(scale: number, skin: { surface: MeshStandardMaterial; shapes: BufferGeometry[] }, pieces: Partial<Record<Part, Pieces<Surface>>>, extras: Limb[] = []): Sculpture {
+  const limb = jointed<Surface>({
+    wood: painted({ roughness: 0.88 }, { contrast: 0.4, depth: 1.1 }),
+    core: glowing(0xffb80c, 2.1),
+    fungus: rough(0x94646c, { roughness: 0.6, emissive: 0x2a141c }, { contrast: 0.3 }),
   });
-  const legs = both((side) => [true, false].map((isFront): Limb => {
-    const phase = (isFront ? 0 : Math.PI) + (side > 0 ? Math.PI : 0);
-    const crawl = unlessActing(crawling(phase, side));
-    const motion = isFront && side > 0 ? all(crawl, stomping(side)) : crawl;
-    return part(sided(side)(560, 480, isFront ? 0 : -0.2), motion, leg(side, isFront));
-  })).flat();
+  const at = (place: Point): Point => [place[0] * METER, place[1] * METER, place[2] * METER];
+  const small = (shapes: Pieces<Surface> = {}): Pieces<Surface> => { for (const shape of Object.values(shapes).flat()) shape.scale(METER, METER, METER); return shapes; };
+  const now: Stance = [...RESTING];
+  const arm = (side: 1 | -1): Limb => {
+    const [upper, lower] = reaching(side, now);
+    const [shoulder, elbow] = JOINTS[side];
+    const hand = limb(at(elbow), lower, small(pieces[side < 0 ? "rightLower" : "leftLower"]), at(shoulder));
+    return { ...limb(at(shoulder), upper, small(pieces[side < 0 ? "rightUpper" : "leftUpper"]), at(CHEST)), limbs: [hand] };
+  };
+  const legs = (Object.keys(LEGS) as (keyof typeof LEGS)[]).map((name): Limb => {
+    const side = name.endsWith("Left") ? 1 : -1;
+    const crawl = crawling((name.startsWith("front") ? 0 : Math.PI) + (side > 0 ? Math.PI : 0), side);
+    return limb(at(bare(LEGS[name][0])), name === "frontLeft" ? all(crawl, stomping(side)) : crawl, small(pieces[name]));
+  });
+  const chest = { ...limb(at(CHEST), all(acting(now), bending(now)), small(pieces.chest)), limbs: [limb(at(NECK), unlessActing(nodding(0.22)), small(pieces.head), at(CHEST)), arm(-1), arm(1)] };
+  /* the numbers of the limbs in HOLDS are those of this order */
+  return new Sculpture({ height: HEIGHT * METER, limbs: [{ shapes: [] }, chest, ...legs, ...extras], skin }, scale);
+}
+
+export function greerTitan(scale: number): Sculpture {
+  const boards = (planks: Plank[], seed: number) => ({ wood: planks.flatMap((piece, index) => bundle(piece, seed + index).map((splinter, number) => plank(splinter, seed + index * 31 + number, wooden, 7))) });
+  const pieces: Partial<Record<Part, Pieces<Surface>>> = {};
+  for (const [name, planks] of Object.entries(GREER_BARK) as [Part, Plank[]][]) pieces[name] = boards(planks, planks.length);
+  const more = (name: Part, ...others: Pieces<Surface>[]) => void (pieces[name] = collect(pieces[name] ?? {}, ...others));
+  more("head", boards(mane(), 300), { wood: branches("head"), core: [ball(0.52, 3).scale(1, 1.05, 0.6).translate(...EYE)] });
+  more("chest", boards(hump(), 400), { fungus: [...fungi([-0.1, 8.9, 2.1], [0.6, 7.6, 1.4], 1), ...fungi([2.1, 9, 1.7], [1.7, 7.4, 1.5], 2), ...fungi([0.1, 10.5, -2.4], [-0.7, 8.6, -2], 3)] });
+  more("rightUpper", boards(UPPER_ARMS[-1], 440), { wood: branches("rightUpper") });
+  more("leftUpper", boards(UPPER_ARMS[1], 480));
+  more("rightLower", boards(HANDS[-1], 500), { fungus: fungi([-6.6, 6.1, 4.2], [-4.9, 5.8, 3.6], 4) });
+  more("leftLower", boards(HANDS[1], 520), { wood: branches("leftLower"), fungus: fungi([5.2, 8.6, 2], [6.3, 8.9, 3], 5) });
+  more("frontRight", { fungus: fungi([0, 6.1, 3], [-0.3, 4.9, 3.6], 6) });
+  more("backLeft", { fungus: fungi([8.7, 7.4, -10.2], [9.1, 5.9, -10.9], 7) });
+  more("backRight", { fungus: fungi([-10.3, 5, -8.8], [-11.6, 3.4, -9.9], 8) });
 
   const [purple, yellow] = [smooth(0x6a22a0, { emissive: 0x7a2ac0, emissiveIntensity: 0.55, roughness: 0.6 }), smooth(0xd8d020, { emissive: 0xd0c818, emissiveIntensity: 0.5, roughness: 0.6 })];
   /* the blight on the ground, like small flames of two colors */
@@ -479,26 +419,8 @@ export function greerTitan(scale: number): Sculpture {
     motion: waving("y", 0.12, 1.4, kind * 2),
     shapes: [[surface, ...around(kind ? 7 : 10, (angle, index) => pointTo(cone(0.025 + (index % 3) * 0.012, 0.11 + ((index * 5) % 4) * 0.045, 4), [Math.sin(index * 3) * 0.4, 1, Math.cos(index * 5) * 0.4]).translate(0.25 + ((index * 7) % 5) * 0.1, 0.045, 0).rotateY(angle + kind * 0.3))]],
   }));
-
-  const { fixed, heart } = head();
-  const [chest, right, left, neck] = [at(600, 450), at(500, 250), at(690, 255), at(596, 275, 0.2)];
-  const now: Stance = [...RESTING];
-  return new Sculpture({
-    height: 3.6,
-    limbs: [
-      ...legs,
-      ...blight,
-      /* the floating moves a joint of its own, as that of the chest is at its place */
-      {
-        motion: all(floating(0, 0.022), acting(now)), shapes: [], limbs: [{
-          ...part(chest, bending(now), collect(torso(), shoulders(), fixed)),
-          limbs: [
-            part(right, all(unlessActing(striking(-1, 0.9)), reaching(-1, now)), claw(), chest),
-            part(left, all(unlessActing(striking(1, 0.9)), reaching(1, now)), shield(), chest),
-            part(neck, unlessActing(nodding(0.22)), heart, chest),
-          ],
-        }],
-      },
-    ],
-  }, scale);
+  return titan(scale, { surface: shineWhereBright(painted({ roughness: 0.8 }, { contrast: 0.8, depth: 1 })), shapes: [insideSkin()] }, pieces, blight);
 }
+
+export const protoGreerling = (scale: number): Sculpture =>
+  titan(scale, { surface: shineWhereBright(painted({ roughness: 0.6 }, { contrast: 0.4, depth: 0.6 })), shapes: [bareSkin()] }, {});

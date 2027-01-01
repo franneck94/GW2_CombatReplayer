@@ -1,10 +1,12 @@
 /* The smaller titans of Mount Balrior: fumarollers, ventshots and the beasts that make Greer stronger. Their limbs are not connected to them. */
-import type { BufferGeometry } from "three";
+import { Color, type BufferGeometry } from "three";
 import { createRandom } from "../../arena/random.ts";
-import { ball, bowl, cone, shard, tinted, type Gradient } from "../../figure/geometry.ts";
-import { painted, rough, smooth } from "../creature.ts";
+import { ball, bowl, cone } from "../../figure/geometry.ts";
+import { glowing, painted, rough } from "../creature.ts";
 import { around, both, crawling, floating, nodding, Sculpture, stepping, striking, type Limb } from "../sculpture.ts";
+import { BEAST_BARK, plank, type Paint } from "./bark.ts";
 import { curved, pointTo, type Point } from "./bones.ts";
+import { jointed } from "./traced.ts";
 import { pebble, spring } from "./ura.ts";
 
 const springStone = () => ({ skin: rough(0x8e5a3c, { roughness: 0.85 }), dark: rough(0x6a4a38, { roughness: 0.9 }), pale: rough(0xc9a06a, { roughness: 0.75 }), wet: painted({ roughness: 0.32 }, { depth: 1.6 }) });
@@ -83,44 +85,33 @@ export function ventshot(scale: number): Sculpture {
   }, scale);
 }
 
-/** From the foot of a splinter to its tip */
-const BLIGHTED: Gradient = [[0, 0x2c0c1a], [0.45, 0x521c34], [0.72, 0x6a3c44], [0.88, 0x787230], [1, 0x9c983e]];
+/** From a groove to a ridge of the bark of the beasts, near the root of a piece and at its tip */
+const BLIGHTED: Paint = (ridge, along, own) => {
+  const color = new Color(0x2a0716).lerp(new Color(0xa03458), ridge).lerp(new Color(0xc6586e), Math.max(0, ridge - 0.6));
+  const tip = Math.min(1, Math.max(0, (along - 0.5 - own * 0.2) / 0.4)) * (0.35 + ridge * 0.65);
+  return color.multiplyScalar(0.4 + Math.min(1, along * 1.6) * 0.6).lerp(new Color(0xc9b254), tip);
+};
+/** The face, where the bark of the head starts, in meters of the game */
+const FACE: Point = [0.5, 4.52, 0.55];
 
-/** Flat splinters in a circle around a line that goes up. They open to the top. */
-function splinters(count: number, length: number, radius: number, opening: number, seed: number, width = radius): BufferGeometry[] {
-  const random = createRandom(seed);
-  return around(count, (angle, index) => {
-    const own = length * (0.62 + random() * 0.5);
-    const place = radius * (index % 2 ? 1 : 0.6);
-    const splinter = shard(width * (0.8 + random() * 0.5), own, width * 0.32, 5).translate(0, own * 0.42, 0);
-    return tinted(splinter, (_, y) => [y / length, BLIGHTED]).rotateX(opening * (0.6 + random() * 0.8)).translate(0, (random() - 0.5) * length * 0.16, place).rotateY(angle + random() * 0.3);
-  });
-}
-
-/** A hunched body of splintered bark, with a hole instead of a face. It walks on four long pieces that do not touch it. */
+/** A hunched body of splintered bark that opens around a glowing eye like a flower. It walks on four splinters that do not touch it. */
 export function blightBeast(scale: number): Sculpture {
-  const [bark, hole] = [painted({ roughness: 0.9 }, { depth: 1.5 }), smooth(0x0c0408, { roughness: 1 })];
-  const bundle = (pieces: BufferGeometry[], direction: Point, at: Point) => pieces.map((piece) => pointTo(piece, direction).translate(...at));
+  const METER = 1 / 3.05;
+  const limb = jointed({ bark: painted({ roughness: 0.85 }, { contrast: 0.4, depth: 1 }), eye: glowing(0xc8d020, 1.3) });
+  const at = ([x, y, z]: Point): Point => [x * METER, y * METER, z * METER];
+  const pieces = (name: keyof typeof BEAST_BARK, seed: number) => BEAST_BARK[name].map((piece, index) => plank(piece, seed + index, BLIGHTED).scale(METER, METER, METER));
+  const leg = (name: keyof typeof BEAST_BARK, joint: Point, phase: number, side: 1 | -1) => limb(at(joint), crawling(phase, side), { bark: pieces(name, 700 + phase * 10 + side * 40) });
+  const body: Point = [0.1, 3.9, -1.5];
+  const neck: Point = [0.5, 4.8, -0.3];
   return new Sculpture({
-    height: 2.2,
+    height: 2.3,
     limbs: [
-      ...both((side) => [0.42, -0.62].map((z, index): Limb => ({
-        at: [side * 0.72, 1.1, z], motion: crawling(index * Math.PI + (side > 0 ? Math.PI : 0), side),
-        /* pointed at the ground and splintered at the top */
-        shapes: [[bark, ...bundle([...splinters(7, 1.45, 0.08, 0.12, 700 + index * 2 + side, 0.24), ...splinters(5, 0.8, 0.07, 0.2, 720 + index * 2 + side, 0.2)], [side * -0.1, 1, 0], [side * 0.06, -1.02, 0])]],
-      }))).flat(),
+      leg("frontLeft", [2.2, 3.4, 0.2], Math.PI, 1), leg("backLeft", [1.6, 3, -3.6], 0, 1), leg("frontRight", [-1.2, 3, 0.3], 0, -1), leg("backRight", [-1.4, 2.8, -2.5], Math.PI, -1),
       {
-        motion: floating(0, 0.03),
-        shapes: [[bark,
-          ...bundle(splinters(15, 0.95, 0.22, 0.42, 711), [0, 0.35, -1], [0, 1.42, 0.12]),
-          ...bundle(splinters(13, 0.8, 0.2, 0.5, 712), [0, 0.9, -0.7], [0, 1.6, 0.2]),
-          ...bundle(splinters(11, 0.7, 0.18, 0.4, 713), [0, -0.6, -0.9], [0, 1.3, -0.1]),
-        ]],
+        motion: floating(0, 0.03), shapes: [],
         limbs: [{
-          at: [0, 1.56, 0.4], motion: nodding(0.4),
-          shapes: [[bark, ...bundle(splinters(20, 0.72, 0.3, 0.55, 715), [0, 0.12, -1], [0, 0, 0.26]),
-            /* yellow around the hole */
-            ...bundle(splinters(16, 0.34, 0.27, 0.25, 716), [0, -0.05, 1], [0, 0, 0.12])], [hole, ball(0.25, 3).scale(1, 1, 0.7).translate(0, 0, 0.08)]],
+          ...limb(at(body), undefined, { bark: pieces("trunk", 600) }),
+          limbs: [limb(at(neck), nodding(0.4), { bark: pieces("head", 660), eye: [ball(0.34 * METER, 3).scale(1, 1, 0.5).translate(...at(FACE))] }, at(body))],
         }],
       },
     ],

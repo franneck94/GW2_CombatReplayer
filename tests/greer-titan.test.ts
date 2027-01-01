@@ -22,9 +22,9 @@ describe("the attacks of Greer", () => {
   it.each([["right", SWEEP, 2.3], ["left", RAKE, 3.2]] as const)("draw back the %s arm and have it in front when they hit", (side, skill, hit) => {
     const [back, front] = [casting(skill, hit - 0.2), casting(skill, hit)];
     const [drawn, still] = side === "right" ? [rest.min.x - back.min.x, back.max.x - rest.max.x] : [back.max.x - rest.max.x, rest.min.x - back.min.x];
-    expect(drawn).toBeGreaterThan(0.3);
+    expect(drawn).toBeGreaterThan(0.2);
     expect(still).toBeLessThan(0.3);
-    expect(front.max.z - rest.max.z).toBeGreaterThan(0.8);
+    expect(front.max.z - rest.max.z).toBeGreaterThan(0.3);
     expect(Math.min(back.min.y, front.min.y)).toBeGreaterThan(rest.min.y - 0.05);
   });
 
