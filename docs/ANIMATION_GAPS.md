@@ -88,7 +88,6 @@ Named skills that the replay does nothing with.
 - **7** Keep Construct: Hail of Fury `35077` (5×, 14.4 s)
 - **7** Qadim: Shattering Impact `52242` (19×, 2.7 s)
 - **7** Cardinal Sabir: Bolt Break `56431` (16×, 4.0 s)
-- **7** Greer, the Blightbringer: Scattering Sporeblast `75330` (37×, 5.5 s)
 - **7** Decima, the Stormsinger: Earthrend `74946` (28×, 4.4 s)
 - **7** Decima, the Stormsinger: Fluxlance `75155` (12×, 7.4 s)
 - **7** Godsquall Decima: Earthrend `75961` (17×, 4.4 s)

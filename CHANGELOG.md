@@ -15,8 +15,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Added
 
 - **Wingman:** an uploaded log has a **Send to Wingman** button, which adds it to gw2wingman.
-- **Greer:** he and his helpers swing the right arm at Sweep the Mold and the left one at Rake the Rot, and hit at the right moment.
-- **Greer:** he and his helpers also move for Blob of Blight, Cage of Decay, Ripples of Rot, Rain of Spores, Enfeebling Miasma, Eruption of Rot and Rot the World, where he stays down until the bar is broken.
+- **Greer:** he, his helpers, the Proto-Greerlings and the Empowering Beasts move like in the game for each of their attacks, with the whole body and with legs that bend. Hits, landings and orbs come at the right moment.
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
 
 ### Changed
