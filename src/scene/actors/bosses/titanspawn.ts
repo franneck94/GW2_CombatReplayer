@@ -1,11 +1,13 @@
 /* The smaller titans of Mount Balrior: fumarollers, ventshots and the beasts that make Greer stronger. Their limbs are not connected to them. */
-import { Color, type BufferGeometry } from "three";
+import { Color, Euler, Quaternion, Vector3, type BufferGeometry } from "three";
 import { createRandom } from "../../arena/random.ts";
 import { ball, bowl, cone } from "../../figure/geometry.ts";
 import { glowing, painted, rough } from "../creature.ts";
-import { around, both, crawling, floating, nodding, Sculpture, stepping, striking, type Limb } from "../sculpture.ts";
+import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, type Limb, type Motion } from "../sculpture.ts";
 import { BEAST_BARK, plank, type Paint } from "./bark.ts";
 import { curved, pointTo, type Point } from "./bones.ts";
+import { BEAST_MOVES } from "./greer-moves.ts";
+import { acting, inTurn, type Key } from "./moves.ts";
 import { jointed } from "./traced.ts";
 import { pebble, spring } from "./ura.ts";
 
@@ -94,26 +96,51 @@ const BLIGHTED: Paint = (ridge, along, own) => {
 /** The face, where the bark of the head starts, in meters of the game */
 const FACE: Point = [0.5, 4.52, 0.55];
 
+/** What the beasts do: Blighting Stab hits at 1.5 s, and an orb flies to Greer at 6.3 s, as the beast drops down. */
+const BEAST_ACTS = new Map<number, Key[]>([[74299, BEAST_MOVES.stab], [75046, inTurn([0, BEAST_MOVES.rise], [5.74, BEAST_MOVES.drop])]]);
+/** Where in a pose of BEAST_MOVES the legs are, each with its top and its tip, and then the body, its turn and that of the head */
+const BEAST_LEGS = { frontLeft: 0, backLeft: 6, frontRight: 12, backRight: 18 };
+const [BEAST_BODY, BEAST_TURN, BEAST_HEAD] = [24, 27, 30];
+
 /** A hunched body of splintered bark that opens around a glowing eye like a flower. It walks on four splinters that do not touch it. */
 export function blightBeast(scale: number): Sculpture {
   const METER = 1 / 3.05;
   const limb = jointed({ bark: painted({ roughness: 0.85 }, { contrast: 0.4, depth: 1 }), eye: glowing(0xc8d020, 1.3) });
   const at = ([x, y, z]: Point): Point => [x * METER, y * METER, z * METER];
   const pieces = (name: keyof typeof BEAST_BARK, seed: number) => BEAST_BARK[name].map((piece, index) => plank(piece, seed + index, BLIGHTED).scale(METER, METER, METER));
-  const leg = (name: keyof typeof BEAST_BARK, joint: Point, phase: number, side: 1 | -1) => limb(at(joint), crawling(phase, side), { bark: pieces(name, 700 + phase * 10 + side * 40) });
+  const now = Array<number>(33).fill(0);
+  const isActing = (skill = 0) => BEAST_ACTS.has(skill);
+  /* the general strike is left out during its own attacks */
+  const unlessActing = (motion: Motion): Motion => (part, moment) => motion(part, isActing(moment.pose.action?.skill) ? { ...moment, strike: 0 } : moment);
+  /** Moved to where its top is, and turned to where its tip is */
+  const reaching = (from: number, long: Point): Motion => {
+    const [rest, way, turn] = [new Vector3(...long).normalize(), new Vector3(), new Quaternion()];
+    return (part) => {
+      part.position.set(now[from], now[from + 1], now[from + 2]).multiplyScalar(METER);
+      way.set(long[0] + now[from + 3] - now[from], long[1] + now[from + 4] - now[from + 1], long[2] + now[from + 5] - now[from + 2]).normalize();
+      part.quaternion.premultiply(turn.setFromUnitVectors(rest, way));
+    };
+  };
+  const turned = (from: number): Motion => {
+    const [angles, turn] = [new Euler(), new Quaternion()];
+    return (part) => void part.quaternion.premultiply(turn.setFromEuler(angles.set(now[from], now[from + 1], now[from + 2], "YXZ")));
+  };
+  const straight: Motion = (part) => void part.rotation.set(0, 0, 0);
+  const leg = (name: keyof typeof BEAST_LEGS, joint: Point, tip: Point, phase: number, side: 1 | -1) =>
+    limb(at(joint), all(straight, unlessActing(crawling(phase, side)), reaching(BEAST_LEGS[name], [tip[0] - joint[0], tip[1] - joint[1], tip[2] - joint[2]])), { bark: pieces(name, 700 + phase * 10 + side * 40) });
   const body: Point = [0.1, 3.9, -1.5];
   const neck: Point = [0.5, 4.8, -0.3];
   return new Sculpture({
     height: 2.3,
     limbs: [
-      leg("frontLeft", [2.2, 3.4, 0.2], Math.PI, 1), leg("backLeft", [1.6, 3, -3.6], 0, 1), leg("frontRight", [-1.2, 3, 0.3], 0, -1), leg("backRight", [-1.4, 2.8, -2.5], Math.PI, -1),
       {
-        motion: floating(0, 0.03), shapes: [],
+        motion: all(acting(now, now.map(() => 0), BEAST_ACTS, BEAST_TURN), floating(0, 0.03)), shapes: [],
         limbs: [{
-          ...limb(at(body), undefined, { bark: pieces("trunk", 600) }),
-          limbs: [limb(at(neck), nodding(0.4), { bark: pieces("head", 660), eye: [ball(0.34 * METER, 3).scale(1, 1, 0.5).translate(...at(FACE))] }, at(body))],
+          ...limb(at(body), all(straight, turned(BEAST_TURN), (part) => void part.position.set(now[BEAST_BODY], now[BEAST_BODY + 1], now[BEAST_BODY + 2]).multiplyScalar(METER)), { bark: pieces("trunk", 600) }),
+          limbs: [limb(at(neck), all(straight, unlessActing(nodding(0.4)), turned(BEAST_HEAD)), { bark: pieces("head", 660), eye: [ball(0.34 * METER, 3).scale(1, 1, 0.5).translate(...at(FACE))] }, at(body))],
         }],
       },
+      leg("frontLeft", [2.2, 3.4, 0.2], [1.6, 0.1, 1.4], Math.PI, 1), leg("backLeft", [1.6, 3, -3.6], [2.7, 0, -3.3], 0, 1), leg("frontRight", [-1.2, 3, 0.3], [-0.3, -0.2, 1.9], 0, -1), leg("backRight", [-1.4, 2.8, -2.5], [-2.5, 0, -1.7], Math.PI, -1),
     ],
   }, scale);
 }

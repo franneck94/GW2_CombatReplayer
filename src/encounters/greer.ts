@@ -28,10 +28,6 @@ const SWEEP: Attack = { effect: "051F8F1650EE0A44960AD1B865DB4BC5", delay: 1000,
 const SWEEP_ANGLE = 120;
 /** A circle around them */
 const STOMP: Attack = { effect: "BA8654BD3D252C4B9A170EE404FBEA15", delay: 3000, radius: { 74710: 800, 75069: 600, 75248: 1000 } };
-/** A stomping one lifts a leg before each hit and puts it down again, in milliseconds around the hit. */
-const LIFT = { before: 900, after: 200 };
-/** Greer also stomps a wave out, the helpers do not. */
-const HELPERS_STOMP = 75069;
 /** After each stomp of Greer a wave goes to the outside. */
 const WAVE = { effect: "C8D276FDFE582E4485FC5FCE2B617A78", radius: 1500, width: 130, duration: 3000 };
 /*
@@ -121,27 +117,6 @@ function showOrbs(replay: Replay, effects: RawEffect[]): void {
   replay.missiles.sort((a, b) => a.start - b.start);
 }
 
-/* The hits of a stomp are where its warning circles end and where its wave starts. */
-function liftLegs(replay: Replay, effects: RawEffect[], actorOf: EncounterContext["actorOf"]): void {
-  for (const actor of replay.actors) {
-    const states: NonNullable<Actor["states"]> = { times: [], names: [] };
-    for (const { skill, start, end } of actor.casts) {
-      if (!(skill in STOMP.radius)) continue;
-      const hits = effects.flatMap((effect) => {
-        const isOwn = effect.guid === STOMP.effect && actorOf(effect.source) === actor;
-        const isWave = effect.guid === WAVE.effect && skill !== HELPERS_STOMP;
-        const hit = isOwn ? effect.end : effect.time;
-        return (isOwn || isWave) && hit > start && hit <= end + 100 ? [hit] : [];
-      });
-      for (const hit of hits.sort((a, b) => a - b)) {
-        states.times.push(Math.max(hit - LIFT.before, states.times.at(-1) ?? 0), hit + LIFT.after);
-        states.names.push("stomp", "idle");
-      }
-    }
-    if (states.times.length > 0) actor.states = states;
-  }
-}
-
 /** When it is at its new place. It does not walk there. */
 function arrivalOf({ times, points, jumps }: Actor["path"], visible: number): number {
   let arrival = visible;
@@ -192,7 +167,6 @@ export const greer: EncounterModule = {
     const { shapes } = replay;
     numberGreens(context);
     showOrbs(replay, events.effects);
-    liftLegs(replay, events.effects, actorOf);
     hideHelpers(events, actorOf);
     const circles = events.effects.filter(({ guid }) => guid === CAGE.circle);
     for (const effect of events.effects) {

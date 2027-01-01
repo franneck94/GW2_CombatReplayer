@@ -2,15 +2,17 @@
  * Greer, its helpers Reeg, Gree and Ereg, and the Proto-Greerlings, after measures and views of the game. All of them are the same lean body on four
  * bent legs, one skin of clay that bends with its joints. That of a Proto-Greerling is bare and glows, the others wear broken wood over it.
  */
-import { Color, Euler, MathUtils, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
+import { Color, Euler, Line3, MathUtils, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { createRandom, createSpaceNoise } from "../../arena/random.ts";
 import { Clay, type Skin } from "../../figure/clay.ts";
 import { ball, bowl, cone, tinted, tube } from "../../figure/geometry.ts";
 import { glowing, painted, rough, shineWhereBright, smooth } from "../creature.ts";
-import { all, around, nodding, Sculpture, waving, type Limb, type Motion } from "../sculpture.ts";
+import { all, around, nodding, Sculpture, waving, type Limb, type Moment, type Motion } from "../sculpture.ts";
 import { bundle, GREER_BARK, plank, type Paint, type Plank } from "./bark.ts";
 import { pointTo, type Point } from "./bones.ts";
+import { TITAN_MOVES } from "./greer-moves.ts";
 import { hung, type Hold } from "./hung.ts";
+import { acting, inTurn, type Key } from "./moves.ts";
 import { collect, jointed, type Pieces } from "./traced.ts";
 
 /** The places of Greer are in meters of the game, where the body is almost six times as large as at the scale 1. */
@@ -111,24 +113,37 @@ function paintInside(skin: Skin, color: Color): void {
 /* ---- how it hangs on the joints ---- */
 
 const bare = ([x, y, z]: Point): Point => [x * BARE, y * BARE, z * BARE];
+/** Around it both the hips and the chest turn. */
 const CHEST: Point = bare([0.23, 3.94, 0.13]);
 const NECK: Point = bare([-0.2, 7.05, 0.8]);
+type Joints = [root: Point, middle: Point, end: Point];
 /** The shoulder, the elbow, and the place inside the fingers that touches the ground */
-const JOINTS: Record<-1 | 1, [shoulder: Point, elbow: Point, hand: Point]> = {
+const JOINTS: Record<-1 | 1, Joints> = {
   [-1]: [bare([-1.65, 6.38, 0.82]), bare([-2.8, 4.42, 0.42]), [-9.8, 6.5, 9.6]],
   1: [bare([1.31, 7.14, 0.74]), bare([2.28, 5.22, -0.11]), [8.9, 8.4, 8.4]],
 };
-/** In the order of the plan: the hips, the chest, the head, both arms from the shoulder on, and the legs */
+type Leg = keyof typeof LEGS;
+const LEG_NAMES = Object.keys(LEGS) as Leg[];
+/** The hip, the knee and the foot */
+const LEG_JOINTS = (name: Leg): Joints => [bare(LEGS[name][0]), bare(LEGS[name][4]), bare(LEGS[name][8])];
+/** In the order of the plan: the hips, the upper and the lower part of each leg, the chest, the head, and both arms from the shoulder on */
 const HOLDS: Hold[] = [
   { limb: 0, from: [0.25, 3.1, 0], to: [0.25, 3.7, 0.1], thick: 0.7, start: 0 },
-  { limb: 1, from: [0.2, 4.5, 0.05], to: [-0.2, 6.7, 0], thick: 0.9, start: 0 },
-  { limb: 2, from: [0.25, 7.15, 1.4], to: [0.55, 6.6, 2.3], thick: 0.45, start: 0 },
-  { limb: 3, from: [-1.7, 6.3, 0.85], to: [-2.6, 4.8, 0.5], thick: 0.3, start: 0 },
-  { limb: 4, from: [-3.05, 4.33, 0.8], to: [-5.9, 4, 5.4], thick: 0.3, start: 0 },
-  { limb: 5, from: [1.4, 6.9, 0.7], to: [2.1, 5.55, 0.05], thick: 0.3, start: 0 },
-  { limb: 6, from: [2.55, 5.17, 0.2], to: [5.1, 5, 4.9], thick: 0.3, start: 0 },
-  ...Object.values(LEGS).flatMap((places, leg) => [[1, 2], [2, 4], [4, 6], [6, 8]].map(([from, to]) => ({ limb: 7 + leg, from: places[from], to: places[to], thick: 0.25, start: 0 }))),
+  ...Object.values(LEGS).flatMap((places, leg) => [[1, 2], [2, 4], [4, 6], [6, 8]].map(([from, to]) => ({ limb: 1 + leg * 2 + (from < 4 ? 0 : 1), from: places[from], to: places[to], thick: 0.25, start: 0 }))),
+  { limb: 9, from: [0.2, 4.5, 0.05], to: [-0.2, 6.7, 0], thick: 0.9, start: 0 },
+  { limb: 10, from: [0.25, 7.15, 1.4], to: [0.55, 6.6, 2.3], thick: 0.45, start: 0 },
+  { limb: 11, from: [-1.7, 6.3, 0.85], to: [-2.6, 4.8, 0.5], thick: 0.3, start: 0 },
+  { limb: 12, from: [-3.05, 4.33, 0.8], to: [-5.9, 4, 5.4], thick: 0.3, start: 0 },
+  { limb: 13, from: [1.4, 6.9, 0.7], to: [2.1, 5.55, 0.05], thick: 0.3, start: 0 },
+  { limb: 14, from: [2.55, 5.17, 0.2], to: [5.1, 5, 4.9], thick: 0.3, start: 0 },
 ];
+
+/** Whether a piece of wood is nearer to the lower part of a leg than to the upper one */
+function isBelowKnee(name: Leg, [from, to]: Plank): boolean {
+  const middle = new Vector3(...from).add(new Vector3(...to)).divideScalar(2);
+  const away = (start: number) => Math.min(...[start, start + 2].map((index) => new Line3(new Vector3(...bare(LEGS[name][index])), new Vector3(...bare(LEGS[name][index + 2]))).closestPointToPoint(middle, true, new Vector3()).distanceTo(middle)));
+  return away(4) < away(0);
+}
 
 /** Kneaded only once for all bodies of a fight that look the same */
 function kneaded(paint: (skin: Skin, color: Color) => void): () => BufferGeometry {
@@ -154,7 +169,7 @@ const [bareSkin, insideSkin] = [kneaded(paintBare), kneaded(paintInside)];
 /* ---- its wood ---- */
 
 /** What the limbs wear */
-type Part = keyof typeof GREER_BARK | "head";
+type Part = keyof typeof GREER_BARK | "head" | `${Leg}Lower`;
 type Surface = "wood" | "core" | "fungus";
 
 const wooden: Paint = (ridge, along, own) => new Color().copy(GROOVE).lerp(BARK, rise(0, 0.45, ridge)).lerp(RIDGE, rise(0.55, 1, ridge) * (0.45 + own * 0.5))
@@ -235,131 +250,74 @@ function fungi(from: Point, to: Point, seed: number): BufferGeometry[] {
 
 /* ---- how it moves ---- */
 
-/** The leg of a spider, which lifts off the ground and reaches to the front. All of its feet are on the ground while it stands. */
-const crawling = (phase: number, side: 1 | -1): Motion => (part, { stride, pose }) => {
-  const angle = stride * Math.PI * 1.6 + phase;
-  const share = Math.min(1, pose.speed / 1.5);
-  part.rotation.y = side * Math.sin(angle) * 0.2 * share;
-  part.rotation.z = side * Math.max(0, Math.cos(angle)) * 0.14 * share;
-};
+/** What Greer and its helpers do in their attacks. The times are those of the log, where they are the same in every cast. */
+const ACTS = new Map<number, Key[]>();
+const act = (skills: number[], ...moves: Parameters<typeof inTurn>): void => skills.forEach((skill) => void ACTS.set(skill, inTurn(...moves)));
+const { stomp, slam, windUp, swing, spin, spinEnd, aim, aimEnd, breathe, breatheEnd, heave, heaveFast, heaveEnd, throwStart, throwOne, throwEnd } = TITAN_MOVES;
+/* Stomp the Growth: the hits are at 1.9, 2.9 and 5 s. */
+act([74710, 75069, 75248], [0, stomp]);
+/* Sweep the Mold */
+act([74804, 75070, 75210], [0, slam]);
+/* Rake the Rot */
+act([75036, 75195, 75286], [0, windUp], [2.39, swing]);
+/* Rot the World: it holds up its arms until its defiance bar is broken. */
+act([75287, 75425], [0, heave]);
+/* Rain of Spores: the orbs come out from between the raised hands from 2.3 s on. */
+act([74679, 75289], [0, heaveFast], [6.5, heaveEnd]);
+/* Enfeebling Miasma */
+act([74851, 75288, 75702, 75749, 75919, 75994], [0, breathe], [5.75, breatheEnd]);
+/* The orb of a helper that makes Greer stronger */
+act([75154], [0, breathe], [2.75, breatheEnd]);
+/* Eruption of Rot */
+act([74976, 75037, 75182, 75414, 75532, 75607], [0, aim], [5.08, aimEnd]);
+/* Cage of Decay: it lands as the second arrows come. */
+act([74773, 74917, 75025, 75554, 75873], [0, spin], [2.84, spinEnd]);
+/* Ripples of Rot: it waits before it strikes, and the vines start where the hand comes down at 3.9 s. */
+act([75123, 75332, 75456, 75519], [1.55, slam]);
+/* Blob of Blight: the blob appears under the hand. */
+act([74881, 75089, 75294], [0, slam]);
+/* Scattering Sporeblast: a throw every 0.5 s from 1.6 s on */
+act([75330, 75262], [0, throwStart], ...[1.51, 2.02, 2.53, 3.04, 3.55].map((at): [number, Key[]] => [at, throwOne]), [4.15, throwEnd]);
 
-/** A front leg that is lifted high and brought down hard, 0.9 s after it started to rise. See src/encounters/greer.ts for when. It comes on top of its crawling. */
-const stomping = (side: 1 | -1): Motion => (part, { pose: { state } }) => {
-  const since = state?.name === "stomp" ? state.since : Infinity;
-  const lift = since < 0.65 ? Math.sin((since / 0.65) * (Math.PI / 2)) : since < 0.75 ? 1 : since < 0.9 ? 1 - ((since - 0.75) / 0.15) ** 2 : 0;
-  part.rotation.x = -lift * 0.3;
-  part.rotation.z += side * lift * 0.4;
-};
-
-/** Where a hand is, seen from its shoulder: turned to its own outside from straight ahead in radians, how far away, and how high above the ground. In meters of the game */
-type Arm = [out: number, far: number, high: number];
-/** Bent forward, turned to its left, and how far it goes down in meters of the game */
-type Chest = [lean: number, turn: number, down: number];
-type Stance = [...right: Arm, ...left: Arm, ...chest: Chest];
-/** When it has reached each stance, in seconds after the cast started. It stays in the last one until the cast ends. */
-type Keys = [at: number, stance: Stance][];
-
-const idle = (side: 1 | -1): Arm => {
-  const [[x, , z], , [handX, high, handZ]] = JOINTS[side];
-  return [Math.atan2(side * (handX - x), handZ - z), Math.hypot(handX - x, handZ - z), high];
-};
-const [RIGHT, LEFT] = [idle(-1), idle(1)];
-const RESTING: Stance = [...RIGHT, ...LEFT, 0, 0, 0];
-const withBoth = (arm: Arm, ...chest: Chest): Stance => [...arm, ...arm, ...chest];
+/** The pose of TITAN_MOVES in which it stands */
+const RESTING = [...JOINTS[-1][2], ...JOINTS[1][2], ...Array<number>(21).fill(0)];
+/** Where in a pose the feet, the place of the body, and the turns of the hips and of the chest start */
+const [FEET, BODY, HIPS, TURNED] = [6, 18, 21, 24];
 /** The height of a hand that lies on the ground */
 const GROUND = 1.5;
-const PLANTED = withBoth([0.15, 8.6, GROUND], 0.22, 0, 0.8);
-const CROUCHED = withBoth([0.1, 9.4, GROUND], 0.4, 0, 1.2);
-const POUNDING = withBoth([-0.05, 9, GROUND], 0.32, 0, 0.8);
-const RAISED = withBoth([0.5, 4.5, 21], -0.15, 0, 0);
-const SLAMMED: Stance = [0, 9.4, GROUND, ...LEFT, 0.32, 0.25, 0.8];
+const isActing = ({ pose }: Moment) => ACTS.has(pose.action?.skill ?? 0);
 
-/** One arm is drawn back to its side and sweeps low over the ground to the other side. It is in front when it hits. */
-function sweep(side: 1 | -1, hit: number): Keys {
-  const stance = (out: number, far: number, high: number, turn: number): Stance => [...(side < 0 ? [out, far, high, ...LEFT] : [...RIGHT, out, far, high]) as [...Arm, ...Arm], 0.1, -side * turn, 0.4];
-  return [[hit - 0.4, stance(1.75, 13, 5, -0.25)], [hit + 0.15, stance(-0.75, 10.4, 1.8, 0.4)], [hit + 0.35, stance(-0.85, 10.2, 2, 0.42)], [hit + 1.3, RESTING]];
-}
+/** How much knees and elbows go up for each meter that the body comes down */
+const SUNK = 0.5;
 
-/** What Greer and its helpers do with their arms. The times are those of the log, where they are the same in every cast. */
-const ACTS = new Map<number, Keys>();
-const act = (skills: number[], keys: Keys): void => skills.forEach((skill) => void ACTS.set(skill, keys));
-/* Sweep the Mold and Rake the Rot */
-act([74804, 75070, 75210], sweep(-1, 2.3));
-act([75036, 75195, 75286], sweep(1, 3.2));
-/* Rot the World: it stays down until its defiance bar is broken. */
-act([75287, 75425], [[1.6, withBoth([1.3, 10, 14], -0.2, 0, 0)], [2.2, withBoth([1.3, 10, 15], -0.22, 0, 0)], [3.2, CROUCHED]]);
-/* Enfeebling Miasma */
-act([74851, 75288, 75702, 75749, 75919, 75994], [[1.5, PLANTED], [6, PLANTED], [6.7, RESTING]]);
-/* Eruption of Rot */
-act([74976, 75037, 75182, 75414, 75532, 75607], [[1.9, PLANTED], [5.3, PLANTED], [6.1, RESTING]]);
-/* Cage of Decay: the arrows come at 0, 2 and 4 s, but the cast ends before the last ones. */
-act([74773, 74917, 75025, 75554, 75873], [[0.4, POUNDING], [0.7, POUNDING], [1.6, RAISED], [2, POUNDING], [2.4, POUNDING], [3.3, RAISED], [3.7, POUNDING]]);
-/* Ripples of Rot: the left arm points ahead until the right one comes down. */
-const POINTING: Stance = [...RIGHT, 0.1, 13, 11.5, 0, -0.15, 0];
-act([75123, 75332, 75456, 75519], [[0.7, POINTING], [2.8, POINTING], [3.5, [0.3, 4, 21.5, 0.2, 11, 9, -0.15, -0.3, 0]], [3.9, SLAMMED], [4.4, SLAMMED], [5.1, RESTING]]);
-/* Rain of Spores */
-act([74679, 75289], [[1.3, CROUCHED], [1.9, CROUCHED], [2.4, RAISED], [5.8, RAISED], [7, RESTING]]);
-/* Blob of Blight: the blob appears under the right hand. */
-const REARED: Stance = [0.5, 4, 21.5, ...LEFT, -0.15, -0.3, 0];
-act([74881, 75089, 75294], [[1.5, REARED], [1.9, REARED], [2.3, SLAMMED], [2.8, SLAMMED], [3.7, RESTING]]);
-
-function stanceAt(keys: Keys, since: number): Stance {
-  let [from, last]: [number, Stance] = [0, RESTING];
-  for (const [at, stance] of keys) {
-    if (since < at) {
-      const part = MathUtils.smoothstep(since, from, at);
-      return last.map((value, index) => value + (stance[index] - value) * part) as Stance;
-    }
-    [from, last] = [at, stance];
-  }
-  return last;
-}
-
-/** Keeps the stance of a body up to date. Where a cast starts, ends or is interrupted, it goes on from the stance that it has. */
-function acting(now: Stance): Motion {
-  const rest = RESTING.map(() => 0);
-  let [before, doing, done] = [0, 0, 0];
-  return (_, { time, pose: { action } }) => {
-    const keys = ACTS.get(action?.skill ?? 0);
-    const [skill, since] = keys ? [action!.skill!, action!.since ?? 0] : [0, 0];
-    const goal = keys ? stanceAt(keys, since) : RESTING;
-    const fading = Math.exp((before - time) * 5);
-    const isNew = skill !== doing || since < done;
-    for (const index of now.keys()) {
-      if (isNew) rest[index] = now[index] - goal[index];
-      rest[index] *= fading;
-      now[index] = goal[index] + rest[index];
-    }
-    [before, doing, done] = [time, skill, since];
-  };
-}
-const bending = (now: Stance): Motion => (part, { time }) => {
-  part.rotation.set(now[6] + Math.sin(time * 1.4) * 0.012, now[7], 0);
-  part.position.y = -now[8] * METER;
+/** The hips or the chest */
+const bending = (now: number[], from: number): Motion => (part, { time }) => {
+  part.rotation.set(now[from] + (from === TURNED ? Math.sin(time * 1.4) * 0.012 : 0), now[from + 1], now[from + 2], "YXZ");
+  part.position.set(now[BODY], now[BODY + 1], now[BODY + 2]).multiplyScalar(METER);
 };
 
-/** Bends shoulder and elbow so that the hand is where the stance has it, wherever the chest is */
-function reaching(side: 1 | -1, now: Stance): [upper: Motion, lower: Motion] {
-  const [shoulder, elbow, hand] = JOINTS[side].map((place) => new Vector3(...place));
-  const [upper, lower] = [elbow.clone().sub(shoulder), hand.clone().sub(elbow)];
-  const [long, short] = [lower.length(), upper.length()];
+/**
+ * Bends an arm or a leg at its middle joint so that its end is at the goal, wherever the hips or the chest are that it is attached to. Their turn starts at `from`.
+ * The middle joint stays on the side where it is while the body stands, and goes up where the body comes down, so that it does not get into the ground.
+ */
+function reaching(joints: Joints, now: number[], from: number, aimAt: (goal: Vector3, moment: Moment) => void): [upper: Motion, lower: Motion] {
+  const [root, middle, end] = joints.map((place) => new Vector3(...place));
+  const [upper, lower] = [middle.clone().sub(root), end.clone().sub(middle)];
+  const [short, long] = [upper.length(), lower.length()];
   [upper, lower].forEach((bone) => bone.normalize());
-  const chest = new Vector3(...CHEST);
-  const [turned, bent, goal, out, fore, chestTurn] = [new Quaternion(), new Quaternion(), new Vector3(), new Vector3(), new Vector3(), new Euler()];
+  const [turned, bent, goal, out, fore, up, turn] = [new Quaternion(), new Quaternion(), new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Euler()];
   return [
-    (part, { time, stride, strike, pose }) => {
-      const isActing = ACTS.has(pose.action?.skill ?? 0);
-      const [angle, far, high] = side < 0 ? now.slice(0, 3) : now.slice(3, 6);
-      const swing = isActing ? 0 : Math.sin((stride * 0.8 + (side > 0 ? 1 : 0)) * Math.PI) * Math.min(1, pose.speed / 1.5) * 0.14;
-      /* other skills just lift the hands */
-      const lift = isActing ? 0 : strike * 4 + Math.sin(time * 1.3 + side) * 0.18;
-      goal.set(shoulder.x + side * Math.sin(angle + swing) * far, high + lift, shoulder.z + Math.cos(angle + swing) * far);
-      goal.y += now[8];
-      goal.sub(chest).applyQuaternion(turned.setFromEuler(chestTurn.set(now[6], now[7], 0)).invert()).add(chest).sub(shoulder);
-      const distance = MathUtils.clamp(goal.length(), long - short + 0.1, long + short - 0.05);
+    (part, moment) => {
+      aimAt(goal, moment);
+      turned.setFromEuler(turn.set(now[from], now[from + 1], now[from + 2], "YXZ"));
+      const sunk = root.y - CHEST[1] - now[BODY + 1] - out.set(root.x - CHEST[0], root.y - CHEST[1], root.z - CHEST[2]).applyQuaternion(turned).y;
+      up.set(0, Math.max(0, sunk) * SUNK, 0).applyQuaternion(turned.invert());
+      goal.set(goal.x - CHEST[0] - now[BODY], goal.y - CHEST[1] - now[BODY + 1], goal.z - CHEST[2] - now[BODY + 2]).applyQuaternion(turned);
+      goal.set(goal.x + CHEST[0] - root.x, goal.y + CHEST[1] - root.y, goal.z + CHEST[2] - root.z);
+      const distance = MathUtils.clamp(goal.length(), Math.abs(long - short) + 0.1, long + short - 0.05);
       goal.normalize();
-      /* the elbow stays on the side where it is while the body stands */
-      out.copy(upper).addScaledVector(goal, -upper.dot(goal)).normalize();
+      out.copy(upper).add(up);
+      out.addScaledVector(goal, -out.dot(goal)).normalize();
       const along = (short * short + distance * distance - long * long) / (2 * distance);
       out.multiplyScalar(Math.sqrt(Math.max(0, short * short - along * along))).addScaledVector(goal, along);
       fore.copy(goal).multiplyScalar(distance).sub(out).normalize();
@@ -370,8 +328,40 @@ function reaching(side: 1 | -1, now: Stance): [upper: Motion, lower: Motion] {
   ];
 }
 
-/** Leaves out the general strike during these attacks, so that only the arms move and the legs stay on the ground. */
-const unlessActing = (motion: Motion): Motion => (part, moment) => motion(part, ACTS.has(moment.pose.action?.skill ?? 0) ? { ...moment, strike: 0 } : moment);
+function arm(side: 1 | -1, now: number[]): [upper: Motion, lower: Motion] {
+  const [x, , z] = JOINTS[side][0];
+  const first = side < 0 ? 0 : 3;
+  return reaching(JOINTS[side], now, TURNED, (goal, moment) => {
+    const { time, stride, strike, pose } = moment;
+    goal.fromArray(now, first);
+    if (!isActing(moment)) {
+      /* it swings with the steps, and other skills just lift the hands */
+      const swing = side * Math.sin((stride * 0.8 + (side > 0 ? 1 : 0)) * Math.PI) * Math.min(1, pose.speed / 1.5) * 0.14;
+      const [dx, dz] = [goal.x - x, goal.z - z];
+      goal.set(x + dx * Math.cos(swing) + dz * Math.sin(swing), goal.y + strike * 4 + Math.sin(time * 1.3 + side) * 0.18, z + dz * Math.cos(swing) - dx * Math.sin(swing));
+    }
+    goal.y = Math.max(GROUND, goal.y);
+  });
+}
+
+/** The leg of a spider, which lifts off the ground and reaches to the front. All of its feet are on the ground while it stands. */
+function leg(name: Leg, now: number[]): [upper: Motion, lower: Motion] {
+  const joints = LEG_JOINTS(name);
+  const [hip, , foot] = joints.map((place) => new Vector3(...place));
+  const first = FEET + LEG_NAMES.indexOf(name) * 3;
+  const side = name.endsWith("Left") ? 1 : -1;
+  const phase = (name.startsWith("front") ? 0 : Math.PI) + (side > 0 ? Math.PI : 0);
+  const step = new Euler();
+  return reaching(joints, now, HIPS, (goal, { stride, pose }) => {
+    const angle = stride * Math.PI * 1.6 + phase;
+    const share = Math.min(1, pose.speed / 1.5);
+    goal.copy(foot).sub(hip).applyEuler(step.set(0, side * Math.sin(angle) * 0.2 * share, side * Math.max(0, Math.cos(angle)) * 0.14 * share)).add(hip);
+    goal.set(goal.x + now[first], Math.max(foot.y, goal.y + now[first + 1]), goal.z + now[first + 2]);
+  });
+}
+
+/** Leaves out the general strike during these attacks */
+const unlessActing = (motion: Motion): Motion => (part, moment) => motion(part, isActing(moment) ? { ...moment, strike: 0 } : moment);
 
 function titan(scale: number, skin: { surface: MeshStandardMaterial; shapes: BufferGeometry[] }, pieces: Partial<Record<Part, Pieces<Surface>>>, extras: Limb[] = []): Sculpture {
   const limb = jointed<Surface>({
@@ -381,27 +371,27 @@ function titan(scale: number, skin: { surface: MeshStandardMaterial; shapes: Buf
   });
   const at = (place: Point): Point => [place[0] * METER, place[1] * METER, place[2] * METER];
   const small = (shapes: Pieces<Surface> = {}): Pieces<Surface> => { for (const shape of Object.values(shapes).flat()) shape.scale(METER, METER, METER); return shapes; };
-  const now: Stance = [...RESTING];
-  const arm = (side: 1 | -1): Limb => {
-    const [upper, lower] = reaching(side, now);
-    const [shoulder, elbow] = JOINTS[side];
-    const hand = limb(at(elbow), lower, small(pieces[side < 0 ? "rightLower" : "leftLower"]), at(shoulder));
-    return { ...limb(at(shoulder), upper, small(pieces[side < 0 ? "rightUpper" : "leftUpper"]), at(CHEST)), limbs: [hand] };
+  const now = [...RESTING];
+  const jointedTwice = (upperName: Part, lowerName: Part, [root, middle]: Joints, [upper, lower]: [Motion, Motion]): Limb =>
+    ({ ...limb(at(root), upper, small(pieces[upperName]), at(CHEST)), limbs: [limb(at(middle), lower, small(pieces[lowerName]), at(root))] });
+  const hips = { ...limb(at(CHEST), all(acting(now, RESTING, ACTS, HIPS), bending(now, HIPS)), {}), limbs: LEG_NAMES.map((name) => jointedTwice(name, `${name}Lower`, LEG_JOINTS(name), leg(name, now))) };
+  const chest = {
+    ...limb(at(CHEST), bending(now, TURNED), small(pieces.chest)),
+    limbs: [limb(at(NECK), unlessActing(nodding(0.22)), small(pieces.head), at(CHEST)), jointedTwice("rightUpper", "rightLower", JOINTS[-1], arm(-1, now)), jointedTwice("leftUpper", "leftLower", JOINTS[1], arm(1, now))],
   };
-  const legs = (Object.keys(LEGS) as (keyof typeof LEGS)[]).map((name): Limb => {
-    const side = name.endsWith("Left") ? 1 : -1;
-    const crawl = crawling((name.startsWith("front") ? 0 : Math.PI) + (side > 0 ? Math.PI : 0), side);
-    return limb(at(bare(LEGS[name][0])), name === "frontLeft" ? all(crawl, stomping(side)) : crawl, small(pieces[name]));
-  });
-  const chest = { ...limb(at(CHEST), all(acting(now), bending(now)), small(pieces.chest)), limbs: [limb(at(NECK), unlessActing(nodding(0.22)), small(pieces.head), at(CHEST)), arm(-1), arm(1)] };
   /* the numbers of the limbs in HOLDS are those of this order */
-  return new Sculpture({ height: HEIGHT * METER, limbs: [{ shapes: [] }, chest, ...legs, ...extras], skin }, scale);
+  return new Sculpture({ height: HEIGHT * METER, limbs: [hips, chest, ...extras], skin }, scale);
 }
 
 export function greerTitan(scale: number): Sculpture {
   const boards = (planks: Plank[], seed: number) => ({ wood: planks.flatMap((piece, index) => bundle(piece, seed + index).map((splinter, number) => plank(splinter, seed + index * 31 + number, wooden, 7))) });
   const pieces: Partial<Record<Part, Pieces<Surface>>> = {};
-  for (const [name, planks] of Object.entries(GREER_BARK) as [Part, Plank[]][]) pieces[name] = boards(planks, planks.length);
+  for (const [name, planks] of Object.entries(GREER_BARK) as [keyof typeof GREER_BARK, Plank[]][]) {
+    if (!(name in LEGS)) { pieces[name] = boards(planks, planks.length); continue; }
+    const leg = name as Leg;
+    pieces[leg] = boards(planks.filter((piece) => !isBelowKnee(leg, piece)), planks.length);
+    pieces[`${leg}Lower`] = boards(planks.filter((piece) => isBelowKnee(leg, piece)), planks.length + 100);
+  }
   const more = (name: Part, ...others: Pieces<Surface>[]) => void (pieces[name] = collect(pieces[name] ?? {}, ...others));
   more("head", boards(mane(), 300), { wood: branches("head"), core: [ball(0.52, 3).scale(1, 1.05, 0.6).translate(...EYE)] });
   more("chest", boards(hump(), 400), { fungus: [...fungi([-0.1, 8.9, 2.1], [0.6, 7.6, 1.4], 1), ...fungi([2.1, 9, 1.7], [1.7, 7.4, 1.5], 2), ...fungi([0.1, 10.5, -2.4], [-0.7, 8.6, -2], 3)] });
@@ -410,8 +400,8 @@ export function greerTitan(scale: number): Sculpture {
   more("rightLower", boards(HANDS[-1], 500), { fungus: fungi([-6.6, 6.1, 4.2], [-4.9, 5.8, 3.6], 4) });
   more("leftLower", boards(HANDS[1], 520), { wood: branches("leftLower"), fungus: fungi([5.2, 8.6, 2], [6.3, 8.9, 3], 5) });
   more("frontRight", { fungus: fungi([0, 6.1, 3], [-0.3, 4.9, 3.6], 6) });
-  more("backLeft", { fungus: fungi([8.7, 7.4, -10.2], [9.1, 5.9, -10.9], 7) });
-  more("backRight", { fungus: fungi([-10.3, 5, -8.8], [-11.6, 3.4, -9.9], 8) });
+  more("backLeftLower", { fungus: fungi([8.7, 7.4, -10.2], [9.1, 5.9, -10.9], 7) });
+  more("backRightLower", { fungus: fungi([-10.3, 5, -8.8], [-11.6, 3.4, -9.9], 8) });
 
   const [purple, yellow] = [smooth(0x6a22a0, { emissive: 0x7a2ac0, emissiveIntensity: 0.55, roughness: 0.6 }), smooth(0xd8d020, { emissive: 0xd0c818, emissiveIntensity: 0.5, roughness: 0.6 })];
   /* the blight on the ground, like small flames of two colors */
