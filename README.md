@@ -18,9 +18,12 @@ Watch [arcdps](https://www.deltaconnected.com/arcdps/) logs of Guild Wars 2 as a
 
 ### Desktop app for Windows
 
-Nothing has to be installed. `GW2-Combat-Replayer-Portable.exe` runs without an installation, but unpacks itself at every start, which takes some seconds.
+Nothing else has to be installed. There are two versions:
 
-The file is not signed, so Windows may warn about an unknown publisher. Click on **More info** and then **Run anyway**.
+- `GW2-Combat-Replayer-Setup.exe` installs the app and starts quickly. It asks whether `.zevtc` logs should open with the app.
+- `GW2-Combat-Replayer-Portable.exe` runs without an installation, but unpacks itself at every start, which takes some seconds.
+
+The files are not signed, so Windows may warn about an unknown publisher. Click on **More info** and then **Run anyway**.
 
 ### In the browser
 
@@ -180,7 +183,7 @@ Logs contain the names of other players. Before you share your screen or a scree
 | `npm run build` | Builds the page into `dist`. It works on any web server, but there only opened or dropped files can be watched. |
 | `npm run preview` | Shows the built page together with the local logs |
 | `npm run desktop` | Builds the desktop app and starts it |
-| `npm run package` | Builds the portable `.exe` of the desktop app into `release`, and removes older builds there |
+| `npm run package` | Builds the two `.exe` files of the desktop app into `release`, and removes older ones there |
 | `npm run update-heights` | Updates the heights of the floors in `src/data`, which replays from a report need, from the logs on this computer. Nothing about the players gets into it. |
 | `npm run update-data` | Updates `src/data` from the GW2 API and the source of Elite Insights, after a balance patch or for new bosses. It needs git. |
 
