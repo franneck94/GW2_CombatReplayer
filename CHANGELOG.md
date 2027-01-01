@@ -6,87 +6,43 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
-- **MAMA:** her Blastwave, her leap and the attacks of her knights show their areas, her orbs and grenades have their colors, the split phases are named after their knight, and the mechanics log counts who got hit.
-- **Dagda:** a low blue wall around the platform shows that nobody can leave it.
-- **Minister Li:** the timeline shows when each add of a split phase is killed.
-- **Dhuum:** in the challenge mode, the timeline shows when Ender's Echo picks up a player, until the ritual at 15 %.
-- **Adina:** the timeline shows while her walls of stone rotate.
-- **Dhuum:** he sinks into the ground and comes out again for Death Mark.
-- **Dhuum:** wind rushes into him during Cataclysmic Cycle.
-- **Dhuum:** he lies on the ground in the ritual at the end.
-- **Decima:** players show the number of their arrow above their head when arrows come in a row.
-- **Decima:** the mechanics log counts the green orbs that each player helped to collect.
-- **Decima:** the timeline shows when her defiance bar is up.
-- **Samarog and Xera:** the timeline shows when their defiance bar is up.
-- **Matthias:** the timeline shows when a player is sacrificed and has to be freed.
-- **Slothasor:** players knocked by Tantrum have no stars above their head anymore.
-- **Twin Largos:** the timeline shows when the defiance bar of Nikare or Kenut is up.
-- **Qadim:** the timeline shows when the defiance bar of Qadim or one of his enemies is up, and when the lamp is open and is left.
-- **Vale Guardian and Gorseval:** the timeline shows when each guardian or soul of a split phase is killed.
-- **Skill bar:** the mantras of Mesmers show their charged skill and how many charges are left.
-- **Timeline:** the marks of downed and dead players are easier to point at.
-- **Skill bar:** Soulbeasts show F1 to F3 of their pet while merged with it, and Leave Beastmode. Without the merge they show the skill of the pet and Beastmode with its recharge.
-- **Timeline:** pointing at a defiance bar shows how long it was up.
-- **Timeline:** the mouse wheel zooms in and out, with Shift it scrolls. Zoomed in, it goes along with the playback.
-- **Timeline:** pointing at the mark of a downed or dead player shows their name.
-- **Sabir:** Fury of the Storm fills the square platform, and shows the two safe circles in its corners. The timeline marks when they are there.
-- **Sabir:** the large tornado that kills is not missing from most logs anymore, and is orange instead of white.
-- **Start page:** the filters have one for the specialization, your own or that of the player you search for.
-- **Compare:** with a boss chosen on the start page, two logs of the same mode can be watched side by side from above, each with its own timeline and damage meter. A click on a player shows who it is.
-- **Command line:** the desktop app and `npm run open` take the path of a log, or a link from Wingman or dps.report, and load its replay right away.
-- **Start page:** kills with your fastest time or highest damage per second are marked as your personal best, with a clock for the time and the icon of your specialization for the damage, supports with their boon among themselves. Gold is the best of all your logs, blue only of the current patch. The logs are read once more for this.
-- **Statistics:** a chart of the kills and failures in each balance patch.
-- **Start page:** a button next to the settings deletes what was read from the logs and reads them all again, after asking.
-- **Statistics:** the specializations show only your own at first, with how often you played each. Untick "Only mine" for those of everyone.
-- **Start page:** a bar of raid, strike and fractal bosses, each with its numbers, your own statistics and a link to gw2wingman.
-- **Raids:** many more mechanics, mostly of the challenge modes, with counts in the Mechanics tab, marks on the timeline and the special action key.
-- **Bosses:** new movements and looks, among them Slothasor, Matthias, Gorseval, Sabetha, Keep Construct, Xera and Sabir.
-- **Replay:** CM or LCM next to the boss, its health on the timeline, and the progress while the arena is built.
-- **Flames:** also shows the table of the Mechanics tab.
-- **Greer:** the sign of the game with 2 or 3 heads over a green circle, in place of the number.
-- **Greer:** the area of Infectious Rot and Plague Rot around a player is filled red.
-- **Greer:** the orbs that empower it are half as large and purple with yellow spots, as in the game.
-- **Greer:** the stacks of Empowered from the orbs show at its health bar.
-- **Greer:** the timeline marks when the defiance bar is up, instead of the health ranges, and the part below 10% in CM is Phase 4.
-- **Cerus:** an arrow over whoever is chosen by Malicious Intent, and larger embodiments.
-- **Cerus:** in CM and Legendary CM the embodiments of the whole fight only show around their attacks.
-- **Cerus:** the large orbs in logs without missile data, such as older CM and LCM logs. These show only the orbs that somebody caught.
-- **Cerus:** a burst on him or an embodiment when a large orb reaches them and gives stacks. In older logs, an orb that nobody touched shows only this burst.
-- **Cerus:** the orbs in logs with missile data are clearly visible, the large ones apart from the small ones, and stop where they were caught instead of flying on to him.
-- **Mursaat Overseer:** in CM, the four blue tiles of the selected player, and on the timeline when they show and explode.
-- **Mursaat Overseer:** the timeline marks where Protect was put down.
-- **Icebrood Construct:** wind turns around it while its ice circles it, and the timeline shows when (Spinning Ice).
-- **Conjured Amalgamate:** an arm slam colors the whole quarter of the platform where the hand comes down, in place of a growing circle.
-- **Greer:** small purple orbs fly along the ground into the three cones of Enfeebling Miasma.
-- **Kodan:** the Voice leaps back with Escape, and both jump up and dive into the ground when they teleport.
+- **Compare:** watch two logs side by side, with separate timelines and damage meters.
+- **Start page:** personal-best marks, strike and raid statistics, boss totals, and specialization filters.
+- **Statistics:** kill and failure charts by balance patch, and player or specialization statistics.
+- **Logs:** reopen a replay from the command line, `npm run open`, or a Wingman or dps.report link.
+- **Skill bar:** charged Mesmer mantras show charges, and merged Soulbeasts show their pet skills.
+- **Timeline:** easier downed and defiance marks, defiance durations, zoom and scroll controls, and downed or dead player names.
+- **Replay:** CM and LCM labels, boss health, and arena-loading progress.
+- **Boons and gear:** subgroup boon sources and uptimes, with writ bonus time shown under Uptimes.
+- **Raids:** more mechanics, timeline marks, Mechanics tab counts, and special action key displays.
+- **Bosses:** new movements and looks for Slothasor, Matthias, Gorseval, Sabetha, Keep Construct, Xera and Sabir.
+- **Greer:** area fills, Empowered stacks, purple orbs, head signs, and clearer defiance phases.
+- **Cerus:** Malicious Intent marks, larger embodiments, and clearer large-orb and burst effects.
+- **Dhuum:** Death Mark movement, Cataclysmic Cycle wind, the ritual, and challenge-mode Echo tracking.
+- **MAMA, Dagda and Minister Li:** clearer attack areas, a blue platform wall, and split-phase timeline marks.
+- **Adina, Decima, Mursaat Overseer and Icebrood Construct:** phase, defiance, tile and spinning-ice timeline marks.
+- **Sabir:** clearer Fury of the Storm and large tornado effects.
+- **Conjured Amalgamate and Kodan:** quarter-platform arm slams and updated Voice and Claw movements.
+- **Desktop app:** the installer asks whether `.zevtc` logs should open with the app, and the names of the `.exe` files have no version number.
 
 ### Changed
 
-- **Dhuum:** the timed bomb goes off as a ring twice as large and half as bright, without the ball of fire.
-- **Camera:** the "Behind" button is gone for now. The C key still does the same.
-- **Sabetha:** the circle and blast of the timed bomb are a quarter smaller, and the blast starts a little earlier and is twice as fast. Sapper bombs have no arrow above the player anymore.
-- **Twin Largos:** the phases are Nikare alone, then Kenut alone, then the two together, instead of overlapping phases of each.
-- **Deimos:** the timeline no longer shows the Thief, Gambler and Drunkard phases.
-- **Desktop app:** there is only the portable version anymore, without an installer, and the name of its `.exe` file has no version number.
-
-- **Start page:** the duration of a boss also shows the slowest kill, and a click on the best, median or slowest kill opens its replay.
-- **Players and guilds:** list the 100 who are in the most logs, without your own accounts. The search still finds all of them. The logs are read once more for this.
-- **Replay:** the Boons tab shows Quickness and Alacrity given to every subgroup, and highlights who gave each of them the most.
-- **Replay:** the Gear tab is now called Uptimes and also shows how long the bonus of a writ worked.
-- **Start page:** failed fights are hidden at first. With NM, CM and LCM unticked, only golem logs are listed.
-- **Players:** 6 % taller, as in the game.
-- **Icebrood Construct:** the split phase is called the invulnerable phase.
-- **Sabir:** Fury of the Storm fills the platform dimly and then bursts, instead of a bright white storm.
+- **Dhuum and Sabetha:** timed bombs have clearer, smaller or dimmer effects.
+- **Sabir:** Fury of the Storm fills the platform dimly before bursting.
+- **Twin Largos:** phases now run from Nikare to Kenut to both together.
+- **Deimos:** Thief, Gambler and Drunkard phases no longer appear on the timeline.
+- **Camera:** removed the Behind button; the C key still switches the view.
+- **Start page:** best, median and slowest kills open from the boss duration, and failed fights are hidden at first.
+- **Players and guilds:** the top 100 players and guilds are listed, with player and guild searches covering all records.
+- **Players:** figures are 6 % taller, and the Gear tab is now called Uptimes.
 
 ### Fixed
 
-- **Twin Largos:** players in a bubble of Nikare have no star above their head anymore.
-- **The Dragonvoid:** the orb of the purification phases is no longer under the floor. It is a large ball in the colors of its heart that moves as in the log, and the rift it has to reach is blue.
-- **Decima:** the green arrow to a conduit in the last phase is shown.
-- **Cairn:** the health graph of the timeline no longer jumps back to 100% in the middle of the fight.
-- **Logs:** some failed fights counted as kills, because of a reward that is no kill reward. The logs are read once more for this.
-- Damage numbers over very tall targets, the soul splits at Dhuum, and things in arenas that did not match the game.
-- **Timeline:** the health of an enemy does not jump back to 100% after its death, as at the Icebrood Construct.
+- **Logs:** failed fights no longer count as kills in some cases.
+- **Timeline:** enemy health no longer jumps back to 100% after death or in the middle of Cairn.
+- **Dragonvoid and Decima:** the purification orb stays above the floor and the conduit arrow shows in the last phase.
+- **Twin Largos:** players inside Nikare's bubble no longer show a star.
+- **Replay:** damage numbers over tall targets and arena elements now use the correct position.
 
 ### Removed
 
