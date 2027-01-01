@@ -1,6 +1,6 @@
 /* The optional filters of the list of logs, by date, player, specialization and category like in the arcdps Log Manager */
 import { professions, specs } from "../data/index.ts";
-import { element } from "../hud/dom.ts";
+import { element, setText } from "../hud/dom.ts";
 
 const WINGS = ["Spirit Vale", "Salvation Pass", "Stronghold of the Faithful", "Bastion of the Penitent", "Hall of Chains", "Mythwright Gambit", "The Key of Ahdashim", "Mount Balrior"];
 /** By the part of the folder of an encounter that names them */
@@ -85,6 +85,19 @@ export class LogFilters {
     this.specInput.onchange = () => this.changed();
   }
 
+  /** What is filtered, in a few words, empty if nothing is */
+  get summary(): string {
+    const { size } = this.categories;
+    return [
+      this.spec,
+      this.playerInput.value.trim(),
+      this.from.value || this.to.value ? "date" : "",
+      size === 0 ? "" : size === 1 ? [...this.categories][0] : `${size} categories`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+  }
+
   /** In small letters, empty for all. Names are only known from reading the logs, so `fits` does not check it. */
   get player(): string {
     return this.playerInput.value.trim().toLowerCase();
@@ -121,9 +134,11 @@ export class LogFilters {
     return this.categories.size === 0 || this.categories.has(category);
   }
 
-  /** The button stays marked while something is filtered, also with the panel closed. */
+  /** The button stays marked and names the filters, also with the panel closed. */
   private changed(): void {
-    this.button.setAttribute("aria-pressed", String(Boolean(this.from.value || this.to.value || this.player || this.spec || this.categories.size)));
+    const { summary } = this;
+    this.button.setAttribute("aria-pressed", String(Boolean(summary)));
+    setText(this.button, summary ? `Filters: ${summary}` : "Filters");
     this.onChange();
   }
 }

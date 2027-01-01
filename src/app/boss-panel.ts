@@ -1,10 +1,11 @@
 /* The bar of all bosses, and what is known about the chosen one */
 import { comparableOf, openCompareDialog } from "./compare-dialog.ts";
 import statsData from "../data/boss-stats.json" with { type: "json" };
+import patches from "../data/patches.json" with { type: "json" };
 import { encounters, PROFESSION_COLORS, specIcon } from "../data/index.ts";
 import { element, formatTime, icon } from "../hud/dom.ts";
 import { CATEGORIES, categoryOf } from "./log-filters.ts";
-import { boxOf, durationsOf, ownSpecsOf, type StatisticsLog } from "./statistics.ts";
+import { boxOf, dayOf, durationsOf, ownSpecsOf, type StatisticsLog } from "./statistics.ts";
 
 /** Those whose class in Elite Insights is not called like the boss */
 const NAMES: Record<string, string> = {
@@ -18,6 +19,8 @@ const SHOWN_SPECS = 6;
 const WINGMAN_PAGE = "https://gw2wingman.nevermindcreations.de/boss/";
 /** The first one takes all logs together */
 const MODE_CHOICES = ["All", "NM", "CM", "LCM"];
+/** The second one only takes the logs since the latest balance patch */
+const PERIOD_CHOICES = ["All time", "This patch"];
 /** The bar shows one of these at a time, the raids at first */
 const PAGES = ["Raids", "Strikes", "Fractals"];
 /** The categories of the raids end with their wing, all others except the fractals are strikes. */
@@ -89,12 +92,17 @@ export class BossPanel {
   private showsOwn = false;
   /** Of the numbers of the chosen boss */
   private mode = MODE_CHOICES[0];
+  /** Stays when another boss is chosen */
+  private period = PERIOD_CHOICES[0];
   private logs: StatisticsLog[] = [];
   private hidesFailed = false;
   private reading = "";
   /** The log from the command line, which is set against the others */
   private given: Pick<StatisticsLog, "path" | "detail"> | undefined;
   private readonly modes = element(".boss-modes");
+  private readonly periods = element(".boss-modes");
+  /** What the filters of the list take away from the numbers, empty without any */
+  private filtered = "";
   private readonly back = element("button.boss-back", "← All bosses");
 
   constructor(private readonly onSelect: () => void, private readonly onOpen: (path: string) => void, private readonly onCompare: (left: string, right: string) => void) {
@@ -106,6 +114,19 @@ export class BossPanel {
         const button = element("button", mode);
         button.onclick = () => {
           this.mode = mode;
+          this.draw();
+        };
+        return button;
+      }),
+    );
+    this.periods.setAttribute("aria-label", "Time of the numbers");
+    const [since, patch] = patches.at(-1)!;
+    this.periods.append(
+      ...PERIOD_CHOICES.map((period, index) => {
+        const button = element("button", period);
+        if (index === 1) button.title = `${patch}, since ${since}`;
+        button.onclick = () => {
+          this.period = period;
           this.draw();
         };
         return button;
@@ -184,8 +205,9 @@ export class BossPanel {
   }
 
   /** `logs` are those of the chosen boss that were read so far, `reading` says if there are more */
-  show(logs: StatisticsLog[], reading: string, hidesFailed: boolean, given?: Pick<StatisticsLog, "path" | "detail">): void {
+  show(logs: StatisticsLog[], reading: string, hidesFailed: boolean, given?: Pick<StatisticsLog, "path" | "detail">, filtered = ""): void {
     this.given = given;
+    this.filtered = filtered;
     this.hidesFailed = hidesFailed;
     this.logs = logs;
     this.reading = reading;
@@ -199,13 +221,19 @@ export class BossPanel {
     if (!boss) return;
 
     const isAll = this.mode === MODE_CHOICES[0];
+    const inPatch = this.logs.filter(({ date }) => date && dayOf(date) >= patches.at(-1)![0]);
+    const inPeriod = this.period === PERIOD_CHOICES[0] ? this.logs : inPatch;
+    for (const button of this.periods.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.textContent === this.period));
+      button.disabled = button.textContent !== PERIOD_CHOICES[0] && button.textContent !== this.period && inPatch.length === 0;
+    }
     for (const button of this.modes.querySelectorAll("button")) {
       const mode = button.textContent;
       button.setAttribute("aria-pressed", String(mode === this.mode));
       /* there is nothing to show for a mode without logs */
-      button.disabled = mode !== MODE_CHOICES[0] && mode !== this.mode && !this.logs.some(({ detail }) => detail.mode === mode);
+      button.disabled = mode !== MODE_CHOICES[0] && mode !== this.mode && !inPeriod.some(({ detail }) => detail.mode === mode);
     }
-    const logs = isAll ? this.logs : this.logs.filter(({ detail }) => detail.mode === this.mode);
+    const logs = isAll ? inPeriod : inPeriod.filter(({ detail }) => detail.mode === this.mode);
 
     /* of an encounter with several ids, the one with the most numbers is the boss */
     const found = boss.ids.flatMap((id) => stats[id] ?? []).sort((a, b) => Object.keys(b).length - Object.keys(a).length)[0];
@@ -234,8 +262,9 @@ export class BossPanel {
     compare.onclick = () => openCompareDialog(boss.name, compared, this.onCompare);
     head.append(compare);
     const notice = reading ? [element("p.boss-reading", reading)] : [];
+    const choices = element(".boss-choices", ...(this.filtered ? [element("span.filter-note", `Filtered: ${this.filtered}`)] : []), this.periods, this.modes);
     if (logs.length === 0) {
-      this.root.replaceChildren(this.back, this.modes, head, ...notice);
+      this.root.replaceChildren(this.back, choices, head, ...notice);
       return;
     }
 
@@ -291,6 +320,6 @@ export class BossPanel {
       "What you played in these logs",
       ...specs.slice(0, SHOWN_SPECS).map(({ spec, profession, logs: count }) => bar([icon(specIcon(spec, profession)), spec], `${((count / total) * 100).toFixed(1)}%`, count / specs[0].logs, PROFESSION_COLORS[profession])),
     );
-    this.root.replaceChildren(this.back, this.modes, head, ...notice, element(".boss-cards", duration, success, professions), ...this.buildOwn(logs));
+    this.root.replaceChildren(this.back, choices, head, ...notice, element(".boss-cards", duration, success, professions), ...this.buildOwn(logs));
   }
 }

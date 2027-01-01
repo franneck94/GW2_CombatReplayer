@@ -247,6 +247,14 @@ button.primary:hover {
   color: var(--text);
 }
 
+/* a set filter is easy to forget with the panel closed */
+.log-filters .kill-filter:first-child button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--panel-solid);
+  font-weight: 700;
+}
+
 .filter-panel {
   margin: 8px 2px 0;
   padding: 10px 14px;
@@ -1137,11 +1145,27 @@ details.boss-card {
   color: var(--gold);
 }
 
+.boss-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
+  margin-bottom: 8px;
+}
+
+.filter-note {
+  margin-right: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
 .boss-modes {
   display: flex;
-  justify-content: flex-end;
   gap: 4px;
-  margin-bottom: 8px;
 }
 
 .boss-modes button {

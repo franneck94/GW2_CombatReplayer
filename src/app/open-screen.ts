@@ -374,7 +374,7 @@ export class OpenScreen {
         if (build === this.builds) this.refresh ??= window.setTimeout(() => this.showLogs());
       });
     }
-    if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length), this.hideFailed && this.modes.size > 0, givenDetail ? { path: given!.path, detail: givenDetail } : undefined);
+    if (isList) this.boss.show(read, readingText(listed.filter((log) => this.details.peek(log) === undefined).length), this.hideFailed && this.modes.size > 0, givenDetail ? { path: given!.path, detail: givenDetail } : undefined, this.more.summary);
     else this.boss.root.hidden = true;
     if (!isList) {
       this.statistics.show(this.tab, read);

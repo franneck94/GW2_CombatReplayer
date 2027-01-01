@@ -64,7 +64,7 @@ export function encountersOf(logs: StatisticsLog[]) {
 }
 
 /** As the patches are dated, in the time of this computer */
-const dayOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+export const dayOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 /**
  * Kills and failures by balance patch, from the patch of the oldest log to that of the newest, also those without logs.
