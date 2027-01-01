@@ -15,7 +15,7 @@ function useCaches(): Map<string, Blob> {
     keys: async () => [...entries.keys()],
     delete: async (key: string) => entries.delete(key),
   };
-  vi.stubGlobal("caches", { open: async () => cache });
+  vi.stubGlobal("caches", { open: async () => cache, delete: async () => false });
   return entries;
 }
 
@@ -23,6 +23,8 @@ function useCaches(): Map<string, Blob> {
 function useWebsites(status: (address: string) => number): string[] {
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (address: string) => {
+    /* the pages have their own test */
+    if (!/getJson|getFullJson/.test(address)) return new Response("", { status: 404 });
     asked.push(new URL(address).host);
     return new Response(`report of ${new URL(address).host}`, { status: status(address) });
   });
@@ -56,6 +58,11 @@ describe("downloading a report", () => {
     await expect(downloadReport(uploaded)).rejects.toThrow("Wingman does not have this log");
     useWebsites(() => 500);
     await expect(downloadReport(uploaded)).rejects.toThrow("error 500");
+  });
+
+  it("puts what the page of the website draws into the report", async () => {
+    vi.stubGlobal("fetch", async (address: string) => new Response(address.includes("logContent") ? "const _crData = 'ab+/c=='" : `{"players":[]}`));
+    expect(JSON.parse(textOf(await downloadReport(uploaded))!)).toEqual({ page: "ab+/c==", players: [] });
   });
 
   it("does not ask again for a report that was kept", async () => {

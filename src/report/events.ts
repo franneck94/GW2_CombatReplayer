@@ -1,15 +1,17 @@
 /*
  * Turns a report of Elite Insights into the same events as a log, so that everything else works for both.
  * A report does not contain single hits, effects and missiles. Its damage is known for each second.
+ * Areas on the ground and more enemies come from the page of the website, see page.ts.
  */
 import { encounters, minions as minionRoles, PROFESSION_NAMES, skills, specs } from "../data/index.ts";
 import { ownerOf, type Agent } from "../replay/build/agents.ts";
-import { AgentHistory, LONG_AGO, type Events, type RawBoonChange, type RawBuffApply, type RawBuffLoss, type RawHit } from "../replay/build/events.ts";
+import { AgentHistory, LONG_AGO, type Events, type RawBoonChange, type RawBuffApply, type RawArea, type RawBuffLoss, type RawHit } from "../replay/build/events.ts";
 import { ALIASES } from "../replay/build/skill-bar.ts";
 import { DefianceState, HitKind, LifeState } from "../replay/model.ts";
 import type { StepTrackBuilder } from "../replay/tracks.ts";
 import type { Interval, Report, ReportBuff, ReportConsumable, ReportPath, ReportPlayer, ReportRotation, ReportTarget, States } from "./format.ts";
 import { placeOnMap } from "./map.ts";
+import { areasOf, mobsOf, readPage, type Page } from "./page.ts";
 
 const NO_ELITE = 0;
 const WEAPON_SWAP = -2;
@@ -83,6 +85,7 @@ class ReportEvents implements Events {
   readonly missiles = [];
   readonly attackTargets = new Map<Agent, Agent>();
   readonly squadMarkers = [];
+  areas: RawArea[] = [];
   readonly recorder: Agent | undefined;
   readonly origin = 0;
   readonly start = 0;
@@ -128,6 +131,12 @@ class ReportEvents implements Events {
       this.addCasts(this.targets[index], target.rotation);
       this.addDefiance(this.targets[index], target, index);
     });
+    const page = readPage(report.page);
+    try {
+      if (page) this.addPage(page);
+    } catch {
+      /* a page that changed must not cost the replay of the report */
+    }
     for (const { casts } of this.histories.values()) casts.sort((a, b) => a.start - b.start);
     this.buffApplies.sort((a, b) => a.time - b.time);
     this.buffLosses.sort((a, b) => a.time - b.time);
@@ -168,6 +177,16 @@ class ReportEvents implements Events {
     const agent = this.addAgent({ kind: "npc", speciesId, name, instance, hitboxWidth, hitboxHeight }, target.combatReplayData, [target.firstAware ?? 0, target.lastAware ?? this.end]);
     this.addHealth(agent, target);
     return this.remember(agent, target.uniqueID, name);
+  }
+
+  private addPage(page: Page): void {
+    for (const { actor, species: speciesId, path } of mobsOf(page, this.report.triggerID)) {
+      if (this.byId.has(`u${actor.id}`)) continue;
+      const agent = this.addAgent({ kind: "npc", speciesId, name: "", hitboxWidth: actor.hitboxWidth ?? 48, hitboxHeight: 240, isDrawn: true }, path, [path.start, path.end]);
+      this.byId.set(`u${actor.id}`, agent);
+    }
+    const toPlace = placeOnMap({ ...this.report, combatReplayMetaData: page });
+    this.areas = areasOf(page, this.report.triggerID, (id) => (id === undefined ? undefined : this.byId.get(`u${id}`)), toPlace, this.end);
   }
 
   /** The positions are at fixed times for everybody, starting with the first of them after the actor appeared. */

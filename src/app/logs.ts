@@ -100,17 +100,21 @@ export interface ReportLink {
   id: string;
 }
 
-const REPORT_LINKS: { website: ReportLink["website"]; link: RegExp; addresses: (id: string) => string[] }[] = [
+const DPS_REPORT_HOSTS = ["https://dps.report", "https://b.dps.report"];
+
+const REPORT_LINKS: { website: ReportLink["website"]; link: RegExp; addresses: (id: string) => string[]; pages: (id: string) => string[] }[] = [
   {
     website: "Wingman",
     link: /gw2wingman\.nevermindcreations\.de\/(?:[\w-]+\/)*log(?:Content)?\/([\w-]+)/i,
     addresses: (id) => [`https://gw2wingman.nevermindcreations.de/api/getFullJson/${id}`],
+    pages: (id) => [`https://gw2wingman.nevermindcreations.de/logContent/${id}`],
   },
   {
     website: "dps.report",
     link: /dps\.report\/([\w-]+-\d{8}-\d{6}\w*)/i,
     /* the second one is for those who cannot reach the first */
-    addresses: (id) => ["https://dps.report", "https://b.dps.report"].map((host) => `${host}/getJson?permalink=${id}`),
+    addresses: (id) => DPS_REPORT_HOSTS.map((host) => `${host}/getJson?permalink=${id}`),
+    pages: (id) => DPS_REPORT_HOSTS.map((host) => `${host}/${id}`),
   },
 ];
 
@@ -129,10 +133,11 @@ export function linkOf({ website, id }: ReportLink): string {
 /* Wingman also lists logs from dps.report, under the same names. dps.report keeps its reports and sends them packed, so it is much faster for those. */
 const DPS_REPORT_ID = /^[A-Za-z0-9]{4}-\d{8}-\d{6}_[a-z0-9]+$/;
 
+const entryOf = (website: ReportLink["website"]) => REPORT_LINKS.find((entry) => entry.website === website)!;
+
 /** Undefined if the website cannot be reached */
-async function requestReport({ website, id }: ReportLink): Promise<Response | undefined> {
-  const { addresses } = REPORT_LINKS.find((entry) => entry.website === website)!;
-  for (const address of addresses(id)) {
+async function request(addresses: string[]): Promise<Response | undefined> {
+  for (const address of addresses) {
     try {
       return await fetch(address, { referrerPolicy: "no-referrer" });
     } catch {
@@ -142,19 +147,46 @@ async function requestReport({ website, id }: ReportLink): Promise<Response | un
   return undefined;
 }
 
+async function requestJson({ website, id }: ReportLink): Promise<ArrayBuffer> {
+  if (website === "Wingman" && DPS_REPORT_ID.test(id)) {
+    const answer = await request(entryOf("dps.report").addresses(id));
+    if (answer?.ok) return answer.arrayBuffer();
+  }
+  const response = await request(entryOf(website).addresses(id));
+  if (!response) throw new Error(`${website} cannot be reached.`);
+  if (response.ok) return response.arrayBuffer();
+  throw new Error(response.status === 403 || response.status === 404 ? `${website} does not have this log, or it is private.` : `${website} could not make the report (error ${response.status}). Try it again later.`);
+}
+
+/** The areas on the ground are only on the page of the website, see report/page.ts. Undefined if there is none. */
+async function requestPage({ website, id }: ReportLink): Promise<string | undefined> {
+  const pages = website === "Wingman" && DPS_REPORT_ID.test(id) ? [...entryOf("dps.report").pages(id), ...entryOf(website).pages(id)] : entryOf(website).pages(id);
+  for (const page of pages) {
+    try {
+      const response = await request([page]);
+      const packed = response?.ok ? /const _crData = '([\w+/=]+)'/.exec(await response.text())?.[1] : undefined;
+      if (packed) return packed;
+    } catch {
+      /* the replay is shown without the areas */
+    }
+  }
+  return undefined;
+}
+
+/** Puts the page as the first field into the report, which is too large to be parsed for that. */
+function withPage(report: ArrayBuffer, page: string): ArrayBuffer | Promise<ArrayBuffer> {
+  const bytes = new Uint8Array(report);
+  const open = bytes.subarray(0, 64).indexOf("{".charCodeAt(0));
+  if (open < 0) return report;
+  return new Blob([`{"page":"${page}",`, bytes.subarray(open + 1)]).arrayBuffer();
+}
+
 /** A report that was read before comes from this browser. Both websites allow other pages to load their reports. */
 export async function downloadReport(link: ReportLink): Promise<ArrayBuffer> {
   const kept = await keptReport(linkOf(link));
   if (kept) return kept;
-  const { website, id } = link;
-  if (website === "Wingman" && DPS_REPORT_ID.test(id)) {
-    const answer = await requestReport({ website: "dps.report", id });
-    if (answer?.ok) return answer.arrayBuffer();
-  }
-  const response = await requestReport(link);
-  if (!response) throw new Error(`${website} cannot be reached.`);
-  if (response.ok) return response.arrayBuffer();
-  throw new Error(response.status === 403 || response.status === 404 ? `${website} does not have this log, or it is private.` : `${website} could not make the report (error ${response.status}). Try it again later.`);
+  const [report, page] = await Promise.all([requestJson(link), requestPage(link)]);
+  return page ? withPage(report, page) : report;
 }
 
 /** Others in the squad save the same fight up to this much earlier or later. In milliseconds */

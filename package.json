@@ -28,6 +28,7 @@
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",
     "@fontsource/cormorant-sc": "^5.3.1",
+    "brotli": "2.2.0",
     "fflate": "^0.8.4",
     "three": "^0.188.0"
   },

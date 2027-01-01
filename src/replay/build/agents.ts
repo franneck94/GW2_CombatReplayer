@@ -11,6 +11,8 @@ export interface Agent extends RawAgent {
   /** When it was near enough to the recording player, as start and end */
   presence: [number, number][];
   isDead: boolean;
+  /** A website draws it, so it can be seen in the game, whatever it does */
+  isDrawn?: boolean;
 }
 
 /** An agent can be gone for a moment before it comes back with a new address. */

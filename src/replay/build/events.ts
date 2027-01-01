@@ -4,7 +4,7 @@
  */
 import type { EventCursor, RawLog } from "../../evtc/reader.ts";
 import { AnimationEnd, ArcBuild, ContentType, Result, StateChange } from "../../evtc/statechange.ts";
-import { DefianceState, HitKind, HitTrait, LifeState, type Cast, type Control, type PathTrack, type SquadMarker, type StateTrack } from "../model.ts";
+import { type GroundShape, DefianceState, HitKind, HitTrait, LifeState, type Cast, type Control, type PathTrack, type SquadMarker, type StateTrack } from "../model.ts";
 import { StepTrackBuilder } from "../tracks.ts";
 import { AgentTable, type Agent } from "./agents.ts";
 import { BuffStacks } from "./buff-stacks.ts";
@@ -177,6 +177,9 @@ export interface RawControl {
 
 const CONTROL_SKILLS: Record<number, Control["kind"]> = { 23294: "knockdown", 23295: "knockdown", 23300: "knockdown", 23297: "launch", 23296: "float", 23307: "fear" };
 
+/** An area that is known as such, not as an effect */
+export type RawArea = Omit<GroundShape, "anchor" | "source"> & { anchor: Agent | undefined; source?: Agent };
+
 export interface Events {
   agents: Pick<AgentTable, "agents">;
   histories: Map<Agent, AgentHistory>;
@@ -190,6 +193,8 @@ export interface Events {
   /** The gadgets behind the attack targets, like the hands of a boss */
   attackTargets: Map<Agent, Agent>;
   squadMarkers: SquadMarker[];
+  /** Only reports with the page of their website have them */
+  areas?: RawArea[];
   recorder: Agent | undefined;
   origin: number;
   start: number;

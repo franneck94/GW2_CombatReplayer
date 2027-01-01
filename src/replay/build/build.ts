@@ -18,7 +18,7 @@ import { addInstantCasts, professionOf, specOf } from "./instant-casts.ts";
 import { buildLinks } from "./links.ts";
 import { invulnerablePhases } from "./phases.ts";
 import { buildPortals, PORTAL_EFFECTS } from "./portals.ts";
-import { buildMissiles, buildShapes, guidOf } from "./shapes.ts";
+import { areasBeside, buildMissiles, buildShapes, guidOf } from "./shapes.ts";
 import { buildSkillBar } from "./skill-bar.ts";
 
 const ENEMY_COLOR = "#ff5a3c";
@@ -106,6 +106,7 @@ function buildActor(id: number, agent: Agent, history: AgentHistory, side: Side,
     spec: agent.kind === "player" ? specOf(agent) : "",
     isRecorder: agent === events.recorder,
     isCommander: history.isCommander,
+    isDrawn: agent.isDrawn,
     hitboxWidth: agent.hitboxWidth,
     hitboxHeight: agent.hitboxHeight,
     start: agent.start - events.origin,
@@ -322,6 +323,7 @@ function assembleFight(events: Events, given: LogInfo): EncounterContext {
   addMechanics(context);
   addSpecialKeys(replay);
   replay.shapes.push(...buildBorders(actors, agents, events, replay.end), ...buildPortals(events, idOf));
+  if (events.areas) replay.shapes.push(...areasBeside(events.areas, replay.shapes, actors, idOf));
   replay.shapes.sort((a, b) => a.start - b.start);
   replay.missiles.sort((a, b) => a.start - b.start);
   replay.messages = findMessages(replay);

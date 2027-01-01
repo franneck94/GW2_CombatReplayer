@@ -167,8 +167,9 @@ These come directly from the log: positions, health, casts, weapon swaps, boons 
 
 A report contains less than a log. Positions, health, boons, conditions, casts, downs, deaths, phases and the damage meter are there, but:
 
-- Attacks and other areas on the ground are missing, except for those that follow from the casts and buffs of a boss. So are effects, missiles, squad markers, and the numbers of single hits.
-- Only the bosses and adds that Elite Insights lists are there. In reports of some older logs, not even they have a position.
+- The areas on the ground, and enemies besides the bosses, are read from the page of the report, as the replay there draws them. Without that page they are missing, except for those that follow from the casts and buffs of a boss.
+- Effects, missiles, squad markers and the numbers of single hits are missing.
+- Only the bosses and adds that Elite Insights lists there are shown. In reports of some older logs, not even they have a position.
 - Positions have no height. Everybody stands on the floor, whose height comes from other logs of the same arena.
 - To what somebody swapped follows from the skills they used after it. The damage is known for each second.
 

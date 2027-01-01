@@ -2,7 +2,8 @@
  * A website can take half a minute to make a report, and it has many megabytes. So the reports that were read last
  * stay in the browser, packed. Without a cache, for example on a page without HTTPS, every report is loaded again.
  */
-const CACHE = "reports";
+/* a new name whenever more is loaded, so that the reports are loaded again */
+const CACHE = "reports-2";
 export const KEPT_REPORTS = 20;
 
 export async function keptReport(link: string): Promise<ArrayBuffer | undefined> {
@@ -22,6 +23,7 @@ export async function keepReport(link: string, report: ArrayBuffer): Promise<voi
     await cache.put(link, new Response(packed));
     const links = await cache.keys();
     await Promise.all(links.slice(0, -KEPT_REPORTS).map((old) => cache.delete(old)));
+    await caches.delete("reports");
   } catch {
     /* then it is loaded again the next time */
   }

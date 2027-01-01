@@ -150,6 +150,8 @@ export interface Actor {
   spec: string;
   isRecorder: boolean;
   isCommander: boolean;
+  /** A website draws it, so it is shown, even if it does nothing */
+  isDrawn?: boolean;
   /** The owner of a minion, or -1 */
   master: number;
   hitboxWidth: number;

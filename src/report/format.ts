@@ -139,6 +139,8 @@ export interface Report {
   skillMap?: Record<string, ReportSkill | undefined>;
   buffMap?: Record<string, { name?: string } | undefined>;
   combatReplayMetaData?: { inchToPixel: number; pollingRate: number; sizes: [number, number] };
+  /** Not of Elite Insights: what the page of the website draws, as it is packed in there. Added when the report is loaded. */
+  page?: string;
 }
 
 const OPENING_BRACE = 0x7b;

@@ -24,5 +24,5 @@ export function presenceOf(actor: Actor, time: number, isBoss: boolean): { opaci
 /** Those who do nothing are only helpers of the game that nobody can see. */
 export function idleActorsOf({ actors, hits, bosses }: Replay): Set<number> {
   const active = new Set<number>([...hits.sources, ...hits.targets, ...bosses]);
-  return new Set(actors.filter((actor) => actor.kind !== "player" && !active.has(actor.id) && actor.casts.length === 0 && actor.side === "enemy" && !(actor.maxHealth > 0)).map((actor) => actor.id));
+  return new Set(actors.filter((actor) => actor.kind !== "player" && !actor.isDrawn && !active.has(actor.id) && actor.casts.length === 0 && actor.side === "enemy" && !(actor.maxHealth > 0)).map((actor) => actor.id));
 }

@@ -24,6 +24,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Decima:** she moves like in the game for her attacks: stomps, jumps, the arm that points up for the arrows, and the fall after her defiance bar is broken. Where an attack hits, golden spikes and lightning break out of the ground.
 - **Decima:** the circles of Aftershock, the cone of the Transcendent Boulders, and the shield during Flux Nova show.
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
+- **Links:** replays from Wingman and dps.report links show the areas on the ground and more of the enemies, like the black oil and the hands of Deimos. They are read from the page of the report.
 - **Players:** for each player, in how many logs they gave Quickness or Alacrity as a DPS or as a healer, and how much of it their subgroup had from them on average. It is kept by player, so it stays when logs are deleted. The logs are read once again for it.
 
 ### Changed

@@ -1,8 +1,9 @@
 /* Turns the effects of the log into areas on the ground, if their size is known, and otherwise into a glow. */
 import { effects, type EffectInfo, type EffectShape } from "../../data/index.ts";
-import type { GroundShape, Missile, Sparks } from "../model.ts";
+import type { Actor, GroundShape, Missile, Sparks } from "../model.ts";
+import { positionAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
-import type { Events, RawEffect, RawMissile } from "./events.ts";
+import type { Events, RawArea, RawEffect, RawMissile } from "./events.ts";
 
 const DEFAULT_DURATION = 1500;
 /** Traps can stay for minutes, but their glow would distract. */
@@ -103,6 +104,25 @@ export function buildShapes(events: Events, encounter: string, idOf: IdOf, color
     points: Float32Array.from(glowing.flatMap((effect) => effect.point)),
   };
   return { shapes, sparks };
+}
+
+/** The areas of a page, without those that the replay draws already from casts and buffs */
+export function areasBeside(areas: RawArea[], shapes: GroundShape[], actors: Actor[], idOf: IdOf): GroundShape[] {
+  const placeOf = ({ anchor, point, start }: GroundShape): Missile["from"] => {
+    const place = { x: point[0], y: point[1], z: point[2] };
+    if (anchor >= 0) positionAt(actors[anchor].path, start, place);
+    return [place.x, place.y, 0];
+  };
+  const isSame = (a: GroundShape, b: GroundShape) => {
+    const shared = Math.min(a.end, b.end) - Math.max(a.start, b.start);
+    if (a.kind !== b.kind || shared < Math.min(a.end - a.start, b.end - b.start) / 2) return false;
+    if (Math.abs(a.size[0] - b.size[0]) > a.size[0] * 0.3 || distance(placeOf(a), placeOf(b)) > 60) return false;
+    const turn = typeof a.rotation === "number" && typeof b.rotation === "number" ? a.rotation - b.rotation : 0;
+    return a.kind === "circle" || a.kind === "doughnut" || Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 0.3;
+  };
+  return areas
+    .map(({ anchor, source, ...area }): GroundShape => ({ ...area, anchor: idOf(anchor), ...(source ? { source: idOf(ownerOf(source)) } : {}) }))
+    .filter((area) => !shapes.some((shape) => isSame(area, shape)));
 }
 
 function distance(from: number[], to: number[]): number {
