@@ -15,10 +15,8 @@ const PARTS: [look: ActorLook, x: number, y: number][] = [
 /** The middle of its body */
 const CHEST: [number, number, number] = [-2879, -12914, -2451];
 const SCEPTER_HEALTH = 14_940;
-/** All parts have the animations of the whole body. These are the ones where an arm does something. */
-const BOTH_ARMS = /^(?:clap|throw|absorb|death|offngone)/;
+/** All parts have the animations of the whole body, which move the other arm too. These are the ones that an arm itself does, also while it is destroyed. */
 const ONE_ARM = { "amalgamate-left": /^(?:smashleft|armlostl|armbackl)/, "amalgamate-right": /^(?:smashright|armlostr|armbackr)/ };
-const IDLE = "ugmidle";
 type Point = [number, number, number];
 
 /** What flies to the boss while it collects. Players have to catch the swords and shields, and the balls hurt them. */
@@ -62,12 +60,12 @@ const SLASH = { skill: 52370, hit: 1040, before: 500, after: 700, from: 100, to:
 const BODY_HIT: Point = [-3325, -12925, -2451];
 const BODY = 43974;
 const ARMS = [37464, 10142];
-/** The hands throw up the gold this long after the state `throw` starts, and it rains down where junk falls. */
-const GOLD = { release: 2750, up: 1400, fall: 1300, lie: 900, latest: 9000 };
-/** Where the raised hands are, and where they let go: west of the arm, above the floor */
+/** The hands gather and throw up the gold this long after the state `throw` starts, and it rains down where junk falls. */
+const GOLD = { gather: 1300, gathered: 1900, release: 2600, up: 1400, fall: 1300, lie: 900, latest: 9000 };
+/** Where the hands scoop up the gold in front of the boss, and where they let go of it on their way up */
 const HANDS = [["amalgamate-left", -13349], ["amalgamate-right", -12465]].map(([look, y]) => {
-  const out = Math.sign(Number(y) + 12914);
-  return { look, raised: [-2960, Number(y) + out * 270, FLOOR - 960] as Point, release: [-3350, Number(y) + out * 230, FLOOR - 740] as Point };
+  const side = Math.sign(Number(y) + 12914);
+  return { look, scoop: [-4190, -12914 + side * 205, FLOOR - 90] as Point, release: [-3840, -12914 + side * 215, FLOOR - 670] as Point };
 });
 
 /** Challenge mode: whoever is locked on gets the beams of all four scepters when the time is up. The log has a beam as shots after each other. */
@@ -77,17 +75,17 @@ const SCEPTER_BEAM = { skill: 51937, pause: 1000, lasts: 280, width: 44, color: 
 const WARNING = "#ff4a12";
 const DUST = "#c9a466";
 
-/** Only what this arm does. After it was destroyed nothing else happens until it is back. */
+/** After this arm was destroyed nothing else happens until it is back, and nothing at all after the death. */
 function statesOfArm({ times, names }: StateTrack, own: RegExp): StateTrack {
   const result: StateTrack = { times: [], names: [] };
   let isLost = false;
-  names.forEach((name, index) => {
-    const isOwn = own.test(name);
-    if (isOwn) isLost = name.startsWith("armlost");
-    else if (isLost && name !== "death") return;
+  for (const [index, name] of names.entries()) {
+    if (own.test(name)) isLost = name.startsWith("armlost");
+    else if (isLost) continue;
     result.times.push(times[index]);
-    result.names.push(isOwn || BOTH_ARMS.test(name) ? name : IDLE);
-  });
+    result.names.push(name);
+    if (name === "death") break;
+  }
   return result;
 }
 
@@ -120,7 +118,7 @@ function goldWall(effects: { time: number; point: Point }[]): Thrown[] {
   return result;
 }
 
-/** The boss gathers gold in its raised hands and throws it into the air. It rains down where the junk falls. */
+/** The boss scoops up gold with its hands and throws it into the air. It rains down where the junk falls. */
 function goldThrow(actors: Actor[], throws: number[], falls: { time: number; point: Point }[]): Thrown[] {
   const heap = (from: Point, to: Point, start: number, hit: number, end: number, extra: Partial<Thrown>): Thrown => ({ kind: "coins", start, hit, end, from, to, source: -1, ...extra });
   return throws.flatMap((time) => {
@@ -132,10 +130,10 @@ function goldThrow(actors: Actor[], throws: number[], falls: { time: number; poi
       return states?.names[states.times.findLastIndex((start) => start <= time + 1500)] === "throw";
     };
     return [
-      ...HANDS.filter(({ look }) => isThrowing(look)).flatMap(({ raised, release: hand }) => [
-        heap(raised, raised, time + 900, time + 1500, release, { spread: 110, count: 90 }),
+      ...HANDS.filter(({ look }) => isThrowing(look)).flatMap(({ scoop, release: hand }) => [
+        heap(scoop, scoop, time + GOLD.gather, time + GOLD.gathered, release, { spread: 110, count: 90 }),
         /* up and over the balcony, until it cannot be seen anymore */
-        heap(hand, [hand[0] - 1300, hand[1], FLOOR - 1500], release, release + GOLD.up, release + GOLD.up, { arc: 220, spread: 600, count: 240 }),
+        heap(hand, [hand[0] - 800, hand[1], FLOOR - 1500], release, release + GOLD.up, release + GOLD.up, { arc: 220, spread: 600, count: 240 }),
       ]),
       ...spots.map(({ time: warned, point }) => {
         const hit = warned + JUNK.hit;

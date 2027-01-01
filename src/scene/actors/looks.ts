@@ -6,7 +6,7 @@ import { Glider } from "../figure/glider.ts";
 import type { Body } from "./body.ts";
 import { AHDASHIM, earthHand, pylon } from "./bosses/ahdashim.ts";
 import { ANKKA_ADDS } from "./bosses/ankka.ts";
-import { amalgamate, AmalgamateArm } from "./bosses/amalgamate.ts";
+import { Amalgamate } from "./bosses/amalgamate.ts";
 import { scepter } from "./bosses/conjured.ts";
 import { BALRIOR, geyser } from "./bosses/balrior.ts";
 import { BASTION, bond, deimosGiant, SAUL } from "./bosses/bastion.ts";
@@ -68,9 +68,9 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "deimos-giant": { build: deimosGiant, scale: 4 },
   cannon: { build: cannon, scale: 1.3 },
   spear: { build: spear, scale: 1.8 },
-  amalgamate: { build: () => amalgamate() },
-  "amalgamate-left": { build: () => new AmalgamateArm("left") },
-  "amalgamate-right": { build: () => new AmalgamateArm("right") },
+  amalgamate: { build: () => new Amalgamate("body") },
+  "amalgamate-left": { build: () => new Amalgamate("left") },
+  "amalgamate-right": { build: () => new Amalgamate("right") },
   scepter: { build: scepter, scale: 1.5 },
   "hand-of-erosion": { build: earthHand(0x3cdcff, true), scale: 5 },
   "hand-of-eruption": { build: earthHand(0x8fe8ff, false), scale: 5 },

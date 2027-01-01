@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
 import type { ActorPose } from "../src/scene/actors/body.ts";
-import { AmalgamateArm } from "../src/scene/actors/bosses/amalgamate.ts";
+import { Amalgamate } from "../src/scene/actors/bosses/amalgamate.ts";
 import { LogBuilder } from "./log-builder.ts";
 
 const PLAYER = 1000;
@@ -89,9 +89,9 @@ describe("Conjured Amalgamate", () => {
     const log = fight().event(known(3, JUNK), state(BODY, 5000, "throw"), state(LEFT, 4900, "throw"), state(RIGHT, 5000, "ugmidle"), effect(3, 8100, -4000, -13000));
     const thrown = buildReplay(log.read()).thrown!;
     expect(thrown.every((entry) => entry.kind === "coins")).toBe(true);
-    /* a heap in the raised hand, the same one flying up, and one that falls */
-    expect(thrown.map(({ hit }) => hit)).toEqual([6500, 9150, 11_100]);
-    expect(thrown[0].from[1]).toBeLessThan(-13_349);
+    /* a heap in the hand, the same one flying up, and one that falls */
+    expect(thrown.map(({ hit }) => hit)).toEqual([6900, 9000, 11_100]);
+    expect(thrown[0].from[1]).toBeLessThan(-12_914);
     expect(thrown.at(-1)!.to).toEqual([-4000, -13000, -2060]);
   });
 });
@@ -105,12 +105,14 @@ describe("the arms of the Conjured Amalgamate", () => {
   afterAll(() => void vi.unstubAllGlobals());
 
   const pose = (state: ActorPose["state"]): ActorPose => ({ speed: 0, moveAngle: 0, life: "alive", lifeTime: 0, isFighting: true, isFalling: false, isGliding: false, state });
+  /** Where its first finger lies after the blow, seen from the arm */
+  const FINGER = { left: [-4.2, 39.4], right: [2.9, 40.5] };
   /** Whether a click from above on a finger of the hand that strikes finds the arm */
   const isHit = (side: "left" | "right", state: ActorPose["state"]) => {
-    const arm = new AmalgamateArm(side);
+    const arm = new Amalgamate(side);
     arm.update(pose(state), 0);
     arm.root.updateMatrixWorld(true);
-    const down = new Raycaster(new Vector3(2, 40, 38), new Vector3(0, -1, 0));
+    const down = new Raycaster(new Vector3(FINGER[side][0], 40, FINGER[side][1]), new Vector3(0, -1, 0));
     return arm.clickable.visible && down.intersectObject(arm.clickable).length > 0;
   };
 
@@ -121,8 +123,26 @@ describe("the arms of the Conjured Amalgamate", () => {
     }
   });
 
+  it("strikes when the blow hits the platform", () => {
+    for (const side of ["left", "right"] as const) expect([1.5, 1.8].map((since) => isHit(side, { name: `smash${side}a04`, since }))).toEqual([false, true]);
+  });
+
+  it("has a movement for each state of the logs", () => {
+    const placeOf = (name: string) => { const arm = new Amalgamate("left"); arm.update(pose({ name, since: 0.9 }), 0); return arm.clickable.children[0].position.toArray().join(); };
+    const states = ["smashlefta04", "smashlefta12", "smashrighta04", "smashrighta12", "armlostla04", "armbackl", "clap", "throw", "absorb04", "absorb12", "death"];
+    expect(states.filter((name) => placeOf(name) === placeOf("ugmidle"))).toEqual([]);
+    expect(placeOf("smashleftb04")).toBe(placeOf("smashlefta04"));
+  });
+
+  it("moves with the whole body, but not while it is destroyed or after the death", () => {
+    /* the numbers in the names of the animations are left out, as the letters are packed */
+    const left = ["smashright", "armlostl", "smashright", "armbackl", "clap", "death", "ugmidle"];
+    const log = fight().event(...left.map((name, index) => ({ time: START + 1000 * (index + 1), state: StateChange.GadgetAnimation, source: LEFT, target: animation(name) })));
+    expect(buildReplay(log.read()).actors.find(({ look }) => look === "amalgamate-left")!.states!.names).toEqual(["smashright", "armlostl", "armbackl", "clap", "death"]);
+  });
+
   it("cannot be clicked while it is destroyed", () => {
-    const arm = new AmalgamateArm("left");
+    const arm = new Amalgamate("left");
     arm.update(pose({ name: "armlostla08", since: 1 }), 0);
     expect(arm.clickable.visible).toBe(false);
   });

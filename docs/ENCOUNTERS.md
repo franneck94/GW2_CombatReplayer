@@ -48,7 +48,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 
 | Encounter           | Boss model | Arena model | Mechanics | Animations | Overall |
 | ------------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Conjured Amalgamate | 7          | 7           | 8         | 6          | 7       |
+| Conjured Amalgamate | 9          | 7           | 8         | 9          | 8       |
 | Twin Largos         | 6          | 6           | 7         | 5          | 6       |
 | Qadim               | 6          | 7           | 7         | 5          | 6       |
 

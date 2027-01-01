@@ -16,6 +16,7 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 ## Mount Balrior
 
 - **Decima, to check:** that she strikes with the right hand for Mainshock, spins for Earthrend and holds up both arms for Flux Nova is chosen by the length of the movement and the time of the hits, not seen. How she moves when conduits appear (74805, 75015, 75311, CM 75691) and for the pulses of the last phase (74816, CM 75508, 75568) is not known.
+- **Conjured Amalgamate, to check:** the fire in its cracks is only after one picture, as the model of the game has none. Its flying swords, shields and scepters still have our own shapes. The sweeps and the stun of the model are left out, as no log has them.
 - **Greer:** Aura of Corruption is missing.
 - **Ura, to check:** that she aims with the pod for the geysers near players (74640, 74811) and how she moves for Pressure Blast are chosen by the length of the movement, not seen.
 - **Ventshots:** they have no movements of their own for their attacks, as no local log is of the challenge mode.
