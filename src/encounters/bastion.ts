@@ -21,7 +21,8 @@ const SHOCKWAVE = "MursaarOverseerShockwave";
 /** A player calls it with the special action key. Whoever is inside of its circle cannot be hurt. */
 const PROTECT = { effect: "MursaarOverseerProtectBubble", radius: 180, duration: 5000, unfolding: 450 };
 /** Jade scouts have a shield until it is dispelled, and explode at the end. */
-const SCOUT = { species: 17181, shield: 38155, shieldRadius: 100, explosion: 37788, explosionRadius: 1200, delay: 1350 };
+/* shortcut: Elite Insights has 1200 for the explosion, far too large in the game. In two logs nobody beyond 350 was hit, but nobody stood farther away either. */
+const SCOUT = { species: 17181, shield: 38155, shieldRadius: 100, explosion: 37788, explosionRadius: 400, delay: 1350 };
 
 const SAMAROG = 17188;
 const SPEAR_HEALTH = 104_580;
@@ -142,7 +143,7 @@ export const mursaatOverseer: EncounterModule = {
     }
     const scouts = npcsOf(replay, SCOUT.species);
     for (const scout of scouts) for (const span of timesWith(scout, SCOUT.shield)) replay.shapes.push(areaAt(scout, span, { size: [SCOUT.shieldRadius], color: "#ffd83a", style: "dome" }));
-    for (const { actor, cast: { start } } of castsOf(scouts, SCOUT.explosion)) replay.shapes.push(areaAt(actor, { start, end: start + SCOUT.delay }, { size: [SCOUT.explosionRadius], color: "#ff2a1a", opacity: 0.12, isGrowing: true }));
+    for (const { actor, cast: { start } } of castsOf(scouts, SCOUT.explosion)) replay.shapes.push(areaAt(actor, { start, end: start + SCOUT.delay }, { size: [SCOUT.explosionRadius], color: "#ff2a1a", opacity: 0.2, isGrowing: true }));
     for (const { history, point } of findGadgets(events, ({ agent, history }) => agent.hitboxWidth === CLAIM_SIZE && history.states.times.length > 0)) {
       const { times, names } = history.states;
       /* all of them end with the fight, but only his side starts with claimed tiles */
