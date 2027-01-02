@@ -64,9 +64,9 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 
 | Encounter | Boss model | Arena model | Mechanics | Animations | Overall |
 | --------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Greer     | 9          | 7           | 7         | 9          | 7       |
-| Decima    | 9          | 7           | 8         | 8          | 7       |
-| Ura       | 9          | 7           | 7         | 8          | 7       |
+| Greer     | 9          | 7           | 7         | 9          | 8       |
+| Decima    | 9          | 7           | 8         | 8          | 8       |
+| Ura       | 9          | 7           | 7         | 8          | 8       |
 
 ## Strikes
 
@@ -94,7 +94,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | Aetherblade Hideout  | 7          | 6           | 5         | 5          | 6       |
 | Xunlai Jade Junkyard | 6          | 6           | 6         | 5          | 6       |
 | Kaineng Overlook     | 7          | 6           | 6         | 4          | 6       |
-| Harvest Temple       | 6          | 6           | 6         | 4          | 5       |
+| Harvest Temple       | 6          | 6           | 7         | 4          | 6       |
 | Old Lion's Court     | 4          | 6           | 5         | 4          | 5       |
 
 ### Secrets of the Obscure
@@ -109,19 +109,19 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 | Encounter                 | Boss model | Arena model | Mechanics | Animations | Overall |
 | ------------------------- | ---------- | ----------- | --------- | ---------- | ------- |
 | Guardian's Glade (Kela)   | 9          | 5           | 7         | 8          | 7       |
-| Nexus of Eternity (Vloxx) | 6          | 6           | 4         | 4          | 5       |
+| Nexus of Eternity (Vloxx) | 6          | 6           | 5         | 4          | 5       |
 
 ## Fractals
 
 | Fractal               | Boss              | Boss model | Arena model | Mechanics | Animations | Overall |
 | --------------------- | ----------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Nightmare             | MAMA              | 6          | 6           | 4         | 4          | 5       |
-| Nightmare             | Siax              | 6          | 6           | 4         | 4          | 5       |
-| Nightmare             | Ensolyss          | 7          | 6           | 4         | 4          | 5       |
+| Nightmare             | MAMA              | 6          | 6           | 6         | 4          | 5       |
+| Nightmare             | Siax              | 6          | 6           | 5         | 4          | 5       |
+| Nightmare             | Ensolyss          | 7          | 6           | 5         | 4          | 5       |
 | Shattered Observatory | Skorvald          | 5          | 6           | 4         | 4          | 5       |
 | Shattered Observatory | Artsariiv         | 6          | 6           | 4         | 4          | 5       |
 | Shattered Observatory | Arkk              | 6          | 6           | 4         | 4          | 5       |
-| Sunqua Peak           | Ai                | 6          | 6           | 4         | 4          | 5       |
+| Sunqua Peak           | Ai                | 6          | 6           | 5         | 4          | 5       |
 | Silent Surf           | Kanaxai           | 7          | 5           | 4         | 4          | 5       |
 | Lonely Tower          | Cerus and Deimos  | 6          | 5           | 3         | 4          | 4       |
 | Lonely Tower          | Eparch            | 7          | 5           | 4         | 4          | 5       |
