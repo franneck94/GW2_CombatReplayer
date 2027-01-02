@@ -364,7 +364,7 @@ export class Figure {
       this.resting.rotation.set(0, -Math.PI / 2, 0);
       /* the scythe of Dhuum is longer, and its blade shows to the side */
       if (this.held.startsWith("Soulscythe")) {
-        this.resting.position.y = 1;
+        this.resting.position.y = 0.86;
         this.resting.rotation.y = Math.PI - BLADE_TURN;
       }
       this.resting.scale.setScalar(1);

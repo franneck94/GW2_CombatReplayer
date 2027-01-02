@@ -120,7 +120,11 @@ function eaterOfSouls(scale: number): Sculpture {
 }
 
 /** Death Mark: he sinks into the ground with his scythe, deep enough for its blade, and comes out again */
-const DHUUM_MOVES: Record<number, Move> = { 48176: { sinks: 2.7, upper: "Pistol_Idle_Loop" } };
+const DHUUM_MOVES: Record<number, Move> = {
+  /* Scythe Swing: he draws back and sweeps to the other side, and passes the front as it hits, 1.4 of its 3 seconds in */
+  47123: { upper: "Pistol_Idle_Loop", during: [0, 0.93], swings: 2, bends: 0.25 },
+  48176: { sinks: 2.7, upper: "Pistol_Idle_Loop" },
+};
 
 export const HALL_OF_CHAINS: LookTable = [
   [[19767, 19481], { costume: SOULLESS_HORROR, weapons: ["Mace", ""], moves: HORROR_MOVES, scale: 2 }],

@@ -37,8 +37,10 @@ const crescents = (outer: [number, number][], inner: [number, number][], thickne
 
 /** How far the blade of Dhuum's scythe is turned around the pole, so that his wrists stay straight when it hangs down at his side */
 export const BLADE_TURN = 1.8;
+/** Compared with the model of the game, the shapes below are this much too large for him. */
+const REAPED = 0.84;
 /** The hands are on the wood, above the bone at its end. */
-const reaping = (...parts: BufferGeometry[]) => join(...parts).translate(0, 0.14, 0).rotateY(BLADE_TURN);
+const reaping = (...parts: BufferGeometry[]) => join(...parts).translate(0, 0.14, 0).scale(REAPED, REAPED, REAPED).rotateY(BLADE_TURN);
 /** Its middle, and where the fangs around it stand */
 const VORTEX = { x: 0.06, y: 0.779, fangs: [[0.018, 0.93], [-0.074, 0.866], [-0.1, 0.768], [-0.075, 0.67], [-0.012, 0.625], [0.075, 0.625], [0.175, 0.66], [0.13, 0.9]] };
 
