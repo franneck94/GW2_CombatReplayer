@@ -1,7 +1,7 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
 import type { RawEffect } from "../replay/build/events.ts";
 import { LifeState, type Actor, type GroundShape, type Missile, type OrbLook, type Replay } from "../replay/model.ts";
-import { facingAt, indexAt, positionAt, StepTrackBuilder } from "../replay/tracks.ts";
+import { facingAt, indexAt, positionAt, StepTrackBuilder, valueAt } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
 import { area, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
@@ -10,6 +10,7 @@ import type { EncounterContext, EncounterModule } from "./types.ts";
 const HELPERS = new Set([26742, 26771, 26859]);
 /** At 75, 50 and 25 % a helper cannot be targeted any more, and the log says up to this long after that it vanishes. In milliseconds */
 const LEAVING = 3500;
+const LEAVES_AT = [75, 25];
 /**
  * It comes back at its place for the next phase. The log has its new place up to this long before or after it can be seen again, in milliseconds. It is at least so far away, in inches.
  */
@@ -132,11 +133,17 @@ function arrivalOf({ times, points, jumps }: Actor["path"], visible: number): nu
   return arrival;
 }
 
-/* in a split they have to die */
-function markDeaths(replay: Replay): void {
-  for (const { name, speciesId, life } of replay.actors) {
-    const dead = HELPERS.has(speciesId) ? life.values.indexOf(LifeState.Dead) : -1;
-    if (dead >= 0) (replay.highlights ??= []).push({ name: `${name} killed`, start: life.times[dead], end: life.times[dead], color: "#ff9a3c" });
+/* in a phase of Greer a helper leaves at 75 and at 25 %, in a split they have to die */
+function markHelpers(replay: Replay): void {
+  const mark = (name: string, time: number) => (replay.highlights ??= []).push({ name, start: time, end: time, color: "#ff9a3c" });
+  for (const { name, speciesId, life, targetable, health } of replay.actors) {
+    if (!HELPERS.has(speciesId)) continue;
+    targetable.times.forEach((time, index) => {
+      const left = !targetable.values[index] && LEAVES_AT.find((percent) => Math.abs(valueAt(health, time, 100) - percent) < 2);
+      if (left) mark(`${name} gone at ${left}%`, time);
+    });
+    const dead = life.values.indexOf(LifeState.Dead);
+    if (dead >= 0) mark(`${name} killed`, life.times[dead]);
   }
   replay.highlights?.sort((a, b) => a.start - b.start);
 }
@@ -176,7 +183,7 @@ export const greer: EncounterModule = {
   adjust(context) {
     const { events, replay, actorOf } = context;
     const { shapes } = replay;
-    markDeaths(replay);
+    markHelpers(replay);
     numberGreens(context);
     showOrbs(replay, events.effects);
     hideHelpers(events, actorOf);

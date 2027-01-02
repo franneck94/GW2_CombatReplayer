@@ -61,7 +61,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Slothasor:** a player who is a slubling looks like one.
 - **Vloxx:** the green circle of Ascension's Sacrifice shows above the chosen player that it takes two.
 - **Timeline:** when the defiance bar of Gorseval, Dagda or Cerus can be broken shows as "CC", as at Greer.
-- **Greer:** the timeline marks when Reeg, Gree or Ereg is killed.
+- **Greer:** the timeline marks when Reeg, Gree or Ereg is killed, and when one of them leaves at 75 % or 25 % of its health.
 - **Players:** export account-keyed Quickness and Alacrity boon statistics as JSON for Squad Notes.
 - **Logs:** automatically save the latest player boon statistics to the default arcdps log folder for Squad Notes.
 - **Logs:** rescanning the local database shows how many logs remain and an estimated time based on the observed reading speed.

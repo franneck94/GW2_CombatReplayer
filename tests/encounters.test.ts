@@ -76,6 +76,17 @@ describe("the blue tiles of the Mursaat Overseer", () => {
   });
 });
 
+describe("Greer", () => {
+  it("marks when a helper leaves at 75 % and when it dies", () => {
+    const helper = 3000;
+    const health = (time: number, percent: number) => ({ time: START + time, state: StateChange.HealthPercent, source: helper, target: percent * 100 });
+    const targetable = (time: number, value: number) => ({ time: START + time, state: StateChange.Targetable, source: helper, target: value });
+    const log = fight(26725, 0).agent({ address: helper, name: "Gree", species: 26771 }).move(START, helper, 300, 0).move(START + 20_000, helper, 300, 0)
+      .event(targetable(1000, 1), health(2000, 100), health(5000, 75), targetable(5000, 0), targetable(8000, 1), health(9000, 60), targetable(9000, 0), { time: START + 12_000, state: StateChange.ChangeDead, source: helper });
+    expect(buildReplay(log.read()).highlights!.map(({ name, start }) => [name, start])).toEqual([["Gree gone at 75%", 5000], ["Gree killed", 12_000]]);
+  });
+});
+
 describe("Deimos", () => {
   it("marks the times of his Unnatural Signet for the timeline", () => {
     const log = fight(17154, -4013).event(gain(BOSS, 38224, 4000, 10_000), lose(BOSS, 38224, 14_000));
