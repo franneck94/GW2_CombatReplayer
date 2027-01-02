@@ -2,6 +2,12 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
+## 0.11.0
+
+### Fixed
+
+- **Statistics:** player boon columns use the short `qDPS`, `qHeal`, `aDPS`, and `aHeal` labels.
+
 ## 0.10.0
 
 ### Fixed
@@ -19,6 +25,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Logs:** rescanning the local database shows how many logs remain and an estimated time based on the observed reading speed.
 - **Logs:** a button to hide training golem logs from the list.
 - **Boss overview:** Boneskinner and Whisper of Jormag appear in Strikes.
 - **Boss overview:** portraits for Boneskinner and Whisper of Jormag.
@@ -40,6 +47,9 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Changed
 
+- **Statistics:** Quickness and Alacrity column headings are shortened to **Quick** and **Alac**.
+- **Statistics:** boon uptime uses each player's active time, excluding time after death, and separates Quickness from Alacrity.
+- **Logs:** report links have visible copy icons, the separate **Open here** button is gone, and expanded player lists label boon healers and boon DPS.
 - **Boss overview:** hovering over a boss shows its name and raid wing right away.
 - **Logs:** training golem logs are hidden by default.
 - **Greer:** new models for him, Reeg, Gree, Ereg, the Empowering Beasts and the Proto-Greerlings, much closer to the game.

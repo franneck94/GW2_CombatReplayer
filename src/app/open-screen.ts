@@ -3,14 +3,14 @@ import { hasFlameRules } from "../flames/domain.ts";
 import { element, formatTime, icon, setText } from "../hud/dom.ts";
 import { BossPanel } from "./boss-panel.ts";
 import type { LogPlayer } from "./details-worker.ts";
-import { LogDetails } from "./details.ts";
+import { LogDetails, type DetailProgress } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
 import { bossOf } from "./log-boss.ts";
 import { categoryOf, LogFilters } from "./log-filters.ts";
 import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 import { StatisticsView } from "./statistics-view.ts";
-import { standingsOf, type Standing } from "./statistics.ts";
+import { BOON_ROLE, standingsOf, type Standing } from "./statistics.ts";
 import patches from "../data/patches.json" with { type: "json" };
 import { Uploads } from "./uploads.ts";
 
@@ -27,6 +27,26 @@ const TABS = ["Logs", "Players", "Guilds", "Statistics"];
 const PASTE_LINK = "Paste a link from Wingman or dps.report";
 const LOG_NAME = /(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/;
 const readingText = (left: number) => (left > 0 ? `Still reading ${left.toLocaleString()} ${left === 1 ? "log" : "logs"}. Numbers and results are not complete yet…` : "");
+
+export function rescanText({ total, completed, startedAt }: DetailProgress, now = Date.now()): string {
+  const left = Math.max(0, total - completed);
+  if (left === 0) return total === 0 ? "Rescan complete. There were no logs to read." : `Rescan complete. All ${total.toLocaleString()} logs checked.`;
+  const eta =
+    completed < 2
+      ? " Estimating time remaining…"
+      : ` About ${remainingTime(Math.ceil((left * Math.max(1, now - startedAt)) / completed))} remaining.`;
+  return `Rescanning logs: ${completed.toLocaleString()} of ${total.toLocaleString()} complete; ${left.toLocaleString()} left.${eta}`;
+}
+
+function remainingTime(milliseconds: number): string {
+  const seconds = Math.max(1, Math.ceil(milliseconds / 1000));
+  if (seconds < 60) return `${seconds} sec`;
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const minutesLeft = minutes % 60;
+  return `${hours} hr${hours === 1 ? "" : "s"}${minutesLeft === 0 ? "" : ` ${minutesLeft} min`}`;
+}
 
 interface ListedLog extends LocalLog {
   bossName: string;
@@ -72,7 +92,8 @@ function buildSquad(players: LogPlayer[]): HTMLElement[] {
       spec.style.color = PROFESSION_COLORS[player.profession] ?? "";
       const account = player.account.replace(/^:/, "");
       const name = element("span", player.name || account, player.name && account ? element("small.account", ` (${account})`) : undefined);
-      const row = element(".squad-player", icon(specIcon(player.spec, player.profession)), element("div", name, spec));
+      const role = player.boonShare >= BOON_ROLE ? element("small.role", player.isHealer ? "Boon heal" : "Boon DPS") : undefined;
+      const row = element(".squad-player", icon(specIcon(player.spec, player.profession)), element("div", name, spec, role));
       /* for names that are cut off */
       row.title = account;
       return row;
@@ -112,8 +133,6 @@ export interface OpenActions {
   openLocal(path: string): void;
   openReport(link: ReportLink): void;
   openFlames(path: string): void;
-  /** The page of dps.report for an uploaded log */
-  openPage(link: string): void;
 }
 
 /** The first page: the logs of this computer, and a place to drop others */
@@ -147,7 +166,7 @@ export class OpenScreen {
     this.setStatus(message, true);
     setText(this.note, "");
   });
-  private readonly uploads = new Uploads((link) => this.actions.openPage(link));
+  private readonly uploads = new Uploads();
   /** The paths of the logs whose players are shown, so that they stay open when the list is built again */
   private readonly expanded = new Set<string>();
   /** With all of them ticked, fights without a mode are listed too */
@@ -184,8 +203,7 @@ export class OpenScreen {
     this.rescan.hidden = true;
     this.rescan.onclick = () => {
       if (!confirm("Delete everything that was read from the logs and read them all again?\n\nThis can take a long time. Until it is done, numbers and results are incomplete. The log files themselves are not touched, and the boon uptimes of the players are kept.")) return;
-      this.details.forget();
-      this.showLogs();
+      void this.rescanLogs();
     };
 
     this.filters.hidden = true;
@@ -303,6 +321,26 @@ export class OpenScreen {
     this.reload.disabled = false;
     if (folder) this.showFolder(folder);
     this.setStatus(folder ? "" : new NoServer("The folder could not be read again").message, !folder);
+  }
+
+  private async rescanLogs(): Promise<void> {
+    this.rescan.disabled = true;
+    this.reload.disabled = true;
+    this.setStatus("Preparing to rescan logs…");
+    try {
+      await this.details.rescan(this.logs, (progress) => {
+        if (!this.status.classList.contains("error")) this.setStatus(rescanText(progress));
+      });
+      if (!this.status.classList.contains("error")) {
+        this.setStatus("");
+        this.showLogs();
+      }
+    } catch (error) {
+      this.setStatus(`Could not rescan logs: ${error instanceof Error ? error.message : String(error)}`, true);
+    } finally {
+      this.rescan.disabled = false;
+      this.reload.disabled = false;
+    }
   }
 
   private showFolder(folder: LogFolder): void {
@@ -481,31 +519,34 @@ export class OpenScreen {
     });
     row.onclick = () => this.actions.openLocal(log.path);
     const label = `${log.bossName}, ${timeFormat.format(log.date)}`;
-    const { button: upload, result } = this.uploads.viewOf(log.path, label);
-    const { button: expand, squad } = this.buildExpand(log, label);
-    if (!hasFlameRules) return element(".log-row", expand, row, upload, result, squad);
+    const { button: upload, result } = this.uploads.viewOf(log.path, label, () => {
+      this.expanded.add(log.path);
+      this.showLogs();
+    });
+    const { button: expand, squad } = this.buildExpand(log, label, result);
+    if (!hasFlameRules) return element(".log-row", expand, row, upload, squad);
     const flames = element("button.flames", "🔥");
     flames.title = "Flames of this log: who did what wrong or well";
     flames.setAttribute("aria-label", `Flames of ${label}`);
     flames.onclick = () => this.actions.openFlames(log.path);
-    return element(".log-row", expand, row, flames, upload, result, squad);
+    return element(".log-row", expand, row, flames, upload, squad);
   }
 
-  /** The button left of a log, which opens and closes the list of its players below it */
-  private buildExpand(log: ListedLog, label: string): { button: HTMLElement; squad: HTMLElement } {
+  /** The button left of a log, which opens and closes its details below it */
+  private buildExpand(log: ListedLog, label: string, result: HTMLElement): { button: HTMLElement; squad: HTMLElement } {
     const button = element("button.expand");
-    button.title = "Who was in this fight";
-    button.setAttribute("aria-label", `Players of ${label}`);
-    const squad = element(".squad");
+    button.title = "Log details";
+    button.setAttribute("aria-label", `Details of ${label}`);
+    const squad = element(".squad", result);
     let isLoaded = false;
     const load = async () => {
       isLoaded = true;
       squad.replaceChildren(element("span.message", "Reading the log…"));
       try {
-        squad.replaceChildren(...buildSquad(await this.details.playersOf(log)));
+        squad.replaceChildren(result, ...buildSquad(await this.details.playersOf(log)));
       } catch (error) {
         isLoaded = false;
-        squad.replaceChildren(element("span.message.error", error instanceof Error ? error.message : String(error)));
+        squad.replaceChildren(result, element("span.message.error", error instanceof Error ? error.message : String(error)));
       }
     };
     const show = (open: boolean) => {

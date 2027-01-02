@@ -3,6 +3,7 @@ import { encounters, PROFESSION_COLORS } from "../data/index.ts";
 import patches from "../data/patches.json" with { type: "json" };
 import { element, icon } from "../hud/dom.ts";
 import { encountersOf, guildsOf, ownSpecsOf, patchesOf, playersOf, specializationsOf, type BoonRecords, type StatisticsLog } from "./statistics.ts";
+import { GROUP_BOONS } from "../replay/boons.ts";
 
 const GUILD_API = "https://api.guildwars2.com/v2/guild/";
 const GUILD_STORE = "guild-names";
@@ -65,6 +66,15 @@ function duration(milliseconds: number): string {
 }
 const percent = (share: number) => share.toLocaleString(undefined, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const textOf = (...parts: Iterable<string>[]) => parts.flatMap((part) => [...part]).join("\n").toLowerCase();
+
+export function playerBoonColumnLabels(role: string): Column[] {
+  const shortRole = role === "DPS" ? "DPS" : "Heal";
+  return GROUP_BOONS.flatMap(({ name }) => {
+    const shortName = name === "Quickness" ? "q" : "a";
+    const prefix = `${shortName}${shortRole}`;
+    return [{ label: `${prefix} logs` }, { label: `${prefix} uptime`, format: (share: number) => (share < 0 ? "–" : percent(share)) }];
+  });
+}
 
 export class StatisticsView {
   readonly root = element(".statistics");
@@ -161,7 +171,7 @@ export class StatisticsView {
     });
     this.body.replaceChildren(
       element("table", element("thead", element("tr", ...head)), element("tbody", ...body)),
-      ...(name === "Players" ? [element("p.note", "The boon columns are of all fights that were ever read, also of deleted logs. The filters of the list do not change them.")] : []),
+      ...(name === "Players" ? [element("p.note", "Quickness and Alacrity are shown separately, using all fights ever read, also deleted logs. The list filters do not change them.")] : []),
       ...(isTop ? [element("p.note", `The ${TOP_ROWS} of ${table.rows.length.toLocaleString()} ${name.toLowerCase()} in the most logs, search to find the others`)] : []),
       ...(rows.length > SHOWN_ROWS ? [element("p.note", `The first ${SHOWN_ROWS} of ${rows.length.toLocaleString()} rows`)] : []),
     );
@@ -189,13 +199,17 @@ export class StatisticsView {
 
   private tableOf(name: string): Table {
     if (name === "Players") {
-      /* -1 for who never played the role, to sort them below all others */
-      const uptime = (label: string) => ({ label, format: (share: number) => (share < 0 ? "–" : percent(share)) });
       return {
-        columns: [{ label: "Account name" }, { label: "Log count" }, { label: "Characters" }, { label: "Boon DPS logs" }, uptime("Boon DPS uptime"), { label: "Boon heal logs" }, uptime("Boon heal uptime")],
+        columns: [{ label: "Account name" }, { label: "Log count" }, { label: "Characters" }, ...playerBoonColumnLabels("DPS"), ...playerBoonColumnLabels("heal")],
         sorted: 1,
         rows: playersOf(this.logs, this.boons).map(({ account, logs, characters, boonDps, boonHeal, isOwn }) => ({
-          cells: [account, logs, characters.size, boonDps.logs, boonDps.uptime ?? -1, boonHeal.logs, boonHeal.uptime ?? -1],
+          cells: [
+            account,
+            logs,
+            characters.size,
+            ...boonDps.flatMap(({ logs: boonLogs, uptime: boonUptime }) => [boonLogs, boonUptime ?? -1]),
+            ...boonHeal.flatMap(({ logs: boonLogs, uptime: boonUptime }) => [boonLogs, boonUptime ?? -1]),
+          ],
           text: textOf([account], characters),
           isOwn,
         })),

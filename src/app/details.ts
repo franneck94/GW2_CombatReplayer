@@ -8,14 +8,20 @@ import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 import { recordBoons, type BoonFight, type BoonRecords } from "./statistics.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
-const DATABASE = "log-details-12";
+const DATABASE = "log-details-14";
 const STORE = "logs";
 /* of its own and never renamed, as it has fights whose logs are gone */
-const BOON_DATABASE = "boon-players";
+const BOON_DATABASE = "boon-players-3";
 /** How many logs are read at once */
 const READERS = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
 
 export type KnownDetail = LogDetail & { players: LogPlayer[] };
+
+export interface DetailProgress {
+  total: number;
+  completed: number;
+  startedAt: number;
+}
 
 export class LogDetails {
   /** By path and size, null for a log that cannot be read */
@@ -24,6 +30,7 @@ export class LogDetails {
   private readonly reading = new Map<string, Promise<KnownDetail | null>>();
   private queue: [log: LocalLog, show: (detail: KnownDetail | null) => void][] = [];
   private readers = 0;
+  private generation = 0;
   private database: IDBDatabase | undefined;
   private boonDatabase: IDBDatabase | undefined;
   readonly boons: BoonRecords = new Map();
@@ -45,11 +52,33 @@ export class LogDetails {
   }
 
   /** Deletes what was kept of the logs, so that every log is read again. The boon records of the players stay. */
-  forget(): void {
+  async forget(): Promise<void> {
+    await this.ready;
     this.queue = [];
+    this.generation++;
     this.known.clear();
     this.names.clear();
-    this.database?.transaction(STORE, "readwrite").objectStore(STORE).clear();
+    this.reading.clear();
+    if (this.database) await clearStore(this.database);
+  }
+
+  /** Re-reads every log and reports completed attempts as they finish. */
+  async rescan(logs: LocalLog[], onProgress: (progress: DetailProgress) => void): Promise<void> {
+    await this.forget();
+    const progress: DetailProgress = { total: logs.length, completed: 0, startedAt: Date.now() };
+    onProgress(progress);
+    await Promise.all(
+      logs.map(
+        (log) =>
+          new Promise<void>((resolve) => {
+            this.ask(log, () => {
+              progress.completed++;
+              onProgress(progress);
+              resolve();
+            });
+          }),
+      ),
+    );
   }
 
   /** Undefined if it was not read yet, null if it cannot be read */
@@ -104,14 +133,19 @@ export class LogDetails {
     const key = keyOf(log);
     let detail = this.reading.get(key);
     if (!detail) {
-      detail = downloadLocalLog(log.path)
+      const generation = this.generation;
+      let reading: Promise<KnownDetail | null>;
+      reading = downloadLocalLog(log.path)
         .then((buffer) => parse(worker(), buffer))
         .then((answer) => {
-          this.keep(key, answer ?? null);
+          if (generation === this.generation) this.keep(key, answer ?? null);
           return answer ?? null;
         })
-        .finally(() => this.reading.delete(key));
-      this.reading.set(key, detail);
+        .finally(() => {
+          if (this.reading.get(key) === reading) this.reading.delete(key);
+        });
+      detail = reading;
+      this.reading.set(key, reading);
     }
     return detail;
   }
@@ -132,9 +166,9 @@ export class LogDetails {
       try {
         show(await this.read(log, () => (worker ??= createWorker())));
       } catch (error) {
-        /* none of the others could be loaded either */
+        show(null);
         if (error instanceof NoServer) {
-          this.queue = [];
+          for (const [, pending] of this.queue.splice(0)) pending(null);
           this.onLost(error.message);
         }
         /* it is tried again the next time */
@@ -177,6 +211,16 @@ function openStore(name: string): Promise<IDBDatabase> {
   const open = indexedDB.open(name);
   open.onupgradeneeded = () => open.result.createObjectStore(STORE);
   return done(open);
+}
+
+function clearStore(database: IDBDatabase): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE, "readwrite");
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("The log database could not be cleared."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("The log database could not be cleared."));
+    transaction.objectStore(STORE).clear();
+  });
 }
 
 async function entriesOf(database: IDBDatabase): Promise<[key: string, value: unknown][]> {

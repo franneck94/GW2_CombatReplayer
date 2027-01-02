@@ -17,6 +17,40 @@ interface UploadAnswer {
   error?: string | null;
 }
 
+function copyButton(link: string, label: string): HTMLButtonElement {
+  const copy = element("button.copy-link");
+  copy.type = "button";
+  copy.title = `Copy ${label}`;
+  copy.setAttribute("aria-label", copy.title);
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 16 16");
+  icon.setAttribute("aria-hidden", "true");
+  const back = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  back.setAttribute("x", "5");
+  back.setAttribute("y", "2");
+  back.setAttribute("width", "9");
+  back.setAttribute("height", "10");
+  const front = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  front.setAttribute("d", "M3 5H2v9h9v-1");
+  icon.append(back, front);
+  copy.append(icon);
+  copy.onclick = async () => {
+    const isCopied = await navigator.clipboard.writeText(link).then(
+      () => true,
+      () => false,
+    );
+    copy.title = isCopied ? `${label} copied` : `Could not copy ${label}`;
+    copy.setAttribute("aria-label", copy.title);
+    copy.classList.toggle("copied", isCopied);
+    setTimeout(() => {
+      copy.title = `Copy ${label}`;
+      copy.setAttribute("aria-label", copy.title);
+      copy.classList.remove("copied");
+    }, COPIED_TIME);
+  };
+  return copy;
+}
+
 /** Undefined if the website cannot be reached */
 async function sendLog(name: string, log: ArrayBuffer): Promise<Response | undefined> {
   for (const host of UPLOAD_HOSTS) {
@@ -94,7 +128,7 @@ function wingmanOf(link: string): HTMLElement {
     page.target = "_blank";
     page.rel = "noreferrer";
     page.title = "Wingman adds logs one after the other, so this can take a while";
-    line.replaceChildren(page);
+    line.replaceChildren(element("span.upload-link", page, copyButton(address, "Wingman link")));
   };
   const known = loadLinks(WINGMAN_STORE)[link];
   if (known) {
@@ -125,9 +159,7 @@ export class Uploads {
   private readonly views = new Map<string, UploadView>();
   private readonly links = loadLinks(STORE);
 
-  constructor(private readonly openPage: (link: string) => void) {}
-
-  viewOf(path: string, label: string): UploadView {
+  viewOf(path: string, label: string, onUpload: () => void): UploadView {
     const known = this.views.get(path);
     if (known) return known;
     const button = element("button.upload", "⬆");
@@ -135,7 +167,10 @@ export class Uploads {
     button.setAttribute("aria-label", `Upload ${label} to dps.report`);
     const view = { button, result: element(".upload-result") };
     view.result.setAttribute("role", "status");
-    button.onclick = () => void this.upload(path, view);
+    button.onclick = () => {
+      onUpload();
+      void this.upload(path, view);
+    };
     if (this.links[path]) this.showLink(view, this.links[path]);
     this.views.set(path, view);
     return view;
@@ -163,18 +198,6 @@ export class Uploads {
     page.href = link;
     page.target = "_blank";
     page.rel = "noreferrer";
-    const open = element("button", "Open here");
-    open.title = "Shows the report in this window, with the names of all players";
-    open.onclick = () => this.openPage(link);
-    const copy = element("button", "Copy");
-    copy.onclick = async () => {
-      const isCopied = await navigator.clipboard.writeText(link).then(
-        () => true,
-        () => false,
-      );
-      setText(copy, isCopied ? "Copied" : "Could not be copied");
-      setTimeout(() => setText(copy, "Copy"), COPIED_TIME);
-    };
-    result.replaceChildren(page, open, copy, wingmanOf(link));
+    result.replaceChildren(element("span.upload-link", page, copyButton(link, "dps.report link")), wingmanOf(link));
   }
 }

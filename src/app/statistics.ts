@@ -1,8 +1,9 @@
 /* Adds up what was read from the logs, for the players, the guilds, the encounters and the specializations */
 import type { KnownDetail } from "./details.ts";
+import { GROUP_BOONS } from "../replay/boons.ts";
 
 /** Who gave less than this did not play for the boons, in percent */
-const BOON_ROLE = 10;
+export const BOON_ROLE = 10;
 
 export interface StatisticsLog {
   bossName: string;
@@ -23,6 +24,7 @@ function entry<K, V>(map: Map<K, V>, key: K, create: () => V): V {
 export interface BoonFight {
   /** Like `LogPlayer.boons` */
   boons: number;
+  boon: number;
   length: number;
   isHealer: boolean;
 }
@@ -37,17 +39,17 @@ export type BoonRecords = Map<string, Map<string, BoonFight>>;
 export function recordBoons(records: BoonRecords, { bossId, startedAt, length, players }: KnownDetail, file: string): string[] {
   const fight = `${bossId}|${startedAt || file}`;
   const changed: string[] = [];
-  for (const { account, boons, boonShare, isHealer } of players) {
+  for (const { account, boons, boonShare, boon, isHealer } of players) {
     if (!account) continue;
     let fights = records.get(account);
-    if (boonShare < BOON_ROLE) {
+    if (boonShare < BOON_ROLE || boon === undefined) {
       if (fights?.delete(fight)) changed.push(account);
       continue;
     }
     if (!fights) records.set(account, (fights = new Map<string, BoonFight>()));
     const known = fights.get(fight);
-    if (known?.boons === boons && known.isHealer === isHealer && known.length === length) continue;
-    fights.set(fight, { boons, length, isHealer });
+    if (known?.boons === boons && known.boon === boon && known.isHealer === isHealer && known.length === length) continue;
+    fights.set(fight, { boons, boon, length, isHealer });
     changed.push(account);
   }
   return changed;
@@ -74,8 +76,13 @@ export function playersOf(logs: StatisticsLog[], records: BoonRecords) {
   }
   return [...players.values()].map((player) => {
     const fights = [...(records.get(player.account)?.values() ?? [])];
-    const boonDps = uptimeOf(fights.filter((fight) => !fight.isHealer));
-    const boonHeal = uptimeOf(fights.filter((fight) => fight.isHealer));
+    const ofRole = (isHealer: boolean) =>
+      GROUP_BOONS.map(({ buff }) => ({
+        boon: buff,
+        ...uptimeOf(fights.filter((fight) => fight.isHealer === isHealer && fight.boon === buff)),
+      }));
+    const boonDps = ofRole(false);
+    const boonHeal = ofRole(true);
     return { ...player, boonDps, boonHeal, isOwn: recorders.has(player.account) };
   });
 }

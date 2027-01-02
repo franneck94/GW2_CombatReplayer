@@ -441,6 +441,10 @@ button.primary:hover {
   color: var(--muted);
 }
 
+.squad-player .role {
+  color: var(--gold);
+}
+
 .squad .message {
   grid-column: 1 / -1;
   color: var(--muted);
@@ -464,12 +468,12 @@ button.primary:hover {
   opacity: 0.4;
 }
 
-/* the line below a log that is or was uploaded */
+/* the links and status of a log that is or was uploaded */
 .upload-result {
   display: flex;
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   gap: 12px;
-  padding: 2px 8px 6px 89px;
+  padding: 2px 0 6px;
   color: var(--muted);
 }
 
@@ -486,6 +490,13 @@ button.primary:hover {
   color: var(--text);
 }
 
+.upload-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .upload-result button {
   padding: 0;
   border: 0;
@@ -496,6 +507,34 @@ button.primary:hover {
 
 .upload-result button:hover {
   text-decoration: underline;
+}
+
+.upload-result button.copy-link {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  place-items: center;
+  cursor: pointer;
+}
+
+.upload-result button.copy-link:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.upload-result button.copy-link.copied {
+  color: var(--text);
+}
+
+.upload-result button.copy-link svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 .log-list .day {

@@ -4,11 +4,11 @@ import { StateChange } from "../evtc/statechange.ts";
 import { aliasesOf, buyersOf } from "../hud/names.ts";
 import { generationAt } from "../replay/boons.ts";
 import { assembleReplay } from "../replay/build/build.ts";
-import type { Actor, BoonSum } from "../replay/model.ts";
-import { damageAt, perSecond } from "../replay/damage.ts";
+import { LifeState, type Actor, type BoonSum } from "../replay/model.ts";
 import { collectEvents } from "../replay/build/events.ts";
+import { damageAt, perSecond } from "../replay/damage.ts";
 import { modeOf, type Mode } from "../replay/mode.ts";
-import { bossHealthAt } from "../replay/tracks.ts";
+import { bossHealthAt, indexAt } from "../replay/tracks.ts";
 
 export interface LogPlayer {
   name: string;
@@ -19,10 +19,12 @@ export interface LogPlayer {
   spec: string;
   /** The id of the guild as the API of the game writes it, empty without one */
   guild: string;
-  /** The group's uptime for the Quickness or Alacrity this player gave most, in percent */
+  /** The group's active-time uptime for the Quickness or Alacrity this player gave most, in percent */
   boons: number;
   /** How much of that boon this player provided, in percent */
   boonShare: number;
+  /** The boon id measured in `boons` */
+  boon?: number;
   isHealer: boolean;
 }
 
@@ -55,34 +57,50 @@ export interface LogDetail {
   };
 }
 
-/** The average uptime of a boon among the players of a subgroup, in percent. */
-function groupBoonUptime(players: Pick<Actor, "subgroup" | "buffs">[], subgroup: number, buff: number, end: number): number {
+/** The boon uptime and active time of a player, excluding time after they died. */
+function activeBoonTime(player: Pick<Actor, "life" | "buffs">, buff: number, end: number): { uptime: number; active: number } {
+  const track = player.buffs.find((entry) => entry.buff === buff);
+  if (end <= 0) return { uptime: 0, active: 0 };
+  const times = [...new Set([0, end, ...player.life.times, ...(track?.times ?? [])].filter((time) => time >= 0 && time <= end))].sort((a, b) => a - b);
+  let uptime = 0;
+  let active = 0;
+  for (let index = 0; index < times.length - 1; index++) {
+    const start = times[index];
+    const duration = times[index + 1] - start;
+    const lifeIndex = indexAt(player.life.times, start);
+    if (lifeIndex >= 0 && player.life.values[lifeIndex] === LifeState.Dead) continue;
+    active += duration;
+    const buffIndex = track ? indexAt(track.times, start) : -1;
+    if (track && buffIndex >= 0 && track.stacks[buffIndex] > 0) uptime += duration;
+  }
+  return { uptime, active };
+}
+
+/** The group's boon uptime, weighted by each player's phase-active duration. */
+function groupBoonUptime(players: Pick<Actor, "subgroup" | "buffs" | "life">[], subgroup: number, buff: number, end: number): number {
   const group = players.filter((player) => player.subgroup === subgroup);
-  if (!group.length || end <= 0) return 0;
-  const durationOf = (player: Pick<Actor, "buffs">) => {
-    const track = player.buffs.find((entry) => entry.buff === buff);
-    if (!track) return 0;
-    let duration = 0;
-    for (let index = 0; index < track.times.length; index++) {
-      if (track.stacks[index] > 0) duration += Math.max(0, Math.min(end, track.times[index + 1] ?? end) - Math.max(0, track.times[index]));
-    }
-    return duration;
-  };
-  return (group.reduce((sum, player) => sum + durationOf(player), 0) / group.length / end) * 100;
+  const { uptime, active } = group.reduce(
+    (sum, player) => {
+      const time = activeBoonTime(player, buff, end);
+      return { uptime: sum.uptime + time.uptime, active: sum.active + time.active };
+    },
+    { uptime: 0, active: 0 },
+  );
+  return active > 0 ? (uptime / active) * 100 : 0;
 }
 
 /** The group's uptime for the boon this player gave most to their subgroup. */
 export function playerBoonUptime(
   player: Pick<Actor, "id" | "subgroup">,
-  players: Pick<Actor, "subgroup" | "buffs">[],
+  players: Pick<Actor, "subgroup" | "buffs" | "life">[],
   boons: BoonSum[],
   end: number,
-): { boons: number; boonShare: number } {
+): { boons: number; boonShare: number; boon?: number } {
   const provided = boons
     .filter((sum) => sum.player === player.id && sum.group === player.subgroup)
     .map((sum) => ({ buff: sum.buff, share: generationAt(sum, end) }))
     .sort((a, b) => b.share - a.share)[0];
-  return provided ? { boons: groupBoonUptime(players, player.subgroup, provided.buff, end), boonShare: provided.share * 100 } : { boons: 0, boonShare: 0 };
+  return provided ? { boons: groupBoonUptime(players, player.subgroup, provided.buff, end), boonShare: provided.share * 100, boon: provided.buff } : { boons: 0, boonShare: 0 };
 }
 
 /** By account, the guild that each player represented */
@@ -132,8 +150,8 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
         const { id, name, subgroup, profession, spec } = actor;
         const account = actor.account.replace(/^:/, "");
         const who = buyers.has(id) ? { name: aliases.get(id)!, account: "", guild: "" } : { name, account, guild: guilds.get(account) ?? "" };
-        const { boons, boonShare } = playerBoonUptime(actor, groupPlayers, replay.boons ?? [], replay.end);
-        return { ...who, subgroup, profession, spec, boons, boonShare, isHealer: healers.has(account) };
+        const { boons, boonShare, boon } = playerBoonUptime(actor, groupPlayers, replay.boons ?? [], replay.end);
+        return { ...who, subgroup, profession, spec, boons, boonShare, boon, isHealer: healers.has(account) };
       })
       .sort((a, b) => a.subgroup - b.subgroup || a.spec.localeCompare(b.spec) || a.name.localeCompare(b.name));
     const recorder = replay.actors.find((actor) => actor.isRecorder);

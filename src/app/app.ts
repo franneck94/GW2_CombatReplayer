@@ -28,7 +28,6 @@ export class App {
       openLocal: (path) => void this.openLocal(path),
       openReport: (link) => void this.openReport(link),
       openFlames: (path) => void this.openFlames(path),
-      openPage: (link) => this.openPage(link),
       openCompare: (left, right) => void this.openCompare(left, right),
     });
     this.loading.hidden = true;
@@ -114,11 +113,6 @@ export class App {
       this.openScreen.root.hidden = true;
       document.title = `Compare ${replays[0].name} · Combat Replayer`;
     });
-  }
-
-  private openPage(link: string): void {
-    history.pushState(undefined, "", `#page=${encodeURIComponent(link)}`);
-    this.showPage(link);
   }
 
   private showPage(link: string): void {
