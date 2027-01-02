@@ -1,6 +1,6 @@
 /* Greer, a titan of rot, and its helpers Reeg, Gree and Ereg, who have the same attacks in other sizes */
 import type { RawEffect } from "../replay/build/events.ts";
-import type { Actor, GroundShape, Missile, OrbLook, Replay } from "../replay/model.ts";
+import { LifeState, type Actor, type GroundShape, type Missile, type OrbLook, type Replay } from "../replay/model.ts";
 import { facingAt, indexAt, positionAt, StepTrackBuilder } from "../replay/tracks.ts";
 import { areaAt, playersOf } from "./casts.ts";
 import { area, timesWith } from "./tools.ts";
@@ -132,6 +132,15 @@ function arrivalOf({ times, points, jumps }: Actor["path"], visible: number): nu
   return arrival;
 }
 
+/* in a split they have to die */
+function markDeaths(replay: Replay): void {
+  for (const { name, speciesId, life } of replay.actors) {
+    const dead = HELPERS.has(speciesId) ? life.values.indexOf(LifeState.Dead) : -1;
+    if (dead >= 0) (replay.highlights ??= []).push({ name: `${name} killed`, start: life.times[dead], end: life.times[dead], color: "#ff9a3c" });
+  }
+  replay.highlights?.sort((a, b) => a.start - b.start);
+}
+
 function numberGreens({ events, actorOf, guidOf }: EncounterContext): void {
   const numbers = new Map(Object.entries(GREENS).map(([name, symbol]) => [guidOf(name), symbol]));
   for (const { guid, time: start, end, anchor } of events.effects) {
@@ -167,6 +176,7 @@ export const greer: EncounterModule = {
   adjust(context) {
     const { events, replay, actorOf } = context;
     const { shapes } = replay;
+    markDeaths(replay);
     numberGreens(context);
     showOrbs(replay, events.effects);
     hideHelpers(events, actorOf);

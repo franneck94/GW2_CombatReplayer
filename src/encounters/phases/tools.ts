@@ -1,5 +1,5 @@
 /* What the rules of several fights need */
-import { LifeState, type Actor, type Cast, type Phase } from "../../replay/model.ts";
+import { DefianceState, LifeState, type Actor, type Cast, type Phase } from "../../replay/model.ts";
 import { timesWith, type TimeSpan } from "../tools.ts";
 
 /** When somebody could not be targeted, from the first time on that they could. A gap that lasts until the end has no end. */
@@ -40,3 +40,14 @@ export function goneAt({ life, end }: Actor): number {
 }
 
 export const isExtra = (phases: Phase[]): Phase[] => phases.map((phase) => ({ ...phase, isExtra: true }));
+
+/** Marked inside of the phases: when the defiance bar can be broken */
+export function defianceBars({ defianceState: { times, values }, start: first }: Actor, last: number): Phase[] {
+  return isExtra(
+    [...times].flatMap((time, index) => {
+      const start = Math.max(time, first);
+      const end = Math.min(times[index + 1] ?? last, last);
+      return values[index] === DefianceState.Active && end > start ? [{ name: "CC", start, end }] : [];
+    }),
+  );
+}

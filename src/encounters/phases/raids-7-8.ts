@@ -1,10 +1,10 @@
 /* Phases of the bosses of The Key of Ahdashim and Mount Balrior */
 import { healthPhases, phasesFrom, splitPhases } from "../../replay/build/phases.ts";
-import { DefianceState, type Actor, type Phase } from "../../replay/model.ts";
+import type { Actor, Phase } from "../../replay/model.ts";
 import { positionAt } from "../../replay/tracks.ts";
 import { npcsOf } from "../casts.ts";
 import { timesWith, type TimeSpan } from "../tools.ts";
-import { castsBy, goneAt, isExtra, mergeSpans, timesWithAny, untargetableGaps } from "./tools.ts";
+import { castsBy, defianceBars, goneAt, isExtra, mergeSpans, timesWithAny, untargetableGaps } from "./tools.ts";
 import type { PhaseRule, PhaseRules } from "./types.ts";
 
 const DETERMINED = 895;
@@ -84,7 +84,7 @@ const cerus: PhaseRule = ({ replay }, boss) => {
   phases.push({ name: `Phase ${splits.length + 1}`, start, end: replay.end });
   const smash = splits.length >= 2 ? castsBy(boss, ...CERUS_SMASHES).find((cast) => cast.start > start) : undefined;
   if (smash) phases.push({ name: "50% - 10%", start, end: smash.start, isExtra: true, isPlain: true }, { name: "Enraged Smash", start: smash.start, end: replay.end, isExtra: true });
-  return phases;
+  return [...phases, ...defianceBars(boss, replay.end)];
 };
 
 /** Greer goes into a bubble with this, sometimes twice in a row. */
@@ -102,14 +102,7 @@ const greer: PhaseRule = ({ replay }, boss) => {
     last.end = final.start;
     phases.push({ name: `Phase ${phases.filter((phase) => phase.name.startsWith("Phase")).length + 1}`, start: final.start, end: replay.end });
   }
-  /* marked where the defiance bar can be broken */
-  const { times, values } = boss.defianceState;
-  const bars = [...times].flatMap((time, index) => {
-    const start = Math.max(time, boss.start);
-    const end = Math.min(times[index + 1] ?? replay.end, replay.end);
-    return values[index] === DefianceState.Active && end > start ? [{ name: "CC", start, end }] : [];
-  });
-  return [...phases, ...isExtra(bars)];
+  return [...phases, ...defianceBars(boss, replay.end)];
 };
 
 /** The shield of Decima, in the normal and in the challenge mode */

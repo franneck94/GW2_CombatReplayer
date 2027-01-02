@@ -4,7 +4,7 @@ import type { Phase } from "../../replay/model.ts";
 import { valueAt } from "../../replay/tracks.ts";
 import { npcsOf } from "../casts.ts";
 import { timesWith } from "../tools.ts";
-import { goneAt, isExtra, timesWithAny, untargetableGaps } from "./tools.ts";
+import { defianceBars, goneAt, isExtra, timesWithAny, untargetableGaps } from "./tools.ts";
 import type { PhaseRule, PhaseRules } from "./types.ts";
 
 /** Dagda has this while the Tormented are there. */
@@ -13,7 +13,7 @@ const TORMENTED = 70516;
 const cosmicObservatory: PhaseRule = ({ replay }, boss) => {
   const groups = timesWith(boss, TORMENTED);
   const starts = [{ name: "Phase 1", start: Math.max(0, boss.start) }, ...groups.flatMap(({ start, end }, index) => [{ name: `Tormented ${index + 1}`, start }, { name: `Phase ${index + 2}`, start: end }])];
-  return phasesFrom(starts, replay.end);
+  return [...phasesFrom(starts, replay.end), ...defianceBars(boss, replay.end)];
 };
 
 const WEAPONS = ["Staff", "Spear", "Sword", "Final Form"];

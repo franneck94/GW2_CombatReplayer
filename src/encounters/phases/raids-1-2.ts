@@ -4,15 +4,17 @@ import type { Phase } from "../../replay/model.ts";
 import { npcsOf } from "../casts.ts";
 import { shroomSpawns } from "../salvation-pass.ts";
 import { timesWith } from "../tools.ts";
-import { goneAt } from "./tools.ts";
+import { defianceBars, goneAt } from "./tools.ts";
 import type { PhaseRule, PhaseRules } from "./types.ts";
 
 /** Gorseval has it while its souls are there. */
 const PROTECTIVE_SHADOW = 31877;
 const INVULNERABILITY = 757;
 
-const gorseval: PhaseRule = ({ replay }, boss) =>
-  splitPhases(Math.max(0, boss.start), replay.end, timesWith(boss, PROTECTIVE_SHADOW), (index) => `Phase ${index + 1}`, (index) => `Split ${index + 1}`);
+const gorseval: PhaseRule = ({ replay }, boss) => [
+  ...splitPhases(Math.max(0, boss.start), replay.end, timesWith(boss, PROTECTIVE_SHADOW), (index) => `Phase ${index + 1}`, (index) => `Split ${index + 1}`),
+  ...defianceBars(boss, replay.end),
+];
 
 /** One phase for each mushroom that turns somebody into a slubling */
 const slothasor: PhaseRule = ({ events, replay }, boss) =>
