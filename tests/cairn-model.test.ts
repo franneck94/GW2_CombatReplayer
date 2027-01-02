@@ -30,9 +30,9 @@ describe("the model of Cairn", () => {
 
   it("punches with its right hand and then with its left one in Impact", () => {
     const [rest, first, second] = [reach(0, 0), reach(38102, 0.7), reach(37784, 0.55)];
-    expect(first.right).toBeGreaterThan(rest.right + 0.5);
+    expect(first.right).toBeGreaterThan(rest.right + 0.25);
     expect(first.left).toBeLessThan(rest.left + 0.2);
-    expect(second.left).toBeGreaterThan(rest.left + 0.5);
+    expect(second.left).toBeGreaterThan(rest.left + 0.25);
     expect(second.right).toBeLessThan(rest.right + 0.2);
   });
 });

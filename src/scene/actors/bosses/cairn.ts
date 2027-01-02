@@ -82,9 +82,9 @@ const arm = (side: 1 | -1): Motion => (part, moment) => {
   const since = action!.since ?? 0;
   const rise = (from: number) => Math.min(1, Math.max(0, (since - from) / 0.25));
   const [back, ahead, over] = [rise(0), rise(punch[1]), 1 - rise(punch[1] + 0.5)];
-  part.rotation.x += (0.5 * back * (1 - ahead) - 1.3 * ahead) * over;
-  part.rotation.z = -side * 0.45 * ahead * over;
-  part.position.z = 0.3 * ahead * over;
+  part.rotation.x += (0.25 * back * (1 - ahead) - 0.65 * ahead) * over;
+  part.rotation.z = -side * 0.22 * ahead * over;
+  part.position.z = 0.15 * ahead * over;
 };
 
 /** The lights, and the stones that have no gradient */
