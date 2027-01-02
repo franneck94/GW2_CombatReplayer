@@ -11,8 +11,8 @@ const [WARNING, DEADLY] = ["#fa7800", "#ff2222"];
 const HALF = Math.PI / 2;
 
 /** All three are in the log at the same time, but they show up one after the other. In milliseconds after that */
-/** Its spikes are much lower than those of the other blows */
-const FORESHOCK_SPIKES = 0.5;
+/** Its spikes are much smaller than those of the other blows. Of their height and of their thickness */
+const FORESHOCK_SPIKES = [0.25, 0.5];
 const FORESHOCK: { effects: string[]; from: number; shape: Pick<GroundShape, "kind" | "size"> }[] = [
   { effects: ["DecimaForeshockLeft", "DecimaForeshockLeftCM"], from: 0, shape: { kind: "pie", size: [1185, 180] } },
   { effects: ["DecimaForeshockRight", "DecimaForeshockRightCM"], from: 1300, shape: { kind: "pie", size: [1185, 180] } },
@@ -86,12 +86,12 @@ export function addAttacks({ events, replay, actorOf, guidOf }: EncounterContext
 }
 
 /** Golden spikes come out of the area, and the ground stays black for a moment. */
-export function breakOpen(replay: EncounterContext["replay"], { kind, size, point, rotation }: Place, time: number, height = 1): void {
+export function breakOpen(replay: EncounterContext["replay"], { kind, size, point, rotation }: Place, time: number, heights?: number[]): void {
   const [outer, second] = kind === "doughnut" ? [size[1], size[0]] : size;
   replay.fixtures.push({
     kind: "stone-burst", ...standing(point, (rotation * 180) / Math.PI), states: { times: [time], names: ["open"] }, radius: outer,
     sector: { ...(kind === "doughnut" ? { inner: second } : kind === "pie" ? { angle: second } : {}), limit: ARENA },
-    ...(height === 1 ? {} : { heights: [height] }),
+    heights,
   });
   replay.shapes.push(area({ kind, size, point, rotation, start: time, end: time + BLACK, color: "#2a1f10", opacity: 0.9, style: "cracks", limit: ARENA }));
 }

@@ -46,7 +46,7 @@ What changed for each version of the GW2 Combat Replayer.
 ### Added
 
 - **Dhuum:** his scythe is smaller, and he sweeps with it for Scythe Swing.
-- **Decima:** the spikes of Foreshock are much lower.
+- **Decima:** the spikes of Foreshock are much smaller.
 - **Dhuum:** the ring of the bomb explosion is larger.
 - **Mursaat Overseer:** the blue tiles of the challenge mode no longer look like water.
 - **Matthias:** he jumps for his Shards of Rage, and the shards can be seen as they fly.

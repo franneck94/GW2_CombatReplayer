@@ -22,7 +22,7 @@ interface Piece {
 }
 
 /** They lean to the outside, and get larger there. */
-function piecesOf({ path: { points: [x, y, z] }, facing, radius = 100, sector: { inner = 0, angle = 360, limit } = {}, heights: [rise = 1] = [] }: Fixture, seed: number): Piece[] {
+function piecesOf({ path: { points: [x, y, z] }, facing, radius = 100, sector: { inner = 0, angle = 360, limit } = {}, heights: [rise = 1, wide = 1] = [] }: Fixture, seed: number): Piece[] {
   const random = createRandom(seed);
   const space = ((radius ** 2 - inner ** 2) * METERS ** 2 * Math.PI * angle) / 360;
   return Array.from({ length: Math.min(MOST, Math.ceil(space / SPACE)) }, () => {
@@ -34,7 +34,7 @@ function piecesOf({ path: { points: [x, y, z] }, facing, radius = 100, sector: {
     const piece = {
       place: toScene({ x: placeX, y: placeY, z }, new Vector3()),
       turn: new Quaternion().setFromUnitVectors(UP, new Vector3(Math.cos(turn) * Math.sin(lean), Math.cos(lean), -Math.sin(turn) * Math.sin(lean))),
-      size: new Vector3(0.8 + random() * 0.7, height, 0.8 + random() * 0.7),
+      size: new Vector3((0.8 + random() * 0.7) * wide, height, (0.8 + random() * 0.7) * wide),
     };
     return limit && Math.hypot(placeX - limit[0], placeY - limit[1]) > limit[2] ? undefined : piece;
   }).filter((piece) => piece !== undefined);
