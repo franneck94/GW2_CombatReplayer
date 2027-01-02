@@ -3,7 +3,7 @@ import { guildId, playerBoonUptime } from "../src/app/details-worker.ts";
 import { LifeState } from "../src/replay/model.ts";
 
 const META = { startedAt: 0, gameBuild: 0, encounter: "Deimos", bossId: 17154 };
-import { boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, recordBoons, standingsOf, type BoonRecords, type StatisticsLog } from "../src/app/statistics.ts";
+import { boonStatisticsSnapshot, boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, recordBoons, standingsOf, type BoonRecords, type StatisticsLog } from "../src/app/statistics.ts";
 
 const player = (account: string, name: string, guild = "", boonShare = 0) => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand", boons: 0, boonShare, boon: boonShare ? 1187 : undefined, isHealer: false });
 const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { ...META, mode: "NM", isKill, length, players } });
@@ -51,6 +51,33 @@ describe("statistics", () => {
       { boon: 1187, logs: 1, uptime: 0.4 },
       { boon: 30328, logs: 1, uptime: 0.6 },
     ]);
+  });
+
+  it("exports all retained account boon statistics with null uptimes when there are no samples", () => {
+    const records: BoonRecords = new Map();
+    recordBoons(records, log(true, 300, [{ ...player("b.2", "Bo", "", 40), boons: 40 }]).detail, "b");
+    recordBoons(records, log(true, 100, [{ ...player("a.1", "Ann", "", 80), boons: 80, boon: 30328, isHealer: true }]).detail, "a");
+
+    expect(boonStatisticsSnapshot(records, new Date("2027-01-02T12:00:00.000Z"))).toEqual({
+      schemaVersion: 1,
+      exportedAt: "2027-01-02T12:00:00.000Z",
+      players: [
+        {
+          account: "a.1",
+          quicknessDps: { logs: 0, uptime: null },
+          quicknessHeal: { logs: 0, uptime: null },
+          alacrityDps: { logs: 0, uptime: null },
+          alacrityHeal: { logs: 1, uptime: 0.8 },
+        },
+        {
+          account: "b.2",
+          quicknessDps: { logs: 1, uptime: 0.4 },
+          quicknessHeal: { logs: 0, uptime: null },
+          alacrityDps: { logs: 0, uptime: null },
+          alacrityHeal: { logs: 0, uptime: null },
+        },
+      ],
+    });
   });
 
   it("uses the uptime of the player's group for the boon they provide", () => {

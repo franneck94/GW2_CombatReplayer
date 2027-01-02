@@ -744,6 +744,17 @@ button.primary:hover {
   overflow-x: auto;
 }
 
+.statistics-export {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.statistics-export .note {
+  color: var(--muted);
+}
+
 .statistics table {
   width: 100%;
   border-collapse: collapse;

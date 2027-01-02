@@ -17,6 +17,7 @@ It includes:
 - Screenshots and progress for each boss
 
 Windows may warn about an unknown publisher. Select **More info** and then **Run anyway**.
+On the **Players** page, **Export boon statistics JSON** saves account-keyed Quickness and Alacrity uptimes for import into Squad Notes.
 
 ## Development
 
