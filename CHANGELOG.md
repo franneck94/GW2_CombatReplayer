@@ -30,6 +30,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Vloxx:** the green circle of Ascension's Sacrifice shows above the chosen player that it takes two.
 - **Timeline:** when the defiance bar of Gorseval, Dagda or Cerus can be broken shows as "CC", as at Greer.
 - **Greer:** the timeline marks when Reeg, Gree or Ereg is killed.
 - **Players:** export account-keyed Quickness and Alacrity boon statistics as JSON for Squad Notes.

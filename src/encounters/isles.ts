@@ -41,6 +41,8 @@ function showSacrifices({ events, replay, actorOf, guidOf }: EncounterContext): 
     if (guid !== green || !boss || !player) continue;
     const end = last > time ? Math.min(last, time + SACRIFICE.duration) : time + SACRIFICE.duration;
     replay.shapes.push(area({ size: [SACRIFICE.radius], start: time, end, color: "#008000", opacity: 0.2, anchor: player.id }));
+    /* before the others, as only the first one is shown */
+    player.marks = [{ start: time, end, color: "#5dff7c", symbol: "greenTwo" }, ...(player.marks ?? [])];
     replay.links.push({ kind: "braid", from: boss.id, to: player.id, start: time + TETHER.delay, end, color: TETHER.color, width: TETHER.width });
 
     const isAtEnd = (moment: number) => Math.abs(moment - end) < SACRIFICE.tolerance;
