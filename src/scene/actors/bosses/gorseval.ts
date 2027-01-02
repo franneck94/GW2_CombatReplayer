@@ -365,6 +365,19 @@ function landed(moment: Moment): number {
   return share * rise(LANDS, LANDS + 0.08, since) * (1 - rise(LANDS, 2 * LANDS, since));
 }
 
+/** Wicked Swipe. He draws his left arm back and sweeps it across in front of him. Which arm it is, is a guess. */
+const SWIPE = 31396;
+/** When the blow lands, in seconds since the cast started, as in the logs */
+const SWEPT = 1;
+const SWIPE_LIFT = 0.35;
+
+/** How far the arm is off the ground, and how far it has swung from behind to in front */
+function swiping({ pose: { action } }: Moment): [lifted: number, swung: number] {
+  if (action?.skill !== SWIPE || !action.since) return [0, 0];
+  const { since } = action;
+  return [rise(0, 0.5, since) * (1 - rise(SWEPT + 0.3, SWEPT + 0.9, since)), rise(SWEPT - 0.25, SWEPT + 0.1, since)];
+}
+
 /* A leg and the arm across from it go together. */
 const stampingLeg = (side: 1 | -1): Motion => (part, moment) => {
   const height = stamp(moment, side > 0 ? 0 : 0.5);
@@ -380,6 +393,16 @@ const stampingArm = (side: 1 | -1): Motion => (part, moment) => {
   if (moment.pose.action?.skill === IMPACT) {
     part.rotation.x = -raised * RAISE;
     part.rotation.z = side * raised * 0.3;
+    return;
+  }
+  const [lifted, swung] = side > 0 ? swiping(moment) : [0, 0];
+  /* walking sets the angle to the front, and none of the motions the one to the side */
+  part.rotation.y = side * lifted * (0.7 - 1.7 * swung);
+  if (lifted > 0) {
+    part.rotation.x = -lifted * 0.55;
+    part.rotation.z += side * lifted * 0.35;
+    /* the elbow is behind the shoulder, and would else go through the floor */
+    part.position.y = lifted * SWIPE_LIFT;
     return;
   }
   const height = stamp(moment, side > 0 ? 0.5 : 0);

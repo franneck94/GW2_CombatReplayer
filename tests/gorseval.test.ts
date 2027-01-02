@@ -39,6 +39,24 @@ describe("Gorseval", () => {
   });
 });
 
+it("Gorseval sweeps one arm across in front of him with Wicked Swipe, without reaching through the floor", () => {
+  const body = gorseval(1);
+  const pose = { speed: 0, moveAngle: 0, life: "alive", lifeTime: 0, isFighting: true, isFalling: false, isGliding: false } as const;
+  const corner = new Vector3();
+  const lowest = [0, 0.5, 0.9, 1, 1.2, 1.6].map((since) => {
+    body.update({ ...pose, action: { kind: "swing", skill: 31396, since, progress: since / 2 } }, 0);
+    body.root.updateMatrixWorld(true);
+    /* each corner, as the box around a turned limb is far too large */
+    return Math.min(...meshesOf(body.root).map((mesh) => {
+      const { position } = mesh.geometry.attributes;
+      let low = Infinity;
+      for (let index = 0; index < position.count; index++) low = Math.min(low, corner.fromBufferAttribute(position, index).applyMatrix4(mesh.matrixWorld).y);
+      return low;
+    }));
+  });
+  for (const height of lowest) expect(height).toBeGreaterThan(-0.15);
+});
+
 describe("the perch of Gorseval", () => {
   const theme = RAID_THEMES.Gorseval;
   const floor = -bowlHeight(0) * METERS;
