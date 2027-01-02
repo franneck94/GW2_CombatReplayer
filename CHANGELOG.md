@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Fixed
 
+- **Logs:** `npm run dev` and `npm run open` no longer move to another port and read all logs again there. If the replayer already runs, they say that port 5173 is in use.
 - **Guilds:** names that the API refused at first are asked again, instead of staying as a code until the next start.
 - **Vloxx:** the circle of a failed green at Ascension's Sacrifice only shows if it really failed.
 - **Freezie, Harvest Temple, Greer, Ura and Eparch:** attack areas of the boss's helpers no longer count as skills of players. They stay when those are turned off, and the large ones show on the minimap.
