@@ -56,7 +56,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Vale Guardian:** it raises its arms for Magic Storm and punches with its right arm.
 - **Gorseval:** he sweeps an arm across in front of him with Wicked Swipe.
 - **Sabetha:** the shells of her Flak Shot can be seen.
-- **Slothasor:** the ring around a poisonous mushroom only shows while it spits, and the spores of Spore Release can be seen.
+- **Slothasor:** the spores of Spore Release can be seen.
 - **Dagda:** the star of Shooting Stars can be seen as it flies to its target, and the orange spread circles burst when they are full.
 - **Keep Construct:** a purple connection goes from him to the target of Tower Drop.
 - **Slothasor:** a player who is a slubling looks like one.

@@ -127,10 +127,12 @@ export const slothasor: EncounterModule = {
     replay.fixtures.push(...mushrooms.map((mushroom) => toFixture("mushroom", mushroom)), ...shrooms);
     for (const actor of replay.actors) if (actor.kind === "gadget" && actor.maxHealth === MUSHROOM_HEALTH) actor.look = "hidden";
     for (const { history: { states }, point } of mushrooms) {
-      const look = { size: [SPIT.radius], color: "#d8e84a", opacity: 0.3, point };
+      const look = { size: [SPIT.radius], color: "#b8923a", opacity: 0.02, point };
+      const eaten = timesIn(states, (name) => name === "demolish", end);
+      const starts = [0, ...eaten.map((span) => span.end)];
+      starts.forEach((start, index) => shapes.push(area({ ...look, start, end: eaten[index]?.start ?? end, isOutline: true })));
       const spits = states.times.filter((_, index) => states.names[index] === "launch").map((start) => ({ start, end: start + SPIT.duration }));
-      /* only while it spits, as one ring around each of them all fight hides the floor */
-      for (const span of merge(spits, SPIT.pause)) shapes.push(area({ ...look, ...span }));
+      for (const span of merge(spits, SPIT.pause)) shapes.push(area({ ...look, ...span, color: "#d8e84a", opacity: 0.3 }));
     }
     for (const { states, path: { points: [x, y, z] } } of shrooms) {
       for (const span of timesIn(states, (name) => name === "on", end)) shapes.push(area({ ...span, size: [IMBUED_RADIUS], color: "#8f9bff", opacity: 0.45, point: [x, y, z] }));
