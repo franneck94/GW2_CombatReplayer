@@ -9,6 +9,8 @@ const BOSS = 2000;
 const START = 50_000;
 const [GREEN, EXPLOSION] = ["NexusOfEternityAscensionsSacrifice2PeopleGreenSelect", "NexusOfEternityEternalReflectionAscensionsSacrificeExplosionAoE"].map((name) => guidOf(name)!);
 const FAILED = "#454b1b";
+/** Judgment of Eternity, whose effect has the name of one of Greer */
+const JUDGMENT = guidOf("GreerEruptionofRotGreen3")!;
 
 const define = (id: number, guid: string) => ({ time: START, state: StateChange.IdToGuid, skill: id, bytes: [8, Uint8Array.from(guid.match(/../g)!, (byte) => Number.parseInt(byte, 16))] as [number, Uint8Array] });
 const explosion = (time: number) => ({ time: START + time, state: StateChange.EffectGroundCreate, source: BOSS, skill: 2, shorts: [16, 10, 20, 0] as [number, ...number[]], id: 2 });
@@ -48,4 +50,11 @@ it.each([
   expect(shapes.filter(({ color }) => color === "#008000")).toMatchObject([{ start: 2000, end: 7000, size: [150], anchor: expect.any(Number) }]);
   expect(shapes.filter(({ color }) => color === FAILED)).toHaveLength(failures);
   expect(links.filter(({ kind }) => kind === "braid")).toMatchObject([{ start: 2500, end: 7000 }]);
+});
+
+it("has the sign for three above who has the circle of Judgment of Eternity", () => {
+  const { actors, shapes } = fight(define(3, JUDGMENT), { time: START + 12_000, state: StateChange.EffectAgentCreate, source: BOSS, target: PLAYER, skill: 3, id: 3, bytes: [48, new Uint8Array(Uint32Array.of(8000).buffer)] });
+  const marks = actors.find(({ kind }) => kind === "player")!.marks!;
+  expect(marks).toContainEqual(expect.objectContaining({ start: 12_000, end: 20_000, symbol: "greenThree" }));
+  expect(shapes.filter(({ color, size }) => color === "#008000" && size[0] === 240)).toMatchObject([{ start: 12_000, end: 20_000 }]);
 });

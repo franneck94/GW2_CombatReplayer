@@ -11,8 +11,11 @@ const SACRIFICE = { effect: "NexusOfEternityAscensionsSacrifice2PeopleGreenSelec
 /** The one who has to share it is tied to Vloxx, half a second after it appeared. */
 const TETHER = { delay: 500, width: 46, color: "#1f7cff" };
 const SHIELD: EffectLook = { style: "sphere", color: "#3a16e0" };
-/** Another green circle for three. Only the sign above the chosen player is added here. */
-const JUDGMENT = { effect: "NexusOfEternityJudgmentOfEternity3PeopleGreenSelect", duration: 8000 };
+/*
+ * Judgment of Eternity has a green circle for three as well. Its effect is the one of Greer's Eruption of Rot, and is only known by that name.
+ * The circle is drawn from the data, so the effect is not listed as shown here.
+ */
+const JUDGMENT = { effect: "GreerEruptionofRotGreen3", duration: 8000 };
 
 /*
  * Annihilating Orb: a line shows where he will go, an orb flies along it, and he ports to where it arrives. The line has the effect of another
@@ -61,7 +64,7 @@ function showSacrifices({ events, replay, actorOf, guidOf }: EncounterContext): 
 }
 
 export const vloxx: EncounterModule = {
-  effects: [CURTAIN.effect, SACRIFICE.effect, JUDGMENT.effect],
+  effects: [CURTAIN.effect, SACRIFICE.effect],
   looks: {
     NexusOfEternityCosmicChargeTrailAndProbabilityDistributionAoE: { style: "cosmos", color: "#141c6c" },
     NexusOfEternityWorldpiercerIndicator: { style: "energy", color: "#ff1f34", opacity: 0.75 },
