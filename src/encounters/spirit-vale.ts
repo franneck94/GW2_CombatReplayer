@@ -1,5 +1,5 @@
 /* Spirit Vale: Vale Guardian, Gorseval and Sabetha */
-import type { Actor, Fixture, GroundShape, Replay } from "../replay/model.ts";
+import type { Actor, Fixture, GroundShape, OrbLook, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { addExplosion, areaAhead, areaAt, castsOf, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, isNear, placeFixtures, standing, timesIn, timesWith, type Place } from "./tools.ts";
@@ -22,11 +22,9 @@ const GREEN_EFFECT = "ValeGuardianDistributedMagic";
 const GREEN_RADIUS = 180;
 /** The light above a green circle, in inches */
 const LANTERN = { height: 150, radius: 15 };
-/** The orbs that cross the arena during the split. Without a look they are tiny lights. */
-const BULLET_STORM = { skill: 31793, look: { style: "ball", color: "#bfe0ff", radius: 40 } as const };
-/** Lightning hits the ground while his defiance bar is there. */
-const STRIKE_EFFECT = "4E547E3AAD823B4187989810D14D834B";
-const STRIKE = { height: 1100, duration: 320 };
+/** The orbs that cross the arena during the split, and those that it throws during Magic Storm. Both are as large as a red Seeker. Without a look they are tiny lights. */
+const ORB_RADIUS = 17;
+const ORBS: Record<number, OrbLook> = { 31793: { style: "ball", color: "#bfe0ff", radius: ORB_RADIUS }, 31419: { style: "ball", color: "#8fc4ff", radius: ORB_RADIUS } };
 
 const SPIRIT_BARRIERS: Place[] = [
   { point: [1681, -2633, -1998], degrees: 88 },
@@ -95,7 +93,7 @@ export const valeGuardian: EncounterModule = {
   adjust({ events, replay, guidOf }) {
     replay.fixtures.push(...placeFixtures(events, "beacon", GUARDIAN_PYLONS));
     /* a low red wall closes the arena from the start of the fight until he is dead */
-    for (const missile of replay.missiles) if (missile.skill === BULLET_STORM.skill) missile.look = BULLET_STORM.look;
+    for (const missile of replay.missiles) missile.look = ORBS[missile.skill] ?? missile.look;
     const [guardian] = npcsOf(replay, GUARDIAN);
     if (guardian) replay.fixtures.push({ kind: "ring-wall", ...standing(GUARDIAN_CENTER), states: { times: [Math.max(0, guardian.start), guardian.end], names: ["on", "off"] }, radius: GUARDIAN_RADIUS, color: "#ff2a1a" });
     const sectors = findGadgets(events, ({ agent, history, point }) => agent.hitboxWidth > MIN_SECTOR_SIZE && history.states.times.length > 0 && isNear(point, GUARDIAN_CENTER, 100));
@@ -119,7 +117,7 @@ export const valeGuardian: EncounterModule = {
         const light: [number, number, number] = [x, y, z - LANTERN.height];
         replay.fixtures.push({ kind: "orb", ...standing(light), states: { times: [start, end], names: ["on", "off"] }, radius: LANTERN.radius, color: "#6fd0ff", secondColor: "#e8fbff" });
         replay.links.push({ kind: "lightning", from: [x, y, z - LANTERN.height + 45], to: [x, y, z + 45], start, end, color: "#7fd8ff", width: 34 });
-      } else if (guid === STRIKE_EFFECT) replay.links.push({ kind: "lightning", from: [x, y, z - STRIKE.height], to: [x, y, z + 45], start, end: start + STRIKE.duration, color: "#dfe8ff", width: 60 });
+      }
     }
   },
 };
