@@ -116,14 +116,20 @@ export interface Stream {
   update(time: number): void;
 }
 
-/** Each place is a plane of the size 1, standing on the ground. */
-export function buildStream(kind: StreamKind, color: number, places: Matrix4[], noise: Texture): Stream {
+/** Each place is a plane of the size 1, standing on the ground. With an arc, in radians, its sides bend to the back. */
+export function buildStream(kind: StreamKind, color: number, places: Matrix4[], noise: Texture, arc = 0): Stream {
   const uniforms = { ...UniformsUtils.clone(UniformsLib.fog), noise: { value: noise }, color: { value: new Color(color) }, time: { value: 0 } };
   const material = new ShaderMaterial({
     uniforms, defines: { ...(ONE_SIDED.includes(kind) && { ONE_SIDED: "" }), ...(SEE_THROUGH.includes(kind) && { SEE_THROUGH: "" }) } as Record<string, string>, vertexShader: VERTEX.replace("varying vec2 vUv;", "#include <common>\nvarying vec2 vUv;"), fragmentShader: `#include <common>\n${COMMON}\n${FRAGMENTS[kind]}`,
     fog: true, transparent: true, depthWrite: false, side: DoubleSide, blending: SHINING.includes(kind) ? AdditiveBlending : NormalBlending,
   });
-  const mesh = new InstancedMesh(new PlaneGeometry(1, 1).translate(0, 0.5, 0), material, places.length);
+  const plane = new PlaneGeometry(1, 1, arc ? 16 : 1).translate(0, 0.5, 0);
+  const corners = plane.getAttribute("position");
+  for (let index = 0; arc && index < corners.count; index++) {
+    const angle = corners.getX(index) * arc;
+    corners.setXYZ(index, Math.sin(angle) / arc, corners.getY(index), (Math.cos(angle) - 1) / arc);
+  }
+  const mesh = new InstancedMesh(plane, material, places.length);
   places.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
   mesh.renderOrder = 1;
   return { mesh, color: uniforms.color.value, update: (time) => void (uniforms.time.value = time) };

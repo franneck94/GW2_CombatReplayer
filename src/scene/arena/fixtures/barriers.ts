@@ -8,6 +8,8 @@ import { ease, stateOf, type FixtureBuilder } from "./parts.ts";
 /** In meters */
 const WIDTH = 40;
 const HEIGHT = 17;
+/** The eight of them stand on a circle of 47.5 m, around which each one bends */
+const ARC = WIDTH / 47.5;
 const RISE_SECONDS = 1.5;
 const FALL_SECONDS = 0.8;
 /** Several layers behind each other make it look thick. */
@@ -28,7 +30,7 @@ export const buildBarriers: FixtureBuilder = (fixtures, { detail }) => {
     const turn = new Quaternion().setFromAxisAngle(UP, toHeading(fixture.facing.values[0] ?? 0));
     return LAYERS.map((back) => ({ fixture, turn, place: toScene([x, y, z]).add(new Vector3(0, 0, back).applyQuaternion(turn)) }));
   });
-  const stream = buildStream("spirit", 0x4fb4ec, parts.map(() => new Matrix4()), detail);
+  const stream = buildStream("spirit", 0x4fb4ec, parts.map(() => new Matrix4()), detail, ARC);
   stream.mesh.frustumCulled = false;
   const [matrix, scale] = [new Matrix4(), new Vector3()];
   return {
@@ -36,7 +38,7 @@ export const buildBarriers: FixtureBuilder = (fixtures, { detail }) => {
     update: (time) => {
       parts.forEach(({ fixture, turn, place }, index) => {
         const strength = strengthOf(fixture, time);
-        stream.mesh.setMatrixAt(index, matrix.compose(place, turn, scale.set(strength > 0 ? WIDTH : 0, HEIGHT * strength, 1)));
+        stream.mesh.setMatrixAt(index, matrix.compose(place, turn, scale.set(strength > 0 ? WIDTH : 0, HEIGHT * strength, WIDTH)));
       });
       stream.mesh.instanceMatrix.needsUpdate = true;
       stream.update(time / 1000);
