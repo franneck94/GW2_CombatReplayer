@@ -54,4 +54,4 @@ To add a boss mechanic, add an `EncounterModule` in `src/encounters`, register i
 
 ## License
 
-[MIT](LICENSE). The data, figures and fonts of others are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Guild Wars 2 belongs to ArenaNet and NCSOFT; this project has no connection to them.
+[MIT](LICENSE). The app uses log data from [arcdps](https://www.deltaconnected.com/arcdps/) and parsing and encounter data from the [Elite Insights Parser](https://github.com/baaron4/GW2-Elite-Insights-Parser). Other third-party data, figures and fonts are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Guild Wars 2 belongs to ArenaNet and NCSOFT; this project has no connection to them.
