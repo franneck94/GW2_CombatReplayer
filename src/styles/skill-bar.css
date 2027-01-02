@@ -182,6 +182,11 @@
   gap: 4px;
 }
 
+/* for the weapon swap, which takes no room, so that the bar stays in the middle */
+.skills {
+  position: relative;
+}
+
 .profession-skills {
   --slot: 36px;
   align-self: flex-start;
@@ -375,16 +380,19 @@
 .weapon-swap {
   --slot: 36px;
   position: absolute;
-  right: calc(100% + 12px);
-  bottom: 2px;
+  top: 0;
+  bottom: 0;
+  /* as in the game: right before the first skill, level with its top */
+  right: calc(100% + 4px);
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 10px;
   text-shadow: var(--shadow);
   white-space: nowrap;
 }
 
 .weapon-swap .held {
+  align-self: flex-end;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

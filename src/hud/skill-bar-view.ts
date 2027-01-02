@@ -125,8 +125,7 @@ export class SkillBarView {
       this.professionRow,
       element(
         ".main-skills",
-        element(".weapon-swap", element(".held", this.weaponSet, this.weapons), this.swap.root),
-        element(".skills", ...views(Slot.Weapon, Slot.Heal)),
+        element(".skills", element(".weapon-swap", element(".held", this.weaponSet, this.weapons), this.swap.root), ...views(Slot.Weapon, Slot.Heal)),
         orb,
         element(".skills", ...views(Slot.Heal, Slot.Profession)),
       ),
