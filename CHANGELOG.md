@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
 - **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
 - **Downed players:** no star of "cannot act" above them any more.
+- **Projectiles:** one that is reflected or turned around no longer flies on to its first target, like Matthias' Blood Shards.
 - **Greer:** the circle of the triple stomp stays until the third stomp.
 - **Mursaat Overseer:** the circles of the exploding Jade Scouts are much smaller, about 10 m.
 - **Adina:** spikes burst out of a warned tile.

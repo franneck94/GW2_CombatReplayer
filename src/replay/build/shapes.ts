@@ -151,7 +151,8 @@ export function buildMissiles(missiles: RawMissile[], idOf: IdOf): Missile[] {
         from: missile.from,
         to: missile.to,
         target: idOf(missile.target),
-        ...(!missile.target && missile.speed > 0 ? flightTo(missile) : {}),
+        /* a redirected one does not get to its target, which would else fly it through the reflect */
+        ...((!missile.target || missile.isRedirected) && missile.speed > 0 ? { target: -1, ...flightTo(missile) } : {}),
       };
     })
     .filter((missile) => missile.end > missile.start);

@@ -93,6 +93,15 @@ describe("Cerus, orbs in logs with missiles", () => {
     ];
   };
 
+  it("does not fly a reflected missile on to its first target", () => {
+    const [launched, sent] = missile(9137).slice(0, 2);
+    const speed: TestEvent["bytes"] = [58, new Uint8Array([1200 & 255, 1200 >> 8])];
+    const log = fight(1116).event(launched, { ...sent, bytes: speed }, { ...sent, time: START + 6500, target: PLAYER, bytes: speed });
+    const [first] = orbsOf(log);
+    expect(first).toMatchObject({ target: -1, start: 6000, end: 6500 });
+    expect(first.to.map(Math.round)[0]).toBe(X + 1300);
+  });
+
   it("stops a large orb where it was caught and not at the caster", () => {
     const [orb] = orbsOf(fight(1116).event(...missile(ORB)));
     expect(orb).toMatchObject({ target: -1, start: 6000, end: 11_000, look: { radius: 45 } });

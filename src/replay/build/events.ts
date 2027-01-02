@@ -163,6 +163,8 @@ export interface RawMissile {
   speed: number;
   /** Where it flew into something, if it did not just vanish */
   hitAt?: Vector;
+  /** It was sent at somebody else on its way, like by a reflect */
+  isRedirected?: boolean;
 }
 
 /** That somebody is thrown around or feared. arcdps writes it like damage of a skill that stands for the kind. */
@@ -638,6 +640,7 @@ class EventCollector implements Events {
     const missile = this.missilesById.get(id);
     if (!missile) return;
     if (missile.current) missile.current.end = Math.min(missile.current.end, time);
+    if (missile.current && event.stateChange === StateChange.MissileLaunch) missile.current.isRedirected = this.agents.find(event.target) !== missile.current.target;
     if (event.stateChange === StateChange.MissileRemove) {
       /* the byte is not set for those that are taken away, like by the next phase of a fight */
       if (missile.current && event.isShields) missile.current.hitAt = [event.int16(28) * 10, event.int16(30) * 10, event.int16(32) * 10];
