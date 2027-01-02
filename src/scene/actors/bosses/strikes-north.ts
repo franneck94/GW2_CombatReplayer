@@ -1,5 +1,5 @@
 /* The strike missions of the Icebrood Saga, and Freezie */
-import { ball, boulder, box, cone, join, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, box, cone, loft, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import { burning, glowing, rough, smooth } from "../creature.ts";
 import { colors, type LookTable } from "../look.ts";
 import { all, around, both, crawling, floating, nodding, Sculpture, stepping, striking, turning, type Limb, type Motion } from "../sculpture.ts";
@@ -27,21 +27,54 @@ const leaping: Motion = (body, { pose: { state } }) => {
   }
 };
 
-/** A bear on two legs, whose fur is black and burning from the inside */
+/** The bear is written in meters of the game's model, 6.9 of them high, and shrunk to the height of the sculpture */
+const BEAR = 2.1 / 6.9;
+type Point = [x: number, y: number, z: number];
+const bearPart = (joint: Point, motion: Motion | undefined, shapes: Limb["shapes"]): Limb => ({
+  at: [joint[0] * BEAR, joint[1] * BEAR, joint[2] * BEAR],
+  motion,
+  shapes: shapes.map(([surface, ...geometries]) => [surface, ...geometries.map((geometry) => geometry.translate(-joint[0], -joint[1], -joint[2]).scale(BEAR, BEAR, BEAR))]),
+});
+
+/** A white bear on two legs in dark armor with red wraps */
 const fallenKodan = (hasHammer: boolean) => (scale: number): Sculpture => {
-  const [fur, armor, light, metal] = [rough(0x2a2023), rough(0x1c181c, { metalness: 0.4, roughness: 0.6 }), glowing(0xff5a48, 1.5), rough(0x9aa6b2, { metalness: 0.5, roughness: 0.45 })];
-  const cracks = (places: [x: number, y: number, z: number, length: number, angle: number][]) => join(...places.map(([x, y, z, length, angle]) => box(0.022, length, 0.03).rotateZ(angle).translate(x, y, z)));
+  const [fur, armor, red, dark, metal] = [smooth(0xc6c0b2, { roughness: 0.95 }), rough(0x2c292a, { metalness: 0.45, roughness: 0.55 }), rough(0x7a1a1a), rough(0x161214), rough(0x8d969e, { metalness: 0.55, roughness: 0.45 })];
+  const limb = (side: number, stations: [number, number, number, number, number][], options = {}) => loft(stations.map(([x, y, z, wide, deep]) => [x * side, y, z, wide, deep]), { sides: 10, steps: 3, round: 0.4, ...options });
+  const grip: Point = [-2.08, 2.8, -0.1];
   const weapon = hasHammer
-    ? [rod(0.035, 0.035, 1.7, 7).rotateX(Math.PI / 2).translate(0, -0.86, 0.3), box(0.34, 0.34, 0.36).translate(0, -0.86, 1.1), box(0.4, 0.4, 0.08).translate(0, -0.86, 1.3)]
-    : [rod(0.03, 0.03, 1.3, 7).rotateX(Math.PI / 2).translate(0, -0.86, 0.36), plate([[-0.05, -0.08], [0.36, -0.22], [0.42, 0.05], [0.32, 0.26], [-0.05, 0.1]], 0.05).rotateX(Math.PI / 2).translate(0, -0.86, 0.92)];
+    ? [rod(0.1, 0.1, 3.8, 7).rotateX(Math.PI / 2).translate(grip[0], grip[1], 0.9), box(0.8, 0.8, 0.85).translate(grip[0], grip[1], 2.7), box(0.95, 0.95, 0.2).translate(grip[0], grip[1], 3.1)]
+    : [rod(0.08, 0.08, 3, 7).rotateX(Math.PI / 2).translate(grip[0], grip[1], 0.9), plate([[-0.15, -0.25], [1.0, -0.65], [1.2, 0.15], [0.9, 0.75], [-0.15, 0.3]], 0.14).rotateX(Math.PI / 2).translate(grip[0], grip[1], 2.2)];
+  /* hanging from the belt, pointed at the bottom */
+  const flap = (wide: number, high: number) => plate([[-wide, 0], [wide, 0], [wide * 0.8, -high * 0.7], [0, -high], [-wide * 0.8, -high * 0.7]], 0.14);
   return new Sculpture({
     height: 2.1,
     motion: leaping,
     limbs: [
-      { shapes: [[fur, tube([[0, 0.55, 0], [0, 0.95, 0.06], [0, 1.4, 0], [0, 1.66, 0.04]], [0.36, 0.45, 0.42, 0.26], 10)], [armor, turned([[0.47, 0.98], [0.5, 0.84], [0.56, 0.5]], 11), ...both((side) => join(boulder(0.46, 0.3, 0.46, 421 + side).translate(side * 0.44, 1.62, 0), cone(0.07, 0.3, 5).rotateZ(-side * 0.6).translate(side * 0.52, 1.84, 0))), ring(0.45, 0.05).rotateX(Math.PI / 2).translate(0, 1.02, 0.03)], [light, cracks([[0.12, 1.3, 0.43, 0.3, 0.5], [-0.14, 1.36, 0.42, 0.26, -0.6], [0, 1.12, 0.5, 0.24, 0.1], [0.24, 0.72, 0.5, 0.36, 0.2], [-0.22, 0.7, 0.5, 0.34, -0.25], [0.02, 0.66, 0.54, 0.3, 0]])]] },
-      { at: [0, 1.74, 0.1], motion: nodding(0.3), shapes: [[fur, ball(0.24, 2).scale(1, 0.92, 1).translate(0, 0.1, 0), rod(0.13, 0.09, 0.24, 8).rotateX(Math.PI / 2 + 0.1).translate(0, 0.03, 0.26), ...both((side) => ball(0.075, 1).scale(1, 1, 0.6).translate(side * 0.17, 0.3, -0.04))], [light, ...both((side) => ball(0.028).translate(side * 0.09, 0.14, 0.21)), cracks([[0.1, 0.26, 0.17, 0.12, 0.7], [-0.09, 0.26, 0.17, 0.12, -0.7]])], [armor, ball(0.045).translate(0, 0.08, 0.38)]] },
-      ...both((side): Limb => ({ at: [side * 0.46, 1.5, 0.02], motion: striking(side, 1.5), shapes: [[fur, tube([[0, 0, 0], [side * 0.14, -0.34, 0.02], [side * 0.1, -0.72, 0.14]], [0.2, 0.19, 0.15], 8), ball(0.17, 1).translate(side * 0.08, -0.84, 0.18)], [armor, rod(0.2, 0.18, 0.24, 8).translate(side * 0.12, -0.56, 0.08)], [light, box(0.022, 0.3, 0.03).rotateZ(side * 0.3).translate(side * 0.15, -0.26, 0.2)], ...(side < 0 ? [[metal, ...weapon] as Limb["shapes"][number]] : [])] })),
-      ...both((side): Limb => ({ at: [side * 0.22, 0.62, 0], motion: stepping(side > 0 ? 0 : 1, 0.5), shapes: [[fur, rod(0.16, 0.2, 0.46, 9).translate(0, -0.24, 0), box(0.26, 0.14, 0.38).translate(0, -0.54, 0.08)], [armor, rod(0.19, 0.17, 0.2, 9).translate(0, -0.36, 0)], [light, box(0.02, 0.24, 0.03).rotateZ(0.3).translate(0.04, -0.2, 0.18)]] })),
+      bearPart([0, 0, 0], undefined, [
+        [fur, limb(1, [[0, 3.5, 0.06, 1.0, 0.95], [0, 4.1, -0.12, 1.02, 1.12], [0, 4.6, -0.24, 0.9, 0.9], [0, 5.15, -0.38, 0.98, 0.94], [0, 5.75, -0.57, 0.88, 0.92], [0, 6.45, -0.72, 0.62, 0.6]])],
+        [armor, limb(1, [[0, 3.5, 0.08, 1.08, 1.02], [0, 4.1, -0.1, 1.08, 1.2], [0, 4.7, -0.26, 0.96, 0.98]], { round: 0.15 }), plate([[-0.55, 0], [0.55, 0], [0, 0.75]], 0.16).rotateX(-0.25).translate(0, 4.6, 0.72), limb(1, [[0, 3.75, -0.1, 1.06, 0.82], [0, 3.15, 0.06, 0.82, 0.9], [0, 2.75, 0.08, 0.6, 0.7]], { round: 0.2 }), flap(0.5, 1.5).translate(0, 3.35, 1.0), flap(0.7, 1.6).rotateY(Math.PI).translate(0, 3.5, -0.8), ...both((side) => flap(0.55, 1.5).rotateY(side * Math.PI / 2).rotateZ(side * 0.22).translate(side * 0.98, 3.45, 0))],
+        [red, ...both((side) => box(0.18, 1.1, 0.06).translate(side * 0.22, 2.2, 0.92)), box(0.2, 0.9, 0.06).translate(0, 1.9, 0.9)],
+        [dark, box(0.24, 2.3, 0.1).rotateZ(-0.75).rotateX(-0.22).translate(0.05, 5.2, 0.5)],
+        /* the large pauldron is on the left only */
+        [armor, ...[0, 1, 2].map((layer) => ball(0.75 - layer * 0.07, 2).scale(1, 0.62, 1.05).rotateZ(-0.5 - layer * 0.28).translate(1.08 + layer * 0.26, 5.75 - layer * 0.36, -0.42))],
+      ]),
+      bearPart([0, 6.2, -0.2], nodding(0.3), [
+        [fur, limb(1, [[0, 5.9, -0.45, 0.58, 0.55], [0, 6.45, -0.05, 0.56, 0.56], [0, 6.65, 0.25, 0.52, 0.54], [0, 6.56, 0.68, 0.3, 0.29], [0, 6.5, 1.04, 0.22, 0.2]], { round: 0.6 }), ...both((side) => ball(0.17, 1).scale(1, 1, 0.6).translate(side * 0.38, 7.14, -0.04))],
+        [dark, ball(0.13, 1).translate(0, 6.56, 1.16), ...both((side) => ball(0.065).translate(side * 0.24, 6.83, 0.66)), box(0.3, 0.04, 0.35).translate(0, 6.36, 0.88)],
+      ]),
+      ...both((side) => bearPart([side * 0.9, 5.31, -0.27], striking(side, 1.5), [
+        [fur, limb(side, [[0.65, 5.85, -0.45, 0.3, 0.4], [1.05, 5.55, -0.43, 0.44, 0.55], [1.3, 5.15, -0.48, 0.44, 0.48], [1.55, 4.55, -0.4, 0.36, 0.4], [1.8, 3.85, -0.29, 0.33, 0.38], [2.0, 3.2, -0.15, 0.2, 0.3], [2.1, 2.75, -0.12, 0.15, 0.25]]), ...[-1, 0, 1].map((finger) => cone(0.07, 0.4, 5).rotateX(Math.PI).translate(side * 2.14, 2.45, -0.1 + finger * 0.17))],
+        [armor, limb(side, [[1.5, 4.7, -0.42, 0.46, 0.46], [1.74, 4.05, -0.32, 0.48, 0.52], [1.96, 3.4, -0.2, 0.3, 0.4]], { sides: 8, round: 0.1 }), flap(0.3, 0.6).rotateX(Math.PI).rotateY(side * Math.PI / 2).rotateZ(side * 0.4).translate(side * 1.9, 4.25, -0.38)],
+        [red, ring(0.43, 0.08).rotateX(Math.PI / 2).rotateZ(side * 0.38).translate(side * 1.43, 4.92, -0.44), ring(0.28, 0.07).rotateX(Math.PI / 2).rotateZ(side * 0.3).translate(side * 2.0, 3.25, -0.16)],
+        ...(side < 0 ? [[metal, ...weapon] as Limb["shapes"][number]] : []),
+      ])),
+      ...both((side) => bearPart([side * 0.47, 3.5, -0.09], stepping(side > 0 ? 0 : 1, 0.5), [
+        [red, limb(side, [[0.65, 3.55, 0, 0.35, 0.5], [0.62, 2.95, 0.02, 0.5, 0.54], [0.6, 2.35, 0.03, 0.45, 0.5], [0.56, 1.75, 0.02, 0.36, 0.48]])],
+        [fur, limb(side, [[0.56, 1.8, 0.02, 0.35, 0.46], [0.53, 1.2, -0.28, 0.4, 0.38], [0.55, 0.6, -0.18, 0.34, 0.5]]), limb(side, [[0.53, 0.28, -0.4, 0.34, 0.26], [0.53, 0.25, 0.1, 0.4, 0.26], [0.53, 0.2, 0.52, 0.34, 0.2]])],
+        [armor, limb(side, [[0.56, 1.65, -0.05, 0.43, 0.52], [0.53, 1.1, -0.28, 0.47, 0.48], [0.55, 0.5, -0.18, 0.42, 0.6]], { sides: 8, round: 0.15 }), flap(0.3, 0.9).rotateX(Math.PI).translate(side * 0.56, 1.35, 0.25)],
+        [red, ring(0.47, 0.07).rotateX(Math.PI / 2).translate(side * 0.54, 0.85, -0.22)],
+        [dark, ...[-1, 0, 1].map((toe) => cone(0.07, 0.26, 5).rotateX(Math.PI / 2).translate(side * 0.53 + toe * 0.19, 0.14, 0.74))],
+      ])),
     ],
   }, scale);
 };
@@ -104,8 +137,8 @@ export const STRIKES_NORTH: LookTable = [
   [[22576], { build: elemental(0x8fb0c8, COLD), scale: 1.3 }],
   [[22521], { build: boneskinner, scale: 2.5 }],
   [[22538], { kind: "orb", ...wisp, scale: 0.8 }],
-  [[22481], { build: fallenKodan(true), scale: 1.7 }],
-  [[22343], { build: fallenKodan(false), scale: 1.7 }],
+  [[22481], { build: fallenKodan(true), scale: 2.95 }],
+  [[22343], { build: fallenKodan(false), scale: 2.95 }],
   [[22711], { build: whisper, scale: 2.8 }],
   [[21333], { build: freezie, scale: 2.1 }],
   [[21325, 21326], { build: elemental(0x8fb0c8, COLD), scale: 0.9 }],
