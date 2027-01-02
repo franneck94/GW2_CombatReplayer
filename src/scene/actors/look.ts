@@ -26,7 +26,7 @@ export interface Costume {
   dyes?: [bones: RegExp, color: number][];
   /** A body and clothes of its own instead of the mannequin, which bend smoothly with all bones. See src/scene/figure/anatomy.ts */
   skins?: Skin[];
-  /** It hangs this high in the air and has no legs, in meters at the scale 1. */
+  /** It hangs this high in the air and has no legs, in meters at the scale 1. Below 0, it sticks in the ground that deep. */
   floats?: number;
   /** Light along the outline of everything, for spirits */
   aura?: { color: number; shine: number };

@@ -12,7 +12,7 @@ import { voidHeart } from "./dragonvoid.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
 import { ministryMech } from "../jade-mech.ts";
 import { MAI_TRIN } from "./mai-trin.ts";
-import { SCARLET } from "./scarlet.ts";
+import { SCARLET, SCARLET_PHANTOM } from "./scarlet.ts";
 import { ENFORCER, MINDBLADE, MINISTER_LI, RITUALIST, SNIPER } from "./ministry.ts";
 import { destroyerCrab } from "./mythwright.ts";
 import { wyvern } from "./wyvern.ts";
@@ -55,8 +55,8 @@ const timeCaster: Costume = { ...PEERLESS, colors: { body: 0x16141d, joints: 0x0
 export const STRIKES_CANTHA: LookTable = [
   [[24033, 23826], { costume: MAI_TRIN, weapons: ["Rapier", "Sidearm"], scale: 1.2 }],
   [[24768, 25247], { costume: SCARLET, scale: 3.2 }],
-  [[24431, 23656, 24396, 25262], { costume: SCARLET, scale: 1.5, opacity: 0.8 }],
-  [[24404], { costume: SCARLET, scale: 1.1, opacity: 0.6 }],
+  [[24431, 23656, 24396, 25262], { costume: SCARLET_PHANTOM, scale: 1.5, opacity: 0.8 }],
+  [[24404], { costume: SCARLET_PHANTOM, scale: 1.1, opacity: 0.6 }],
   [[24485, 24266], { costume: MINISTER_LI, weapons: ["Gunsaber", ""], scale: 1.7 }],
   [[24254, 25280], { costume: MINDBLADE, weapons: ["Jadesaber", "Jadesaber"], scale: 2.3 }],
   [[24261, 25236], { costume: ENFORCER, weapons: ["Jadesword", ""], scale: 2.3 }],

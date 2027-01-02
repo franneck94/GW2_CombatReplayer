@@ -23,7 +23,7 @@ What changed for each version of the GW2 Combat Replayer.
 - The Jade Scouts of the Mursaat Overseer look as in the game: floating jade constructs in dark teal with magenta edges, instead of a cluster of crystals.
 - Cairn's Impact is a punch with one hand and then with the other, as in the game, instead of raising both arms twice.
 - The Keep Construct strikes with his right arm in Swipe and Backhand, as in the game, instead of raising both arms.
-- The echo of Scarlet Briar and her phantoms have hair of red leaves, red eyes, crimson leather with buckles and chains, and a caged glove on each hand.
+- The echo of Scarlet Briar and her phantoms have hair of red leaves, red eyes, crimson leather with buckles and chains, and a caged glove on each hand. The phantoms come out of the ground from the waist up.
 - Qadim's hydra is larger than before, dark red with curved hooks on its middle head and spines down its tail.
 - Qadim is grey with thorns of pale gold, without the red crystals around him.
 - Dagda's face is broad and flat with a single brow, and her crest is lower.

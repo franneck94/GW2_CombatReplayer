@@ -1,4 +1,4 @@
-/* The echo of Scarlet Briar: a sylvari with red leaves as hair, in crimson leather with buckles and chains, and a caged glove on each hand. After the picture of the wiki. */
+/* The echo of Scarlet Briar and her phantoms: a sylvari with red leaves as hair, in crimson leather with buckles and chains, and a caged glove on each hand. After the picture of the wiki. */
 import { pair, type Finish, type Part } from "../../figure/armor.ts";
 import { ball, bowl, box, join, ring, rod, tube } from "../../figure/geometry.ts";
 import type { Costume } from "../look.ts";
@@ -106,3 +106,6 @@ export const SCARLET: Costume = {
     ...around(6, (_, index): Place => [-2.6 + index * 1.04, 0.34 + (index % 2) * 0.24]).map((place) => own("hips", BRASS, () => laid(ring(0.02, 0.004), SKIRT, place, 0, 0.004))),
   ],
 };
+
+/** Her phantoms come out of the ground from the waist up. */
+export const SCARLET_PHANTOM: Costume = { ...SCARLET, floats: -1.04 };
