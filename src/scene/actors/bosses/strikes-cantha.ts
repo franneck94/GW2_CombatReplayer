@@ -1,36 +1,21 @@
 /* The strike missions of End of Dragons */
 import { Color, type MeshStandardMaterial } from "three";
 import { pair } from "../../figure/armor.ts";
-import { ball, boulder, box, cone, join, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
+import { ball, boulder, box, join, tube, turned } from "../../figure/geometry.ts";
 import { burning, glowing, rough } from "../creature.ts";
 import { type Costume, type LookTable } from "../look.ts";
 import { all, around, both, Sculpture, waving, type Limb } from "../sculpture.ts";
-import { belt, boots, cap, eyes, gloves, petals, sleeves, spikesOnShoulders, top, trousers } from "./clothes.ts";
+import { boots, cap, eyes, gloves, petals, sleeves, spikesOnShoulders, top, trousers } from "./clothes.ts";
 import { canthanSpirit } from "./canthan-spirit.ts";
 import { PEERLESS } from "./djinn.ts";
 import { voidHeart } from "./dragonvoid.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
 import { ministryMech } from "../jade-mech.ts";
 import { MAI_TRIN } from "./mai-trin.ts";
+import { SCARLET } from "./scarlet.ts";
 import { ENFORCER, MINDBLADE, MINISTER_LI, RITUALIST, SNIPER } from "./ministry.ts";
 import { destroyerCrab } from "./mythwright.ts";
 import { wyvern } from "./wyvern.ts";
-
-/** A sylvari with leaves as hair, and a huge glove full of machines */
-const SCARLET: Costume = {
-  colors: { body: 0x6c8f45, joints: 0x2c3a20, armor: 0x5a3426, cloth: 0x74141f, accent: 0xc2441c, glow: 0xff3a28 },
-  proportions: { forearmR: 1.35 },
-  parts: [
-    { bone: "head", finish: "accent", build: () => join(cap()(), ...[-3, -2, -1, 0, 1, 2, 3].map((index) => plate([[-0.03, 0], [0.03, 0], [0.045, 0.14], [0, 0.34], [-0.045, 0.14]], 0.008).rotateX(-0.75 - Math.abs(index) * 0.12).rotateZ(-index * 0.34).translate(index * 0.032, 1.8 - Math.abs(index) * 0.03, -0.03))) },
-    { bone: "head", finish: "cloth", build: () => join(...both((side) => plate([[0, 0], [side * 0.14, 0.12], [side * 0.05, -0.04]], 0.01).translate(side * 0.1, 1.69, 0))) },
-    eyes("glow", 1.1), ...top("cloth"), belt("armor", 0.03), ...sleeves("cloth"), ...trousers("cloth"), ...boots("armor"),
-    { bone: "spine003", finish: "armor", build: () => join(turned([[0.155, 1.06], [0.162, 1.16], [0.186, 1.27]], 12).scale(1, 1, 0.8), turned([[0.13, 1.46], [0.2, 1.56], [0.23, 1.64]], 12, -2.2, 4.4).rotateY(Math.PI)) },
-    { bone: "spine003", finish: "accent", build: () => spikesOnShoulders(4, 0.26) },
-    { bone: "hips", finish: "armor", build: () => petals(9, 0.42, 0.06) },
-    { bone: "forearmR", finish: "armor", build: () => join(rod(0.085, 0.07, 0.24, 8).rotateZ(Math.PI / 2).translate(-0.6, 1.46, -0.02), box(0.17, 0.13, 0.15).translate(-0.76, 1.46, -0.01), ...[-1, 0, 1].map((finger) => cone(0.02, 0.2, 4).rotateZ(Math.PI / 2).translate(-0.92, 1.46, finger * 0.045)), rod(0.03, 0.03, 0.22, 6).rotateZ(Math.PI / 2).translate(-0.6, 1.56, -0.02)) },
-    { bone: "forearmR", finish: "glow", build: () => join(ball(0.045, 1).translate(-0.76, 1.53, 0), ...[-0.54, -0.6, -0.66].map((x) => ring(0.08, 0.009).rotateY(Math.PI / 2).translate(x, 1.46, -0.02))) },
-  ],
-};
 
 /** Black, with cracks where the colors of the dragons shine through */
 const voidOf = (light: number): [MeshStandardMaterial, MeshStandardMaterial] => [burning(new Color(light).multiplyScalar(0.45).getHex(), 0x100e17, 1.6, 0.14), glowing(light, 1.8)];
