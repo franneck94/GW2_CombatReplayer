@@ -54,6 +54,7 @@ const BUILDERS: Partial<Record<FixtureKind, FixtureBuilder>> = {
   grate: buildGrates,
   hands: buildHands,
   inflow: buildInflows,
+  outflow: buildInflows,
   "light-column": buildLightColumns,
   leyline: buildLeyLines,
   maze: buildMazes,

@@ -25,6 +25,8 @@ interface CardinalLook {
   /** Rises from the head, and around the hem */
   aura: Flame[];
   hem: Flame[];
+  /** The skill during which the crossed arms are raised */
+  raisedFor?: number;
 }
 
 /** Cloth with folds. Its lower edge is torn into pieces of different lengths. */
@@ -180,7 +182,7 @@ function strips(): Pieces<Surface> {
   };
 }
 
-function cardinal({ colors, cloth, eyes, aura, hem }: CardinalLook, scale: number): Sculpture {
+function cardinal({ colors, cloth, eyes, aura, hem, raisedFor }: CardinalLook, scale: number): Sculpture {
   const fabric = { contrast: 0.45, grain: [1, 0.2, 1] as [number, number, number] };
   const surfaces: Record<Surface, MeshStandardMaterial> = {
     wrap: rough(colors.wrap, { roughness: 0.82 }, fabric),
@@ -208,8 +210,11 @@ function cardinal({ colors, cloth, eyes, aura, hem }: CardinalLook, scale: numbe
         motion: all(floating(0, 0.02), waving("y", 0.06, 0.6)), shapes: [], limbs: [{
           ...part(chestJoint, undefined, top),
           limbs: [
-            /* the crossed arms swing forward together for an attack */
-            part(at(405, 270), (limb, { strike }) => void (limb.rotation.x = -strike * 0.55), collect<Surface>(crossedRight, crossedLeft), chestJoint),
+            /* the crossed arms swing forward together for an attack, and stay up while the cardinal pushes everybody away */
+            part(at(405, 270), (limb, { strike, pose: { action } }) => {
+              const held = action !== undefined && action.skill === raisedFor ? Math.max(0, Math.min(1, action.progress * 10, (1 - action.progress) * 10)) : 0;
+              limb.rotation.x = held > 0 ? -1.5 * held : -strike * 0.55;
+            }, collect<Surface>(crossedRight, crossedLeft), chestJoint),
             { ...part(neck, nodding(0.18), headPieces(), chestJoint), flames: aura },
           ],
         }],
@@ -222,6 +227,8 @@ export const sabir = (scale: number) => cardinal({
   colors: { wrap: 0xd9d0cc, shade: 0x8f8890, skin: 0x8c86ac, plate: 0xc9c1b4, trim: 0xb89452, steel: 0xa9adb8 },
   cloth: [[0, 0x8a86a0], [0.35, 0xb6aab4], [0.7, 0xd8ccca], [1, 0xddd4d0]],
   eyes: 0x8fe0ff,
+  /* Electrical Repulsion */
+  raisedFor: 56403,
   aura: [
     { at: [0, 0.1, -0.16], width: 0.85, height: 0.9, colors: [0x9fd8ff, 0x1840d0], opacity: 0.6, speed: 1.6, isFire: true },
     { at: [0, 0.05, -0.2], width: 0.5, height: 1.15, colors: [0xffffff, 0x4aa0ff], opacity: 0.32, speed: 2.2, isFire: true },

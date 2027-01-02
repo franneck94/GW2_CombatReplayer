@@ -1,4 +1,4 @@
-/* Wind that is sucked in from all sides, as into Dhuum in his Cataclysmic Cycle */
+/* Wind that is sucked in from all sides, as into Dhuum in his Cataclysmic Cycle, or with "outflow" blown out to them, as from Sabir */
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, ShaderMaterial } from "three";
 import { createRandom } from "../random.ts";
 import { METERS } from "../../space.ts";
@@ -55,10 +55,12 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 color;
   uniform float time;
   uniform float strength;
+  uniform float outwards;
   varying vec3 vPlace;
   void main() {
     /* a gust with a long tail that runs inwards */
-    float along = fract(vPlace.x * 1.6 - time * (0.7 + vPlace.z * 0.5) + vPlace.z * 7.0);
+    float way = mix(vPlace.x, 1.0 - vPlace.x, outwards);
+    float along = fract(way * 1.6 - time * (0.7 + vPlace.z * 0.5) + vPlace.z * 7.0);
     float gust = smoothstep(0.35, 0.95, along) * smoothstep(1.0, 0.95, along);
     float alpha = gust * (1.0 - abs(vPlace.y)) * smoothstep(0.0, 0.2, vPlace.x) * smoothstep(1.0, 0.85, vPlace.x);
     gl_FragColor = vec4(color, alpha * strength);
@@ -68,7 +70,7 @@ const FRAGMENT = /* glsl */ `
 export const buildInflows: FixtureBuilder = (fixtures) => {
   const object = new Group();
   const winds = fixtures.map((fixture) => {
-    const material = new ShaderMaterial({ uniforms: { color: { value: new Color(COLOR) }, time: { value: 0 }, strength: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending });
+    const material = new ShaderMaterial({ uniforms: { color: { value: new Color(COLOR) }, time: { value: 0 }, strength: { value: 0 }, outwards: { value: fixture.kind === "outflow" ? 1 : 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending });
     const mesh = new Mesh(streaks((fixture.radius ?? 1000) * METERS), material);
     mesh.frustumCulled = false;
     follow(mesh, fixture, 0);

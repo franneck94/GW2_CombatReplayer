@@ -25,13 +25,15 @@ const TORNADOES: Record<number, number> = { 21961: 120, 21987: 480 };
 const LARGE_TORNADO = 21987;
 /** Winds at the edge of a platform that carry everybody up to the next one, from when it is cleared */
 const UPDRAFT = "072068C443852F4B9A49741209F5C302";
+/** While his defiance bar has to be broken, a wind from him pushes everybody away. The radius is where players were first thrown back. */
+const REPULSION = { buff: 56172, radius: 600, first: 1300, every: 900, ring: 800 };
 const WALLOPING_WIND = { skill: 56094, hit: 1400, radius: 420 };
 /** The lightning of the wisps on the way up */
 const SPARK = { shown: "D2F1933F9E1EDA4E8842F6C752022FE7", strike: "7ABE54B2772ABE4684693040E8E67308", radius: 120 };
 /** Challenge mode: whoever is downed gets up by themselves when this is over. */
 const STASIS_CAGE = { buff: 56294, time: 6000, radius: 55 };
 const VENOMOUS_VOLTAGE = 56340;
-/** Storm's Edge, the blows of both hands, and their many projectiles are not shown. Nor is the field around him that throws everybody back until his bar is broken (56403). */
+/** Storm's Edge, the blows of both hands, and their many projectiles are not shown. */
 const HIDDEN_BLOWS = [56620, 56307];
 const [ORANGE, YELLOW, LIGHTNING, STORM_BLUE] = ["#ff8a30", "#fff04a", "#a8dcff", "#86b8e8"];
 
@@ -40,6 +42,18 @@ function addBlows(replay: Replay, boss: Actor, { skill, start, end }: Cast): voi
     const [hit, ring] = [start + WALLOPING_WIND.hit, { size: [WALLOPING_WIND.radius], anchor: boss.id }];
     replay.shapes.push(area({ ...ring, start, end: Math.min(hit, end), color: ORANGE, opacity: 0.35, isGrowing: true }));
     if (end > hit) replay.shapes.push(area({ ...ring, start: hit, end: hit + 600, startRadius: 80, color: LIGHTNING, opacity: 0.9, style: "shockwave" }));
+  }
+}
+
+function addRepulsion(replay: Replay, boss: Actor): void {
+  const place = { x: 0, y: 0, z: 0 };
+  for (const { start, end } of timesWith(boss, REPULSION.buff)) {
+    if (!positionAt(boss.path, start, place)) continue;
+    const states = { times: [0, start, end], names: ["off", "on", "off"] };
+    replay.fixtures.push({ kind: "outflow", ...standing([place.x, place.y, place.z]), radius: REPULSION.radius, states });
+    for (let time = start + REPULSION.first; time < end; time += REPULSION.every) {
+      replay.shapes.push(area({ size: [REPULSION.radius], startRadius: 100, start: time, end: Math.min(end, time + REPULSION.ring), color: LIGHTNING, opacity: 0.55, style: "shockwave", anchor: boss.id }));
+    }
   }
 }
 
@@ -93,6 +107,7 @@ export const sabir: EncounterModule = {
       addStorms(replay, cast, boss!.id);
       addBlows(replay, boss!, cast);
     }
+    if (boss) addRepulsion(replay, boss);
     for (const actor of replay.actors) {
       for (const span of timesWith(actor, BOLT_BREAK.buff)) replay.shapes.push(area({ ...span, size: [BOLT_BREAK.radius], color: ORANGE, isGrowing: true, anchor: actor.id }));
       for (const span of timesWith(actor, STASIS_CAGE.buff)) {
