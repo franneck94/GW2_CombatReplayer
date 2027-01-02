@@ -2,7 +2,7 @@
  * Cairn: a hunched body of black crystal with crimson light in its edges, a deep hood over burning eyes, and limbs that are only pieces
  * which hang in the air. The places are read off the front view in docs/bosses/real_boss_models/cairn.png.
  */
-import type { BufferGeometry } from "three";
+import { Color, Mesh, type BufferGeometry } from "three";
 import { crag, tube, type Gradient } from "../../figure/geometry.ts";
 import { addAura, glowing, painted, rough } from "../creature.ts";
 import { floating, nodding, Sculpture, striking, type Limb, type Motion } from "../sculpture.ts";
@@ -87,13 +87,19 @@ const arm = (side: 1 | -1): Motion => (part, moment) => {
   part.position.z = 0.3 * ahead * over;
 };
 
-export function cairn(scale: number): Sculpture {
-  const gloss = faceted(rough(0x1b1b2a, { metalness: 0.55, roughness: 0.2, emissive: 0x24040c }, { contrast: 0.9, depth: 0.8 }));
-  addAura(gloss, 0xe0041c, 0.42);
-  const painting = faceted(painted({ metalness: 0.3, roughness: 0.24, emissive: 0x2a0108, emissiveIntensity: 0.8 }, { contrast: 0.5, depth: 0.5 }));
-  addAura(painting, 0xe8041e, 0.55);
-  const jaw = faceted(rough(0x6e7286, { metalness: 0.4, roughness: 0.2 }, { contrast: 0.5 }));
-  const part = jointed<Surface>({ gloss, stone: painting, jaw, void: rough(0x0b0508, { roughness: 0.6 }), eyes: glowing(0xff8a14, 2.8), ember: glowing(RED, 1.7) });
+/** The lights, and the stones that have no gradient */
+const CRIMSON = { gloss: 0x1b1b2a, glossGlow: 0x24040c, aura: 0xe0041c, stoneGlow: 0x2a0108, stoneAura: 0xe8041e, jaw: 0x6e7286, eyes: 0xff8a14, ember: RED };
+const JADE: typeof CRIMSON = { gloss: 0x13242e, glossGlow: 0x08101a, aura: 0x74245c, stoneGlow: 0x06161c, stoneAura: 0x74245c, jaw: 0x6a4060, eyes: 0xffc83c, ember: 0xb83080 };
+
+export const cairn = (scale: number): Sculpture => construct(scale, CRIMSON);
+
+function construct(scale: number, colors: typeof CRIMSON): Sculpture {
+  const gloss = faceted(rough(colors.gloss, { metalness: 0.55, roughness: 0.2, emissive: colors.glossGlow }, { contrast: 0.9, depth: 0.8 }));
+  addAura(gloss, colors.aura, 0.42);
+  const painting = faceted(painted({ metalness: 0.3, roughness: 0.24, emissive: colors.stoneGlow, emissiveIntensity: 0.8 }, { contrast: 0.5, depth: 0.5 }));
+  addAura(painting, colors.stoneAura, 0.55);
+  const jaw = faceted(rough(colors.jaw, { metalness: 0.4, roughness: 0.2 }, { contrast: 0.5 }));
+  const part = jointed<Surface>({ gloss, stone: painting, jaw, void: rough(0x0b0508, { roughness: 0.6 }), eyes: glowing(colors.eyes, 2.8), ember: glowing(colors.ember, 1.7) });
 
   /** A piece that hangs in the air by itself */
   const drifting = (at: Point, phase: number, stones: BufferGeometry[], from: Point = [0, 0, 0], height = 0.035): Limb => part(at, floating(phase, height), { stone: stones }, from);
@@ -138,4 +144,18 @@ export function cairn(scale: number): Sculpture {
       drifting([0, 0.28, 0.04], 7.5, [piece([0.28, 0.44, 0.26], [0, 0.32, 0.04], 1673, 0), thorn([0, 0.24, 0.04], [0.02, 0, 0.06], 0.12), thorn([0.02, 0.42, 0.04], [0.08, 0.56, 0.03], 0.09)]),
     ],
   }, scale);
+}
+
+/** A Jade Scout of the Mursaat Overseer is built like Cairn, in dark teal with magenta edges: the red of the gradients turns into magenta, their black into teal. */
+export function jadeScout(scale: number): Sculpture {
+  const sculpture = construct(scale * 1.47, JADE);
+  const [dark, edge, color] = [new Color(0x1a4652), new Color(0xa82c6c), new Color()];
+  sculpture.root.traverse((part) => {
+    const painted = part instanceof Mesh ? part.geometry.getAttribute("color") : undefined;
+    for (let index = 0; index < (painted?.count ?? 0); index++) {
+      color.lerpColors(dark, edge, Math.min(1, Math.max(0, painted!.getX(index) * 2 - 0.45)));
+      painted!.setXYZ(index, color.r, color.g, color.b);
+    }
+  });
+  return sculpture;
 }

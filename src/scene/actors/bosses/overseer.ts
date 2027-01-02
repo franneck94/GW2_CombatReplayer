@@ -1,8 +1,8 @@
-/* The Mursaat Overseer and his jade scouts: pieces of a game, so they stand on feet like those of chess pieces */
+/* The Mursaat Overseer, a piece of a game, so he stands on a foot like that of a chess piece. His Jade Scouts are in cairn.ts. */
 import type { MeshStandardMaterial } from "three";
-import { ball, box, cone, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
-import { metal, rough, starry } from "../creature.ts";
-import { all, both, floating, nodding, Sculpture, striking, waving, type Limb } from "../sculpture.ts";
+import { ball, box, cone, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
+import { metal, rough } from "../creature.ts";
+import { both, floating, nodding, Sculpture, striking, waving, type Limb } from "../sculpture.ts";
 
 export interface OverseerSkins {
   foot: MeshStandardMaterial;
@@ -107,22 +107,5 @@ export function overseer(scale: number): Sculpture {
   return overseerWith({
     foot: rough(0x6e5c3c, { roughness: 0.6, metalness: 0.35 }, { contrast: 0.9, depth: 0.5 }), body: rough(0x5c4c34, { roughness: 0.6, metalness: 0.3 }, { contrast: 1.05, depth: 0.7 }),
     armor: metal(0x6c5c40, { roughness: 0.42, metalness: 0.7 }), cloth: rough(0x474334, { roughness: 0.85 }, { contrast: 0.9, depth: 0.5 }), dark: rough(0x2c3440, { roughness: 0.5, metalness: 0.5 }),
-  }, scale);
-}
-
-/** Crystals that grow like a crown out of a foot of pale stone, in meters */
-export function jadeScout(scale: number): Sculpture {
-  const [stone, crystal] = [rough(0xc09c8e, {}, { contrast: 0.6 }), starry(0x2a1230, 0x9a4a74, { stars: 0, shine: 0.55, roughness: 0.24, metalness: 0.35 }, { contrast: 0.9 })];
-  const grown = (width: number, height: number, lean: number, turn: number, out: number, from = 1.05) => shard(width, height, width * 0.72, 6).translate(0, height * 0.38, 0).rotateX(lean).translate(0, from, out).rotateY(turn);
-  const crown = [0, 1, 2, 3, 4, 5].map((index) => grown(0.62, 2.2 + (index % 2) * 0.5, 0.3 + (index % 3) * 0.08, index * 1.05 + 0.3, 0.26));
-  return new Sculpture({
-    height: 4.7,
-    limbs: [
-      { shapes: [[stone, turned([[0.78, 0], [0.76, 0.1], [0.56, 0.32], [0.45, 0.62], [0.48, 0.86], [0.64, 1.08], [0.6, 1.2], [0.45, 1.1]], 6), ...[0, 1, 2, 3, 4, 5].map((side) => plate([[-0.17, 0], [0.17, 0], [0.24, 0.3], [0.1, 0.42], [-0.1, 0.42], [-0.24, 0.3]], 0.12, 0.03).rotateX(0.22).translate(0, 0.86, 0.46).rotateY((side * Math.PI) / 3 + Math.PI / 6))]] },
-      {
-        motion: all(floating(1, 0.01), waving("y", 0.03, 0.5)),
-        shapes: [[crystal, grown(0.95, 3.4, 0.04, 0, 0, 1), ...crown, ...both((side) => [grown(0.5, 2.7, 0.72, side * Math.PI / 2, 0.42, 2), grown(0.4, 2.2, 1, side * Math.PI / 2 + 0.35, 0.4, 1.9), grown(0.36, 1.9, 0.86, side * Math.PI / 2 - 0.4, 0.4, 1.7)]).flat(), grown(0.45, 1.9, 0.5, Math.PI, 0.4, 2.1), grown(0.42, 1.5, 0.55, 0, 0.45, 1.5)]],
-      },
-    ],
   }, scale);
 }

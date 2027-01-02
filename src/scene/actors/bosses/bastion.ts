@@ -6,9 +6,9 @@ import type { Body } from "../body.ts";
 import { glowing, metal } from "../creature.ts";
 import { colors, type Costume, type Look, type LookTable } from "../look.ts";
 import { Sculpture } from "../sculpture.ts";
-import { cairn } from "./cairn.ts";
+import { cairn, jadeScout } from "./cairn.ts";
 import { DeimosBody } from "./deimos.ts";
-import { jadeScout, overseer } from "./overseer.ts";
+import { overseer } from "./overseer.ts";
 import { GULDHEM, RIGOM } from "./prisoners.ts";
 import { samarog } from "./samarog.ts";
 
