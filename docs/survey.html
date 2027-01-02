@@ -54,9 +54,17 @@ const GROUPS = {
 };
 const ASPECTS = ["Boss model", "Arena", "Animations", "Mechanics", "Timeline", "Overall"];
 const KEY = "replayer-boss-feedback";
+const RESET_KEY = "replayer-boss-feedback-reset";
+const RESET = "2027-01-02";
 
 let saved = {};
-try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+try {
+  if (localStorage.getItem(RESET_KEY) !== RESET) {
+    localStorage.removeItem(KEY);
+    localStorage.setItem(RESET_KEY, RESET);
+  }
+  saved = JSON.parse(localStorage.getItem(KEY)) || {};
+} catch {}
 const answers = saved.answers || {};
 
 function make(tag, props, ...children) {

@@ -17,9 +17,15 @@
   .button { display: inline-block; margin: 0 8px 8px 0; padding: 10px 18px; border-radius: 6px; background: #2c5d8f; color: #fff; text-decoration: none; }
   .button:hover, .button:focus-visible { background: #3a74b0; }
   kbd, code { border-radius: 4px; background: #25282d; border: 1px solid #3b3f46; padding: 1px 5px; }
+  nav { margin-bottom: 20px; }
 </style>
 </head>
 <body>
+<nav>
+  <a class="button" href="bosses.html">Boss progress</a>
+  <a class="button" href="gallery.html">Screenshots</a>
+  <a class="button" href="gaps.html">What is missing</a>
+</nav>
 <h1>GW2 Combat Replayer</h1>
 <p>Watch <a href="https://www.deltaconnected.com/arcdps/">arcdps</a> logs of Guild Wars 2 as a 3D replay with the
 interface of the game. Click on a player to see the fight from behind them, with their skill bar, casts, cooldowns,
@@ -48,11 +54,6 @@ The files are not signed, so Windows may warn about an unknown publisher: click 
   <li>Links from Wingman and dps.report, and uploads to them</li>
 </ul>
 
-<h2>How far each boss is</h2>
-<p id="scores-note">See <a href="encounters.json">encounters.json</a>.</p>
-<div id="scores" class="scroll"></div>
-<p><a class="button" href="gaps.html">What is still missing</a></p>
-
 <h2>How to use it</h2>
 <ol>
   <li>Record logs with <a href="https://www.deltaconnected.com/arcdps/">arcdps</a>.</li>
@@ -73,17 +74,6 @@ boons or buff uptimes.</p>
 <p>The upload button next to a local log sends it to <a href="https://dps.report">dps.report</a>. Anyone with the resulting link
 can see the names in the log. <b>Send to Wingman</b> also passes the link to
 <a href="https://gw2wingman.nevermindcreations.de">Wingman</a>. Nothing is uploaded unless you choose this button.</p>
-
-<h2>Screenshots</h2>
-<h3>Your logs</h3>
-<img src="screenshots/start.png" alt="The start page with the bosses, the search and the list of logs" loading="lazy">
-<h3>A boss</h3>
-<img src="screenshots/boss.png" alt="The page of Deimos with its facts, the durations of the kills, the success rate and the professions" loading="lazy">
-<h3>Statistics</h3>
-<img src="screenshots/statistics.png" alt="The statistics of the encounters as a sortable table" loading="lazy">
-<h3>Boons and uptimes</h3>
-<img src="screenshots/boons.png" alt="The Boons view, with the Quickness and Alacrity given to each subgroup" loading="lazy">
-<img src="screenshots/uptimes.png" alt="The Uptimes view" loading="lazy">
 
 <h2>Privacy</h2>
 <p>Logs are read on your computer. They are only uploaded if you click the upload button next to one, which sends it to
@@ -112,26 +102,6 @@ fetch("https://api.github.com/repos/franneck94/GW2_CombatReplayer/releases?per_p
     const line = document.getElementById("downloads");
     line.textContent = `Downloaded ${total.toLocaleString("en")} times`;
     line.hidden = false;
-  })
-  .catch(() => {});
-
-const COLUMNS = { model: "Boss model", arena: "Arena", mechanics: "Mechanics", animations: "Animations", overall: "Overall" };
-const cell = (row, tag, text) => row.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
-fetch("encounters.json")
-  .then((response) => response.ok ? response.json() : Promise.reject(response.status))
-  .then(({ note, groups }) => {
-    document.getElementById("scores-note").textContent = note;
-    for (const group of groups) {
-      const table = document.getElementById("scores").appendChild(document.createElement("table"));
-      cell(table, "caption", group.name);
-      const head = table.insertRow();
-      ["Encounter", ...Object.values(COLUMNS)].forEach((title) => cell(head, "th", title));
-      for (const encounter of group.encounters) {
-        const row = table.insertRow();
-        cell(row, "td", encounter.fractal ? `${encounter.name} (${encounter.fractal})` : encounter.name);
-        Object.keys(COLUMNS).forEach((key) => cell(row, "td", encounter[key]));
-      }
-    }
   })
   .catch(() => {});
 </script>
