@@ -22,7 +22,9 @@ export function valueAt(track: StepTrack, time: number, fallback: number): numbe
 }
 
 /** The health of the boss who is there at that time, in percent. Undefined without a boss */
-export function bossHealthAt({ actors, bosses }: Pick<Replay, "actors" | "bosses">, time: number): number | undefined {
+export function bossHealthAt({ actors, bosses, standIns }: Pick<Replay, "actors" | "bosses" | "standIns">, time: number): number | undefined {
+  const standIn = standIns?.find(({ start, end }) => time >= start && time < end);
+  if (standIn) return valueAt(actors[standIn.actor].health, time, 100);
   const main = actors[bosses[0]];
   if (!main) return undefined;
   const boss = bosses.map((id) => actors[id]).findLast((actor) => (actor === main || actor.name === main.name) && actor.start <= time) ?? main;

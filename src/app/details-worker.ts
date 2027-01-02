@@ -170,7 +170,7 @@ if (typeof self !== "undefined") self.onmessage = ({ data }: MessageEvent<ArrayB
           mechanics: counted.length ? counted.reduce((sum, { events }) => sum + events.filter((event) => event.player === recorder.id).length, 0) : undefined,
         }
       : undefined;
-    detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, startedAt: replay.startedAt, gameBuild: replay.gameBuild, encounter: replay.encounter, bossId: replay.bossId, bossHealth: bossHealthAt(replay, replay.end), own, players };
+    detail = { mode, length: Math.max(0, replay.end), isKill: replay.isSuccess, startedAt: replay.startedAt, gameBuild: replay.gameBuild, encounter: replay.encounter, bossId: replay.bossId, bossHealth: bossHealthAt({ actors: replay.actors, bosses: replay.bosses }, replay.end), own, players };
   } catch {
     /* then there is neither */
   }

@@ -490,6 +490,8 @@ export interface Replay {
   actors: Actor[];
   /** The actors for the health bar at the top, the most important one first */
   bosses: number[];
+  /** Enemies whose health the timeline shows in place of that of the boss, while the boss is away */
+  standIns?: { actor: number; start: number; end: number }[];
   phases: Phase[];
   highlights?: Highlight[];
   /** Only for the fights that have some */

@@ -1,7 +1,7 @@
 /* The strike missions in the Bjora Marches */
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAt, areaAhead, castsOf, npcsOf } from "./casts.ts";
-import { area, findGadgets, standing } from "./tools.ts";
+import { area, findGadgets, standing, timesWith } from "./tools.ts";
 import type { Actor, GroundShape } from "../replay/model.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -86,6 +86,8 @@ export const icebroodConstruct: EncounterModule = {
 };
 
 const FRAENIR = 22492;
+/** Fraenir has it while it is away */
+const DETERMINED = 762;
 const [ICEQUAKE, FROZEN_MISSILE] = [58811, 58520];
 /** Fraenir's daggers: how far and how wide a cone they cut, as players were hit */
 const DAGGERS: Record<number, [radius: number, degrees: number]> = { 58854: [280, 180], 58489: [320, 150] };
@@ -132,11 +134,19 @@ function fraenirAttacks({ events, replay, actorOf }: EncounterContext): void {
   }
 }
 
+/** While Fraenir is away, the construct is the one to fight. */
+function showConstructHealth({ replay }: EncounterContext): void {
+  const [away] = npcsOf(replay, FRAENIR).flatMap((fraenir) => timesWith(fraenir, DETERMINED));
+  const [construct] = npcsOf(replay, ICEBROOD_CONSTRUCT);
+  if (away && construct) replay.standIns = [{ actor: construct.id, start: away.start, end: away.end }];
+}
+
 export const fraenirOfJormag: EncounterModule = {
   bosses: [ICEBROOD_CONSTRUCT],
   adjust(context) {
     constructAttacks(context, ICEBROOD_CONSTRUCT);
     fraenirAttacks(context);
+    showConstructHealth(context);
   },
 };
 
