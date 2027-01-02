@@ -158,6 +158,7 @@ export class ReplayScreen {
 
     this.selected = replay.actors.find((actor) => actor.isRecorder)?.id ?? replay.actors.findIndex((actor) => actor.kind === "player");
     this.select(this.selected);
+    this.settings.meterValue = "damage";
     this.applySettings();
     this.listen();
     this.setCamera("follow");

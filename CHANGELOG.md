@@ -7,6 +7,8 @@ What changed for each version of the GW2 Combat Replayer.
 ### Fixed
 
 - **Adina:** the five default cover pillars are raised from the start of the fight.
+- **Qadim the Peerless:** magma drops appear as fire when they land, and the dome stays through pylon CC.
+- **Damage meter:** each new log opens on the Damage tab.
 - **Logs:** a log that could not be read once is tried again after the next start.
 - **Logs:** `npm run dev` and `npm run open` no longer move to another port and read all logs again there. If the replayer already runs, they say that port 5173 is in use.
 - **Guilds:** names that the API refused at first are asked again, instead of staying as a code until the next start.

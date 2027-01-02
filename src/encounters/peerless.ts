@@ -1,7 +1,7 @@
 /* Qadim the Peerless: the pylons and who holds them, magma, and lightning that breaks the ground */
 import type { Events } from "../replay/build/events.ts";
 import type { Actor, Cast, Replay } from "../replay/model.ts";
-import { facingAt, positionAt } from "../replay/tracks.ts";
+import { facingAt, positionAt, valueAt } from "../replay/tracks.ts";
 import { markTank } from "./casts.ts";
 import { area, findGadgets, isNear, standing, timesWith } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
@@ -97,7 +97,7 @@ function addEffects({ effects }: Events, { shapes }: Replay): void {
     shapes.push(area({ size: [RAIN.sizes[Math.min(before, 2)]], start: time, end: time + RAIN.duration, color: "#b46cff", style: "energy", isGrowing: true, point }));
   }
   for (const { guid, time, point, rotation } of effects) {
-    if (guid === EFFECTS.magma) shapes.push(area({ size: [MAGMA_DROP.radius], start: time, end: time + MAGMA_DROP.delay, color: "#fa7800", isGrowing: true, point }));
+    if (guid === EFFECTS.magma) shapes.push(area({ size: [MAGMA_DROP.radius], start: time, end: time + MAGMA_DROP.delay, color: FIRE, opacity: 0.95, style: "fire", point }));
     /* without a rotation it leads to the north */
     if (guid === EFFECTS.strikes) {
       const cone = { kind: "pie" as const, size: [ETHER_STRIKES.length, ETHER_STRIKES.angle], point, rotation: rotation + Math.PI / 2 };
@@ -153,14 +153,27 @@ function addCircles({ actors, shapes }: Replay): void {
 
 function addPeerlessAttacks(replay: Replay, boss: Actor, pylons: Actor[]): void {
   const place = { x: 0, y: 0, z: 0 };
+  const addDome = (start: number, end: number) => {
+    for (const anchor of [boss, ...pylons.filter((pylon) => (pylon.presence.values.at(-1) ?? 1) > 0 || pylon.end > start)]) {
+      replay.shapes.push(area({ size: [DOME_RADIUS], start, end, color: "#7fe4ff", opacity: 0.25, style: "dome", anchor: anchor.id }));
+    }
+  };
+  const untilCC = (start: number): number | undefined => {
+    let shielded = valueAt(boss.targetable, start, 1) === 0;
+    for (let index = 0; index < boss.targetable.times.length; index++) {
+      if (boss.targetable.times[index] < start) continue;
+      if (boss.targetable.values[index] === 0) shielded = true;
+      else if (shielded) return boss.targetable.times[index];
+    }
+  };
   for (const cast of boss.casts) {
     if (!positionAt(boss.path, cast.start + 1000, place)) continue;
     const point: [number, number, number] = [place.x, place.y, place.z];
     replay.shapes.push(...(ATTACKS[cast.skill]?.(cast, point, facingAt(boss.facing, cast.start + 1000, 0)) ?? []));
     if (cast.skill === REPERCUSSION) {
-      for (const anchor of [boss, ...pylons.filter((pylon) => (pylon.presence.values.at(-1) ?? 1) > 0 || pylon.end > cast.start)]) {
-        replay.shapes.push(area({ size: [DOME_RADIUS], start: cast.start, end: cast.start + REPERCUSSION_TIME, color: "#7fe4ff", opacity: 0.25, style: "dome", anchor: anchor.id }));
-      }
+      /* At 20%, logs can report slightly over the threshold; Qadim no longer re-shields. */
+      const end = valueAt(boss.health, cast.start, 100) > 21 ? untilCC(cast.start) : undefined;
+      addDome(cast.start, Math.max(cast.start + REPERCUSSION_TIME, end ?? cast.start));
     }
     if (cast.skill === CAUSTIC_CHAOS) replay.shapes.push(area({ kind: "rectangle", size: [CHAOS_LENGTH, 100], start: cast.start, end: cast.end, color: "#ff9a3a", opacity: 0.3, isGrowing: true, anchor: boss.id, ahead: CHAOS_LENGTH / 2, rotation: "facing" }));
   }

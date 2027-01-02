@@ -186,6 +186,42 @@ describe("Qadim", () => {
   });
 });
 
+describe("Qadim the Peerless", () => {
+  it("shows dropped magma as fire without a growing transition", () => {
+    const { shapes } = buildReplay(fight(22000, 0).event(known(1, "E269977C2FC9474EAAD1051CDAFAD653"), ground(1, 5000, 100, 200)).read());
+    const field = shapes.find(({ color, size, start }) => color === "#ff6a0a" && size[0] === 420 && start === 5000);
+    expect(field).toMatchObject({ start: 5000, end: 9000, color: "#ff6a0a", style: "fire" });
+    expect(field?.isGrowing).toBe(false);
+  });
+
+  it("keeps the dome through magma drops and pylon CC, but not the final 20% knockback", () => {
+    const gaps = [[5000, 7000], [12000, 14000], [19000, 22000], [28000, 31000], [35000, 38000]];
+    const transitions = [
+      { time: START, state: StateChange.Targetable, source: BOSS, target: 1 },
+      ...gaps.flatMap(([start, end]) => [
+        { time: START + start, state: StateChange.Targetable, source: BOSS, target: 0 },
+        { time: START + end, state: StateChange.Targetable, source: BOSS, target: 1 },
+      ]),
+    ];
+    const events = [
+      ...cast(56223, 2000, 3000),
+      ...cast(56223, 9000, 10000),
+      ...cast(56223, 16000, 17000),
+      ...cast(56223, 25000, 26000),
+      ...cast(56223, 34000, 35000),
+      ...transitions,
+      { time: START, state: StateChange.HealthPercent, source: BOSS, target: 10_000 },
+      { time: START + 34_000, state: StateChange.HealthPercent, source: BOSS, target: 2_000 },
+    ];
+    const replay = buildReplay(fight(22000, 0).event(...events, { time: START + 50_000, source: PLAYER, target: BOSS, value: 5, iff: 1, skill: 9137 }).read());
+    const boss = replay.actors.find(({ speciesId }) => speciesId === 22000)!;
+    const domes = replay.shapes
+      .filter(({ style, anchor }) => style === "dome" && anchor === boss.id)
+      .map(({ start, end }) => [start, end]);
+    expect(domes).toEqual([[2000, 7000], [9000, 14000], [16000, 22000], [25000, 31000], [34000, 36600]]);
+  });
+});
+
 /* An effect on the ground or around the boss, with its GUID. The place is in tens of inches. */
 const known = (id: number, guid: string) => ({ time: 0, state: StateChange.IdToGuid, skill: id, bytes: [8, Uint8Array.from(guid.match(/../g)!, (byte) => Number.parseInt(byte, 16))] as [number, Uint8Array] });
 const ground = (id: number, time: number, x: number, y: number) => ({ time: START + time, state: StateChange.EffectGroundCreate, source: BOSS, skill: id, shorts: [16, x, y, 0] as [number, ...number[]], id: time + id });
