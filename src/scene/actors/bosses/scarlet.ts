@@ -50,7 +50,6 @@ const hands = (finish: Finish, tint: number, build: Part["build"]): Part[] => pa
 
 export const SCARLET: Costume = {
   colors: { body: SKIN, joints: 0x56623a, armor: BRASS, cloth: CRIMSON, accent: RED_LEAF, glow: 0xff2a1a },
-  floats: 0.14,
   openHands: 0.35,
   dyes: [[/hips|spine/, LEATHER]],
   parts: [
