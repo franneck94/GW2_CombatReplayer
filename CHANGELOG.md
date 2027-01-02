@@ -24,7 +24,7 @@ What changed for each version of the GW2 Combat Replayer.
 - Cairn's Impact is a punch with one hand and then with the other, as in the game, instead of raising both arms twice.
 - The Keep Construct strikes with his right arm in Swipe and Backhand, as in the game, instead of raising both arms.
 - The echo of Scarlet Briar and her phantoms have hair of red leaves, red eyes, crimson leather with buckles and chains, and a caged glove on each hand.
-- Qadim's hydra is as large as in the game, dark red with curved hooks on its middle head and spines down its tail.
+- Qadim's hydra is larger than before, dark red with curved hooks on its middle head and spines down its tail.
 - Qadim is grey with thorns of pale gold, without the red crystals around him.
 - Dagda's face is broad and flat with a single brow, and her crest is lower.
 - Gorseval's walls of spirits are round instead of eight flat sheets.

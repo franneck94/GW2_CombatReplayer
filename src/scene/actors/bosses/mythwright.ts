@@ -123,7 +123,7 @@ export const MYTHWRIGHT: LookTable = [
   [[21089], { costume: KENUT, weapons: ["Tideblade", "Tideblade"], scale: 1.8 }],
   [[20934], { costume: QADIM, scale: 4.2 }],
   [[20961, 21118], { costume: ZOMMOROS, scale: 3 }],
-  [[21285], { build: hydra, scale: 6.3 }],
+  [[21285], { build: hydra, scale: 3.8 }],
   [[21073], { build: emberknight, scale: 3.4 }],
   [[20997], { build: wyvern({ skin: 0x4c4552, belly: 0x7d7078, wing: 0x8f8698, horn: 0x5c5058, eyes: 0xb68cff, torn: 0.85 }), scale: 2.6 }],
   [[21183], { build: wyvern({ skin: 0x5a3a26, belly: 0x8a6a48, wing: 0x9a4c28, horn: 0x3a2c22, eyes: 0xffa03a, isRam: true, torn: 0.15 }), scale: 2.6 }],
