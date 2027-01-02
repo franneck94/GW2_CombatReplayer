@@ -1,0 +1,83 @@
+{
+  "note": "Scores from 1 (barely there) to 10 (as good as in the game). A first rough estimate from the code, the changelog and the open points in docs, not from a comparison in the game. Change them by hand. \"Boss\" for an event without a boss means its creatures and objects.",
+  "groups": [
+    {"name": "Raids: Wing 1", "encounters": [
+      {"name": "Vale Guardian", "model": 9, "arena": 8, "mechanics": 9, "animations": 7, "overall": 8},
+      {"name": "Gorseval", "model": 7, "arena": 8, "mechanics": 9, "animations": 7, "overall": 8},
+      {"name": "Sabetha", "model": 9, "arena": 8, "mechanics": 8, "animations": 7, "overall": 8}
+    ]},
+    {"name": "Raids: Wing 2", "encounters": [
+      {"name": "Slothasor", "model": 10, "arena": 7, "mechanics": 8, "animations": 7, "overall": 8},
+      {"name": "Matthias", "model": 8, "arena": 8, "mechanics": 8, "animations": 7, "overall": 8}
+    ]},
+    {"name": "Raids: Wing 3", "encounters": [
+      {"name": "Keep Construct", "model": 8, "arena": 8, "mechanics": 8, "animations": 6, "overall": 8},
+      {"name": "Xera", "model": 7, "arena": 8, "mechanics": 8, "animations": 7, "overall": 7}
+    ]},
+    {"name": "Raids: Wing 4", "encounters": [
+      {"name": "Cairn", "model": 8, "arena": 8, "mechanics": 7, "animations": 5, "overall": 7},
+      {"name": "Mursaat Overseer", "model": 8, "arena": 7, "mechanics": 8, "animations": 6, "overall": 7},
+      {"name": "Samarog", "model": 7, "arena": 7, "mechanics": 8, "animations": 6, "overall": 7},
+      {"name": "Deimos", "model": 8, "arena": 8, "mechanics": 8, "animations": 7, "overall": 8}
+    ]},
+    {"name": "Raids: Wing 5", "encounters": [
+      {"name": "Soulless Horror", "model": 7, "arena": 7, "mechanics": 8, "animations": 6, "overall": 8},
+      {"name": "Dhuum", "model": 7, "arena": 8, "mechanics": 8, "animations": 7, "overall": 8}
+    ]},
+    {"name": "Raids: Wing 6", "encounters": [
+      {"name": "Conjured Amalgamate", "model": 9, "arena": 7, "mechanics": 8, "animations": 9, "overall": 8},
+      {"name": "Twin Largos", "model": 6, "arena": 6, "mechanics": 7, "animations": 5, "overall": 6},
+      {"name": "Qadim", "model": 6, "arena": 7, "mechanics": 7, "animations": 5, "overall": 6}
+    ]},
+    {"name": "Raids: Wing 7", "encounters": [
+      {"name": "Cardinal Adina", "model": 7, "arena": 7, "mechanics": 7, "animations": 5, "overall": 7},
+      {"name": "Cardinal Sabir", "model": 6, "arena": 7, "mechanics": 8, "animations": 5, "overall": 6},
+      {"name": "Qadim the Peerless", "model": 6, "arena": 7, "mechanics": 7, "animations": 5, "overall": 6}
+    ]},
+    {"name": "Raids: Wing 8", "encounters": [
+      {"name": "Greer", "model": 9, "arena": 7, "mechanics": 7, "animations": 9, "overall": 8},
+      {"name": "Decima", "model": 9, "arena": 7, "mechanics": 8, "animations": 8, "overall": 8},
+      {"name": "Ura", "model": 9, "arena": 7, "mechanics": 7, "animations": 8, "overall": 8}
+    ]},
+    {"name": "Strikes: Icebrood Saga", "encounters": [
+      {"name": "Icebrood Construct", "model": 7, "arena": 6, "mechanics": 7, "animations": 6, "overall": 6},
+      {"name": "Voice and Claw", "model": 5, "arena": 5, "mechanics": 5, "animations": 5, "overall": 5},
+      {"name": "Fraenir of Jormag", "model": 7, "arena": 6, "mechanics": 6, "animations": 5, "overall": 6},
+      {"name": "Boneskinner", "model": 7, "arena": 6, "mechanics": 6, "animations": 5, "overall": 6},
+      {"name": "Whisper of Jormag", "model": 4, "arena": 5, "mechanics": 3, "animations": 3, "overall": 4},
+      {"name": "Cold War", "model": 4, "arena": 5, "mechanics": 3, "animations": 3, "overall": 4}
+    ]},
+    {"name": "Strikes: Festival", "encounters": [
+      {"name": "Freezie", "model": 4, "arena": 5, "mechanics": 3, "animations": 3, "overall": 4}
+    ]},
+    {"name": "Strikes: End of Dragons", "encounters": [
+      {"name": "Aetherblade Hideout", "model": 7, "arena": 6, "mechanics": 5, "animations": 5, "overall": 6},
+      {"name": "Xunlai Jade Junkyard", "model": 6, "arena": 6, "mechanics": 6, "animations": 5, "overall": 6},
+      {"name": "Kaineng Overlook", "model": 7, "arena": 6, "mechanics": 6, "animations": 4, "overall": 6},
+      {"name": "Harvest Temple", "model": 6, "arena": 6, "mechanics": 7, "animations": 4, "overall": 6},
+      {"name": "Old Lion's Court", "model": 4, "arena": 6, "mechanics": 5, "animations": 4, "overall": 5}
+    ]},
+    {"name": "Strikes: Secrets of the Obscure", "encounters": [
+      {"name": "Cosmic Observatory (Dagda)", "model": 6, "arena": 7, "mechanics": 6, "animations": 4, "overall": 6},
+      {"name": "Temple of Febe (Cerus)", "model": 7, "arena": 6, "mechanics": 7, "animations": 5, "overall": 6}
+    ]},
+    {"name": "Strikes: Visions of Eternity", "encounters": [
+      {"name": "Guardian's Glade (Kela)", "model": 9, "arena": 5, "mechanics": 7, "animations": 8, "overall": 7},
+      {"name": "Nexus of Eternity (Vloxx)", "model": 6, "arena": 6, "mechanics": 5, "animations": 4, "overall": 5}
+    ]},
+    {"name": "Fractals", "encounters": [
+      {"fractal": "Nightmare", "name": "MAMA", "model": 6, "arena": 6, "mechanics": 6, "animations": 4, "overall": 5},
+      {"fractal": "Nightmare", "name": "Siax", "model": 6, "arena": 6, "mechanics": 5, "animations": 4, "overall": 5},
+      {"fractal": "Nightmare", "name": "Ensolyss", "model": 7, "arena": 6, "mechanics": 5, "animations": 4, "overall": 5},
+      {"fractal": "Shattered Observatory", "name": "Skorvald", "model": 5, "arena": 6, "mechanics": 4, "animations": 4, "overall": 5},
+      {"fractal": "Shattered Observatory", "name": "Artsariiv", "model": 6, "arena": 6, "mechanics": 4, "animations": 4, "overall": 5},
+      {"fractal": "Shattered Observatory", "name": "Arkk", "model": 6, "arena": 6, "mechanics": 4, "animations": 4, "overall": 5},
+      {"fractal": "Sunqua Peak", "name": "Ai", "model": 6, "arena": 6, "mechanics": 5, "animations": 4, "overall": 5},
+      {"fractal": "Silent Surf", "name": "Kanaxai", "model": 7, "arena": 5, "mechanics": 4, "animations": 4, "overall": 5},
+      {"fractal": "Lonely Tower", "name": "Cerus and Deimos", "model": 6, "arena": 5, "mechanics": 3, "animations": 4, "overall": 4},
+      {"fractal": "Lonely Tower", "name": "Eparch", "model": 7, "arena": 5, "mechanics": 4, "animations": 4, "overall": 5},
+      {"fractal": "Kinfall", "name": "Whispering Shadow", "model": 6, "arena": 6, "mechanics": 3, "animations": 3, "overall": 4},
+      {"fractal": "Solitary Throne", "name": "Eternal Tyrant", "model": 5, "arena": 6, "mechanics": 3, "animations": 3, "overall": 4}
+    ]}
+  ]
+}

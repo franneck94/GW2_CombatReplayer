@@ -7,7 +7,7 @@ Never present a guess as a fact. What the sources do not settle is a question fo
 
 ## 1. Research
 
-- What exists: the module in `src/encounters`, the row in `docs/ENCOUNTERS.md`, the entry in `docs/GAPS.md`, the pictures in `docs/bosses/real_pics` and `real_boss_models`.
+- What exists: the module in `src/encounters`, the row in `docs/encounters.json`, the entry in `docs/GAPS.md`, the pictures in `docs/bosses/real_pics` and `real_boss_models`.
 - IDs and detection: the Elite Insights source, see `CLAUDE.md`.
 - Mechanics: the [wiki](https://wiki.guildwars2.com) and the guide on [Hardstuck](https://hardstuck.gg/gw2/guides/raids).
 - Logs: which skills, buffs and effects appear, and when. The `screenshot` skill says where the logs are.
@@ -45,4 +45,4 @@ Write the plan and wait for the OK of the user. Change no code before it.
 3. Write `compare.html` in the scratchpad with each pair side by side, and give the user its path.
 4. List what still differs and what could not be checked.
 
-The user gives the final verdict by watching logs. Then add the line to `CHANGELOG.md`, update the row in `docs/ENCOUNTERS.md` and `docs/GAPS.md`, and commit.
+The user gives the final verdict by watching logs. Then add the line to `CHANGELOG.md`, update the row in `docs/encounters.json` and `docs/GAPS.md`, and commit.

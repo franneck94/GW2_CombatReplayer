@@ -39,7 +39,7 @@ Write `.cache/survey/plan.md`:
 
 - First the questions for the user.
 - Then one table, highest importance first: importance, boss and mode, area, finding in plain words, testers, state, what to do.
-- Last the average ratings per boss next to those in `docs/ENCOUNTERS.md`, where they differ by 2 or more.
+- Last the average ratings per boss next to those in `docs/encounters.json`, where they differ by 2 or more.
 
 Leave out names of testers and players: count them instead. Show the user the questions and the top of the table, then stop.
 

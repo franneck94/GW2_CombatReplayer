@@ -9,6 +9,11 @@
   body { font: 16px/1.6 system-ui, sans-serif; max-width: 860px; margin: 0 auto; padding: 24px 16px; background: #14161a; color: #e6e6e6; }
   a { color: #8cc4ff; }
   img { width: 100%; height: auto; border: 1px solid #333; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 14px; }
+  caption { text-align: left; font-weight: 600; color: #f0c060; }
+  th, td { border-bottom: 1px solid #333; padding: 2px 6px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; width: 40%; }
+  .scroll { overflow-x: auto; }
   .button { display: inline-block; margin: 0 8px 8px 0; padding: 10px 18px; border-radius: 6px; background: #2c5d8f; color: #fff; text-decoration: none; }
   .button:hover, .button:focus-visible { background: #3a74b0; }
 </style>
@@ -41,6 +46,10 @@ The files are not signed, so Windows may warn about an unknown publisher: click 
   <li>Flames: who did what wrong or well (only with access to its private rules)</li>
   <li>Links from Wingman and dps.report, and uploads to them</li>
 </ul>
+
+<h2>How far each boss is</h2>
+<p id="scores-note">See <a href="encounters.json">encounters.json</a>.</p>
+<div id="scores" class="scroll"></div>
 
 <h2>How to use it</h2>
 <ol>
@@ -87,6 +96,26 @@ fetch("https://api.github.com/repos/franneck94/GW2_CombatReplayer/releases?per_p
     const line = document.getElementById("downloads");
     line.textContent = `Downloaded ${total.toLocaleString("en")} times`;
     line.hidden = false;
+  })
+  .catch(() => {});
+
+const COLUMNS = { model: "Boss model", arena: "Arena", mechanics: "Mechanics", animations: "Animations", overall: "Overall" };
+const cell = (row, tag, text) => row.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
+fetch("encounters.json")
+  .then((response) => response.ok ? response.json() : Promise.reject(response.status))
+  .then(({ note, groups }) => {
+    document.getElementById("scores-note").textContent = note;
+    for (const group of groups) {
+      const table = document.getElementById("scores").appendChild(document.createElement("table"));
+      cell(table, "caption", group.name);
+      const head = table.insertRow();
+      ["Encounter", ...Object.values(COLUMNS)].forEach((title) => cell(head, "th", title));
+      for (const encounter of group.encounters) {
+        const row = table.insertRow();
+        cell(row, "td", encounter.fractal ? `${encounter.name} (${encounter.fractal})` : encounter.name);
+        Object.keys(COLUMNS).forEach((key) => cell(row, "td", encounter[key]));
+      }
+    }
   })
   .catch(() => {});
 </script>
