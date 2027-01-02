@@ -2,13 +2,15 @@
 import { InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
 import type { Fixture } from "../../../replay/model.ts";
 import { join, tinted, tube, type Gradient } from "../../figure/geometry.ts";
-import { toScene } from "../../space.ts";
+import { METERS, toScene } from "../../space.ts";
 import { ease, instances, stateOf, type Parts } from "./parts.ts";
 import { painted } from "../../actors/creature.ts";
 
 const COUNT = 6;
 const RISE_SECONDS = 0.35;
 const LIGHT: Gradient = [[0, 0xffd84a], [0.42, 0xf0a818], [0.62, 0x4a2a0c], [0.8, 0x18120f], [1, 0x120e0d]];
+/** In meters, from the middle of a bundle to its outer thorns */
+const REACH = 0.6;
 const UP = new Vector3(0, 1, 0);
 
 function bundle() {
@@ -33,7 +35,9 @@ export function buildThorns(fixtures: Fixture[]): Parts {
         const { name, since } = stateOf(fixture, time);
         const height = name === "up" ? ease(since / RISE_SECONDS) : 0;
         const [x, y, z] = fixture.path.points;
-        object.setMatrixAt(index, matrix.compose(place.copy(toScene([x, y, z])), turn.setFromAxisAngle(UP, index * 1.3), size.set(height > 0 ? 1.15 : 0, height * 1.15, height > 0 ? 1.15 : 0)));
+        /* one with a radius fills it and stands twice as high */
+        const [wide, tall] = fixture.radius ? [(fixture.radius * METERS) / REACH, 2] : [1.15, 1.15];
+        object.setMatrixAt(index, matrix.compose(place.copy(toScene([x, y, z])), turn.setFromAxisAngle(UP, index * 1.3), size.set(height > 0 ? wide : 0, height * tall, height > 0 ? wide : 0)));
       });
       object.instanceMatrix.needsUpdate = true;
     },
