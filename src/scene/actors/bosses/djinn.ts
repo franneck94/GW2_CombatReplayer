@@ -51,12 +51,6 @@ const skullLight = () => join(
   ...both((side) => ball(0.02, 1).scale(1.5, 0.8, 0.7).rotateZ(side * 0.32).translate(side * 0.038, 1.702, 0.133)),
   box(0.05, 0.012, 0.012).translate(0, 1.615, 0.13),
 );
-const flames = () => join(
-  shard(0.16, 0.42, 0.09, 4).translate(0.02, 1.94, -0.09),
-  shard(0.11, 0.3, 0.07, 4).rotateZ(0.35).translate(-0.11, 1.88, -0.1),
-  shard(0.09, 0.26, 0.06, 4).rotateZ(-0.3).translate(0.13, 2.02, -0.11),
-);
-
 const goldOnChest = () => join(
   /* a collar of thorns */
   ...both((side) => [
@@ -108,20 +102,18 @@ const ornament = () => join(...[
   ball(0.022, 1).translate(0, -0.3, 0.018),
 ].map((line) => line.rotateX(-0.13).translate(0, 1.0, 0.17)));
 
-/** A burning body with a golden skull */
+/** A grey body with a skull and thorns of pale gold */
 export const QADIM: Costume = {
-  colors: { body: 0x141318, joints: 0x0e0d10, armor: 0x17161a, cloth: 0x1c1410, accent: 0x7a4c18, glow: 0xff2600, shine: 1.05 },
+  colors: { body: 0x3a3e4c, joints: 0x262933, armor: 0x30333f, cloth: 0x241a12, accent: 0xb8945a, glow: 0xff2600, shine: 1.05 },
   slim: 0.008,
   proportions: { spine003: 1.12, head: 0.95, handL: 1.3, handR: 1.3 },
   floats: 0.5,
   parts: [
     { bone: "head", finish: "accent", build: goldenSkull },
-    { bone: "head", finish: "glow", build: () => join(skullLight(), flames()) },
+    { bone: "head", finish: "glow", build: skullLight },
     /* the mask catches the light of its own fire */
-    { bone: "head", finish: "accent", tint: 0xd8801c, shine: 0.45, build: () => join(...both((side) => thorn([[side * 0.02, 1.74, 0.135], [side * 0.075, 1.76, 0.13], [side * 0.11, 1.83, 0.1], [side * 0.12, 1.93, 0.085]], 0.018))) },
-    /* small fires that burn on its shoulders, its arms and the hems of its clothes */
-    { bone: "spine003", finish: "glow", tint: 0xc01800, shine: 0.9, build: () => join(...both((side) => [[0.34, 1.64, 0.13], [0.5, 1.68, 0.1], [0.66, 1.78, 0.08]].map(([x, y, size]) => shard(size * 0.6, size * 1.7, size * 0.35, 4).rotateZ(-side * 0.3).translate(side * x, y, -0.04))).flat()) },
-    ...pair("forearm", "glow", () => join(...[0.56, 0.68].map((x, index) => shard(0.035, 0.13 - index * 0.03, 0.025, 4).rotateZ(0.5).translate(x, 1.54, -0.03)))).map((part) => ({ ...part, tint: 0xc01800, shine: 0.9 })),
+    { bone: "head", finish: "accent", tint: 0xe0b878, shine: 0.25, build: () => join(...both((side) => thorn([[side * 0.02, 1.74, 0.135], [side * 0.075, 1.76, 0.13], [side * 0.11, 1.83, 0.1], [side * 0.12, 1.93, 0.085]], 0.018))) },
+    /* the hems of its clothes glow */
     { bone: "hips", finish: "glow", build: () => join(...QADIM_PANELS.map(([angle, length, width]) => tube([[-width * 0.52, -length * 0.62, 0], [-width * 0.12, -length * 0.84, 0.004], [width * 0.22, -length, 0], [width * 0.62, -length * 0.55, 0]], [0.004, 0.009, 0.011, 0.002], 4).rotateX(-0.16).translate(0, 1.03, 0.14).rotateY(angle))) },
     { bone: "spine003", finish: "accent", build: goldOnChest },
     { bone: "spine003", finish: "glow", build: () => join(lavaOnChest(), ...lowerArms().map(([, lava]) => lava)) },

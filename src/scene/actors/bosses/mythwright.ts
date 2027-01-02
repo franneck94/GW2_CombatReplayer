@@ -12,14 +12,15 @@ type Spot = [x: number, y: number];
 
 /** Three heads: fire in the middle, ice on its right, acid on its left */
 function hydra(scale: number): Sculpture {
-  const [red, pale, claw, fire, blue, white, green, yellow, light] = [rough(0x8a3a26), rough(0xb98a62), rough(0xd8c4a4), burning(0xff6a1c, 0x5a1c10), rough(0x4c84b0), rough(0xa8c4d2), rough(0x5a7a2a), rough(0xb8bc48), glowing(0xffd070, 1.6)];
-  const head = (skin: typeof red, belly: typeof red, at: [number, number, number], size: number, phase: number, hasFins: boolean): Limb => ({
+  const [red, pale, claw, frill, blue, white, green, dusk, light, ice, acid] = [rough(0x42181a), rough(0x6a463a), rough(0x8a7a68), rough(0x6a1614), rough(0x52788e), rough(0x8c8e94), rough(0x1a1e18), rough(0x2a3624), glowing(0xffb040, 1.6), glowing(0x6af0ff, 1.6), glowing(0xc060ff, 1.6)];
+  const head = (skin: typeof red, belly: typeof red, eyes: typeof red, at: [number, number, number], size: number, phase: number, hasFrill: boolean): Limb => ({
     at, motion: all(waving("y", 0.16, 0.9, phase), (part, { time, strike }) => void (part.rotation.x = Math.sin(time * 1.1 + phase) * 0.07 + strike * 0.5)),
     shapes: [
       [skin, tube([[0, 0, 0], [0, 0.08, 0.32], [0, 0, 0.6]], [0.17, 0.17, 0.09], 7).scale(size, size, size), tube([[0, -0.1, 0.06], [0, -0.2, 0.32], [0, -0.26, 0.52]], [0.1, 0.085, 0.04], 6).scale(size, size, size)],
       [belly, ...both((side) => tube([[side * 0.1, 0.1, 0], [side * 0.18, 0.24, -0.2], [side * 0.15, 0.32, -0.42]], [0.05, 0.04, 0.004], 5).scale(size, size, size)), ...both((side) => join(...[0.28, 0.4, 0.52].map((z) => cone(0.02, 0.1, 4).rotateX(Math.PI).translate(side * 0.07, -0.08 - z * 0.08, z))).scale(size, size, size))],
-      [light, ...both((side) => ball(0.035 * size).translate(side * 0.14 * size, 0.1 * size, 0.2 * size))],
-      ...(hasFins ? [[fire, ...both((side) => plate([[0, 0], [0.34, 0.4], [0.62, 0.34], [0.72, 0], [0.62, -0.42], [0.36, -0.3], [0.12, -0.16]].map(([x, y]): Spot => [x * side, y]), 0.02).rotateY(side * 0.5).translate(side * 0.1, 0.05, -0.04))] as Limb["shapes"][number]] : []),
+      [eyes, ...both((side) => ball(0.035 * size).translate(side * 0.14 * size, 0.1 * size, 0.2 * size))],
+      /* two hooks that curve up from the head and down again */
+      ...(hasFrill ? [[frill, ...both((side) => plate([[0, 0.08], [0.16, 0.42], [0.46, 0.5], [0.68, 0.28], [0.66, -0.08], [0.46, -0.42], [0.44, -0.04], [0.32, 0.18], [0.12, 0.08]].map(([x, y]): Spot => [x * side, y]), 0.07).rotateY(side * 0.35).translate(side * 0.08, -0.12, -0.04))] as Limb["shapes"][number]] : []),
     ],
   });
   return new Sculpture({
@@ -30,10 +31,10 @@ function hydra(scale: number): Sculpture {
         at: [side * 0.42, 0.86, 0.26], motion: stepping(side > 0 ? 0 : 1, 0.3),
         shapes: [[red, tube([[0, 0, 0], [side * 0.36, -0.02, 0.12], [side * 0.46, -0.42, 0.26], [side * 0.44, -0.74, 0.3]], [0.26, 0.2, 0.14, 0.17], 7)], [claw, ...[-0.6, -0.2, 0.2, 0.6].map((angle) => cone(0.05, 0.32, 5).rotateX(Math.PI / 2 + 0.2).translate(0, -0.79, 0.24).rotateY(angle).translate(side * 0.44, 0, 0.26))]],
       })),
-      { motion: waving("x", 0.04, 0.8), shapes: [[red, tube([[0, 0.9, 0.24], [0, 1.4, 0.3], [0, 1.85, 0.1], [0, 2.25, 0.2]], [0.3, 0.2, 0.17, 0.16], 8)], [pale, tube([[0, 0.92, 0.36], [0, 1.4, 0.42], [0, 1.85, 0.22]], [0.2, 0.14, 0.1], 6)]], limbs: [head(red, pale, [0, 2.32, 0.2], 1.05, 0, true)] },
-      { motion: waving("x", 0.05, 0.9, 1), shapes: [[white, tube([[-0.24, 0.8, 0.2], [-0.62, 1.1, 0.2], [-0.72, 1.55, 0.1], [-0.92, 1.72, 0.3]], [0.24, 0.17, 0.14, 0.13], 7)]], limbs: [head(blue, white, [-0.96, 1.74, 0.36], 0.86, 2, false)] },
-      { motion: waving("x", 0.05, 0.9, 2.4), shapes: [[green, tube([[0.24, 0.8, 0.2], [0.68, 0.95, 0.3], [0.86, 1.32, 0.24], [1.04, 1.44, 0.44]], [0.24, 0.17, 0.14, 0.13], 7)]], limbs: [head(yellow, green, [1.08, 1.46, 0.5], 0.86, 4, false)] },
-      { at: [0, 0.42, -0.9], motion: waving("y", 0.2, 0.9), shapes: [[red, tube([[0, 0, 0.1], [0, -0.1, -0.6], [0, -0.26, -1.3], [0, -0.2, -1.9]], [0.28, 0.2, 0.1, 0.008], 7)]] },
+      { motion: waving("x", 0.04, 0.8), shapes: [[red, tube([[0, 0.9, 0.24], [0, 1.4, 0.3], [0, 1.85, 0.1], [0, 2.25, 0.2]], [0.3, 0.2, 0.17, 0.16], 8)], [pale, tube([[0, 0.92, 0.36], [0, 1.4, 0.42], [0, 1.85, 0.22]], [0.2, 0.14, 0.1], 6)]], limbs: [head(red, pale, light, [0, 2.32, 0.2], 1.05, 0, true)] },
+      { motion: waving("x", 0.05, 0.9, 1), shapes: [[white, tube([[-0.24, 0.8, 0.2], [-0.62, 1.1, 0.2], [-0.72, 1.55, 0.1], [-0.92, 1.72, 0.3]], [0.24, 0.17, 0.14, 0.13], 7)]], limbs: [head(blue, white, ice, [-0.96, 1.74, 0.36], 0.86, 2, false)] },
+      { motion: waving("x", 0.05, 0.9, 2.4), shapes: [[green, tube([[0.24, 0.8, 0.2], [0.68, 0.95, 0.3], [0.86, 1.32, 0.24], [1.04, 1.44, 0.44]], [0.24, 0.17, 0.14, 0.13], 7)]], limbs: [head(dusk, green, acid, [1.08, 1.46, 0.5], 0.86, 4, false)] },
+      { at: [0, 0.42, -0.9], motion: waving("y", 0.2, 0.9), shapes: [[red, tube([[0, 0, 0.1], [0, -0.1, -0.6], [0, -0.26, -1.3], [0, -0.2, -1.9]], [0.28, 0.2, 0.1, 0.008], 7)], [frill, ...Array.from({ length: 9 }, (_, index) => cone(0.04 - index * 0.003, 0.18 - index * 0.012, 4).translate(0, 0.28 - index * 0.04, -index * 0.2))]] },
     ],
   }, scale);
 }
@@ -122,7 +123,7 @@ export const MYTHWRIGHT: LookTable = [
   [[21089], { costume: KENUT, weapons: ["Tideblade", "Tideblade"], scale: 1.8 }],
   [[20934], { costume: QADIM, scale: 4.2 }],
   [[20961, 21118], { costume: ZOMMOROS, scale: 3 }],
-  [[21285], { build: hydra, scale: 2.7 }],
+  [[21285], { build: hydra, scale: 6.3 }],
   [[21073], { build: emberknight, scale: 3.4 }],
   [[20997], { build: wyvern({ skin: 0x4c4552, belly: 0x7d7078, wing: 0x8f8698, horn: 0x5c5058, eyes: 0xb68cff, torn: 0.85 }), scale: 2.6 }],
   [[21183], { build: wyvern({ skin: 0x5a3a26, belly: 0x8a6a48, wing: 0x9a4c28, horn: 0x3a2c22, eyes: 0xffa03a, isRam: true, torn: 0.15 }), scale: 2.6 }],
