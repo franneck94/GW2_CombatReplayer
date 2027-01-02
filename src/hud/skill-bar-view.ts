@@ -1,7 +1,7 @@
 /* The interface of the game at the bottom: weapon skills, health, other skills, and what is being cast */
 import { iconUrl, skillIconUrl, skills, UNKNOWN_SKILL_ICON } from "../data/index.ts";
 import { LifeState, Slot, type Actor, type Cast, type SkillBar } from "../replay/model.ts";
-import { mantraOf } from "../replay/build/skill-bar.ts";
+import { mantraOf, weaponSwapsOf } from "../replay/build/skill-bar.ts";
 import { buffAt, indexAt, smoothValueAt, valueAt } from "../replay/tracks.ts";
 import { castIndexAt } from "../scene/actors/pose.ts";
 import { BuffRow } from "./buff-row.ts";
@@ -14,6 +14,7 @@ const FLASH = 420;
 /** The next skill of a chain is shown for this long. */
 const CHAIN_DURATION = 1400;
 const WEAPON_SETS: Record<number, string> = { 0: "I", 1: "II", 4: "I", 5: "II" };
+const SWAP_ICON = "w/c/ce/Weapon_Swap_Button.png";
 
 class SlotView {
   readonly root: HTMLElement;
@@ -36,12 +37,24 @@ class SlotView {
       root.classList.toggle("empty", isBlank);
       setIcon(this.image, isBlank ? "" : skillIconUrl(skill));
     }
-    root.classList.toggle("on-cooldown", remaining > 0);
-    if (remaining > 0) setStyle(root, "--cooldown", cooldown.toFixed(3));
-    setText(this.seconds, remaining <= 0 ? "" : remaining > 3000 ? String(Math.ceil(remaining / 1000)) : (remaining / 1000).toFixed(1));
+    this.recharge(remaining, cooldown);
     root.classList.toggle("active", progress !== undefined);
     if (progress !== undefined) setStyle(root, "--progress", progress.toFixed(3));
     root.classList.toggle("flash", isFlashing);
+  }
+
+  /** The remaining milliseconds, and the part of the cooldown that they are */
+  recharge(remaining: number, cooldown: number): void {
+    this.root.classList.toggle("on-cooldown", remaining > 0);
+    if (remaining > 0) setStyle(this.root, "--cooldown", cooldown.toFixed(3));
+    setText(this.seconds, remaining <= 0 ? "" : remaining > 3000 ? String(Math.ceil(remaining / 1000)) : (remaining / 1000).toFixed(1));
+  }
+
+  /** For what is not a skill */
+  picture(url: string, title: string): this {
+    setIcon(this.image, url);
+    this.root.title = title;
+    return this;
   }
 }
 
@@ -84,6 +97,8 @@ export class SkillBarView {
   private readonly special = element(".slot.special", this.specialIcon, element("span.key", "-"));
   private readonly weaponSet = element("span.set");
   private readonly weapons = element("span.weapons");
+  private readonly swap = new SlotView("").picture(iconUrl(SWAP_ICON), "Weapon swap");
+  private swaps: ReturnType<typeof weaponSwapsOf>;
   private readonly liquid = element(".liquid");
   private readonly barrier = element(".barrier");
   private readonly healthText = element("span.health");
@@ -110,7 +125,7 @@ export class SkillBarView {
       this.professionRow,
       element(
         ".main-skills",
-        element(".weapon-swap", this.weaponSet, this.weapons),
+        element(".weapon-swap", element(".held", this.weaponSet, this.weapons), this.swap.root),
         element(".skills", ...views(Slot.Weapon, Slot.Heal)),
         orb,
         element(".skills", ...views(Slot.Heal, Slot.Profession)),
@@ -127,6 +142,8 @@ export class SkillBarView {
     this.boons.setActor(actor);
     this.others.setActor(actor);
     this.strip.setActor(this.actor);
+    this.swaps = weaponSwapsOf(this.actor);
+    this.swap.root.hidden = !this.swaps;
     this.professionRow.dataset.profession = this.actor.profession;
   }
 
@@ -138,6 +155,7 @@ export class SkillBarView {
     this.updateSlots(actor.skillBar, time, active, isDown);
     this.updateHealth(actor, time);
     this.updateSpecial(actor, time);
+    this.updateSwap(time);
     this.updateCast(active, time);
     this.boons.update(time);
     this.others.update(time);
@@ -194,6 +212,14 @@ export class SkillBarView {
     setIcon(this.specialIcon, iconUrl(key.icon) || UNKNOWN_SKILL_ICON);
     this.special.title = key.name;
     this.special.classList.toggle("flash", key.skill !== 0 && casts.some((cast) => cast.skill === key.skill && time >= cast.start && time < cast.start + FLASH));
+  }
+
+  private updateSwap(time: number): void {
+    if (!this.swaps) return;
+    const { times, cooldown } = this.swaps;
+    const last = times[indexAt(times, time)];
+    const remaining = last === undefined ? 0 : Math.max(0, last + cooldown - time);
+    this.swap.recharge(remaining, remaining / cooldown);
   }
 
   private updateHealth(actor: Actor, time: number): void {

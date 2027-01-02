@@ -101,6 +101,26 @@ for (const [id, skill] of Object.entries(skills)) {
   for (const profession of skill.professions ?? []) byName.set(`${profession} ${skill.name}`, byName.get(`${profession} ${skill.name}`) ?? Number(id));
 }
 
+/** Professions and specializations that cannot swap weapons */
+const WITHOUT_SWAP = ["Elementalist", "Engineer", "Bladesworn"];
+
+/**
+ * When somebody changed between their two weapon sets on land or in water, and how long that takes to recharge, in milliseconds.
+ * Alacrity does not shorten it. Kits and shrouds are no swap. Undefined for those who cannot swap.
+ */
+export function weaponSwapsOf({ profession, spec, weaponSet: { times, values } }: { profession: string; spec: string; weaponSet: StepTrack }): { times: number[]; cooldown: number } | undefined {
+  if (WITHOUT_SWAP.includes(profession) || WITHOUT_SWAP.includes(spec)) return undefined;
+  const swaps: number[] = [];
+  let held: number | undefined;
+  values.forEach((set, index) => {
+    if (set === KIT_SET || set === TRANSFORM_SET) return;
+    /* 0 and 1 are the sets in water, 4 and 5 those on land */
+    if (held !== undefined && set !== held && set >> 2 === held >> 2) swaps.push(times[index]);
+    held = set;
+  });
+  return { times: swaps, cooldown: profession === "Warrior" ? 5000 : 10_000 };
+}
+
 /** The mantra that was prepared for this skill, or for itself. Only those of Mesmers have charges in the data. */
 export function mantraOf(skill: number): { base: number; charged: number; charges: number } | undefined {
   const base = flippedFrom.get(skill) ?? skill;

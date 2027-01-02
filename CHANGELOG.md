@@ -45,6 +45,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Skill bar:** a weapon swap button with its cooldown, next to the weapon skills.
 - **Dhuum:** his scythe is smaller, and he sweeps with it for Scythe Swing.
 - **Decima:** the spikes of Foreshock are much smaller.
 - **Dhuum:** the ring of the bomb explosion is larger.
