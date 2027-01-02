@@ -1,6 +1,7 @@
 /* Stronghold of the Faithful: Keep Construct */
 import type { Actor, Fixture } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
+import { playersOf } from "./casts.ts";
 import { area, isNear, placeFixtures, timesWith, type Place } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
@@ -48,6 +49,8 @@ const XERAS_FURY = 35103;
 const FURY_RADIUS = 550;
 const TOWER_DROP = 35086;
 const DROP_RADIUS = 400;
+/** He jumps to where one player stands as the cast starts, and a purple connection goes to that player. */
+const DROP_LINK = { reach: 30, color: "#b04cff", width: 22 };
 
 /** Beams all around the construct that turn by an eighth in each second, and how many there are at the same time */
 const BLADES: Record<number, number> = { 35064: 1, 35137: 2, 34971: 3 };
@@ -129,6 +132,12 @@ function addAttacks({ replay }: EncounterContext, boss: Actor): void {
   for (const { skill, start, end } of boss.casts) {
     if (skill === TOWER_DROP && positionAt(boss.path, end, place)) {
       replay.shapes.push(area({ size: [DROP_RADIUS], start, end: end - 1000, color: "#ff9a2e", opacity: 0.4, isGrowing: true, point: [place.x, place.y, place.z] }));
+      const at = { x: 0, y: 0, z: 0 };
+      /* the group often stands together, so the nearest one */
+      const [target] = playersOf(replay)
+        .flatMap((player) => (positionAt(player.path, start, at) ? [{ id: player.id, away: Math.hypot(at.x - place.x, at.y - place.y) }] : []))
+        .sort((a, b) => a.away - b.away);
+      if (target && target.away < DROP_LINK.reach) replay.links.push({ kind: "beam", from: boss.id, to: target.id, start, end: end - 1000, color: DROP_LINK.color, width: DROP_LINK.width });
     }
     const beams = BLADES[skill] ?? 0;
     if (beams === 0) continue;
