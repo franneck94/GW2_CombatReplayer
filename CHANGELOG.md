@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
 - **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
 - **Downed players:** no star of "cannot act" above them any more.
+- Dagda's face is broad and flat with a single brow, and her crest is lower.
 - Gorseval's walls of spirits are round instead of eight flat sheets.
 - The bloodstone shards on Xera's towers are red clumps with a tall magenta spike of light, as in the game.
 - Samarog's shock wave runs over the ground as a wave instead of a faint ring.

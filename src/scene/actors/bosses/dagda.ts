@@ -2,7 +2,6 @@
 import { ball, box, join, mirror, plate, ring, rod, shard, tube, turned } from "../../figure/geometry.ts";
 import type { Costume } from "../look.ts";
 import { around, both } from "../sculpture.ts";
-import { face } from "./clothes.ts";
 import { aroundArm, aroundLeg, edge, frame, laid, line, near, own, owns, ribbon, shell, shoe, skin, standing, star, wrap, type Place } from "./shapes.ts";
 
 const SKIN = 0x6fb4dc;
@@ -46,18 +45,26 @@ export const DAGDA: Costume = {
   upright: 0.4, openHands: 0.75,
   dyes: [[/thigh/, LEGGINGS], [/shin|foot|toe/, CLOTH], [/spine00[12]|spine$|hips/, CLOTH]],
   parts: [
-    /* a broad face with a heavy brow, and hair only along the middle */
-    ...face({ skin: SKIN, iris: 0x6a4a8c, lips: 0x4a7fa4, brows: 0x0f0e14 }),
+    /* a broad flat face: small eyes under one heavy brow, a wide nose and mouth, and hair only along the middle */
     own("head", SKIN, () => join(
-      ball(0.066, 3).scale(1.04, 0.8, 0.95).translate(0, 1.626, 0.026),
-      ball(0.0175, 2).scale(1.15, 0.85, 0.9).translate(0, 1.669, 0.123), ...both((side) => ball(0.011, 2).translate(side * 0.0165, 1.666, 0.116)),
-      ...both((side) => tube([[side * 0.006, 1.722, 0.114], [side * 0.034, 1.727, 0.114], [side * 0.066, 1.722, 0.094]], [0.008, 0.0095, 0.005], 7)), ...both((side) => ball(0.026, 2).scale(0.4, 1.1, 0.75).translate(side * 0.094, 1.69, -0.004)),
+      ball(0.066, 3).scale(1.25, 0.82, 0.96).translate(0, 1.628, 0.024),
+      tube([[0, 1.708, 0.11], [0, 1.682, 0.115], [0, 1.668, 0.118]], [0.007, 0.012, 0.015], 7), ball(0.017, 3).scale(1.55, 0.7, 0.6).translate(0, 1.665, 0.113),
+      ...both((side) => ball(0.026, 2).scale(0.4, 1.1, 0.75).translate(side * 0.094, 1.69, -0.004)),
     )),
-    own("head", 0x0f0e14, () => join(...both((side) => tube([[side * 0.01, 1.721, 0.1235], [side * 0.034, 1.735, 0.1245], [side * 0.066, 1.733, 0.101]], [0.0045, 0.0055, 0.0015], 6)))),
+    own("head", 0xb8b4b8, () => join(...both((side) => ball(0.009, 2).scale(1.5, 0.55, 0.5).translate(side * 0.034, 1.699, 0.111)))),
+    own("head", 0x3a2a44, () => join(...both((side) => ball(0.0048, 2).scale(1, 1, 0.5).translate(side * 0.034, 1.699, 0.115)))),
+    own("head", 0x0f0e14, () => join(...both((side) => join(
+      tube([[side * 0.018, 1.702, 0.115], [side * 0.034, 1.7055, 0.117], [side * 0.05, 1.702, 0.11]], [0.0012, 0.0018, 0.001], 4),
+      tube([[side * 0.01, 1.729, 0.121], [side * 0.036, 1.735, 0.123], [side * 0.066, 1.73, 0.101]], [0.004, 0.0052, 0.0018], 6),
+    )))),
+    own("head", 0x4a7fa4, () => join(
+      tube([[-0.033, 1.634, 0.108], [-0.014, 1.638, 0.12], [0, 1.6365, 0.122], [0.014, 1.638, 0.12], [0.033, 1.634, 0.108]], [0.0014, 0.0036, 0.0034, 0.0036, 0.0014], 5),
+      tube([[-0.024, 1.63, 0.11], [0, 1.626, 0.119], [0.024, 1.63, 0.11]], [0.0016, 0.0044, 0.0016], 5),
+    )),
     own("head", 0x35627e, () => skin(SHAVED, { columns: 40, rows: 12 })),
     own("head", 0x0f0e14, () => join(
-      tube([[0, 1.805, 0.1], [0, 1.858, 0.098], [0, 1.878, 0.045], [0, 1.866, -0.03], [0, 1.815, -0.095], [0, 1.735, -0.122], [0, 1.655, -0.11]], [0.026, 0.042, 0.047, 0.044, 0.036, 0.026, 0.004], 12),
-      ...[-1, 0, 1].flatMap((side) => [0, 1].map((row) => tube([[side * 0.024, 1.812, 0.112], [side * 0.036, 1.872 + row * 0.006, 0.112 - row * 0.02], [side * 0.02, 1.915 - row * 0.004, 0.06 - row * 0.03], [side * 0.026, 1.9 - row * 0.012, -0.02 - row * 0.02], [side * 0.018, 1.82, -0.115]], [0.005, 0.012, 0.012, 0.01, 0.003], 7))),
+      tube([[0, 1.805, 0.1], [0, 1.838, 0.096], [0, 1.855, 0.045], [0, 1.846, -0.03], [0, 1.806, -0.095], [0, 1.732, -0.12], [0, 1.655, -0.11]], [0.018, 0.028, 0.033, 0.032, 0.028, 0.022, 0.004], 12),
+      ...[-1, 0, 1].flatMap((side) => [0, 1].map((row) => tube([[side * 0.016, 1.808, 0.108], [side * 0.026, 1.85 + row * 0.005, 0.105 - row * 0.02], [side * 0.014, 1.884 - row * 0.004, 0.056 - row * 0.03], [side * 0.019, 1.871 - row * 0.01, -0.02 - row * 0.02], [side * 0.013, 1.81, -0.11]], [0.004, 0.009, 0.009, 0.008, 0.003], 7))),
     )),
 
     /* the bodice, gathered at a sun */
