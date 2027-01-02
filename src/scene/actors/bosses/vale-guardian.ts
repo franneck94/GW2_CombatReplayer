@@ -1,7 +1,7 @@
 /* The Vale Guardian, the three guardians that it splits into, and the seekers that fly around it */
 import { ball, join, ring, plate, tinted, tube, turned, type Gradient } from "../../figure/geometry.ts";
 import { glowing, painted, smooth, starry } from "../creature.ts";
-import { both, floating, nodding, Sculpture, stepping, striking, waving, type Limb } from "../sculpture.ts";
+import { both, floating, nodding, Sculpture, stepping, striking, waving, type Limb, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
 import { vein } from "./traced.ts";
 
@@ -11,6 +11,32 @@ const thorn = (side: number, points: [number, number][]) => plate(points.map(([x
 const TORSO: [number, number][] = [[0.02, 0.9], [0.11, 0.94], [0.155, 1.02], [0.15, 1.1], [0.118, 1.22], [0.122, 1.32], [0.158, 1.44], [0.185, 1.54], [0.15, 1.62], [0.055, 1.68]];
 /** From the hips to the neck */
 const CLOUDS: Gradient = [[0, 0x6ac0dc], [0.22, 0x2a6a9c], [0.45, 0x14406a], [0.66, 0x14685e], [0.84, 0x4aa8c4], [1, 0x8ad8ec]];
+
+/** Magic Storm. It raises both arms and throws them down as the storm breaks loose, this many seconds after it started, as in the logs. */
+const STORM = { skill: 31419, lands: 4.9 };
+/** It draws its right arm back and drives it forward, and the hit lands after this. */
+const PUNCH = { skill: 31442, lands: 0.6 };
+
+const limit = (value: number) => Math.min(1, Math.max(0, value));
+
+function guarding(side: 1 | -1): Motion {
+  const usual = striking(side, 1.5);
+  return (part, moment) => {
+    const { action } = moment.pose;
+    const since = action?.since ?? 0;
+    if (action?.skill === STORM.skill) {
+      const raised = limit(since / 1.2) * (1 - limit((since - STORM.lands + 0.25) / 0.25));
+      part.rotation.x = -raised * 2.5;
+      /* out to the sides, and it trembles with the power that it gathers */
+      part.rotation.z = side * raised * (0.6 + Math.sin(moment.time * 23) * 0.04);
+    } else if (action?.skill === PUNCH.skill && side < 0) {
+      const drawn = limit(since / 0.4) * (1 - limit((since - PUNCH.lands + 0.2) / 0.2));
+      const driven = limit((since - PUNCH.lands + 0.2) / 0.2) * (1 - limit((since - PUNCH.lands - 0.3) / 0.5));
+      part.rotation.x = drawn * 0.7 - driven * 1.7;
+      part.rotation.z = 0;
+    } else usual(part, moment);
+  };
+}
 
 /** A part of the body with lightning under its skin, at some sides of it */
 const charged = (places: Point[], radii: number[], sides: number, angles: number[], seed: number) => ({
@@ -25,7 +51,7 @@ const spirit = (skin: () => ReturnType<typeof smooth>, veins: () => ReturnType<t
     const upper = charged([[-side * 0.03, 0.02, 0], [side * 0.055, -0.03, 0], [side * 0.12, -0.17, -0.01], [side * 0.18, -0.29, 0]], [0.066, 0.07, 0.05, 0.043], 10, [side * 0.5], 3 + side);
     const lower = charged([[0, 0.02, 0], [side * 0.045, -0.12, 0.025], [side * 0.092, -0.285, 0.056]], [0.042, 0.046, 0.024], 10, [side * 0.2, side * 1.5], 9 + side);
     return {
-    at: [side * 0.19, 1.57, -0.01], motion: striking(side, 1.5),
+    at: [side * 0.19, 1.57, -0.01], motion: guarding(side),
     shapes: [[
       body,
       upper.flesh,
