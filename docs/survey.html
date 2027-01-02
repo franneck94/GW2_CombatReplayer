@@ -52,7 +52,7 @@ const GROUPS = {
   "Fractals": [["MAMA", C], ["Siax", C], ["Ensolyss", C], ["Skorvald", C], ["Artsariiv", C], ["Arkk", C], ["Ai", C], ["Kanaxai", C],
     ["Cerus and Deimos (Lonely Tower)", C], ["Eparch", C], ["Whispering Shadow", C], ["Eternal Tyrant", C]],
 };
-const ASPECTS = ["Boss model", "Arena", "Animations", "Mechanics", "Overall"];
+const ASPECTS = ["Boss model", "Arena", "Animations", "Mechanics", "Timeline", "Overall"];
 const KEY = "replayer-boss-feedback";
 
 let saved = {};
@@ -102,7 +102,8 @@ for (const [group, list] of Object.entries(GROUPS)) {
       const rating = make("select", {}, make("option", { value: "" }, "–"));
       for (let score = 1; score <= 10; score++) rating.append(make("option", { value: score }, String(score)));
       return make("div", { className: aspect === "Overall" ? "row overall" : "row" }, make("span", {}, aspect),
-        field(rating, boss, mode, aspect, "rating", mark),
+        /* the timeline only has findings */
+        aspect === "Timeline" ? make("span", {}) : field(rating, boss, mode, aspect, "rating", mark),
         field(make("textarea", { rows: 1, placeholder: "Findings" }), boss, mode, aspect, "text", mark));
     })));
     mark();
