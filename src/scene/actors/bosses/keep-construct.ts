@@ -18,6 +18,7 @@ const resting: Motion = (part) => {
   part.rotation.set(0, 0, 0);
 };
 const TOWER_DROP = 35086;
+const [SWIPE, BACKHAND] = [35047, 35142];
 /** How high he jumps for it, in meters before his size */
 const TOWER_DROP_JUMP = 2.4;
 /** Phantasmal Blades, with the angle of the first blade. Three of them start behind him, as encounters/stronghold.ts draws them. */
@@ -33,7 +34,8 @@ function turned(first: number, since: number): number {
 
 /** The times are those of the logs, in seconds since the cast started. */
 function posed({ pose: { action } }: Moment) {
-  const pose = { raise: 0, slam: 0, air: 0, down: 0, lean: 0, spread: 0, blades: 0, turn: 0 };
+  /* reach and cross turn the right arm back or ahead and to his left, counter lifts the left one. The arm rests spread out, so cross is needed to hang it down. */
+  const pose = { raise: 0, slam: 0, air: 0, down: 0, lean: 0, spread: 0, blades: 0, turn: 0, reach: 0, cross: 0, counter: 0 };
   const since = action?.since ?? 0;
   if (!since) return pose;
   /* to 0 before the cast ends, so that one that ends early leaves no jump */
@@ -49,6 +51,20 @@ function posed({ pose: { action } }: Moment) {
     pose.lean = (crouch * 0.15 + impact * 0.4) * share;
     pose.spread = impact * 0.18 * share;
   }
+  /* both after the game's animations, which have his right arm strike. It hits after 0.4 seconds, and after 1.15 with the backhand. */
+  if (action!.skill === SWIPE) {
+    const back = rise(0, 0.3, since), through = rise(0.3, 0.6, since), held = (1 - rise(0.9, 1.4, since)) * share;
+    pose.reach = mix(back * 0.9, -1.5, through) * held;
+    pose.cross = mix(back * 0.3, 1.2, through) * held;
+    pose.counter = rise(0.1, 0.5, since) * held;
+  }
+  if (action!.skill === BACKHAND) {
+    const across = rise(0, 0.8, since), fling = rise(0.9, 1.15, since), held = (1 - rise(1.6, 2.5, since)) * share;
+    pose.reach = mix(across * -1.3, 1.3, fling) * held;
+    pose.cross = mix(across * 1.2, 0.5, fling) * held;
+    pose.counter = fling * held;
+    pose.lean = -0.35 * fling * held;
+  }
   const first = BLADE_START[action!.skill ?? 0];
   if (first !== undefined) {
     pose.blades = rise(0, 1.8, since) * (1 - rise(10.3, 11.8, since)) * share;
@@ -62,12 +78,13 @@ function posed({ pose: { action } }: Moment) {
 /** A pose of a skill on top of what a part does anyway, without the strike that every skill has otherwise */
 const during = (motion: Motion, extra: (part: Group, pose: ReturnType<typeof posed>) => void): Motion => (part, moment) => {
   const skill = moment.pose.action?.skill ?? 0;
-  motion(part, skill === TOWER_DROP || skill in BLADE_START ? { ...moment, strike: 0 } : moment);
+  motion(part, skill === TOWER_DROP || skill === SWIPE || skill === BACKHAND || skill in BLADE_START ? { ...moment, strike: 0 } : moment);
   extra(part, posed(moment));
 };
-const reaching = (side: 1 | -1, motion: Motion): Motion => during(motion, (part, { raise, slam, down, blades }) => {
-  part.rotation.x -= raise * (2.7 - slam * 2);
-  part.rotation.z += side * (raise * 0.3 + blades * 1.3);
+const reaching = (side: 1 | -1, motion: Motion): Motion => during(motion, (part, { raise, slam, down, blades, reach, cross, counter }) => {
+  const lifted = side > 0 ? counter : 0;
+  part.rotation.x += (side < 0 ? reach : lifted * 0.4) - raise * (2.7 - slam * 2);
+  part.rotation.z += side * (raise * 0.3 + blades * 1.3 + lifted * 1.6) + (side < 0 ? cross : 0);
   part.position.y += blades * 0.12 - down;
 });
 const drifting = (side: 1 | -1, motion: Motion): Motion => during(motion, (part, { spread }) => void (part.position.x = side * spread));
