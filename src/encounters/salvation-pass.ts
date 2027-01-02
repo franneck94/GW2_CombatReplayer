@@ -1,6 +1,6 @@
 /* Salvation Pass: Slothasor and Matthias */
 import type { Events } from "../replay/build/events.ts";
-import type { Actor, Cast, GroundShape, Missile, Replay } from "../replay/model.ts";
+import type { Actor, Cast, GroundShape, OrbLook, Missile, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAhead, areaAt, castsOf, markTank, npcsOf, playersOf } from "./casts.ts";
 import { area, findGadgets, placeFixtures, timesIn, timesWith, toFixture, type Place, type TimeSpan } from "./tools.ts";
@@ -23,6 +23,8 @@ const SPIT = { radius: 360, duration: 1000, pause: 500 };
 /** A breath of flames out of his mouth. It leaves nothing on the ground. */
 const HALITOSIS = { skill: 34516, warning: 1000, duration: 3000, length: 600, angle: 60, mouth: 110 };
 const SPORE_RELEASE = 34482;
+/* the spores that fly out with it */
+const SPORE: OrbLook = { style: "ball", color: "#ff8a2e", radius: 28 };
 const VOLATILE_POISON = 34387;
 const SLUBLING = 34362;
 const FIXATED = 34508;
@@ -121,17 +123,16 @@ export const slothasor: EncounterModule = {
     replay.fixtures.push(...mushrooms.map((mushroom) => toFixture("mushroom", mushroom)), ...shrooms);
     for (const actor of replay.actors) if (actor.kind === "gadget" && actor.maxHealth === MUSHROOM_HEALTH) actor.look = "hidden";
     for (const { history: { states }, point } of mushrooms) {
-      const look = { size: [SPIT.radius], color: "#b8923a", opacity: 0.02, point };
-      const eaten = timesIn(states, (name) => name === "demolish", end);
-      const starts = [0, ...eaten.map((span) => span.end)];
-      starts.forEach((start, index) => shapes.push(area({ ...look, start, end: eaten[index]?.start ?? end, isOutline: true })));
+      const look = { size: [SPIT.radius], color: "#d8e84a", opacity: 0.3, point };
       const spits = states.times.filter((_, index) => states.names[index] === "launch").map((start) => ({ start, end: start + SPIT.duration }));
-      for (const span of merge(spits, SPIT.pause)) shapes.push(area({ ...look, ...span, color: "#d8e84a", opacity: 0.3 }));
+      /* only while it spits, as one ring around each of them all fight hides the floor */
+      for (const span of merge(spits, SPIT.pause)) shapes.push(area({ ...look, ...span }));
     }
     for (const { states, path: { points: [x, y, z] } } of shrooms) {
       for (const span of timesIn(states, (name) => name === "on", end)) shapes.push(area({ ...span, size: [IMBUED_RADIUS], color: "#8f9bff", opacity: 0.45, point: [x, y, z] }));
     }
     const boss = npcsOf(replay, SLOTHASOR);
+    for (const missile of replay.missiles) if (missile.skill === SPORE_RELEASE) missile.look = SPORE;
     for (const { actor, cast } of castsOf(boss, HALITOSIS.skill)) {
       shapes.push(areaAhead(actor, cast, 0, HALITOSIS.warning, { kind: "pie", size: [HALITOSIS.length, HALITOSIS.angle], color: "#ff8a1e", opacity: 0.3, isGrowing: true }));
       addBreath(replay, actor, cast);
