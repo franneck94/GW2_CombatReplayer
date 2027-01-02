@@ -16,6 +16,7 @@
   .scroll { overflow-x: auto; }
   .button { display: inline-block; margin: 0 8px 8px 0; padding: 10px 18px; border-radius: 6px; background: #2c5d8f; color: #fff; text-decoration: none; }
   .button:hover, .button:focus-visible { background: #3a74b0; }
+  kbd, code { border-radius: 4px; background: #25282d; border: 1px solid #3b3f46; padding: 1px 5px; }
 </style>
 </head>
 <body>
@@ -58,8 +59,20 @@ The files are not signed, so Windows may warn about an unknown publisher: click 
   <li>Start the app. It lists the logs in <code>Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs</code>; the folder can be changed on the start page.</li>
   <li>Click a log to watch it. You can also drop a <code>.zevtc</code> file onto the page, or paste a Wingman or dps.report link into the search.</li>
 </ol>
-<p>In a replay: <code>Space</code> plays and pauses, <code>←</code> <code>→</code> jump, <code>↑</code> <code>↓</code> change the speed,
-<code>V</code> switches the view, <code>1</code> to <code>0</code> watch a player, <code>H</code> hides the interface, <code>F</code> is full screen.</p>
+<p>The app can open <code>.zevtc</code>, <code>.evtc</code> and Elite Insights <code>.json</code> files. Reports from Wingman and dps.report
+contain less information than local logs, so skill details and some ground mechanics may be missing.</p>
+
+<h3>Replay controls</h3>
+<p><kbd>Space</kbd> plays or pauses, <kbd>←</kbd>/<kbd>→</kbd> move by 5 seconds, <kbd>↑</kbd>/<kbd>↓</kbd> change speed,
+<kbd>1</kbd>–<kbd>0</kbd> follow a player, <kbd>V</kbd> changes the camera view, <kbd>H</kbd> hides the interface and
+<kbd>F</kbd> enters full screen. Drag to turn the camera and use the mouse wheel to zoom.</p>
+<p>The timeline shows phases and deaths and may mark mechanic events. The damage meter shows damage and can switch to CC,
+boons or buff uptimes.</p>
+
+<h3>Uploads</h3>
+<p>The upload button next to a local log sends it to <a href="https://dps.report">dps.report</a>. Anyone with the resulting link
+can see the names in the log. <b>Send to Wingman</b> also passes the link to
+<a href="https://gw2wingman.nevermindcreations.de">Wingman</a>. Nothing is uploaded unless you choose this button.</p>
 
 <h2>Screenshots</h2>
 <h3>Your logs</h3>
