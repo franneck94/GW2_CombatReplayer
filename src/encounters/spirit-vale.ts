@@ -77,6 +77,8 @@ const FLAME_BLASTS = [31761, 31664];
 const FLAK = { name: "SabethaFlakShot", radius: 100, fire: 78, duration: 25_000 };
 const CANNON_SHIELD = "SabethaCannonBarrier";
 const CANNON_SHIELD_RADIUS = 170;
+/** The shells that she shoots ahead of her, which set the planks on fire where they land */
+const FLAK_SHOT = { skill: 31544, look: { style: "ball", color: "#ffb04a", radius: 26 } } as const;
 
 /** Where and when one of the green circles explodes */
 export function greensOfGuardian({ events, guidOf }: EncounterContext): { x: number; y: number; radius: number; end: number }[] {
@@ -234,6 +236,7 @@ export const sabetha: EncounterModule = {
     for (const { actor, cast } of castsOf(npcsOf(replay, KARDE, ARSONIST), ...FLAME_BLASTS)) {
       replay.shapes.push(areaAhead(actor, cast, 0, Math.min(5000, cast.end - cast.start), { kind: "pie", size: [600, 60], color: "#ff8a1e", opacity: 0.6, style: "fire" }));
     }
+    for (const missile of replay.missiles) if (missile.skill === FLAK_SHOT.skill) missile.look = FLAK_SHOT.look;
     const [shield, flak] = [guidOf(CANNON_SHIELD), guidOf(FLAK.name)];
     for (const effect of events.effects) {
       if (effect.guid === flak) {
