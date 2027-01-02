@@ -28,6 +28,45 @@ boons and damage.</p>
 <p>The installer starts quickly. The portable version needs no installation, but takes some seconds at every start.
 The files are not signed, so Windows may warn about an unknown publisher: click <b>More info</b>, then <b>Run anyway</b>.</p>
 
+<p id="downloads" hidden></p>
+
+<h2>Features</h2>
+<ul>
+  <li>3D replay from the view of any player, a broadcast camera, a free camera or a map</li>
+  <li>Damage, CC, boons, uptimes and mechanics up to the moment of the replay</li>
+  <li>Bosses with models of their own, their arenas and the areas of their mechanics</li>
+  <li>A list of your logs with mode, length, result and personal bests</li>
+  <li>Your best, median and slowest kill of each boss</li>
+  <li>Players, guilds and statistics over all your logs, and a comparison of two logs</li>
+  <li>Flames: who did what wrong or well (only with access to its private rules)</li>
+  <li>Links from Wingman and dps.report, and uploads to them</li>
+</ul>
+
+<h2>How to use it</h2>
+<ol>
+  <li>Record logs with <a href="https://www.deltaconnected.com/arcdps/">arcdps</a>.</li>
+  <li>Start the app. It lists the logs in <code>Documents\Guild Wars 2\addons\arcdps\arcdps.cbtlogs</code>; the folder can be changed on the start page.</li>
+  <li>Click a log to watch it. You can also drop a <code>.zevtc</code> file onto the page, or paste a Wingman or dps.report link into the search.</li>
+</ol>
+<p>In a replay: <code>Space</code> plays and pauses, <code>←</code> <code>→</code> jump, <code>↑</code> <code>↓</code> change the speed,
+<code>V</code> switches the view, <code>1</code> to <code>0</code> watch a player, <code>H</code> hides the interface, <code>F</code> is full screen.</p>
+
+<h2>Screenshots</h2>
+<h3>Your logs</h3>
+<img src="screenshots/start.png" alt="The start page with the bosses, the search and the list of logs" loading="lazy">
+<h3>A boss</h3>
+<img src="screenshots/boss.png" alt="The page of Deimos with its facts, the durations of the kills, the success rate and the professions" loading="lazy">
+<h3>Statistics</h3>
+<img src="screenshots/statistics.png" alt="The statistics of the encounters as a sortable table" loading="lazy">
+<h3>Boons and uptimes</h3>
+<img src="screenshots/boons.png" alt="The Boons view, with the Quickness and Alacrity given to each subgroup" loading="lazy">
+<img src="screenshots/uptimes.png" alt="The Uptimes view" loading="lazy">
+
+<h2>Privacy</h2>
+<p>Logs are read on your computer. They are only uploaded if you click the upload button next to one, which sends it to
+dps.report; everybody with the link then sees the names of all players. The app loads icons and map pictures from the internet.
+Turn on <b>Hide names of others</b> in the settings before you share your screen.</p>
+
 <h2>Boss feedback</h2>
 <p>Rate the bosses you know. Fill in the survey, then send back the file it gives you.</p>
 <p>
@@ -36,5 +75,20 @@ The files are not signed, so Windows may warn about an unknown publisher: click 
 </p>
 
 <p><a href="https://github.com/franneck94/GW2_CombatReplayer">Source code and full description on GitHub</a></p>
+<p><small>MIT license. Guild Wars 2 belongs to ArenaNet and NCSOFT, this project has no connection to them.</small></p>
+<script>
+// GitHub counts the downloads of each release file; without an answer the line stays hidden
+fetch("https://api.github.com/repos/franneck94/GW2_CombatReplayer/releases?per_page=100")
+  .then((response) => response.ok ? response.json() : Promise.reject(response.status))
+  .then((releases) => {
+    const total = releases.flatMap((release) => release.assets)
+      .filter((asset) => asset.name.endsWith(".exe"))
+      .reduce((sum, asset) => sum + asset.download_count, 0);
+    const line = document.getElementById("downloads");
+    line.textContent = `Downloaded ${total.toLocaleString("en")} times`;
+    line.hidden = false;
+  })
+  .catch(() => {});
+</script>
 </body>
 </html>
