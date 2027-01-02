@@ -202,7 +202,7 @@ export class StatisticsView {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
-    return element(".statistics-export", button, element("span.note", "Includes account names. The file stays on your computer unless you share it."));
+    return element(".statistics-export", button, element("span.note", "Includes account names. The local app also updates the default arcdps log folder automatically; the file stays on your computer unless you share it."));
   }
 
   /** A bar for the logs of each balance patch, the kills below the failures */

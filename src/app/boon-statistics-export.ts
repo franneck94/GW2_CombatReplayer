@@ -22,7 +22,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isMetric(value: unknown): value is BoonStatisticsMetric {
-  if (!isRecord(value) || !Number.isSafeInteger(value.logs) || (value.logs as number) < 0) return false;
+  if (!isRecord(value) || typeof value.logs !== "number" || !Number.isSafeInteger(value.logs) || value.logs < 0) return false;
   const uptime = value.uptime;
   return uptime === null || (typeof uptime === "number" && Number.isFinite(uptime) && uptime >= 0 && uptime <= 1 && value.logs > 0);
 }

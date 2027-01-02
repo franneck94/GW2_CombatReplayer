@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { localLogs } from "../server/local-logs.ts";
+import { BOON_STATISTICS_FILE, localLogs } from "../server/local-logs.ts";
 
 type Handler = (request: IncomingMessage, response: ServerResponse) => void;
 
@@ -47,6 +47,19 @@ function send(method: string, path: string, headers: Record<string, string> = {}
 
 const get = (path: string, headers?: Record<string, string>) => send("GET", path, headers);
 const choose = (chosen: unknown, headers?: Record<string, string>) => send("PUT", "/", headers, JSON.stringify({ folder: chosen }));
+const boonSnapshot = {
+  schemaVersion: 1,
+  exportedAt: "2026-12-25T00:28:26.000Z",
+  players: [
+    {
+      account: "Example.1234",
+      quicknessDps: { logs: 2, uptime: 0.8 },
+      quicknessHeal: { logs: 0, uptime: null },
+      alacrityDps: { logs: 1, uptime: 0.6 },
+      alacrityHeal: { logs: 0, uptime: null },
+    },
+  ],
+};
 
 describe("the logs of this computer", () => {
   it("are listed", async () => {
@@ -67,6 +80,32 @@ describe("the logs of this computer", () => {
     const paths = ["/notes.txt", "/../other.zevtc", "/..%2Fother.zevtc", "/%E0%A4%A", "/missing.zevtc"];
     const answers = await Promise.all(paths.map((path) => get(path)));
     expect(answers.map((answer) => answer.status)).toEqual([400, 400, 400, 404, 404]);
+  });
+});
+
+describe("the automatic boon statistics export", () => {
+  afterEach(async () => void (await choose("")));
+
+  it("is saved in the default log folder, even when another folder is selected", async () => {
+    await choose(join(folder, "moved"));
+    const { status, text } = await send("PUT", "/boon-statistics", { "Content-Type": "application/json" }, JSON.stringify(boonSnapshot));
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toEqual({ saved: true });
+    expect(JSON.parse(await readFile(join(folder, "logs", BOON_STATISTICS_FILE), "utf8"))).toEqual(boonSnapshot);
+  });
+
+  it("rejects an invalid snapshot without replacing the last valid export", async () => {
+    const valid = await send("PUT", "/boon-statistics", {}, JSON.stringify(boonSnapshot));
+    expect(valid.status).toBe(200);
+    const invalid = { ...boonSnapshot, players: [{ ...boonSnapshot.players[0], quicknessDps: { logs: 1, uptime: 1.2 } }] };
+    expect((await send("PUT", "/boon-statistics", {}, JSON.stringify(invalid))).status).toBe(400);
+    expect((await send("PUT", "/boon-statistics", {}, JSON.stringify({ ...boonSnapshot, exportedAt: "2027-02-30T12:00:00.000Z" }))).status).toBe(400);
+    expect(JSON.parse(await readFile(join(folder, "logs", BOON_STATISTICS_FILE), "utf8"))).toEqual(boonSnapshot);
+  });
+
+  it("cannot be written by another website", async () => {
+    const { status } = await send("PUT", "/boon-statistics", { "sec-fetch-site": "cross-site" }, JSON.stringify(boonSnapshot));
+    expect(status).toBe(403);
   });
 });
 

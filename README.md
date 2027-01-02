@@ -17,7 +17,7 @@ It includes:
 - Screenshots and progress for each boss
 
 Windows may warn about an unknown publisher. Select **More info** and then **Run anyway**.
-On the **Players** page, **Export boon statistics JSON** saves account-keyed Quickness and Alacrity uptimes for import into Squad Notes.
+The local app automatically saves account-keyed Quickness and Alacrity uptimes to `gw2hb_boon_statistics.json` in the default arcdps log folder for Squad Notes. The **Players** page also has **Export boon statistics JSON** for a manual download, including when using the hosted page.
 
 ## Development
 

@@ -2,6 +2,7 @@
  * Lets the page list and open the logs of arcdps on this computer. It runs with "npm run dev" and "npm run preview",
  * and in the desktop app. Without it, for example on a website, logs can still be dropped into the page.
  */
+import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -17,6 +18,8 @@ export const SETTINGS_FILE = "settings.local.json";
 export const BOON_STATISTICS_FILE = "gw2hb_boon_statistics.json";
 const MAX_REQUEST_SIZE = 16 * 1024 * 1024;
 const LOG_FILE = /\.z?evtc$/;
+
+class RequestTooLargeError extends Error {}
 /** A folder that arcdps made for a boss, like "Deimos (17154)" */
 const BOSS_FOLDER = /(?:^|\/)[^/]+\(\d+\)\//;
 /** So many files are opened at once, as there can be thousands and the system has a limit */
@@ -165,7 +168,7 @@ async function writeBoonStatistics(data: unknown, setting: FolderSetting): Promi
     return { status: 413, data: { error: "The boon statistics export is larger than 16 MB." } };
 
   const file = join(resolve(setting.defaultFolder), BOON_STATISTICS_FILE);
-  const temporary = `${file}.tmp`;
+  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await mkdir(setting.defaultFolder, { recursive: true });
     await writeFile(temporary, contents, "utf8");
@@ -178,12 +181,16 @@ async function writeBoonStatistics(data: unknown, setting: FolderSetting): Promi
 }
 
 async function readJsonRequest(request: IncomingMessage): Promise<unknown> {
+  const contentLength = request.headers["content-length"];
+  if (typeof contentLength === "string" && Number(contentLength) > MAX_REQUEST_SIZE)
+    throw new RequestTooLargeError();
+
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const part of request) {
     const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part);
     size += chunk.length;
-    if (size > MAX_REQUEST_SIZE) throw new Error("The request is larger than 16 MB.");
+    if (size > MAX_REQUEST_SIZE) throw new RequestTooLargeError();
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
@@ -244,7 +251,9 @@ export async function answerLogRequest(method: string, encodedPath: string, read
     if (path === "boon-statistics") {
       try {
         return await writeBoonStatistics(await readBody(), setting);
-      } catch {
+      } catch (error) {
+        if (error instanceof RequestTooLargeError)
+          return { status: 413, data: { error: "The boon statistics export is larger than 16 MB." } };
         return { status: 400, data: { error: "The boon statistics export could not be read." } };
       }
     }
