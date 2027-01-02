@@ -57,6 +57,8 @@ function glowOf(fixture: Fixture, time: number): number {
 function poseOf(fixture: Fixture, time: number): { rise: number; light: number } {
   const { name, since } = stateOf(fixture, time);
   switch (name) {
+    case "standing":
+      return { rise: PILLAR, light: 1 };
     case "autoattack":
     case "autoattackgl": {
       /* a shock wave runs through the tiles: the ones that it reaches jump and light up, so that it can be followed */

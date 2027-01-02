@@ -105,7 +105,14 @@ export const adina: EncounterModule = {
 
   adjust({ events, replay, actorOf, guidOf }) {
     const tiles = findGadgets(events, ({ agent, history }) => history.maxHealth === TILE_HEALTH && TILE_SIZES.includes(agent.hitboxWidth));
-    replay.fixtures.push(...tiles.map((tile) => toFixture("tile", tile)));
+    replay.fixtures.push(...tiles.map((tile) => {
+      const { times, names } = tile.history.states;
+      /* The five default cover pillars are standing before their first recorded state. */
+      if (times[0] > 0 && names[0] === "damagea") {
+        return toFixture("tile", tile, { states: { times: [0, ...times], names: ["standing", ...names] } });
+      }
+      return toFixture("tile", tile);
+    }));
     for (const actor of replay.actors.filter((entry) => entry.kind === "gadget")) {
       const [x, y] = [actor.path.points[0] - CENTER[0], actor.path.points[1] - CENTER[1]];
       actor.look = actor.maxHealth === HAND_HEALTH ? (x * y > 0 ? "hand-of-eruption" : "hand-of-erosion") : "hidden";

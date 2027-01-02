@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Fixed
 
+- **Adina:** the five default cover pillars are raised from the start of the fight.
 - **Logs:** a log that could not be read once is tried again after the next start.
 - **Logs:** `npm run dev` and `npm run open` no longer move to another port and read all logs again there. If the replayer already runs, they say that port 5173 is in use.
 - **Guilds:** names that the API refused at first are asked again, instead of staying as a code until the next start.
