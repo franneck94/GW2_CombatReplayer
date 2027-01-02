@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ContentType, StateChange } from "../src/evtc/statechange.ts";
+import { turningWith } from "../src/encounters/cerus.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
+import { facingAt } from "../src/replay/tracks.ts";
 import { LogBuilder, type TestEvent } from "./log-builder.ts";
 
 const [PLAYER, OTHER, BOSS, GLUTTONY] = [1000, 1001, 2000, 2001];
@@ -202,5 +204,12 @@ describe("Cerus, orbs that reach him", () => {
     const shadow = fight(1116).event(...arrival(15_200, 1, OTHER));
     const noEffect = fight(1116).event(...arrival(15_200, 1).slice(2));
     for (const log of [shadow, noEffect]) expect(bursts(buildReplay(log.read()).shapes)).toEqual([]);
+  });
+});
+
+describe("Cerus and his wall", () => {
+  it("turns with it, and faces as before when it is gone", () => {
+    const facing = turningWith({ times: Int32Array.of(0), values: Float32Array.of(1) }, [{ start: 1000, end: 3000, rotation: 1, spin: 0.5 }]);
+    expect([500, 2000, 4000].map((time) => facingAt(facing, time, 0))).toEqual([1, 1.5, 1]);
   });
 });

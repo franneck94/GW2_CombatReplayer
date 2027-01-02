@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
 - **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
 - **Downed players:** no star of "cannot act" above them any more.
+- Cerus turns along with his wall of Envious Gaze.
 - Matthias: red bloodstone crystals rise around the sacrificed player.
 - The Jade Scouts of the Mursaat Overseer look as in the game: floating jade constructs in dark teal with magenta edges, instead of a cluster of crystals.
 - Cairn's Impact is a punch with one hand and then with the other, as in the game, instead of raising both arms twice.

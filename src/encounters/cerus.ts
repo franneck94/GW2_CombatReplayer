@@ -122,8 +122,23 @@ function absenceOf(actor: Actor, splits: number[]): StepTrack {
   return absent.build();
 }
 
+/** While a wall turns: from when, until when, and how */
+type Turn = { start: number; end: number; rotation: number; spin: number };
+
+/** The log keeps where he faced when the cast began, but in the game he turns along with his wall. */
+export function turningWith(facing: StepTrack, turns: Turn[]): StepTrack {
+  const samples = [...facing.times].map((time, index) => [time, facing.values[index]]).filter(([time]) => !turns.some(({ start, end }) => time >= start && time <= end));
+  for (const { start, end, rotation, spin } of turns) {
+    for (let time = start; time < end; time += 250) samples.push([time, rotation + (spin * (time - start)) / 1000]);
+    samples.push([end, facingAt(facing, end, rotation)]);
+  }
+  samples.sort((a, b) => a[0] - b[0]);
+  return { times: Int32Array.from(samples, ([time]) => time), values: Float32Array.from(samples, ([, value]) => value) };
+}
+
 /** A wall from him to the edge that turns around him, and at first a warning where it will be */
 function addWalls(actor: Actor, indicators: RawEffect[], walls: RawEffect[], shapes: GroundShape[], links: Link[]): void {
+  const turns: Turn[] = [];
   for (const cast of actor.casts.filter((entry) => isOneOf(entry, ENVIOUS_GAZE, ENVIOUS_GAZE_EMPOWERED))) {
     const isDuring = ({ time }: RawEffect) => time >= cast.start && time <= cast.start + WALL.warning + 2000;
     const [indicator, wall] = [indicators.find(isDuring), walls.find(isDuring)];
@@ -137,11 +152,13 @@ function addWalls(actor: Actor, indicators: RawEffect[], walls: RawEffect[], sha
       const end = Math.min(start + turn, wall.end, cast.end);
       if (end <= start) continue;
       const spin = (Math.PI * 2) / (turn / 1000);
+      if (turned === 0) turns.push({ start, end, rotation, spin });
       shapes.push(area({ ...look, start, end, color: "#c4121c", opacity: 0.5, rotation, spin }));
       links.push({ kind: "thorns", from: actor.id, to: actor.id, start, end, color: "#f0182c", width: WALL.height, sweep: { length: WALL.length, rotation, spin } });
     }
     if (wall) shapes.push(area({ start: wall.time, end: Math.min(wall.end, wall.time + WALL.puddleTime), size: [WALL.puddle], color: "#d01420", opacity: 0.4, style: "energy", anchor: actor.id }));
   }
+  if (turns.length > 0) actor.facing = turningWith(actor.facing, turns);
 }
 
 function addDrops({ events, replay, guidOf }: EncounterContext): void {
