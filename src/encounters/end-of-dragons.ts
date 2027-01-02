@@ -6,7 +6,7 @@ import type { RawEffect } from "../replay/build/events.ts";
 import type { Actor } from "../replay/model.ts";
 import { facingAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, npcsOf } from "./casts.ts";
-import { area } from "./tools.ts";
+import { area, timesWith } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const WARNING = "#ff8a1e";
@@ -82,11 +82,44 @@ function cone(replay: EncounterContext["replay"], actor: Actor, start: number, h
 
 const MAI_TRIN_ATTACKS = { fusillade: 65749, sideFusillade: 66089 };
 
+/** The echo swipes an arm, and one circle after the other comes up on its way, each a bit larger than the last. By the skill: the first radius and how much more each next one has */
+const ELECTRIC_BLASTS: Record<number, [radius: number, more: number]> = { 66173: [100, 2], 66461: [110, 10], 67906: [100, 2], 67944: [100, 5] };
+const ELECTRIC = { warning: "AetherbladeHideoutElectricBlastIndicator", hit: "AetherbladeHideoutElectricBlastDetonation", delay: 1000, flash: 300 };
+/** The smash of the echo. A wave runs from there, unless it is stunned before. */
+const SMASH = { warning: "AetherbladeHideoutTormentingWaveIndicator1", delay: 3000, radius: 1200, duration: 3000, stun: 872 };
+
+function electricBlasts({ events, replay, guidOf }: EncounterContext, echoes: Actor[]): void {
+  const [warning, hit] = [guidOf(ELECTRIC.warning), guidOf(ELECTRIC.hit)];
+  const warnings = events.effects.filter((effect) => effect.guid === warning);
+  for (const { cast } of castsOf(echoes, ...Object.keys(ELECTRIC_BLASTS).map(Number))) {
+    const [first, more] = ELECTRIC_BLASTS[cast.skill];
+    warnings.filter(({ time }) => time >= cast.start - 100 && time <= cast.end).forEach(({ time, point }, index) => {
+      const near = events.effects.find((effect) => effect.guid === hit && effect.time > time && Math.hypot(effect.point[0] - point[0], effect.point[1] - point[1]) < 1);
+      const [size, at] = [[first + index * more], near?.time ?? time + ELECTRIC.delay];
+      replay.shapes.push(area({ size, point, start: time, end: at, color: DANGER, opacity: 0.3, isGrowing: true }), area({ size, point, start: time, end: at, color: DANGER, opacity: 0.9, isOutline: true }));
+      replay.shapes.push(area({ size, point, start: at, end: at + ELECTRIC.flash, color: "#ffe45a", opacity: 0.8, style: "burst" }));
+    });
+  }
+}
+
+function smashWaves({ events, replay, guidOf, actorOf }: EncounterContext): void {
+  const warning = guidOf(SMASH.warning);
+  for (const { guid, time, point, source } of events.effects) {
+    if (guid !== warning) continue;
+    const echo = actorOf(source) ?? replay.actors.find((actor) => actor.casts.some((cast) => ELECTRIC_BLASTS[cast.skill]));
+    if (echo && timesWith(echo, SMASH.stun).some(({ start }) => start >= time && start < time + SMASH.delay)) continue;
+    const start = time + SMASH.delay;
+    replay.shapes.push(area({ point, size: [SMASH.radius], startRadius: 100, start, end: start + SMASH.duration, color: DANGER, opacity: 0.95, style: "shockwave" }));
+  }
+}
+
 function aetherblade(context: EncounterContext): void {
   const { replay } = context;
   const actors = replay.actors.filter((actor) => actor.kind !== "player");
   for (const { actor, cast } of castsOf(actors, MAI_TRIN_ATTACKS.fusillade)) cone(replay, actor, cast.start, cast.start + 1767, 1200, 90);
   for (const { actor, cast } of castsOf(actors, MAI_TRIN_ATTACKS.sideFusillade)) cone(replay, actor, cast.start, cast.start + 3167, 1200, 90);
+  electricBlasts(context, actors);
+  smashWaves(context);
   showMarks(context, "AetherbladeHideout");
 }
 
@@ -173,7 +206,7 @@ export const oldLionsCourt: EncounterModule = {
 };
 
 export const endOfDragons = {
-  aetherblade: { effects: effectsOf("AetherbladeHideout"), show: aetherblade },
+  aetherblade: { effects: [...effectsOf("AetherbladeHideout"), ELECTRIC.warning], show: aetherblade },
   kaineng: { effects: effectsOf("KainengOverlook"), show: kaineng },
   harvestTemple: { effects: effectsOf("HarvestTemple"), show: (context: EncounterContext) => showMarks(context, "HarvestTemple") },
 };
