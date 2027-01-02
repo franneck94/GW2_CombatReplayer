@@ -22,14 +22,14 @@ interface Piece {
 }
 
 /** They lean to the outside, and get larger there. */
-function piecesOf({ path: { points: [x, y, z] }, facing, radius = 100, sector: { inner = 0, angle = 360, limit } = {} }: Fixture, seed: number): Piece[] {
+function piecesOf({ path: { points: [x, y, z] }, facing, radius = 100, sector: { inner = 0, angle = 360, limit } = {}, heights: [rise = 1] = [] }: Fixture, seed: number): Piece[] {
   const random = createRandom(seed);
   const space = ((radius ** 2 - inner ** 2) * METERS ** 2 * Math.PI * angle) / 360;
   return Array.from({ length: Math.min(MOST, Math.ceil(space / SPACE)) }, () => {
     const turn = facing.values[0] + ((random() - 0.5) * angle * Math.PI) / 180;
     const away = Math.sqrt(inner ** 2 + random() * (radius ** 2 - inner ** 2));
     const [placeX, placeY] = [x + Math.cos(turn) * away, y + Math.sin(turn) * away];
-    const height = (1.1 + random() * 2) * (0.7 + (away / radius) * 0.9);
+    const height = (1.1 + random() * 2) * (0.7 + (away / radius) * 0.9) * rise;
     const lean = 0.25 + random() * 0.6;
     const piece = {
       place: toScene({ x: placeX, y: placeY, z }, new Vector3()),

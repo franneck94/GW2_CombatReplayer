@@ -41,7 +41,7 @@ const PILLAR_TOP = FLOOR - 2700;
 const ARCING_AFFLICTION = 47646;
 const BOMB_TIME = 13_000;
 /** The ring of the bomb when it goes off. The radius in inches is a guess, the duration in milliseconds as for other bombs. */
-const BLAST = { radius: 720, duration: 700 };
+const BLAST = { radius: 1100, duration: 900 };
 /** The soul leaves or comes back this long before or after the buff, to take the place of the body from there. */
 const SPLIT = { before: 600, duration: 1600, radius: 110, width: 34, color: "#7dffd2" };
 

@@ -230,7 +230,7 @@ export interface Fixture {
   secondColor?: string;
   /** The part of its circle that it fills: without the inner radius, only as wide as an angle in degrees around where it faces, and only inside of the floor */
   sector?: { inner?: number; angle?: number; limit?: [x: number, y: number, radius: number] };
-  /** In inches, how far each piece of it rises */
+  /** In inches, how far each piece of it rises. Of a stone burst one factor for the height of its spikes. */
   heights?: number[];
   /** Turns it by this many radians in a second */
   spin?: number;
