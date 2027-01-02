@@ -2,16 +2,11 @@
 
 What changed for each version of the GW2 Combat Replayer.
 
-## 0.11.0
-
-### Fixed
-
-- **Statistics:** player boon columns use the short `qDPS`, `qHeal`, `aDPS`, and `aHeal` labels.
-
 ## 0.10.0
 
 ### Fixed
 
+- **Statistics:** player boon columns use the short `qDPS`, `qHeal`, `aDPS`, and `aHeal` labels.
 - **Adina:** the five default cover pillars are raised from the start of the fight.
 - **Qadim the Peerless:** magma drops appear as fire when they land, and the dome stays through pylon CC.
 - **Damage meter:** each new log opens on the Damage tab.
