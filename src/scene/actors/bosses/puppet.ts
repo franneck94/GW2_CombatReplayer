@@ -21,8 +21,8 @@ export interface PuppetPlan<Bone extends string, Surface extends string> {
   clips: Record<string, Clip<Bone>>;
   surfaces: Record<Surface, () => MeshStandardMaterial>;
   pieces(): Piece<Bone, Surface>[];
-  /** The movement of each skill, and how fast it is played */
-  acts: Record<number, [clip: string, rate: number]>;
+  /** The movement of each skill or state, and how fast it is played. One that repeats stops where it walks. */
+  acts: Record<string, [clip: string, rate: number, isLoop?: boolean]>;
   /** How it goes: from which speed on, and the meters of one round of the movement. The fastest comes last. */
   gaits: [from: number, clip: string, meters: number][];
 }
@@ -106,12 +106,16 @@ class Puppet<Bone extends string> extends Creature {
   }
 
   /** What it does now and the time in it */
-  private clipOf(time: number, stride: number, { action, speed }: ActorPose): [name: string, since: number, isLoop: boolean] {
+  private clipOf(time: number, stride: number, { action, speed, state }: ActorPose): [name: string, since: number, isLoop: boolean] {
     const { clips, acts, gaits } = this.plan;
     if (this.dead !== undefined) return ["death", this.dead, false];
-    const act = acts[action?.skill ?? 0];
-    if (act) return [act[0], (action!.since ?? 0) * act[1], false];
     const gait = gaits.findLast(([from]) => speed >= from);
+    const inState = acts[state?.name ?? ""];
+    const act = inState ?? acts[action?.skill ?? 0];
+    if (act && !(act[2] && gait)) {
+      const since = ((inState ? state : action)?.since ?? 0) * act[1];
+      return [act[0], act[2] ? since % clips[act[0]].length : since, act[2] ?? false];
+    }
     /* a stride is 0.9 m */
     return gait ? [gait[1], (((stride * 0.9) / gait[2]) % 1) * clips[gait[1]].length, true] : ["idle", time % clips.idle.length, true];
   }

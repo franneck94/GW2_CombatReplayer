@@ -9,6 +9,7 @@ import { Sculpture } from "../sculpture.ts";
 import { cairn } from "./cairn.ts";
 import { DeimosBody } from "./deimos.ts";
 import { jadeScout, overseer } from "./overseer.ts";
+import { GULDHEM, RIGOM } from "./prisoners.ts";
 import { samarog } from "./samarog.ts";
 
 export const deimos = (scale: number): Body => new DeimosBody(scale);
@@ -42,9 +43,9 @@ export const BASTION: LookTable = [
   [[17194], { build: cairn, scale: 1.9 }],
   [[17172], { build: overseer, scale: 2.55 }],
   [[17181], { build: jadeScout, scale: 1 }],
-  [[17188], { build: samarog, scale: 2.1 }],
-  [[17208], { outfit: "Warrior", weapons: ["Axe", "Axe"], scale: 2.2 }],
-  [[17124], { outfit: "Thief", weapons: ["Dagger", "Dagger"], scale: 1.3 }],
+  [[17188], { build: samarog, scale: 1 }],
+  [[17208], { costume: GULDHEM, weapons: ["Jotunsword", ""], scale: 3.33 }],
+  [[17124], { costume: RIGOM, weapons: ["", ""], scale: 1.3 }],
   [[17154, 17133], { build: deimos, scale: 1 }],
   [[17126], SAUL],
   [[17206, 17335, 17163, 17161, 17355], { outfit: "Revenant", ...colors(0x5a2a30, 0x1e0f12, 0xff4a30), weapons: ["Sword", "Dagger"], scale: 2 }],

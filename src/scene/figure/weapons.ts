@@ -59,6 +59,22 @@ const MODELS: Record<string, WeaponModel> = {
     wood: () => handle(0.44, -0.04),
     glow: () => box(0.012, 0.95, 0.026).translate(0, 0.76, 0),
   },
+  /* that of Guldhem: a notched blade with shining runes, wrapped in straps above two curled horns */
+  Jotunsword: {
+    hold: "grip",
+    dyed: [
+      [0x5e4c38, 0.55, () => join(plate([[-0.085, 0.36], [0.075, 0.36], [0.085, 0.53], [0.14, 0.51], [0.15, 0.63], [0.1, 0.7], [0.175, 0.69], [0.18, 0.84], [0.1, 0.9], [0.095, 0.95], [0.16, 0.91], [0.145, 1.06], [0.1, 1.11], [0.02, 1.19], [-0.05, 1.25], [-0.14, 1.33], [-0.11, 1.18], [-0.09, 0.98]], 0.022, 0.014), ring(0.034, 0.008).translate(0, -0.44, 0))],
+      [0x3a2b20, 0.05, () => join(
+        rod(0.018, 0.02, 0.62, 9).translate(0, -0.1, 0), ...Array.from({ length: 13 }, (_, index) => ring(0.02, 0.006).rotateX(Math.PI / 2 + 0.2).translate(0, -0.38 + index * 0.045, 0)),
+        ...[-1, 1].flatMap((side) => [0.3, 0.38, 0.46].map((y) => box(0.24, 0.04, 0.075).rotateZ(side * 0.75).translate(0, y, 0))), box(0.11, 0.12, 0.08).translate(0, 0.24, 0),
+      )],
+      [0x8a7458, 0.1, () => join(...[-1, 1].flatMap((side) => [
+        tube([[side * 0.04, 0.2, 0], [side * 0.13, 0.215, 0], [side * 0.22, 0.14, 0], [side * 0.27, 0.17, 0], [side * 0.285, 0.29, 0]], [0.04, 0.046, 0.04, 0.028, 0.004], 8),
+        ...[0.28, 0.37, 0.46].map((y) => cone(0.016, 0.09, 5).rotateZ(-side * 1.2).translate(side * 0.13, y, 0)),
+      ]))],
+    ],
+    glow: () => join(...[-1, 1].flatMap((face) => [[0.02, 1.05, 0.062], [0.02, 0.79, 0.068], [0.01, 0.6, 0.05]].flatMap(([x, y, size]) => [ring(size, 0.005).translate(x, y, face * 0.025), ring(size * 0.6, 0.004).translate(x, y, face * 0.025), ...[0, 1, 2].map((turn) => box(size * 1.1, 0.005, 0.006).rotateZ((turn * Math.PI) / 3).translate(x, y, face * 0.025))]))),
+  },
   Axe: {
     hold: "grip",
     metal: () => plate([[0.01, 0.42], [0.16, 0.34], [0.2, 0.5], [0.17, 0.66], [0.01, 0.56], [-0.07, 0.5]], 0.016),
@@ -364,7 +380,7 @@ MODELS.Trident = MODELS.Spear;
 MODELS.Speargun = MODELS.Rifle;
 
 /** The weapons where both hands are used */
-export const TWO_HANDED = new Set(["Greatsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe", "Bloodscythe", "Dwarfstaff", "Stormspear", "Jadesword", "Dragonstaff", "Jaderifle"]);
+export const TWO_HANDED = new Set(["Greatsword", "Jotunsword", "Hammer", "Staff", "Rifle", "Longbow", "Shortbow", "Short bow", "Spear", "Trident", "Speargun", "Scythe", "Soulscythe", "Bloodscythe", "Dwarfstaff", "Stormspear", "Jadesword", "Dragonstaff", "Jaderifle"]);
 
 export function holdOf(weapon: string): Hold {
   return MODELS[weapon]?.hold ?? "grip";

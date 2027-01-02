@@ -1,5 +1,5 @@
 /* Bastion of the Penitent: Mursaat Overseer and Samarog. Deimos has its own file. */
-import { LifeState, type Actor, type Highlight } from "../replay/model.ts";
+import { LifeState, type Actor, type GroundShape, type Highlight } from "../replay/model.ts";
 import { positionAt, valueAt } from "../replay/tracks.ts";
 import { areaAt, castsOf, markTank, npcsOf } from "./casts.ts";
 import { area, barTimes, findGadgets, standing, timesIn, type TimeSpan, timesWith } from "./tools.ts";
@@ -35,6 +35,7 @@ const WARNING_DURATION = 3600;
 const EFFIGY_PULSE = 37901;
 const PULSE_INTERVAL = 3000;
 const PULSE_DURATION = 900;
+const PULSE_WIDTH = 70;
 
 /** Now and then all spears that are there fly back to him. The log only has the moment at which they are gone. */
 const RECALL = { duration: 900, steps: 8, arc: 320, chest: 160 };
@@ -63,16 +64,9 @@ const FIXATE_SAMAROG = 37868;
 const INVULNERABLE = 762;
 const BUBBLE_RADIUS = 420;
 
-/** He jumps on the one whom he follows, and stomps on them until his bar is broken. */
-const BRUTALIZE_JUMP = 38136;
+/** He stomps on the one whom he follows until his bar is broken. */
 const BRUTALIZE = 38013;
 const FANATICAL_RESILIENCE = 38226;
-
-/** How long before a shock wave he raises both spears, to ram them into the ground, and how long after it he is done */
-const SLAM = { before: 1100, after: 1000 };
-/** He swings a spear from his right to his left and back, which throws everybody away. */
-const PRISONER_SWEEP = 38168;
-const SWEEP = { before: 0, after: 4000 };
 
 /**
  * Challenge mode: before he calls the spears back, a line warns from each of them to him. The effect points a quarter turn away from its line.
@@ -88,8 +82,8 @@ const HELPERS = [{ species: 17208, fixate: 38223, color: "#5ab4ff" }, { species:
  */
 const BOLT = { species: 17208, skill: 38314, earliest: 500, latest: 800, effect: "75283D5568D5AF4891C9E46335096684", radius: 300, flash: 500 };
 
-/** One has to bring somebody to the other one. */
-export const BETRAYALS = [{ buff: 37966, radius: 300, color: "#2fd45a" }, { buff: 38247, radius: 80, color: "#8dff3a" }];
+/** One has to bring somebody to the other one. Both are on players: the small one is green, and the large one fills with red. */
+export const BETRAYALS = [{ buff: 37966, radius: 300 }, { buff: 38247, radius: 80 }];
 export const BETRAYAL_DURATION = 6000;
 
 /**
@@ -166,14 +160,17 @@ export const mursaatOverseer: EncounterModule = {
   },
 };
 
+/** An orange edge that fills with red from its middle */
+const filling = (shape: Pick<GroundShape, "size" | "start" | "end"> & Partial<GroundShape>): GroundShape[] => [area({ ...shape, color: "#ff9a2e", opacity: 0.9, isOutline: true }), area({ ...shape, color: "#ff2a1a", opacity: 0.35, startRadius: 0 })];
+
 function addSpears({ events, replay }: EncounterContext): void {
-  for (const { guid, time: start, point } of events.effects) if (guid.startsWith(SPEAR_WARNING)) replay.shapes.push(area({ size: [SPEAR_RADIUS], start, end: start + WARNING_DURATION, color: "#ff2a1a", opacity: 0.25, isGrowing: true, point }));
+  for (const { guid, time: start, point } of events.effects) if (guid.startsWith(SPEAR_WARNING)) replay.shapes.push(...filling({ size: [SPEAR_RADIUS], start, end: start + WARNING_DURATION, point }));
   const pulse = replay.hits.times.find((_, index) => replay.hits.skills[index] === EFFIGY_PULSE);
   for (const { start, end, path: { points } } of replay.actors.filter((actor) => actor.look === "spear")) {
     const place = { point: [points[0], points[1], points[2]] as [number, number, number] };
     replay.shapes.push(area({ ...place, size: [SPEAR_RADIUS], start, end, color: "#ff2a1a", opacity: 0.12, isOutline: true }), area({ ...place, size: [SPEAR_GLOW], start, end, color: "#ffc860", opacity: 0.3 }));
     if (pulse === undefined) continue;
-    for (let time = pulse + Math.ceil((start - pulse) / PULSE_INTERVAL) * PULSE_INTERVAL; time < end; time += PULSE_INTERVAL) replay.shapes.push(area({ ...place, size: [SPEAR_RADIUS], start: time, end: Math.min(end, time + PULSE_DURATION), color: "#ffb84a", opacity: 0.55 }));
+    for (let time = pulse + Math.ceil((start - pulse) / PULSE_INTERVAL) * PULSE_INTERVAL; time < end; time += PULSE_INTERVAL) replay.shapes.push(area({ ...place, kind: "doughnut", size: [SPEAR_RADIUS - PULSE_WIDTH, SPEAR_RADIUS], startRadius: PULSE_WIDTH, start: time, end: Math.min(end, time + PULSE_DURATION), color: "#ff8a2a", opacity: 0.6 }));
   }
 }
 
@@ -236,7 +233,7 @@ function addAlcoveSpears({ replay }: EncounterContext, boss: Actor): void {
   }
 }
 
-/** The jump, the stomping while the bar is there, and how he recovers after it */
+/** How he recovers after his bar is broken, for which there is no skill */
 function brutalizeStates(boss: Actor): NonNullable<Actor["states"]> {
   const states: NonNullable<Actor["states"]> = { times: [], names: [] };
   const add = (time: number, name: string) => {
@@ -244,26 +241,10 @@ function brutalizeStates(boss: Actor): NonNullable<Actor["states"]> {
     states.names.push(name);
   };
   for (const bar of timesWith(boss, FANATICAL_RESILIENCE)) {
-    const jump = boss.casts.find(({ skill, end }) => skill === BRUTALIZE_JUMP && Math.abs(end - bar.start) < 500);
-    if (jump) add(jump.start, "jump");
-    add(bar.start, "stomp");
     add(bar.end, "stagger");
     add(Math.max(bar.end + 1, boss.casts.findLast(({ skill, start }) => skill === BRUTALIZE && start <= bar.end)?.end ?? bar.end), "");
   }
   return states;
-}
-
-/** Adds something that he does at these times, between what else he does */
-function addMoves(boss: Actor, name: string, times: number[], { before, after }: typeof SLAM): void {
-  const changes = boss.states!.times.map((time, index) => ({ time, name: boss.states!.names[index] }));
-  const isBusy = (time: number) => (changes.findLast((change) => change.time <= time)?.name ?? "") !== "";
-  const moves = times.filter((time) => !isBusy(time - before) && !isBusy(time)).flatMap((time) => {
-    const [start, end] = [{ time: time - before, name }, { time: time + after, name: "" }];
-    /* if he already goes on to something else, that ends the move */
-    return changes.some(({ time }) => time > start.time && time <= end.time) ? [start] : [start, end];
-  });
-  const all = [...changes, ...moves].sort((a, b) => a.time - b.time);
-  boss.states = { times: all.map(({ time }) => time), names: all.map(({ name }) => name) };
 }
 
 function addSpearLines({ events, replay }: EncounterContext, boss: Actor): void {
@@ -314,9 +295,6 @@ export const samarog: EncounterModule = {
     for (const boss of replay.actors.filter((actor) => actor.kind === "npc" && actor.speciesId === SAMAROG)) {
       boss.states = brutalizeStates(boss);
       replay.highlights = barTimes(boss, replay.end);
-      addMoves(boss, "sweep", castsOf([boss], PRISONER_SWEEP).map(({ cast }) => cast.start), SWEEP);
-      /* the stomp with both spears from which each shock wave comes */
-      addMoves(boss, "slam", context.events.effects.filter((effect) => effect.guid.startsWith(WAVE_EFFECT)).map((effect) => effect.time), SLAM);
       addAlcoveSpears(context, boss);
       addSpearLines(context, boss);
       recallSpears(context, boss);
@@ -330,9 +308,8 @@ export const samarog: EncounterModule = {
       replay.shapes.push(area({ kind: "doughnut", size: [WAVE_RADIUS - WAVE_WIDTH, WAVE_RADIUS], startRadius: WAVE_WIDTH, start: effect.time, end: effect.time + WAVE_DURATION, color: "#ffc890", opacity: 0.2, point: effect.point }));
     }
     for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
-      for (const { buff, radius, color } of BETRAYALS) {
-        for (const { start } of timesWith(player, buff)) replay.shapes.push(area({ size: [radius], start, end: start + BETRAYAL_DURATION, color, opacity: 0.45, isGrowing: true, anchor: player.id }));
-      }
+      const [large, small] = BETRAYALS.map(({ buff, radius }) => timesWith(player, buff).map(({ start }) => ({ size: [radius], start, end: start + BETRAYAL_DURATION, anchor: player.id })));
+      replay.shapes.push(...large.flatMap(filling), ...small.map((circle) => area({ ...circle, color: "#3be05a", opacity: 0.5 })));
     }
   },
 };
