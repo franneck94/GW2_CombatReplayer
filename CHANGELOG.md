@@ -30,6 +30,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Slothasor:** a player who is a slubling looks like one.
 - **Vloxx:** the green circle of Ascension's Sacrifice shows above the chosen player that it takes two.
 - **Timeline:** when the defiance bar of Gorseval, Dagda or Cerus can be broken shows as "CC", as at Greer.
 - **Greer:** the timeline marks when Reeg, Gree or Ereg is killed.

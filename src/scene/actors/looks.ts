@@ -17,6 +17,7 @@ import { TRAINING_GOLEMS } from "./bosses/kitty-golem.ts";
 import { MAGI } from "./bosses/magi.ts";
 import { lamp, MYTHWRIGHT } from "./bosses/mythwright.ts";
 import { SALVATION_PASS } from "./bosses/salvation-pass.ts";
+import { slubling } from "./bosses/slubling.ts";
 import { spear } from "./bosses/samarog.ts";
 import { cannon, spectralEgg, SPIRIT_VALE } from "./bosses/spirit-vale.ts";
 import { bloodstone, bloodstoneShard as towerShard, STRONGHOLD } from "./bosses/stronghold.ts";
@@ -83,6 +84,7 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   "void-heart": { build: voidHeart, scale: 1 },
   "giant-xera": { build: giantXera, scale: 13.5 },
   "phantom-xera": { build: phantomXera, scale: 10 },
+  slubling: { build: slubling, scale: 1.3 },
 };
 const ICE = prison(0x8fc6ea, 0x3a86c8);
 /** Gadgets have no number that stays the same, so this only works with the English game. Without an entry they are stones. */

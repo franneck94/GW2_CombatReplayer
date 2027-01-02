@@ -98,7 +98,8 @@ export type ActorLook =
   | "hand-of-erosion" | "hand-of-eruption" | "pylon"
   | "toxic-geyser" | "sulfuric-geyser" | "titanspawn-geyser" | "bloodstone-shard"
   | "dragon" | "void-heart"
-  | "giant-xera" | "phantom-xera";
+  | "giant-xera" | "phantom-xera"
+  | "slubling";
 
 /** Something that happens when its time is up, like a bomb that goes off. It can end earlier. */
 export interface Countdown {
@@ -208,6 +209,8 @@ export interface Actor {
   states?: StateTrack;
   /** The name of a special body, see NAMED_LOOKS in src/scene/actors/looks.ts */
   look?: ActorLook;
+  /** Other bodies that it has for a while */
+  forms?: { look: ActorLook; start: number; end: number }[];
 }
 
 /** The models are in src/scene/arena/fixtures. */

@@ -1,6 +1,6 @@
 import { Vector3, type Raycaster, type Scene } from "three";
 import { smoothValueAt } from "../../replay/tracks.ts";
-import type { Actor } from "../../replay/model.ts";
+import type { Actor, ActorLook } from "../../replay/model.ts";
 import type { ActorPlace } from "../effects/skill-lights.ts";
 import type { FigureModel } from "../figure/figure.ts";
 import { METERS, toHeading, toScene } from "../space.ts";
@@ -31,6 +31,9 @@ export class ActorView {
   private readonly reader: PoseReader;
   private built: BuiltBody | undefined;
   private isBuilt = false;
+  /** The one that it has now, and those of its other forms */
+  private current: BuiltBody | undefined;
+  private readonly forms = new Map<ActorLook, BuiltBody | undefined>();
   private opacity = 0;
   /** Of its body before it grows */
   private usualScale = 1;
@@ -49,7 +52,7 @@ export class ActorView {
   }
 
   get body(): BuiltBody["body"] | undefined {
-    return this.built?.body;
+    return this.current?.body;
   }
 
   /** How far away a ray hits it, in meters. Infinity if it does not. */
@@ -85,7 +88,9 @@ export class ActorView {
       this.hide();
       return;
     }
-    const body = this.build();
+    this.build();
+    this.change(time);
+    const body = this.body;
     if (!body) return;
     this.enter(body);
     body.root.visible = true;
@@ -103,7 +108,7 @@ export class ActorView {
       this.resize(body, this.pose.size);
     }
     body.update(this.pose, elapsed);
-    body.setOpacity(this.opacity * this.clearness * this.built!.opacity);
+    body.setOpacity(this.opacity * this.clearness * this.current!.opacity);
   }
 
   /** Builds the body while the fight loads, as that would stop the replay when it appears. The clothes of some bosses take a second to paint. */
@@ -146,10 +151,24 @@ export class ActorView {
     this.body?.loose?.removeFromParent();
   }
 
+  private change(time: number): void {
+    const look = this.actor.forms?.find(({ start, end }) => time >= start && time < end)?.look;
+    if (look && !this.forms.has(look)) this.forms.set(look, buildBody({ ...this.actor, look }, this.model));
+    const next = look ? this.forms.get(look) : this.built;
+    if (next === this.current) return;
+    this.hide();
+    this.current = next;
+    if (!next) return;
+    this.place.height = next.body.height;
+    this.usualScale = next.body.root.scale.x;
+    if (next.body.loose) next.body.loose.visible = true;
+  }
+
   private build(): BuiltBody["body"] | undefined {
     if (!this.isBuilt) {
       this.isBuilt = true;
       this.built = this.actor.kind === "player" ? { body: buildPlayer(this.actor, this.model), opacity: 1 } : buildBody(this.actor, this.model);
+      this.current = this.built;
       if (this.built) {
         this.place.height = this.built.body.height;
         this.usualScale = this.built.body.root.scale.x;

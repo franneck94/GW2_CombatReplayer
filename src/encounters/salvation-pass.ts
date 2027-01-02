@@ -139,7 +139,10 @@ export const slothasor: EncounterModule = {
     for (const { actor, cast } of castsOf(boss, SPORE_RELEASE)) shapes.push(areaAhead(actor, cast, 0, cast.end - cast.start, { size: [700], color: "#ff7a1e", opacity: 0.15, isGrowing: true }));
     for (const player of playersOf(replay)) {
       for (const span of timesWith(player, VOLATILE_POISON)) shapes.push(areaAt(player, span, { size: [180], color: "#d8ff2a", opacity: 0.4, isGrowing: true }));
-      for (const span of timesWith(player, SLUBLING)) shapes.push(areaAt(player, span, { size: [180], color: "#5a9bff", opacity: 0.02, isOutline: true }));
+      for (const span of timesWith(player, SLUBLING)) {
+        shapes.push(areaAt(player, span, { size: [180], color: "#5a9bff", opacity: 0.02, isOutline: true }));
+        (player.forms ??= []).push({ look: "slubling", ...span });
+      }
     }
     /* his stamping knocks around too often for a star above the head */
     const { times, skills, targets } = replay.hits;
