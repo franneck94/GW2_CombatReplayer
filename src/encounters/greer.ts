@@ -28,6 +28,8 @@ const SWEEP: Attack = { effect: "051F8F1650EE0A44960AD1B865DB4BC5", delay: 1000,
 const SWEEP_ANGLE = 120;
 /** A circle around them */
 const STOMP: Attack = { effect: "BA8654BD3D252C4B9A170EE404FBEA15", delay: 3000, radius: { 74710: 800, 75069: 600, 75248: 1000 } };
+/** A stomp hits three times, and the effect of its circle is over with the first one. The third comes this long after the start of the skill. */
+const THIRD_STOMP = 5000;
 /** After each stomp of Greer a wave goes to the outside. */
 const WAVE = { effect: "C8D276FDFE582E4485FC5FCE2B617A78", radius: 1500, width: 130, duration: 3000 };
 /*
@@ -190,6 +192,8 @@ export const greer: EncounterModule = {
       const radius = attack!.radius[cast.skill];
       const cone: Partial<GroundShape> = { kind: "pie", rotation: facingAt(actor.facing, time, rotation + Math.PI / 2) };
       shapes.push(area({ start: time, end, color: WARNING, isGrowing: true, opacity: 0.4, point, ...(attack === SWEEP ? { ...cone, size: [radius, SWEEP_ANGLE] } : { size: [radius] }) }));
+      /* a stomp that was cut short does not get to the third one */
+      if (attack === STOMP && cast.end >= cast.start + THIRD_STOMP && end < cast.start + THIRD_STOMP) shapes.push(area({ start: end, end: cast.start + THIRD_STOMP, size: [radius], color: WARNING, opacity: 0.4, point }));
     }
     for (const shape of shapes) {
       if (shape.kind === "rectangle" && shape.color === WALL.color && shape.size[0] === WALL.size[0] && shape.size[1] === WALL.size[1]) Object.assign(shape, { style: "vines", color: WALL.vines });
