@@ -43,7 +43,8 @@ it.each([
   ["that takes one stack of Ascension", [explosion(7000), ...stackLost(7000)], 1],
   ["after which Ascension goes at another time", [explosion(7000), ...stackLost(8000)], 0],
 ])("a green circle of Vloxx %s", (_, events, failures) => {
-  const { shapes, links } = fight(...events);
+  const { shapes, links, actors } = fight(...events);
+  expect(actors.find(({ kind }) => kind === "player")!.marks).toMatchObject([{ start: 2000, end: 7000, symbol: "greenThree" }]);
   expect(shapes.filter(({ color }) => color === "#008000")).toMatchObject([{ start: 2000, end: 7000, size: [150], anchor: expect.any(Number) }]);
   expect(shapes.filter(({ color }) => color === FAILED)).toHaveLength(failures);
   expect(links.filter(({ kind }) => kind === "braid")).toMatchObject([{ start: 2500, end: 7000 }]);

@@ -1,16 +1,18 @@
 /* The strikes of the newer expansions: Vloxx in the Nexus of Eternity */
 import type { EffectLook } from "../replay/build/shapes.ts";
-import type { OrbLook } from "../replay/model.ts";
+import type { Actor, OrbLook } from "../replay/model.ts";
 import { positionAt } from "../replay/tracks.ts";
 import { area } from "./tools.ts";
 import type { EncounterContext, EncounterModule } from "./types.ts";
 
 const CURTAIN = { effect: "NexusOfEternityWorldpiercerLineBarrier", length: 365, height: 95, color: "#6a48ff" };
-/** A green circle for two. Other attacks have the same explosion, so it only failed if that comes at its end and harms the chosen player. */
+/** A green circle for three. Other attacks have the same explosion, so it only failed if that comes at its end and harms the chosen player. */
 const SACRIFICE = { effect: "NexusOfEternityAscensionsSacrifice2PeopleGreenSelect", explosion: "NexusOfEternityEternalReflectionAscensionsSacrificeExplosionAoE", skill: 81076, ascension: 80368, radius: 150, duration: 5000, tolerance: 50 };
 /** The one who has to share it is tied to Vloxx, half a second after it appeared. */
 const TETHER = { delay: 500, width: 46, color: "#1f7cff" };
 const SHIELD: EffectLook = { style: "sphere", color: "#3a16e0" };
+/** Another green circle for three. Only the sign above the chosen player is added here. */
+const JUDGMENT = { effect: "NexusOfEternityJudgmentOfEternity3PeopleGreenSelect", duration: 8000 };
 
 /*
  * Annihilating Orb: a line shows where he will go, an orb flies along it, and he ports to where it arrives. The line has the effect of another
@@ -34,6 +36,11 @@ function showPortOrbs({ events, replay, guidOf }: EncounterContext): void {
   }
 }
 
+function markGreen(player: Actor, start: number, end: number): void {
+  /* before the others, as only the first one is shown */
+  player.marks = [{ start, end, color: "#5dff7c", symbol: "greenThree" }, ...(player.marks ?? [])];
+}
+
 function showSacrifices({ events, replay, actorOf, guidOf }: EncounterContext): void {
   const [green, explosion] = [guidOf(SACRIFICE.effect), guidOf(SACRIFICE.explosion)];
   for (const { guid, time, end: last, source, anchor } of events.effects) {
@@ -41,8 +48,7 @@ function showSacrifices({ events, replay, actorOf, guidOf }: EncounterContext): 
     if (guid !== green || !boss || !player) continue;
     const end = last > time ? Math.min(last, time + SACRIFICE.duration) : time + SACRIFICE.duration;
     replay.shapes.push(area({ size: [SACRIFICE.radius], start: time, end, color: "#008000", opacity: 0.2, anchor: player.id }));
-    /* before the others, as only the first one is shown */
-    player.marks = [{ start: time, end, color: "#5dff7c", symbol: "greenTwo" }, ...(player.marks ?? [])];
+    markGreen(player, time, end);
     replay.links.push({ kind: "braid", from: boss.id, to: player.id, start: time + TETHER.delay, end, color: TETHER.color, width: TETHER.width });
 
     const isAtEnd = (moment: number) => Math.abs(moment - end) < SACRIFICE.tolerance;
@@ -55,7 +61,7 @@ function showSacrifices({ events, replay, actorOf, guidOf }: EncounterContext): 
 }
 
 export const vloxx: EncounterModule = {
-  effects: [CURTAIN.effect, SACRIFICE.effect],
+  effects: [CURTAIN.effect, SACRIFICE.effect, JUDGMENT.effect],
   looks: {
     NexusOfEternityCosmicChargeTrailAndProbabilityDistributionAoE: { style: "cosmos", color: "#141c6c" },
     NexusOfEternityWorldpiercerIndicator: { style: "energy", color: "#ff1f34", opacity: 0.75 },
@@ -70,9 +76,11 @@ export const vloxx: EncounterModule = {
     const { events, replay, actorOf, guidOf } = context;
     showPortOrbs(context);
     showSacrifices(context);
-    const curtain = guidOf(CURTAIN.effect);
+    const [curtain, judgment] = [guidOf(CURTAIN.effect), guidOf(JUDGMENT.effect)];
     const place = { x: 0, y: 0, z: 0 };
-    for (const { guid, time, end, point: [x, y], rotation, source } of events.effects) {
+    for (const { guid, time, end, point: [x, y], rotation, source, anchor } of events.effects) {
+      const chosen = guid === judgment ? actorOf(anchor) : undefined;
+      if (chosen) markGreen(chosen, time, end > time ? end : time + JUDGMENT.duration);
       const boss = actorOf(source);
       if (guid === curtain && boss) {
         /* the effect is a bit below the ground */
