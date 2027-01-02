@@ -3,7 +3,7 @@ import type { Events } from "../replay/build/events.ts";
 import type { Actor, Cast, GroundShape, OrbLook, Missile, Replay } from "../replay/model.ts";
 import { facingAt, positionAt } from "../replay/tracks.ts";
 import { areaAhead, areaAt, castsOf, markTank, npcsOf, playersOf } from "./casts.ts";
-import { area, findGadgets, placeFixtures, timesIn, timesWith, toFixture, type Place, type TimeSpan } from "./tools.ts";
+import { area, findGadgets, placeFixtures, standing, timesIn, timesWith, toFixture, type Place, type TimeSpan } from "./tools.ts";
 import type { EncounterModule } from "./types.ts";
 
 const SLOTHASOR = 16123;
@@ -59,6 +59,8 @@ const CORRUPTIONS = [34416, 34473];
 const UNSTABLE_BLOOD = 34450;
 const ZEALOUS_BENEDICTION = 34511;
 const SACRIFICE = 34442;
+/** The sacrificed one is moved onto bloodstone, which rises around them. The radius is that of the crystals. */
+const SACRIFICE_CRYSTALS = 75;
 
 /** Shows one after the other as one, if there is not much time between them. */
 function merge(spans: TimeSpan[], pause: number): TimeSpan[] {
@@ -182,7 +184,12 @@ export const matthias: EncounterModule = {
       for (const corruption of CORRUPTIONS) for (const span of timesWith(player, corruption)) shapes.push(areaAt(player, span, { size: [180], color: "#ff9a2a", opacity: 0.35 }));
       for (const span of timesWith(player, UNSTABLE_BLOOD)) shapes.push(areaAt(player, span, { size: [120], color: "#ff2a4a", opacity: 0.45, isGrowing: true }));
       for (const span of timesWith(player, ZEALOUS_BENEDICTION)) shapes.push(areaAt(player, span, { size: [180], color: "#ffc83c", opacity: 0.4, isGrowing: true }));
-      for (const span of timesWith(player, SACRIFICE)) shapes.push(areaAt(player, span, { size: [100], color: "#ff1a2a", opacity: 0.6, style: "energy" }));
+      for (const span of timesWith(player, SACRIFICE)) {
+        shapes.push(areaAt(player, span, { size: [100], color: "#ff1a2a", opacity: 0.6, style: "energy" }));
+        const spot = { x: 0, y: 0, z: 0 };
+        /* half a second in, when they have arrived */
+        if (positionAt(player.path, span.start + 500, spot)) replay.fixtures.push({ kind: "bloodstone", ...standing([spot.x, spot.y, spot.z]), radius: SACRIFICE_CRYSTALS, states: { times: [0, span.start, span.end], names: ["", "up", ""] } });
+      }
     }
   },
 };
