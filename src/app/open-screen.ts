@@ -7,10 +7,10 @@ import { LogDetails, type DetailProgress } from "./details.ts";
 import { FolderChooser } from "./folder-chooser.ts";
 import { bossOf } from "./log-boss.ts";
 import { categoryOf, LogFilters } from "./log-filters.ts";
-import { findByLink, loadLogFolder, NoServer, parseReportLink, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
+import { findByLink, loadLogFolder, NoServer, parseReportLink, saveBoonStatistics, timeOfLink, type LocalLog, type LogFolder, type ReportLink } from "./logs.ts";
 import { buildSettings, loadSettings } from "./settings.ts";
 import { StatisticsView } from "./statistics-view.ts";
-import { BOON_ROLE, standingsOf, type Standing } from "./statistics.ts";
+import { BOON_ROLE, boonStatisticsSnapshot, standingsOf, type Standing } from "./statistics.ts";
 import patches from "../data/patches.json" with { type: "json" };
 import { Uploads } from "./uploads.ts";
 
@@ -18,6 +18,8 @@ import { Uploads } from "./uploads.ts";
 const OPEN_LOGS = 150;
 /** While logs are read for the filter, the list is built again this often. In milliseconds */
 const FILTER_REFRESH = 1000;
+const BOON_EXPORT_DELAY = 1000;
+const BOON_EXPORT_RETRY_DELAY = 10_000;
 const MODES = [
   { mode: "NM", title: "Fights in normal mode" },
   { mode: "CM", title: "Fights in challenge mode" },
@@ -162,10 +164,13 @@ export class OpenScreen {
   private standings = new Map<string, Standing>();
   /** The days that were opened or closed by hand */
   private readonly openDays = new Map<string, boolean>();
-  private readonly details = new LogDetails((message) => {
-    this.setStatus(message, true);
-    setText(this.note, "");
-  });
+  private readonly details = new LogDetails(
+    (message) => {
+      this.setStatus(message, true);
+      setText(this.note, "");
+    },
+    () => this.scheduleBoonStatisticsExport(),
+  );
   private readonly uploads = new Uploads();
   /** The paths of the logs whose players are shown, so that they stay open when the list is built again */
   private readonly expanded = new Set<string>();
@@ -179,6 +184,10 @@ export class OpenScreen {
   private readonly filters = element(".log-filters");
   private readonly more = new LogFilters(() => this.showLogs());
   private refresh: number | undefined;
+  private autoBoonExportEnabled = false;
+  private boonExportTimer: number | undefined;
+  private boonExportInProgress = false;
+  private boonExportPending = false;
   /** The log from the command line, until the list of the folder has arrived */
   private wanted: string | undefined;
   /** While its boss stays chosen, the list shows only this log */
@@ -344,6 +353,7 @@ export class OpenScreen {
   }
 
   private showFolder(folder: LogFolder): void {
+    this.autoBoonExportEnabled = true;
     this.reload.hidden = false;
     this.rescan.hidden = false;
     this.filters.hidden = false;
@@ -357,6 +367,36 @@ export class OpenScreen {
     if (this.wanted && folder.opened?.path === this.wanted) this.showGiven(folder.opened);
     else this.showLogs();
     if (folder.logs?.length === 0 && !this.search.value) setText(this.note, "There are no logs in this folder.");
+    this.scheduleBoonStatisticsExport();
+  }
+
+  private scheduleBoonStatisticsExport(delay = BOON_EXPORT_DELAY): void {
+    if (!this.autoBoonExportEnabled) return;
+    clearTimeout(this.boonExportTimer);
+    this.boonExportTimer = window.setTimeout(() => {
+      this.boonExportTimer = undefined;
+      void this.exportBoonStatistics();
+    }, delay);
+  }
+
+  private async exportBoonStatistics(): Promise<void> {
+    if (this.boonExportInProgress) {
+      this.boonExportPending = true;
+      return;
+    }
+    this.boonExportInProgress = true;
+    try {
+      do {
+        this.boonExportPending = false;
+        await saveBoonStatistics(boonStatisticsSnapshot(this.details.boons));
+      } while (this.boonExportPending);
+      if (this.status.textContent?.startsWith("Could not automatically save boon statistics:")) this.setStatus("");
+    } catch (error) {
+      this.setStatus(`Could not automatically save boon statistics: ${error instanceof Error ? error.message : String(error)}`, true);
+      this.scheduleBoonStatisticsExport(BOON_EXPORT_RETRY_DELAY);
+    } finally {
+      this.boonExportInProgress = false;
+    }
   }
 
   setStatus(text: string, isError = false): void {

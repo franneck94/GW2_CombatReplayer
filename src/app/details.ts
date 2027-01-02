@@ -38,7 +38,10 @@ export class LogDetails {
   readonly ready: Promise<void>;
 
   /** `onLost` hears why, if the logs cannot be loaded anymore. */
-  constructor(private readonly onLost: (message: string) => void) {
+  constructor(
+    private readonly onLost: (message: string) => void,
+    private readonly onBoonsChanged: () => void = () => {},
+  ) {
     for (const old of ["log-details", "log-details-2", "log-details-3"]) localStorage.removeItem(old);
     for (const old of [4, 5, 6, 7, 8, 9, 10, 11]) globalThis.indexedDB?.deleteDatabase(`log-details-${old}`);
     this.ready = this.load().catch(() => {
@@ -190,9 +193,12 @@ export class LogDetails {
 
   private record(key: string, detail: KnownDetail): void {
     const changed = recordBoons(this.boons, detail, key);
-    if (!this.boonDatabase || changed.length === 0) return;
-    const store = this.boonDatabase.transaction(STORE, "readwrite").objectStore(STORE);
-    for (const account of changed) store.put(this.boons.get(account), account);
+    if (changed.length === 0) return;
+    if (this.boonDatabase) {
+      const store = this.boonDatabase.transaction(STORE, "readwrite").objectStore(STORE);
+      for (const account of changed) store.put(this.boons.get(account), account);
+    }
+    this.onBoonsChanged();
   }
 
   private async load(): Promise<void> {

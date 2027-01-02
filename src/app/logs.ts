@@ -3,6 +3,7 @@ import type { FlameFight } from "../flames/fight.ts";
 import type { FlamesAnswer } from "./flames-worker.ts";
 import type { WorkerAnswer, WorkerRequest } from "./replay-worker.ts";
 import { keptReport } from "./report-cache.ts";
+import type { BoonStatisticsExport } from "./boon-statistics-export.ts";
 
 export interface LocalLog {
   path: string;
@@ -80,6 +81,16 @@ export async function changeLogFolder(folder: string): Promise<LogFolder> {
   const answer = (await response.json()) as LogFolder & { error?: string };
   if (!response.ok) throw new Error(answer.error);
   return answer;
+}
+
+export async function saveBoonStatistics(snapshot: BoonStatisticsExport): Promise<void> {
+  const response = await askServer("api/logs/boon-statistics", "The boon statistics export could not be saved", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(snapshot),
+  });
+  const answer = (await response.json()) as { error?: string };
+  if (!response.ok) throw new Error(answer.error ?? `The server answered with error ${response.status} (${response.statusText}).`);
 }
 
 export async function downloadLocalLog(path: string): Promise<ArrayBuffer> {

@@ -1,6 +1,9 @@
 /* Adds up what was read from the logs, for the players, the guilds, the encounters and the specializations */
 import type { KnownDetail } from "./details.ts";
+import type { BoonStatisticsExport } from "./boon-statistics-export.ts";
 import { GROUP_BOONS } from "../replay/boons.ts";
+
+export type { BoonStatisticsExport } from "./boon-statistics-export.ts";
 
 /** Who gave less than this did not play for the boons, in percent */
 export const BOON_ROLE = 10;
@@ -27,6 +30,11 @@ export interface BoonFight {
   boon: number;
   length: number;
   isHealer: boolean;
+}
+
+export interface BoonUptime {
+  logs: number;
+  uptime: number | undefined;
 }
 
 /** By account and then by fight. Kept apart from the logs, so that it stays when they are deleted. */
@@ -62,6 +70,34 @@ function uptimeOf(fights: BoonFight[]) {
   return { logs: fights.length, uptime: time ? given / time / 100 : undefined };
 }
 
+function uptimeFor(fights: BoonFight[], boon: number, isHealer: boolean): BoonUptime {
+  return uptimeOf(fights.filter((fight) => fight.boon === boon && fight.isHealer === isHealer));
+}
+
+/** A versioned, account-keyed snapshot for importing player boon statistics elsewhere. */
+export function boonStatisticsSnapshot(records: BoonRecords, exportedAt = new Date()): BoonStatisticsExport {
+  return {
+    schemaVersion: 1,
+    exportedAt: exportedAt.toISOString(),
+    players: [...records]
+      .toSorted(([left], [right]) => left.localeCompare(right))
+      .map(([account, recordsForPlayer]) => {
+        const fights = [...recordsForPlayer.values()];
+        const metric = (boon: number, isHealer: boolean) => {
+          const value = uptimeFor(fights, boon, isHealer);
+          return { logs: value.logs, uptime: value.uptime ?? null };
+        };
+        return {
+          account,
+          quicknessDps: metric(GROUP_BOONS[0].buff, false),
+          quicknessHeal: metric(GROUP_BOONS[0].buff, true),
+          alacrityDps: metric(GROUP_BOONS[1].buff, false),
+          alacrityHeal: metric(GROUP_BOONS[1].buff, true),
+        };
+      }),
+  };
+}
+
 export function playersOf(logs: StatisticsLog[], records: BoonRecords) {
   /* who recorded any of the logs, also with other accounts */
   const recorders = new Set(logs.map(({ detail }) => detail.own?.account));
@@ -76,11 +112,7 @@ export function playersOf(logs: StatisticsLog[], records: BoonRecords) {
   }
   return [...players.values()].map((player) => {
     const fights = [...(records.get(player.account)?.values() ?? [])];
-    const ofRole = (isHealer: boolean) =>
-      GROUP_BOONS.map(({ buff }) => ({
-        boon: buff,
-        ...uptimeOf(fights.filter((fight) => fight.isHealer === isHealer && fight.boon === buff)),
-      }));
+    const ofRole = (isHealer: boolean) => GROUP_BOONS.map(({ buff }) => ({ boon: buff, ...uptimeFor(fights, buff, isHealer) }));
     const boonDps = ofRole(false);
     const boonHeal = ofRole(true);
     return { ...player, boonDps, boonHeal, isOwn: recorders.has(player.account) };

@@ -20,6 +20,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Players:** export account-keyed Quickness and Alacrity boon statistics as JSON for Squad Notes.
+- **Logs:** automatically save the latest player boon statistics to the default arcdps log folder for Squad Notes.
 - **Logs:** rescanning the local database shows how many logs remain and an estimated time based on the observed reading speed.
 - **Logs:** a button to hide training golem logs from the list.
 - **Boss overview:** Boneskinner and Whisper of Jormag appear in Strikes.

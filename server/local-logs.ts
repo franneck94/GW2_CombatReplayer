@@ -2,19 +2,24 @@
  * Lets the page list and open the logs of arcdps on this computer. It runs with "npm run dev" and "npm run preview",
  * and in the desktop app. Without it, for example on a website, logs can still be dropped into the page.
  */
+import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, resolve, sep } from "node:path";
-import { json } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
 import type { Plugin, PreviewServer, ViteDevServer } from "vite";
+import { isBoonStatisticsExport } from "../src/app/boon-statistics-export.ts";
 import { readLogBoss, type LogBoss } from "./log-boss.ts";
 
 export const ROUTE = "/api/logs";
 export const SETTINGS_FILE = "settings.local.json";
+export const BOON_STATISTICS_FILE = "gw2hb_boon_statistics.json";
+const MAX_REQUEST_SIZE = 16 * 1024 * 1024;
 const LOG_FILE = /\.z?evtc$/;
+
+class RequestTooLargeError extends Error {}
 /** A folder that arcdps made for a boss, like "Deimos (17154)" */
 const BOSS_FOLDER = /(?:^|\/)[^/]+\(\d+\)\//;
 /** So many files are opened at once, as there can be thousands and the system has a limit */
@@ -154,6 +159,43 @@ async function changeFolder(folder: unknown, setting: FolderSetting): Promise<Lo
   return { status: 200, data: await readLogFolder(setting) };
 }
 
+async function writeBoonStatistics(data: unknown, setting: FolderSetting): Promise<LogAnswer> {
+  if (!isBoonStatisticsExport(data))
+    return { status: 400, data: { error: "The boon statistics export has an invalid format." } };
+
+  const contents = `${JSON.stringify(data, undefined, 2)}\n`;
+  if (Buffer.byteLength(contents, "utf8") > MAX_REQUEST_SIZE)
+    return { status: 413, data: { error: "The boon statistics export is larger than 16 MB." } };
+
+  const file = join(resolve(setting.defaultFolder), BOON_STATISTICS_FILE);
+  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await mkdir(setting.defaultFolder, { recursive: true });
+    await writeFile(temporary, contents, "utf8");
+    await rename(temporary, file);
+    return { status: 200, data: { saved: true } };
+  } catch {
+    await rm(temporary, { force: true }).catch(() => undefined);
+    return { status: 500, data: { error: "The boon statistics export could not be saved in the arcdps log folder." } };
+  }
+}
+
+async function readJsonRequest(request: IncomingMessage): Promise<unknown> {
+  const contentLength = request.headers["content-length"];
+  if (typeof contentLength === "string" && Number(contentLength) > MAX_REQUEST_SIZE)
+    throw new RequestTooLargeError();
+
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const part of request) {
+    const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part);
+    size += chunk.length;
+    if (size > MAX_REQUEST_SIZE) throw new RequestTooLargeError();
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+}
+
 /** The path of a log from the command line. With the index, as two logs can have the same name. */
 function openedPath(file: string, index: number): string {
   return `opened/${index}/${basename(file)}`;
@@ -200,6 +242,21 @@ export function openArgument(args: string[], folder?: string): { hash: string; f
 /** The path is what comes after the route, still encoded. */
 export async function answerLogRequest(method: string, encodedPath: string, readBody: () => Promise<unknown>, setting: FolderSetting): Promise<LogAnswer> {
   if (method === "PUT") {
+    let path: string;
+    try {
+      path = decodeURIComponent(encodedPath).replace(/^\//, "");
+    } catch {
+      return { status: 400, data: { error: "The request path is invalid." } };
+    }
+    if (path === "boon-statistics") {
+      try {
+        return await writeBoonStatistics(await readBody(), setting);
+      } catch (error) {
+        if (error instanceof RequestTooLargeError)
+          return { status: 413, data: { error: "The boon statistics export is larger than 16 MB." } };
+        return { status: 400, data: { error: "The boon statistics export could not be read." } };
+      }
+    }
     try {
       return await changeFolder(((await readBody()) as { folder?: unknown }).folder, setting);
     } catch {
@@ -225,7 +282,7 @@ export async function answerLogRequest(method: string, encodedPath: string, read
 async function handleRequest(request: IncomingMessage, response: ServerResponse, setting: FolderSetting): Promise<void> {
   if (!isFromThisPage(request)) return sendJson(response, 403, { error: "Only for this page" });
   const path = (request.url ?? "").split("?")[0];
-  const answer = await answerLogRequest(request.method ?? "GET", path, () => json(request), setting);
+  const answer = await answerLogRequest(request.method ?? "GET", path, () => readJsonRequest(request), setting);
   if ("data" in answer) return sendJson(response, answer.status, answer.data);
   response.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": answer.size });
   /* a download that fails after it has started just ends */

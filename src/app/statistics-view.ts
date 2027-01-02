@@ -2,7 +2,17 @@
 import { encounters, PROFESSION_COLORS } from "../data/index.ts";
 import patches from "../data/patches.json" with { type: "json" };
 import { element, icon } from "../hud/dom.ts";
-import { encountersOf, guildsOf, ownSpecsOf, patchesOf, playersOf, specializationsOf, type BoonRecords, type StatisticsLog } from "./statistics.ts";
+import {
+  boonStatisticsSnapshot,
+  encountersOf,
+  guildsOf,
+  ownSpecsOf,
+  patchesOf,
+  playersOf,
+  specializationsOf,
+  type BoonRecords,
+  type StatisticsLog,
+} from "./statistics.ts";
 import { GROUP_BOONS } from "../replay/boons.ts";
 
 const GUILD_API = "https://api.guildwars2.com/v2/guild/";
@@ -170,11 +180,29 @@ export class StatisticsView {
       return element("tr", ...cells);
     });
     this.body.replaceChildren(
+      ...(name === "Players" ? [this.boonExport()] : []),
       element("table", element("thead", element("tr", ...head)), element("tbody", ...body)),
       ...(name === "Players" ? [element("p.note", "Quickness and Alacrity are shown separately, using all fights ever read, also deleted logs. The list filters do not change them.")] : []),
       ...(isTop ? [element("p.note", `The ${TOP_ROWS} of ${table.rows.length.toLocaleString()} ${name.toLowerCase()} in the most logs, search to find the others`)] : []),
       ...(rows.length > SHOWN_ROWS ? [element("p.note", `The first ${SHOWN_ROWS} of ${rows.length.toLocaleString()} rows`)] : []),
     );
+  }
+
+  private boonExport(): HTMLElement {
+    const button = element("button", "Export boon statistics JSON");
+    button.title = "Save account names and Quickness/Alacrity uptime statistics for Squad Notes";
+    button.onclick = () => {
+      const contents = JSON.stringify(boonStatisticsSnapshot(this.boons), null, 2);
+      const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
+      const link = element("a");
+      link.href = url;
+      link.download = "gw2-combat-replayer-boon-statistics.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    return element(".statistics-export", button, element("span.note", "Includes account names. The local app also updates the default arcdps log folder automatically; the file stays on your computer unless you share it."));
   }
 
   /** A bar for the logs of each balance patch, the kills below the failures */
