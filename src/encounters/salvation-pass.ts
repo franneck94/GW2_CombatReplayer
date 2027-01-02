@@ -175,7 +175,8 @@ export const matthias: EncounterModule = {
       if (cast.end >= release) (actor.leaps ??= []).push({ start: release - RAGE_JUMP.half, end: release + RAGE_JUMP.half, height: RAGE_JUMP.height });
     }
     addGazes(replay, boss);
-    for (const missile of replay.missiles) if (BLOOD_SHARDS.includes(missile.skill)) missile.look = { style: "ball", color: "#ff2a5a", radius: BLOOD_SHARD_RADIUS };
+    for (const missile of replay.missiles)
+      if (BLOOD_SHARDS.includes(missile.skill) || SHARDS_OF_RAGE.includes(missile.skill)) missile.look = { style: "ball", color: "#ff2a5a", radius: BLOOD_SHARD_RADIUS };
     for (const actor of boss) {
       const change = actor.casts.find((cast) => cast.skill === ABOMINATION.cast);
       if (change) actor.size = { times: Int32Array.of(actor.start, change.start), values: Float32Array.of(1, ABOMINATION.size) };

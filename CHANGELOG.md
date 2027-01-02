@@ -49,7 +49,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Decima:** the spikes of Foreshock are much lower.
 - **Dhuum:** the ring of the bomb explosion is larger.
 - **Mursaat Overseer:** the blue tiles of the challenge mode no longer look like water.
-- **Matthias:** he jumps for his Shards of Rage.
+- **Matthias:** he jumps for his Shards of Rage, and the shards can be seen as they fly.
 - **Keep Construct:** he jumps higher for Tower Drop.
 - **Cerus:** a pool of despair drops onto the floor and splashes.
 - **Vale Guardian:** it raises its arms for Magic Storm and punches with its right arm. The storm throws orbs, where before only lightning struck.
