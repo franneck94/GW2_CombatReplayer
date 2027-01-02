@@ -22,6 +22,8 @@ const GREEN_EFFECT = "ValeGuardianDistributedMagic";
 const GREEN_RADIUS = 180;
 /** The light above a green circle, in inches */
 const LANTERN = { height: 150, radius: 15 };
+/** The orbs that cross the arena during the split. Without a look they are tiny lights. */
+const BULLET_STORM = { skill: 31793, look: { style: "ball", color: "#bfe0ff", radius: 40 } as const };
 /** Lightning hits the ground while his defiance bar is there. */
 const STRIKE_EFFECT = "4E547E3AAD823B4187989810D14D834B";
 const STRIKE = { height: 1100, duration: 320 };
@@ -91,6 +93,7 @@ export const valeGuardian: EncounterModule = {
   adjust({ events, replay, guidOf }) {
     replay.fixtures.push(...placeFixtures(events, "beacon", GUARDIAN_PYLONS));
     /* a low red wall closes the arena from the start of the fight until he is dead */
+    for (const missile of replay.missiles) if (missile.skill === BULLET_STORM.skill) missile.look = BULLET_STORM.look;
     const [guardian] = npcsOf(replay, GUARDIAN);
     if (guardian) replay.fixtures.push({ kind: "ring-wall", ...standing(GUARDIAN_CENTER), states: { times: [Math.max(0, guardian.start), guardian.end], names: ["on", "off"] }, radius: GUARDIAN_RADIUS, color: "#ff2a1a" });
     const sectors = findGadgets(events, ({ agent, history, point }) => agent.hitboxWidth > MIN_SECTOR_SIZE && history.states.times.length > 0 && isNear(point, GUARDIAN_CENTER, 100));

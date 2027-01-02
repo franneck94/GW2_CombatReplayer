@@ -18,9 +18,12 @@ describe("crowd control", () => {
       .move(START, BOSS, 100, 0, 0)
       .event({ time: START + 10, source: PLAYER, target: BOSS, value: 5, iff: 1, skill: 9137 })
       .event({ source: PLAYER, target: PLAYER, skill: 1122, buff: 1, id: 1, time: START + 30_000, value: 5000 }, { ...hit, time: START + 31_000, skill: 23294, value: 2000 })
-      .event({ ...hit, time: START + 5000, skill: 23295, value: 1500 }, { ...hit, time: START + 5000, skill: 23294, value: 2000 }, { ...hit, time: START + 20_000, skill: 23307, value: 1000 });
+      .event({ ...hit, time: START + 5000, skill: 23295, value: 1500 }, { ...hit, time: START + 5000, skill: 23294, value: 2000 }, { ...hit, time: START + 20_000, skill: 23307, value: 1000 })
+      /* downed by a knock: no sign over somebody who lies there */
+      .event({ ...hit, time: START + 25_000, skill: 23294, value: 3000 }, { time: START + 26_000, state: StateChange.ChangeDown, source: PLAYER });
     const player = buildReplay(log.read()).actors.find((actor) => actor.kind === "player")!;
-    expect(player.controls).toEqual([{ start: 5000, end: 7000, kind: "knockdown" }, { start: 20_000, end: 21_000, kind: "fear" }]);
-    expect(player.marks?.map(({ start, symbol }) => [start, symbol])).toEqual([[5000, "stun"], [20_000, "stun"]]);
+    expect(player.controls).toEqual([{ start: 5000, end: 7000, kind: "knockdown" }, { start: 20_000, end: 21_000, kind: "fear" }, { start: 25_000, end: 28_000, kind: "knockdown" }]);
+    expect(player.marks?.map(({ start, symbol }) => [start, symbol])).toEqual([[5000, "stun"], [20_000, "stun"], [25_000, "stun"]]);
+    expect(player.marks?.at(-1)?.end).toBe(26_000);
   });
 });

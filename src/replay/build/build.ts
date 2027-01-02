@@ -6,7 +6,7 @@ import { phaseRules } from "../../encounters/phases/index.ts";
 import type { EncounterContext } from "../../encounters/types.ts";
 import type { RawLog } from "../../evtc/reader.ts";
 import { modeOf, type Mode } from "../mode.ts";
-import { DefianceState, LifeState, type Actor, type ActorRole, type Control, type Hits, type Message, type Replay, type Side } from "../model.ts";
+import { DefianceState, LifeState, type Actor, type ActorRole, type Control, type HeadMark, type Hits, type Message, type Replay, type Side } from "../model.ts";
 import { facingAt, StepTrackBuilder, valueAt } from "../tracks.ts";
 import { ownerOf, type Agent } from "./agents.ts";
 import { buildBorders } from "./borders.ts";
@@ -148,6 +148,15 @@ function buildControls(all: Events["controls"], agent: Agent, buffs: Actor["buff
 /** The sign above the head of those who cannot do anything */
 const CONTROL_COLORS: Record<Control["kind"], string> = { knockdown: "#ffd23c", launch: "#ffd23c", float: "#8fd8ff", fear: "#ff5ad0" };
 
+/** No sign over those who are downed or dead, that they cannot act shows already */
+function buildStunMarks(controls: Control[], { times, values }: Actor["life"]): HeadMark[] {
+  return controls.flatMap(({ start, end, kind }): HeadMark[] => {
+    if (valueAt({ times, values }, start, LifeState.Alive) !== LifeState.Alive) return [];
+    const fall = times.find((time, index) => time > start && values[index] !== LifeState.Alive);
+    return [{ start, end: Math.min(end, fall ?? end), color: CONTROL_COLORS[kind], symbol: "stun" }];
+  });
+}
+
 function buildHits(all: Events["hits"], idOf: (agent: Agent | undefined) => number): Hits {
   const hits = all.filter((hit) => idOf(hit.target) >= 0);
   return {
@@ -265,7 +274,7 @@ function assembleFight(events: Events, given: LogInfo): EncounterContext {
     const skillBar = agent.kind === "player" ? buildSkillBar(actor, history.casts, actor.weaponSet, actor.buffs, (skill) => nameOf(skill, log), petCasts()) : undefined;
     if (agent.kind === "player") {
       actor.controls = buildControls(events.controls, agent, actor.buffs);
-      actor.marks = actor.controls.map(({ start, end, kind }) => ({ start, end, color: CONTROL_COLORS[kind], symbol: "stun" }));
+      actor.marks = buildStunMarks(actor.controls, actor.life);
     }
     return { ...actor, skillBar, master: agent.master ? idOf(ownerOf(agent)) : -1, casts: history.casts.map((cast) => ({ ...cast, target: idOf(cast.target) })) };
   });

@@ -219,6 +219,11 @@ function addOwnSouls({ events, replay, actorOf }: EncounterContext): void {
 
 export const dhuum: EncounterModule = {
   links: [{ buffs: SHACKLES, kind: "strands", color: "#8fdcff", width: 80 }],
+  /* the black of the shared table cannot be seen on the dark floor of the hall */
+  looks: {
+    DhuumCullCracksIndicator: { color: "#7dffd2", opacity: 0.7, style: "cracks" },
+    DhuumCullCracksDamage: { color: "#d8fff0", opacity: 0.9, style: "energy" },
+  },
 
   adjust(context) {
     const { replay } = context;

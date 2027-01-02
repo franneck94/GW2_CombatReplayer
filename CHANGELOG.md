@@ -17,6 +17,9 @@ What changed for each version of the GW2 Combat Replayer.
 - **Freezie, Harvest Temple, Greer, Ura and Eparch:** attack areas of the boss's helpers no longer count as skills of players. They stay when those are turned off, and the large ones show on the minimap.
 - **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
 - **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
+- **Downed players:** no star of "cannot act" above them any more.
+- **Dhuum:** the cracks of Cull can be seen on the dark floor.
+- **Vale Guardian:** the orbs of Bullet Storm in the split phases can be seen.
 
 ### Added
 
