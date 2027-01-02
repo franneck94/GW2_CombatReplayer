@@ -128,6 +128,32 @@ const AXE = { small: [66187, 68015], big: [63503, 68023] };
 /** A beam that turns with him */
 const LASER = { skill: 64016, length: 3000, width: 375, ahead: 1400, warning: 2800, duration: 10_367 };
 
+/*
+ * Minister Li's Dragon Slash, marked by effects of his one second ahead. The cone of the wave points a quarter turn to the left of its effect, the
+ * arrow of the rush a quarter turn to the right. The cone is from Elite Insights, the rest is measured from who was hit.
+ */
+const WAVE = { effect: "AiConeIndicator", radius: 1200, angle: 160 };
+const RUSH = { effect: "ArrowIndicator", length: 560, width: 320, ahead: 180 };
+const BURST = { effect: "KainengOverlookDragonSlashBurstRedAoE2", radius: 220, warning: 600 };
+const SLASH = { warning: 1000, flash: 350 };
+
+function dragonSlashes({ events, replay, actorOf, guidOf }: EncounterContext): void {
+  const [wave, rush, burst] = [guidOf(WAVE.effect), guidOf(RUSH.effect), guidOf(BURST.effect)];
+  for (const { guid, time, end, point, rotation, source } of events.effects) {
+    if (guid === burst) {
+      const circle = { point, size: [BURST.radius], color: DANGER };
+      replay.shapes.push(area({ ...circle, start: time - BURST.warning, end: time, opacity: 0.35, isGrowing: true }), area({ ...circle, start: time, end, opacity: 0.3 }), area({ ...circle, start: time, end, opacity: 0.9, isOutline: true }));
+    }
+    if ((guid !== wave && guid !== rush) || !actorOf(source)) continue;
+    const isWave = guid === wave;
+    const shape = isWave
+      ? { kind: "pie" as const, size: [WAVE.radius, WAVE.angle], rotation: rotation + Math.PI / 2, point }
+      : { kind: "rectangle" as const, size: [RUSH.length, RUSH.width], ahead: RUSH.ahead, rotation: rotation - Math.PI / 2, point };
+    const hit = time + SLASH.warning;
+    replay.shapes.push(area({ ...shape, start: time, end: hit, color: WARNING, opacity: 0.3, isGrowing: isWave }), area({ ...shape, start: hit, end: hit + SLASH.flash, color: DANGER, opacity: 0.6 }));
+  }
+}
+
 function kaineng(context: EncounterContext): void {
   const { replay } = context;
   const actors = replay.actors.filter((actor) => actor.kind !== "player");
@@ -139,6 +165,7 @@ function kaineng(context: EncounterContext): void {
     replay.shapes.push(areaAt(actor, { start: cast.start, end: from }, { ...beam, color: WARNING, opacity: 0.3, isGrowing: true }));
     if (to > from) replay.shapes.push(areaAt(actor, { start: from, end: to }, { ...beam, color: "#4cff8a", opacity: 0.55, style: "energy" }));
   }
+  dragonSlashes(context);
   showMarks(context, "KainengOverlook");
 }
 
@@ -207,6 +234,6 @@ export const oldLionsCourt: EncounterModule = {
 
 export const endOfDragons = {
   aetherblade: { effects: [...effectsOf("AetherbladeHideout"), ELECTRIC.warning], show: aetherblade },
-  kaineng: { effects: effectsOf("KainengOverlook"), show: kaineng },
+  kaineng: { effects: [...effectsOf("KainengOverlook"), WAVE.effect, RUSH.effect, BURST.effect], show: kaineng },
   harvestTemple: { effects: effectsOf("HarvestTemple"), show: (context: EncounterContext) => showMarks(context, "HarvestTemple") },
 };
