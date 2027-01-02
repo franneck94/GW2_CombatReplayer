@@ -52,52 +52,40 @@ export function skeleton(scale: number): Sculpture {
   }, scale);
 }
 
-/**
- * A spirit with a black skull under a ragged hood that falls down its back. It is bent forward, holds its long hands before its belly and trails a tail of pale blue
- * light. The places follow the model of the game. They are on the side of the players.
- */
+/** A spirit with a black skull in a ragged hood, two embroidered sashes, and a body of pale blue light. They are on the side of the players. */
 export function reaper(scale: number): Sculpture {
-  const [linen, inside, skull, iron, green, light, ghost] = [rough(0x9b8a70, {}, { contrast: 0.7 }), glowing(0x1f9aa0, 0.55), smooth(0x17161c), rough(0x2a2420, { metalness: 0.3 }), glowing(0x25c860, 0.7), glowing(0x5ff4ff, 2.2), smooth(0x14414f, { emissive: 0x1d6a84, emissiveIntensity: 0.75, opacity: 0.88 })];
-  /* the light is torn by dark and by pale streaks */
-  const [dark, pale] = [smooth(0x07161c, { roughness: 0.4 }), glowing(0xa9dcf0, 0.75)];
-  const shoulder: Point = [0.22, 1.5, 0.18];
-  const arms = both((side): Limb => {
-    /* places of the whole body, as seen from its shoulder */
-    const at = (x: number, y: number, z: number): Point => [side * (x - shoulder[0]), y - shoulder[1], z - shoulder[2]];
-    const [elbow, wrist] = [at(0.43, 1.18, 0.16), at(0.44, 0.9, 0.46)];
-    return {
-      at: [side * shoulder[0], shoulder[1], shoulder[2]], motion: striking(side, 1.2),
-      shapes: [
-        [skull, tube([[0, 0, 0], at(0.37, 1.36, 0.14), elbow], [0.1, 0.1, 0.085], 7), ...[-0.06, -0.02, 0.02, 0.06].map((x) => tube([at(0.47 + x * 0.6, 0.76, 0.54), at(0.46 + x, 0.64, 0.61), at(0.42 + x, 0.55, 0.59)], [0.022, 0.018, 0.003], 4)), ball(0.07, 1).translate(...at(0.46, 0.79, 0.53))],
-        [iron, tube([elbow, at(0.43, 1.02, 0.28), wrist, at(0.46, 0.81, 0.52)], [0.1, 0.13, 0.1, 0.06], 7), ...[0, 1, 2].map((index) => cone(0.035, 0.2, 4).rotateZ(side * -1.15).translate(...at(0.54, 1.15 - index * 0.09, 0.16 + index * 0.08)))],
-      ],
-    };
+  const [linen, inside, skull, iron, sash, green, light, ghost] = [rough(0x9b8a70, {}, { contrast: 0.7 }), glowing(0x1f9aa0, 0.55), smooth(0x17161c), rough(0x2a2420, { metalness: 0.3 }), rough(0x3a2f26), glowing(0x25c860, 0.9), glowing(0x5ff4ff, 2.2), glowing(0x8fd0ee, 0.75)];
+  const arms = both((side): Limb => ({
+    at: [side * 0.4, 1.56, 0.02], motion: striking(side, 1.2),
+    shapes: [
+      [skull, tube([[0, 0, 0], [side * 0.16, -0.3, 0], [side * 0.24, -0.58, 0.1]], [0.09, 0.075, 0.055], 7), ...[-0.055, -0.018, 0.018, 0.055].map((x) => tube([[side * 0.27 + x * 0.7, -0.86, 0.2], [side * 0.29 + x, -0.98, 0.27], [side * 0.28 + x, -1.12, 0.25]], [0.022, 0.018, 0.003], 4)), ball(0.065, 1).translate(side * 0.27, -0.83, 0.19)],
+      [iron, tube([[side * 0.22, -0.5, 0.07], [side * 0.27, -0.8, 0.18]], [0.085, 0.07], 7), ...[0, 1, 2].map((index) => cone(0.035, 0.22, 4).rotateZ(side * -1.15).translate(side * (0.32 + index * 0.02), -0.5 - index * 0.11, 0.06 + index * 0.04))],
+    ],
+  }));
+  const meander = (side: number) => [...Array(6).keys()].flatMap((index) => {
+    const y = 0.98 - index * 0.15;
+    return [box(0.012, 0.11, 0.01).translate(side * 0.2 - 0.035, y, 0), box(0.07, 0.012, 0.01).translate(side * 0.2, y + 0.05, 0), box(0.012, 0.07, 0.01).translate(side * 0.2 + 0.03, y + 0.02, 0), box(0.045, 0.012, 0.01).translate(side * 0.2 + 0.01, y - 0.015, 0)];
   });
-  /* the tail swings from the hips */
-  const hips: Point = [0, 0.88, 0.1];
-  const behind = (x: number, y: number, z: number): Point => [x - hips[0], y - hips[1], z - hips[2]];
-  const tail = [behind(0, 0.9, 0.16), behind(-0.02, 0.62, 0.34), behind(-0.04, 0.42, 0.26), behind(0.08, 0.36, 0.02), behind(0.24, 0.34, -0.26), behind(0.4, 0.28, -0.64), behind(0.5, 0.3, -0.98)];
   return new Sculpture({
-    height: 2.1, motion: floating(0, 0.07),
+    height: 2.2, motion: floating(0, 0.07),
     limbs: [
       { shapes: [
-        /* the body of light, from the hips up to the neck */
-        [ghost, tube([[0, 0.9, 0.16], [0, 0.9, 0.31], [0, 0.99, 0.16], [0, 1.18, 0.09], [0, 1.38, 0.07], [0, 1.55, 0.06], [0, 1.7, 0.06]], [0.26, 0.3, 0.31, 0.29, 0.26, 0.28, 0.14], 10)],
-        [pale, ...both((side) => tube([[side * 0.1, 1.5, 0.31], [side * 0.22, 1.28, 0.33], [side * 0.17, 1.02, 0.43], [side * 0.27, 0.86, 0.36]], [0.01, 0.045, 0.03, 0.004], 4))],
-        [dark, ...both((side) => join(tube([[side * 0.2, 1.4, 0.22], [side * 0.3, 1.14, 0.18], [side * 0.28, 0.9, 0.24]], [0.01, 0.055, 0.008], 4), tube([[side * 0.08, 1.08, 0.46], [side * 0.2, 0.86, 0.46], [side * 0.18, 0.6, 0.44]], [0.008, 0.05, 0.006], 4)))],
-        /* the hood goes on as a cape over its back */
-        [linen, tube([[0, 1.74, 0.16], [0, 1.64, 0], [0, 1.46, -0.15], [0, 1.22, -0.2], [0, 1.02, -0.28]], [0.14, 0.27, 0.31, 0.25, 0.12], 10).scale(1.35, 1, 0.72), ...around(7, (_, index) => cone(0.075, 0.2 + ((index * 5) % 3) * 0.08, 4).rotateX(Math.PI + 0.25).translate((index - 3) * 0.085, 0.98 - (index % 2) * 0.04, -0.22))],
-        [green, ...both((side) => tube([[side * 0.08, 1.74, 0.34], [side * 0.15, 1.56, 0.36], [side * 0.13, 1.3, 0.4], [side * 0.11, 1.02, 0.44], [side * 0.1, 0.78, 0.42]], [0.022, 0.032, 0.032, 0.026, 0.004], 4))],
+        [linen, turned([[0.58, 1.12], [0.52, 1.32], [0.38, 1.56], [0.2, 1.7]], 16).scale(1, 1, 0.68), ...around(16, (angle, index) => cone(0.1, 0.22 + ((index * 7) % 4) * 0.07, 4).rotateX(Math.PI).translate(Math.sin(angle) * 0.55, 1.06 - Math.abs(Math.sin(angle)) * 0.03, Math.cos(angle) * 0.375)), ...[0.3, 0.26, 0.22].map((radius, index) => ring(radius, 0.05).rotateX(Math.PI / 2 + 0.3).scale(1, 1, 0.85).translate(0, 1.64 + index * 0.05, 0.03 - index * 0.01))],
+        [inside, turned([[0.5, 1.14], [0.42, 1.36], [0.2, 1.6]], 14).scale(1, 1, 0.62)],
       ] },
-      { at: [0, 1.73, 0.3], motion: nodding(0.12), shapes: [
-        [linen, bowl(0.2, Math.PI * 0.55).rotateX(-0.75).scale(0.95, 1.2, 1.1).translate(0, 0.08, -0.03)],
-        [inside, bowl(0.18, Math.PI * 0.54).rotateX(-0.75).scale(0.93, 1.18, 1.04).translate(0, 0.08, -0.01)],
-        [skull, ball(0.12, 2).scale(0.9, 1.15, 0.95).translate(0, 0.06, 0.07), box(0.1, 0.07, 0.08).translate(0, -0.08, 0.13)],
-        [iron, ring(0.135, 0.028).rotateX(Math.PI / 2 + 0.35).translate(0, 0.15, 0.04), ...[-1.1, -0.65, -0.2, 0.2, 0.65, 1.1].map((angle) => cone(0.028, 0.13, 4).rotateX(0.35).translate(0, 0.21, 0.16).rotateY(angle))],
-        [green, ball(0.022, 1).translate(0, 0.15, 0.185)],
-        [light, ...both((side) => ball(0.026, 1).scale(1.3, 0.7, 0.5).rotateZ(side * 0.25).translate(side * 0.045, 0.06, 0.18)), box(0.06, 0.04, 0.02).translate(0, -0.06, 0.17)],
+      { at: [0, 1.72, 0.03], motion: nodding(0.12), shapes: [
+        [linen, bowl(0.23, Math.PI * 0.55).rotateX(-0.95).scale(0.95, 1.25, 1.12).translate(0, 0.17, -0.02)],
+        [inside, bowl(0.21, Math.PI * 0.54).rotateX(-0.95).scale(0.93, 1.22, 1.05).translate(0, 0.17, 0)],
+        [skull, ball(0.14, 2).scale(0.88, 1.14, 0.95).translate(0, 0.18, 0.08), box(0.12, 0.085, 0.09).translate(0, 0.02, 0.15)],
+        [iron, ring(0.165, 0.03).rotateX(Math.PI / 2 + 0.2).translate(0, 0.28, 0.03), ...[-1.25, -0.8, -0.3, 0.3, 0.8, 1.25].map((angle) => cone(0.035, 0.26 - Math.abs(Math.abs(angle) - 0.9) * 0.12, 4).rotateX(0.2).translate(0, 0.4, 0.17).rotateY(angle)), ...both((side) => tube([[side * 0.17, 0.26, 0.02], [side * 0.28, 0.36, 0], [side * 0.27, 0.5, -0.02]], [0.035, 0.03, 0.003], 5)), plate([[-0.05, 0.05], [0.05, 0.05], [0, -0.07]], 0.03).translate(0, 0.27, 0.2)],
+        [green, ball(0.02, 1).translate(0, 0.29, 0.225), ...both((side) => tube([[side * 0.03, 0.31, 0.21], [side * 0.11, 0.33, 0.17], [side * 0.17, 0.3, 0.07]], [0.007, 0.007, 0.004], 4))],
+        [light, ...both((side) => ball(0.03, 1).scale(1.3, 0.7, 0.5).rotateZ(side * 0.25).translate(side * 0.052, 0.19, 0.2)), box(0.075, 0.05, 0.02).translate(0, 0.045, 0.195)],
       ] },
-      { at: hips, motion: waving("y", 0.08, 1.8), shapes: [[ghost, tube(tail, [0.3, 0.33, 0.35, 0.34, 0.29, 0.2, 0.02], 10), ...[3, 4, 5].flatMap((index) => { const [x, y, z] = tail[index]; return both((side) => cone(0.09, 0.42, 4).rotateX(-Math.PI / 2).rotateY(side * 0.5).translate(x + side * 0.2, y - 0.08, z - 0.22)); })], [dark, ...[1, 3, 5].flatMap((index) => { const [x, y, z] = tail[index]; return both((side) => cone(0.11, 0.55, 3).scale(1, 1, 0.25).rotateX(-1.9).rotateY(side * 0.7).translate(x + side * 0.28, y + 0.02, z - 0.1)); })]] },
+      { at: [0, 1.2, 0], motion: waving("x", 0.05, 1.5), shapes: [
+        [sash, ...both((side) => box(0.13, 1.05, 0.02).translate(side * 0.2, -0.55, 0.29))],
+        [green, ...meander(1).concat(meander(-1)).map((shape) => shape.translate(0, -1.17, 0.304)), ...both((side) => join(...[-0.058, 0.058].map((x) => box(0.01, 1.04, 0.012).translate(side * 0.2 + x, -0.55, 0.302))))],
+      ] },
+      { at: [0, 1.25, 0], motion: waving("z", 0.07, 1.8), shapes: [[ghost, turned([[0.26, 0], [0.27, -0.4], [0.33, -0.85], [0.34, -1.02]], 12).scale(1, 1, 0.75), ...around(9, (angle, index) => cone(0.1, 0.34 + (index % 3) * 0.12, 4).rotateX(Math.PI).translate(Math.sin(angle) * 0.29, -1.1, Math.cos(angle) * 0.21))]] },
       ...arms,
     ],
   }, scale);

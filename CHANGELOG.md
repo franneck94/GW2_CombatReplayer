@@ -45,7 +45,6 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
-- **Dhuum:** the reapers look like those of the game: bent over, with their hands before them and a trailing tail.
 - **Dhuum:** his scythe is smaller, and he sweeps with it for Scythe Swing.
 - **Decima:** the spikes of Foreshock are much lower.
 - **Dhuum:** the ring of the bomb explosion is larger.
