@@ -3,7 +3,7 @@
  * The names are those of the encounters in encounters.json.
  */
 import { METERS } from "../space.ts";
-import { GLADE_BOULDERS, GLADE_PLANTS, GLADE_TRUNKS, innerSwirlAt, POND, swirlAt } from "./guardians-glade.ts";
+import { GLADE_BOULDERS, GLADE_PLANTS, GLADE_TRUNKS, gladeShadeAt, innerSwirlAt, POND, swirlAt } from "./guardians-glade.ts";
 import { HIDEOUT_GRASS, HIDEOUT_SCAFFOLDS, HIDEOUT_THINGS, HIDEOUT_WALL } from "./hideout-cave.ts";
 import { COURT_BRIDGES, COURT_PLANTS, COURT_WRECKS } from "./lions-court.ts";
 import { GLADE_LAND } from "./lands/glade.ts";
@@ -336,36 +336,37 @@ const NEXUS_OF_ETERNITY: Theme = {
   particles: { color: 0x8fe4ff, size: 0.06, rise: 0.15 },
 };
 
-/* A beach in the evening, between cliffs of sandstone and giant boulders */
+/* A beach in the evening, between dark cliffs on which a jungle grows. The air behind them is red. */
 const GUARDIANS_GLADE: Theme = {
-  platform: { floor: stone(42, 18, 50, { paving: "ground", stone: 170, markings: 0, dirt: 0.3, layers: [
-    { colors: ["#857a62", "#a89c80"], amount: 1, size: 7, soft: 0.8, strength: 0.9, grain: 0.9, height: 135 },
-    { colors: ["#7c7a5a", "#96946e"], amount: 0.4, size: 9, soft: 0.8, strength: 0.4, grain: 0.6 },
-    { colors: ["#4e4a34", "#665f44"], amount: swirlAt, size: 2, soft: 0.6, strength: 0.6, grain: 1, height: 95 },
-    { colors: ["#4e4a34", "#665f44"], amount: innerSwirlAt, size: 2, soft: 0.6, strength: 0.6, grain: 1, height: 95 },
-  ] }), isFlat: true, wall: 0x8a7a5c, depth: 300 },
-  sky: [0x8a96a4, 0xf4c680, 0xb8a078],
-  clouds: 0xffe4b4,
-  cloudiness: 0.55,
-  fog: { color: 0xdcb888, near: 70, far: 380 },
-  sun: { color: 0xffdca4, intensity: 2.7, direction: [0.55, 0.85, -0.45] },
-  ambient: { sky: 0xd4d0c4, ground: 0x68765c, intensity: 1 },
-  below: { kind: "water", color: 0x3c98a4, depth: 1650 },
+  platform: { floor: stone(90, 8, 56, { paving: "ground", stone: 170, markings: 0, dirt: 0.2, layers: [
+    { colors: ["#6c7566", "#8b9482"], amount: 1, size: 7, soft: 0.8, strength: 0.92, grain: 0.5, height: 135 },
+    { colors: ["#65733c", "#808b50"], amount: 0.3, size: 6, soft: 0.8, strength: 0.4, grain: 0.5 },
+    { colors: ["#56603c", "#737d4a"], amount: swirlAt, size: 2, soft: 0.6, strength: 0.6, grain: 0.6, height: 95 },
+    { colors: ["#56603c", "#737d4a"], amount: innerSwirlAt, size: 2, soft: 0.6, strength: 0.6, grain: 0.6, height: 95 },
+    { colors: ["#4c524c", "#6c726a"], amount: 0.07, size: 0.7, soft: 0.4, strength: 0.7, grain: 0.3, height: 180 },
+    { colors: ["#14363e", "#1f464d"], amount: gladeShadeAt, size: 5, soft: 0.3, strength: 0.76, grain: 2 },
+  ] }), isFlat: true, wall: 0x5c5a50, depth: 300 },
+  sky: [0x94826c, 0xe0b27a, 0xb0805c],
+  clouds: 0xf0cc94,
+  cloudiness: 0.6,
+  fog: { color: 0x94664e, near: 55, far: 330 },
+  sun: { color: 0xfff0d4, intensity: 2.5, direction: [0.55, 0.85, -0.45] },
+  ambient: { sky: 0xc4d2cc, ground: 0x4c5c3c, intensity: 1 },
+  below: { kind: "water", color: 0x2c5c62, depth: 1650 },
   props: [],
   scenery: [
     {
-      kind: "highland", land: GLADE_LAND, rock: [0x925e3e, 0xce9868], ground: [0x8a7e62, 0xaca084], ledge: 4, blocks: { count: 0.8, size: 9, shape: "bulges" }, cover: { color: 0x5c6830, amount: 0.14, size: 7 },
-      zones: [
-        { at: [-3300, 1300], reach: 2400, ground: [0x925e3e, 0xce9868] }, { at: [1100, 4300], reach: 1500, rock: [0x7c7a72, 0xb0aca2] },
-        ...([[5000, -2700, 1700], [4600, 2300, 2300], [-4300, -2200, 2200], [-1300, -4300, 1200], [3400, -5200, 1300]] as const).map(([east, south, reach]) => ({ at: [east, south] as [number, number], reach, ground: [0x4e5c28, 0x7c8840] as [number, number] })),
-      ],
+      kind: "highland", land: GLADE_LAND, rock: [0x282426, 0x574d4a], ground: [0x26331a, 0x4c5c2a], ledge: 4, blocks: { count: 0.8, size: 9, shape: "bulges" }, cover: { color: 0x42541e, amount: 0.42, size: 7, isOnlyOnBlocks: true },
+      /* a wall whose measured steps are too coarse to be steep, and where the sand goes on */
+      zones: [{ at: [-3300, 1300], reach: 3300, ground: [0x282426, 0x574d4a] }, { at: [1400, -4700], reach: 2300, ground: [0x6c7566, 0x8b9482] }, { at: [3600, -1000], reach: 1500, ground: [0x6c7566, 0x8b9482] }],
     },
-    { kind: "waters", color: 0x3f8f9c, pools: [{ outline: POND, height: -75 }], opacity: 0.72 },
+    { kind: "waters", color: 0x2e666c, pools: [{ outline: POND, height: -75 }], opacity: 0.78 },
     { kind: "slabs", rocks: GLADE_BOULDERS },
-    { kind: "briars", color: 0x64503e, isSmooth: true, stems: GLADE_TRUNKS },
+    { kind: "briars", color: 0x565040, isSmooth: true, stems: GLADE_TRUNKS },
     { kind: "plantings", plants: GLADE_PLANTS },
   ],
-  particles: { color: 0xffeab0, size: 0.05, rise: 0.15 },
+  /* leaves in the wind */
+  particles: { color: 0xa8b840, size: 0.08, rise: 0.15 },
 };
 
 export const STRIKE_THEMES = {

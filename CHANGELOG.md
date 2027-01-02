@@ -52,6 +52,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Decima:** new models for her and the Transcendent Boulders, much closer to the game. The three areas of Foreshock show one after the other, and her jumps have all their rings.
 - **Conjured Amalgamate:** a new model, much closer to the game, and it moves like in the game: slams, the clap, throwing gold, an arm that falls off and comes back, and at the end it falls apart. Both arms move with the whole body.
 - **Kela:** new models for her, the Executors of Waves and the crocodiles, much closer to the game and in their real size.
+- **Guardian's Glade:** the arena of Kela is a jungle like in the game: dark cliffs with moss, vines, ferns and blue flowers, wide trees and palms, pale sand, and the shade of the trees on it.
 - **Samarog:** new models for him, his spears, Guldhem and Rigom, much closer to the game and the first two in their real size. Samarog moves like in the game: claws, sweep, bludgeon, stomps, the leap to his alcove, the call for his helpers and his death.
 - **Samarog:** the large circle of "Choose your allies wisely" has an orange edge and fills with red, and only the small one is green. Falling spears warn the same way, and spears in the ground send out a fiery ring at each pulse.
 - **Kaineng Overlook:** new models for Minister Li, the Enforcer, the Mindblade, the Ritualist, the Sniper, the mech and the spirits, much closer to the game. The mech has its real size, about 10 m.

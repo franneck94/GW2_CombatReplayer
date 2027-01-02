@@ -25,8 +25,8 @@ export interface Highland {
   blocks?: { count: number; size: number; shape?: "slabs" | "drops" | "bulges" };
   /** Layers in another color, each as high as the size in meters */
   layers?: { color: number; size: number };
-  /** Moss or sand that lies on ledges */
-  cover?: { color: number; amount: number; size?: number };
+  /** Moss or sand that lies on ledges, or only on the blocks so that even ground keeps its color */
+  cover?: { color: number; amount: number; size?: number; isOnlyOnBlocks?: boolean };
   /** Something else is there. */
   isFree?: (east: number, south: number) => boolean;
   /** Whether water has made the rock smooth */
@@ -183,7 +183,7 @@ export function buildHighland({ land, rock, ground, zones = [], ledge = 4, block
   geometry.computeVertexNormals();
   geometry.setIndex(indices);
   const look = { contrast: isSmooth ? 0.6 : 1.1, depth: isSmooth ? 1 : 1.6, layers, cover };
-  const surfaceOf = (extra: Parameters<typeof addRelief>[1]) => addRelief(new MeshStandardMaterial({ roughness: 1, vertexColors: true, side: DoubleSide }), { ...look, grain: isSmooth ? [0.45, 0.45, 0.45] : [1, 0.6, 1], ...extra });
+  const surfaceOf = (extra: Parameters<typeof addRelief>[1]) => addRelief(new MeshStandardMaterial({ roughness: 1, vertexColors: true, side: DoubleSide }), { ...look, grain: isSmooth ? [0.45, 0.45, 0.45] : [1, 0.6, 1], ...(cover?.isOnlyOnBlocks && { cover: undefined }), ...extra });
   const meshes = [new Mesh(geometry, clearView(surfaceOf({}), site.view))];
   if (below.length > 0) {
     const sunken = new BufferGeometry().setIndex(below);

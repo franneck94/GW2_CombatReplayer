@@ -93,6 +93,31 @@ export function fronds(random: Random, count: number, length: number): BufferGeo
   return leaves.build();
 }
 
+/** An old tree whose crown is wide and flat, in several layers */
+export function canopy(random: Random): [trunk: BufferGeometry, leaves: BufferGeometry] {
+  const arms = Array.from({ length: 7 }, (_, index) => {
+    const [turn, length] = [(index / 7) * Math.PI * 2 + random() * 0.6, 3.5 + random() * 3];
+    return tube([[0, 3, 0], [length * 0.3, 4.1, 0], [length * 0.7, 4.3, 0.3], [length, 5, 0]], [0.3, 0.2, 0.12, 0.03], 5).rotateY(turn);
+  });
+  const balls = Array.from({ length: 20 }, (_, index): [Point, number] => {
+    const [turn, out] = [index * 2.4 + random(), 6.2 * Math.sqrt((index + 0.5) / 20)];
+    return [[Math.cos(turn) * out, 5.4 - out * 0.16 + random() * 0.9, Math.sin(turn) * out * 0.8], 1.3 + random() * 0.6];
+  });
+  return [join(tube([[0.6, -2, 0.3], [0.2, 0.5, 0], [-0.3, 2, 0.2], [0, 3.4, 0]], [0.7, 0.5, 0.42, 0.3], 8), ...arms), crown(random, balls, 26, 0.5)];
+}
+
+/** A flower with broad pointed petals that opens to +z, light at the tips */
+export function lily(random: Random): BufferGeometry {
+  const leaves = new Leaves();
+  for (let petal = 0; petal < 8; petal++) {
+    const [turn, own, open] = [(petal / 8) * Math.PI * 2 + random() * 0.3, 0.8 + random() * 0.35, petal % 2 ? 0.55 : 0.25];
+    const [out, side] = [new Vector3(Math.cos(turn), Math.sin(turn), 0), new Vector3(-Math.sin(turn), Math.cos(turn), 0)];
+    const at = (away: number, across: number, up: number) => out.clone().multiplyScalar(own * away).addScaledVector(side, own * across).setZ(own * up);
+    for (const hand of [1, -1]) leaves.add([at(0.05, 0, 0), at(0.5, 0.2 * hand, open + 0.08), at(1, 0, open * 0.9), at(0.5, 0, open - 0.04)], out.clone().multiplyScalar(-0.25).addScaledVector(side, -0.35 * hand).setZ(0.85).normalize(), [0.35, 0.9, 2.2, 0.6]);
+  }
+  return leaves.build();
+}
+
 export function palm(random: Random): [trunk: BufferGeometry, leaves: BufferGeometry] {
   const [bend, height] = [0.5 + random() * 1.4, 7 + random() * 3];
   const place = (part: number): Point => [bend * part ** 2, height * part - 0.2, 0];
