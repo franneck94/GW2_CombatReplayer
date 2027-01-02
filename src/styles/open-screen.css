@@ -718,6 +718,15 @@ button.primary:hover {
   text-align: left;
 }
 
+.statistics .encounter-portrait {
+  width: 22px;
+  height: 22px;
+  margin-right: 7px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
 .statistics th button {
   padding: 3px 0;
   border: 0;
@@ -841,6 +850,22 @@ button.primary:hover {
   gap: 4px;
 }
 
+.boss-subsection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.boss-subsection h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .boss-group button {
   width: 40px;
   height: 40px;
@@ -858,6 +883,44 @@ button.primary:hover {
   z-index: 1;
   transform: scale(1.35);
   border-color: var(--gold);
+}
+
+.boss-group button[data-tooltip]::after {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: min(220px, calc(100vw - 24px));
+  padding: 5px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--panel-solid);
+  box-shadow: 0 5px 16px #000b;
+  color: var(--gold);
+  content: attr(data-tooltip);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -3px);
+  transition: opacity 0.1s, transform 0.1s, visibility 0s linear 0.1s;
+}
+
+.boss-group button[data-tooltip]:hover,
+.boss-group button[data-tooltip]:focus-visible {
+  overflow: visible;
+}
+
+.boss-group button[data-tooltip]:hover::after,
+.boss-group button[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition-delay: 0s;
 }
 
 .boss-group button[aria-pressed="true"] {
@@ -1024,6 +1087,10 @@ button.boss-bar-row:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .boss-group button {
+    transition: none;
+  }
+
+  .boss-group button::after {
     transition: none;
   }
 }

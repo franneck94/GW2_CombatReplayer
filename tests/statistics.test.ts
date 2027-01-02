@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { guildId } from "../src/app/details-worker.ts";
+import { guildId, playerBoonUptime } from "../src/app/details-worker.ts";
 
 const META = { startedAt: 0, gameBuild: 0, encounter: "Deimos", bossId: 17154 };
 import { boxOf, durationsOf, encountersOf, guildsOf, patchesOf, playersOf, recordBoons, standingsOf, type BoonRecords, type StatisticsLog } from "../src/app/statistics.ts";
 
-const player = (account: string, name: string, guild = "") => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand", boons: 0, isHealer: false });
+const player = (account: string, name: string, guild = "", boonShare = 0) => ({ account, name, guild, subgroup: 1, profession: "Guardian", spec: "Firebrand", boons: 0, boonShare, isHealer: false });
 const log = (isKill: boolean, length: number, players: ReturnType<typeof player>[]): StatisticsLog => ({ bossName: "Deimos", detail: { ...META, mode: "NM", isKill, length, players } });
 
 describe("statistics", () => {
@@ -22,7 +22,7 @@ describe("statistics", () => {
   });
 
   it("average the boon uptime by role, weighted by the length", () => {
-    const boon = (boons: number, isHealer = false) => [{ ...player("a.1", "Ann"), boons, isHealer }];
+    const boon = (boons: number, isHealer = false) => [{ ...player("a.1", "Ann", "", boons), boons, isHealer }];
     const fights = [log(true, 300, boon(40)), log(false, 100, boon(20)), log(true, 100, boon(80, true)), log(true, 100, boon(5, true))];
     const records: BoonRecords = new Map();
     const changed = fights.map(({ detail }, file) => recordBoons(records, detail, String(file)));
@@ -32,6 +32,34 @@ describe("statistics", () => {
     /* only the last log is still there */
     const [found] = playersOf(fights.slice(-1), records);
     expect(found).toMatchObject({ logs: 1, boonDps: { logs: 2, uptime: 0.35 }, boonHeal: { logs: 1, uptime: 0.8 } });
+  });
+
+  it("uses the uptime of the player's group for the boon they provide", () => {
+    const track = (buff: number, uptime: number) => ({
+      buff,
+      times: Int32Array.of(0, uptime),
+      stacks: Uint16Array.of(1, 0),
+      ends: Int32Array.of(uptime, uptime),
+    });
+    const players = [
+      { id: 1, subgroup: 1, buffs: [track(1187, 0), track(30328, 40000)] },
+      { id: 2, subgroup: 1, buffs: [track(1187, 80000), track(30328, 100000)] },
+      { id: 3, subgroup: 2, buffs: [track(1187, 100000), track(30328, 100000)] },
+    ];
+    const boon = (buff: number, share: number) => ({
+      player: 1, buff, group: 1, others: 1,
+      times: Int32Array.of(0), totals: Float64Array.of(share * 100000), rates: Uint16Array.of(0),
+    });
+    expect(playerBoonUptime({ id: 1, subgroup: 1 }, players, [boon(1187, 0.4), boon(30328, 0.8)], 100000)).toEqual({ boons: 70, boonShare: 80 });
+  });
+
+  it("removes a player's boon record when they did not provide enough", () => {
+    const records: BoonRecords = new Map();
+    const detail = log(true, 100, [{ ...player("a.1", "Ann", "", 20), boons: 60 }]).detail;
+    expect(recordBoons(records, detail, "file")).toEqual(["a.1"]);
+    detail.players[0].boonShare = 5;
+    expect(recordBoons(records, detail, "file")).toEqual(["a.1"]);
+    expect(playersOf([log(true, 100, [player("a.1", "Ann")])], records)[0].boonDps.logs).toBe(0);
   });
 
   it("add up successes and failures", () => {

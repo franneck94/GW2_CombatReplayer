@@ -4,6 +4,8 @@
 
 The names, icons and descriptions of skills, professions and bosses belong to ArenaNet and NCSOFT, and so do the icons in the pictures of the README. This is a fan project without any connection to them. ArenaNet's [Content Terms of Use](https://www.arena.net/legal/content-terms-of-use) apply to this content.
 
+The Boneskinner and Whisper of Jormag portraits in `public/bosses` use the encounter icons linked by the [Elite Insights Parser icon map](https://github.com/baaron4/GW2-Elite-Insights-Parser/blob/master/GW2EI.Library/GW2EI.Services/GW2EIEvtcParser/ParserHelpers/Images/ParserIcons.cs): [Boneskinner](https://i.imgur.com/7HPdKDQ.png) and [Whisper of Jormag](https://i.imgur.com/lu9ZLVq.png). Their game imagery remains ArenaNet/NCSOFT property.
+
 ## Elite Insights
 
 The files in `src/data` are partly generated from the source of [GW2 Elite Insights Parser](https://github.com/baaron4/GW2-Elite-Insights-Parser): buffs, rules for instant skills, sizes of effects, encounters with the links to their pictures, and links to icons.

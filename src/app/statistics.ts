@@ -37,9 +37,14 @@ export type BoonRecords = Map<string, Map<string, BoonFight>>;
 export function recordBoons(records: BoonRecords, { bossId, startedAt, length, players }: KnownDetail, file: string): string[] {
   const fight = `${bossId}|${startedAt || file}`;
   const changed: string[] = [];
-  for (const { account, boons, isHealer } of players) {
-    if (!account || boons < BOON_ROLE) continue;
-    const fights = entry(records, account, () => new Map<string, BoonFight>());
+  for (const { account, boons, boonShare, isHealer } of players) {
+    if (!account) continue;
+    let fights = records.get(account);
+    if (boonShare < BOON_ROLE) {
+      if (fights?.delete(fight)) changed.push(account);
+      continue;
+    }
+    if (!fights) records.set(account, (fights = new Map<string, BoonFight>()));
     const known = fights.get(fight);
     if (known?.boons === boons && known.isHealer === isHealer && known.length === length) continue;
     fights.set(fight, { boons, length, isHealer });

@@ -6,6 +6,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Fixed
 
+- **Logs:** a log that could not be read once is tried again after the next start.
 - **Logs:** `npm run dev` and `npm run open` no longer move to another port and read all logs again there. If the replayer already runs, they say that port 5173 is in use.
 - **Guilds:** names that the API refused at first are asked again, instead of staying as a code until the next start.
 - **Vloxx:** the circle of a failed green at Ascension's Sacrifice only shows if it really failed.
@@ -17,6 +18,9 @@ What changed for each version of the GW2 Combat Replayer.
 
 - **Logs:** a button to hide training golem logs from the list.
 - **Boss overview:** Boneskinner and Whisper of Jormag appear in Strikes.
+- **Boss overview:** portraits for Boneskinner and Whisper of Jormag.
+- **Statistics:** small boss portraits appear beside encounters.
+- **Boss overview:** Old Lion's Court has its own section in Strikes.
 - **Boss overview:** the numbers can be of all time or only of the current patch.
 - **Filters:** the button is filled in gold and names what is filtered, and the boss overview says so too.
 - **Dhuum:** at 10 % the golden dome of Desmina stands in the middle.
@@ -29,10 +33,12 @@ What changed for each version of the GW2 Combat Replayer.
 - **Decima:** the circles of Aftershock, the cone of the Transcendent Boulders, and the shield during Flux Nova show.
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
 - **Links:** replays from Wingman and dps.report links show the areas on the ground and more of the enemies, like the black oil and the hands of Deimos. They are read from the page of the report.
-- **Players:** for each player, in how many logs they gave Quickness or Alacrity as a DPS or as a healer, and how much of it their subgroup had from them on average. It is kept by player, so it stays when logs are deleted. The logs are read once again for it.
+- **Players:** for each player, in how many logs they gave Quickness or Alacrity as a DPS or as a healer, and the average uptime in their subgroup for the boon they provided. It is kept by player, so it stays when logs are deleted. The logs are read once again for it.
 
 ### Changed
 
+- **Boss overview:** hovering over a boss shows its name and raid wing right away.
+- **Logs:** training golem logs are hidden by default.
 - **Greer:** new models for him, Reeg, Gree, Ereg, the Empowering Beasts and the Proto-Greerlings, much closer to the game.
 - **Ura:** new models for her, the fumarollers and the ventshots, much closer to the game.
 - **Decima:** new models for her and the Transcendent Boulders, much closer to the game. The three areas of Foreshock show one after the other, and her jumps have all their rings.

@@ -1,7 +1,9 @@
 import { existsSync, readdirSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { encounters } from "../src/data/index.ts";
-import { introOpacity } from "../src/hud/boss-intro.ts";
+import { introOpacity, loadBossPicture } from "../src/hud/boss-intro.ts";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("picture of the boss at the start", () => {
   it("is there for two seconds and fades away", () => {
@@ -13,5 +15,20 @@ describe("picture of the boss at the start", () => {
     const keys = new Set(Object.values(encounters).map((info) => info!.key));
     expect(existsSync("public/bosses/Gorseval.webp")).toBe(true);
     for (const file of readdirSync("public/bosses")) expect(keys).toContain(file.replace(".webp", ""));
+  });
+
+  it.each(["Boneskinner", "WhisperOfJormag"])("loads the %s picture", async (encounter) => {
+    const decode = vi.fn().mockResolvedValue(undefined);
+    class TestImage {
+      src = "";
+      decode = decode;
+    }
+    vi.stubGlobal("Image", TestImage);
+
+    const picture = await loadBossPicture(encounter);
+
+    expect(picture).toBeInstanceOf(TestImage);
+    expect(picture?.src).toBe(`bosses/${encounter}.webp`);
+    expect(decode).toHaveBeenCalledOnce();
   });
 });

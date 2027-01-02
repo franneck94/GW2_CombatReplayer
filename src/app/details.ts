@@ -8,7 +8,7 @@ import { downloadLocalLog, NoServer, type LocalLog } from "./logs.ts";
 import { recordBoons, type BoonFight, type BoonRecords } from "./statistics.ts";
 
 /* a new name whenever more is kept, so that the logs are read again */
-const DATABASE = "log-details-11";
+const DATABASE = "log-details-12";
 const STORE = "logs";
 /* of its own and never renamed, as it has fights whose logs are gone */
 const BOON_DATABASE = "boon-players";
@@ -33,7 +33,7 @@ export class LogDetails {
   /** `onLost` hears why, if the logs cannot be loaded anymore. */
   constructor(private readonly onLost: (message: string) => void) {
     for (const old of ["log-details", "log-details-2", "log-details-3"]) localStorage.removeItem(old);
-    for (const old of [4, 5, 6, 7, 8, 9, 10]) globalThis.indexedDB?.deleteDatabase(`log-details-${old}`);
+    for (const old of [4, 5, 6, 7, 8, 9, 10, 11]) globalThis.indexedDB?.deleteDatabase(`log-details-${old}`);
     this.ready = this.load().catch(() => {
       /* without a database the logs are read again the next time */
     });
@@ -148,8 +148,10 @@ export class LogDetails {
 
   private keep(key: string, detail: KnownDetail | null): void {
     this.known.set(key, detail);
+    /* a failure is not kept, as a later version may read the log */
+    if (!detail) return;
     this.database?.transaction(STORE, "readwrite").objectStore(STORE).put(detail, key);
-    if (detail) this.record(key, detail);
+    this.record(key, detail);
   }
 
   private record(key: string, detail: KnownDetail): void {
@@ -165,7 +167,7 @@ export class LogDetails {
     for (const [account, fights] of await entriesOf(boons)) this.boons.set(account, fights as Map<string, BoonFight>);
     this.boonDatabase = boons;
     this.database = await openStore(DATABASE);
-    for (const [key, detail] of await entriesOf(this.database)) this.known.set(key, detail as KnownDetail | null);
+    for (const [key, detail] of await entriesOf(this.database)) if (detail) this.known.set(key, detail as KnownDetail);
     /* logs that were read before there were records */
     for (const [key, detail] of this.known) if (detail) this.record(key, detail);
   }

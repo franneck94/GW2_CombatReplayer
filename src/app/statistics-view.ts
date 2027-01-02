@@ -1,15 +1,21 @@
 /* The tables of the statistics, of the logs that fit the search and the filters */
-import { PROFESSION_COLORS } from "../data/index.ts";
+import { encounters, PROFESSION_COLORS } from "../data/index.ts";
 import patches from "../data/patches.json" with { type: "json" };
-import { element } from "../hud/dom.ts";
+import { element, icon } from "../hud/dom.ts";
 import { encountersOf, guildsOf, ownSpecsOf, patchesOf, playersOf, specializationsOf, type BoonRecords, type StatisticsLog } from "./statistics.ts";
 
 const GUILD_API = "https://api.guildwars2.com/v2/guild/";
 const GUILD_STORE = "guild-names";
+const portraits = new Set(Object.keys(import.meta.glob("/public/bosses/*.webp")).map((path) => path.split("/").at(-1)!.replace(".webp", "")));
 /* shortcut: longer tables are cut off, add paging if somebody needs the rows below */
 const SHOWN_ROWS = 500;
 /** Without a search, only the players and guilds of the most logs are listed */
 const TOP_ROWS = 100;
+
+export function bossPortraitUrl(bossId: number): string | undefined {
+  const key = encounters[bossId]?.key;
+  return key && portraits.has(key) ? `bosses/${key}.webp` : undefined;
+}
 
 interface Column {
   label: string;
@@ -140,8 +146,16 @@ export class StatisticsView {
       if (index === sorted) cell.setAttribute("aria-sort", isUp ? "ascending" : "descending");
       return cell;
     });
+    const bossIds = name === "Encounters" ? new Map(this.logs.map(({ bossName, detail }) => [bossName, detail.bossId] as const)) : undefined;
     const body = rows.slice(0, SHOWN_ROWS).map((row) => {
-      const cells = row.cells.map((value, index) => element("td", typeof value === "number" ? (table.columns[index].format?.(value) ?? value.toLocaleString()) : value));
+      const cells = row.cells.map((value, index) => {
+        const text = typeof value === "number" ? (table.columns[index].format?.(value) ?? value.toLocaleString()) : value;
+        const portrait = index === 0 && typeof value === "string" && bossIds ? bossPortraitUrl(bossIds.get(value) ?? 0) : undefined;
+        if (!portrait) return element("td", text);
+        const image = icon(portrait, "encounter-portrait");
+        image.setAttribute("aria-hidden", "true");
+        return element("td", image, text);
+      });
       if (row.color) cells[0].style.color = row.color;
       return element("tr", ...cells);
     });

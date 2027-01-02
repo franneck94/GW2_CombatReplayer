@@ -5,10 +5,10 @@ const [SHOWN, APPEAR, FADE] = [2000, 250, 800];
 
 /** The bosses with a picture in public/bosses, by the names in src/data/encounters.json */
 const PICTURES = new Set([
-  "Adina", "AetherbladeHideout", "AiKeeperOfThePeak", "Arkk", "Artsariiv", "Cairn", "ConjuredAmalgamate", "CosmicObservatory", "DecimaTheStormsinger", "Deimos", "Dhuum",
+  "Adina", "AetherbladeHideout", "AiKeeperOfThePeak", "Arkk", "Artsariiv", "Boneskinner", "Cairn", "ConjuredAmalgamate", "CosmicObservatory", "DecimaTheStormsinger", "Deimos", "Dhuum",
   "Ensolyss", "Eparch", "EternalTyrant", "FraenirOfJormag", "Gorseval", "GreerTheBlightbringer", "GuardiansGlade", "HarvestTemple", "IcebroodConstruct", "KainengOverlook",
   "Kanaxai", "KeepConstruct", "MAMA", "Matthias", "MursaatOverseer", "NexusOfEternity", "OldLionsCourt", "Qadim", "QadimThePeerless", "Sabetha", "Sabir", "Samarog", "Siax",
-  "Skorvald", "Slothasor", "SoullessHorror", "SuperKodanBrothers", "TempleOfFebe", "TwinLargos", "UraTheSteamshrieker", "ValeGuardian", "WhisperingShadow", "Xera", "XunlaiJadeJunkyard",
+  "Skorvald", "Slothasor", "SoullessHorror", "SuperKodanBrothers", "TempleOfFebe", "TwinLargos", "UraTheSteamshrieker", "ValeGuardian", "WhisperOfJormag", "WhisperingShadow", "Xera", "XunlaiJadeJunkyard",
 ]);
 
 /** How visible the picture is, this many real milliseconds after the start of the fight */

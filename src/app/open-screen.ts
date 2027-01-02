@@ -42,11 +42,11 @@ function dateIn(text: string): Date | undefined {
   return time ? new Date(+time[1], +time[2] - 1, +time[3], +time[4], +time[5], +time[6]) : undefined;
 }
 
-function describe(log: LocalLog): ListedLog {
+export function describeLog(log: LocalLog): ListedLog {
   const { name: bossName, id } = bossOf(log);
   const date = dateIn(log.path) ?? new Date(log.modified);
   const wing = /W(\d)$/.exec(encounters[id]?.folder ?? "")?.[1];
-  return { ...log, bossName, bossId: id, date, category: categoryOf(encounters[id]?.folder), text: `${bossName} ${wing ? `w${wing} wing ${wing}` : ""} ${log.path}`.toLowerCase() };
+  return { ...log, bossName, bossId: id, date, category: categoryOf(encounters[id]?.folder, encounters[id]?.key), text: `${bossName} ${wing ? `w${wing} wing ${wing}` : ""} ${log.path}`.toLowerCase() };
 }
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -153,7 +153,7 @@ export class OpenScreen {
   /** With all of them ticked, fights without a mode are listed too */
   private readonly modes = new Set(MODES.map(({ mode }) => mode));
   private hideFailed = true;
-  private hideGolems = false;
+  private hideGolems = true;
   private tab = TABS[0];
   private readonly tabs = element(".mode-filter.tabs");
   private readonly statistics = new StatisticsView(this.details.boons);
@@ -287,7 +287,7 @@ export class OpenScreen {
     this.wanted = undefined;
     /* the same log in the folder has more to it, like the name of its folder */
     const name = opened.path.split("/").at(-1);
-    const given = this.logs.find((log) => log.size === opened.size && log.path.split("/").at(-1) === name) ?? describe(opened);
+    const given = this.logs.find((log) => log.size === opened.size && log.path.split("/").at(-1) === name) ?? describeLog(opened);
     this.tab = TABS[0];
     [...this.tabs.children].forEach((tab, index) => tab.setAttribute("aria-pressed", String(index === 0)));
     /* choosing forgets the given log, so it is set after that */
@@ -311,7 +311,7 @@ export class OpenScreen {
     this.filters.hidden = false;
     this.tabs.hidden = false;
     this.folder.show(folder);
-    this.logs = (folder.logs ?? []).map(describe);
+    this.logs = (folder.logs ?? []).map(describeLog);
     this.given = this.logs.find((log) => log.path === this.given?.path) ?? this.given;
     this.more.show(this.logs.map((log) => log.category));
     this.search.placeholder = this.logs.length > 0 ? `Search for a boss or a date, or ${PASTE_LINK[0].toLowerCase()}${PASTE_LINK.slice(1)}` : PASTE_LINK;

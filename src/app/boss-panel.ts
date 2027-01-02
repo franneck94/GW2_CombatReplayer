@@ -30,6 +30,25 @@ const PERIOD_CHOICES = ["All time", "This patch"];
 const PAGES = ["Raids", "Strikes", "Fractals"];
 /** The categories of the raids end with their wing, all others except the fractals are strikes. */
 const pageOf = (category: string) => (/\(W\d\)$/.test(category) ? 0 : category === "Fractals" ? 2 : 1);
+const FRACTAL_LEVELS: Record<string, number> = {
+  Nightmare: 94,
+  Kinfall: 95,
+  ShatteredObservatory: 97,
+  SunquaPeak: 98,
+  SilentSurf: 99,
+  SolitaryThrone: 94,
+  TheLonelyTower: 100,
+};
+
+export function fractalTitle(folder: string): string {
+  const fractal = folder.slice("Fractals/".length);
+  return String(FRACTAL_LEVELS[fractal] ?? fractal.replace(/([a-z])([A-Z])/g, "$1 $2"));
+}
+
+export function bossTooltip(name: string, category: string): string {
+  const wing = category.match(/\(W(\d+)\)$/)?.[1];
+  return wing ? `${name} · W${wing}` : name;
+}
 
 const stats = statsData as Record<string, { health?: Record<string, number>; armor?: string; defiance?: string; hitbox?: number; attackDelay?: number | string; sort?: number; wingman?: string } | undefined>;
 const portraits = new Set(Object.keys(import.meta.glob("/public/bosses/*.webp")).map((path) => path.split("/").at(-1)!.replace(".webp", "")));
@@ -38,6 +57,7 @@ interface Boss {
   key: string;
   name: string;
   category: string;
+  section?: string;
   ids: string[];
 }
 
@@ -45,15 +65,23 @@ function listBosses(): Boss[] {
   const bosses = new Map<string, Boss>();
   for (const [id, info] of Object.entries(encounters)) {
     if (!info) continue;
-    const category = categoryOf(info.folder);
+    const category = categoryOf(info.folder, info.key);
     if (!portraits.has(info.key) && !(category === "Icebrood Saga" && stats[id])) continue;
     const boss = bosses.get(info.key);
     if (boss) boss.ids.push(id);
-    else bosses.set(info.key, { key: info.key, name: NAMES[info.key] ?? info.key.replace(/([a-z])([A-Z][a-z])/g, "$1 $2"), category, ids: [id] });
+    else bosses.set(info.key, { key: info.key, name: NAMES[info.key] ?? info.key.replace(/([a-z])([A-Z][a-z])/g, "$1 $2"), category, section: category === "Fractals" ? fractalTitle(info.folder) : undefined, ids: [id] });
   }
   /* within a wing in the order in which they are fought */
   const place = (boss: Boss) => Math.min(...boss.ids.map((id) => stats[id]?.sort ?? Infinity));
-  return [...bosses.values()].sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || place(a) - place(b));
+  return [...bosses.values()].sort((a, b) => {
+    const category = CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category);
+    if (category) return category;
+    if (a.category === "Fractals" && b.category === "Fractals" && a.section !== b.section) {
+      const levelOf = (boss: Boss) => Number.isFinite(Number(boss.section)) ? Number(boss.section) : Infinity;
+      return levelOf(a) - levelOf(b) || (a.section ?? "").localeCompare(b.section ?? "");
+    }
+    return place(a) - place(b);
+  });
 }
 
 const portrait = (key: string, className: string) => icon(`bosses/${key}.webp`, className);
@@ -141,20 +169,29 @@ export class BossPanel {
     );
     this.picker.setAttribute("aria-label", "Bosses");
     this.root.hidden = true;
-    const groups = new Map<string, HTMLElement>();
+    const groups = new Map<string, { category: string; section?: string; group: HTMLElement }>();
     for (const boss of this.bosses) {
-      let group = groups.get(boss.category);
-      if (!group) groups.set(boss.category, (group = element(".boss-group")));
+      const key = boss.category === "Fractals" ? `Fractals:${boss.section}` : boss.category;
+      let entry = groups.get(key);
+      if (!entry) groups.set(key, (entry = { category: boss.category, section: boss.section, group: element(".boss-group") }));
       const picture = portraits.has(boss.key) ? portrait(boss.key, "portrait") : element(".portrait.placeholder", ABBREVIATIONS[boss.key] ?? boss.name.slice(0, 2).toUpperCase());
       const button = element("button", picture);
-      button.title = `${boss.name} · ${boss.category}`;
-      button.setAttribute("aria-label", boss.name);
+      button.dataset.bossKey = boss.key;
+      button.dataset.tooltip = bossTooltip(boss.name, boss.category);
+      button.setAttribute("aria-label", button.dataset.tooltip);
       button.setAttribute("aria-pressed", "false");
       button.onclick = () => this.select(this.selected === boss ? undefined : boss);
-      group.append(button);
+      entry.group.append(button);
     }
 
-    const pages = PAGES.map((_, page) => element(".boss-page", ...[...groups].filter(([category]) => pageOf(category) === page).map(([, group]) => group)));
+    const pages = PAGES.map((_, page) =>
+      element(
+        ".boss-page",
+        ...[...groups.values()]
+          .filter(({ category }) => pageOf(category) === page)
+          .map(({ category, section, group }) => (category === "Fractals" && section ? element(".boss-subsection", element("h3", section), group) : group)),
+      ),
+    );
     const tabs = PAGES.map((name) => element("button", name));
     const showPage = (page: number) => {
       pages.forEach((shown, index) => (shown.hidden = index !== page));
@@ -182,7 +219,7 @@ export class BossPanel {
   private select(boss: Boss | undefined): void {
     this.selected = boss;
     this.mode = MODE_CHOICES[0];
-    this.picker.querySelectorAll(".boss-group button").forEach((button) => button.setAttribute("aria-pressed", String(button.getAttribute("aria-label") === boss?.name)));
+    this.picker.querySelectorAll(".boss-group button").forEach((button) => button.setAttribute("aria-pressed", String((button as HTMLButtonElement).dataset.bossKey === boss?.key)));
     this.onSelect();
   }
 

@@ -13,9 +13,10 @@ const OTHERS: [part: string, category: string][] = [
   ["Fractals", "Fractals"],
   ["Golem", "Golems"],
 ];
-export const CATEGORIES = [...WINGS.map((name, index) => `${name} (W${index + 1})`), ...OTHERS.map(([, category]) => category), "Other"];
+export const CATEGORIES = [...WINGS.map((name, index) => `${name} (W${index + 1})`), ...OTHERS.map(([, category]) => category), "Old Lion's Court", "Other"];
 
-export function categoryOf(folder = ""): string {
+export function categoryOf(folder = "", encounterKey?: string): string {
+  if (encounterKey === "OldLionsCourt") return "Old Lion's Court";
   const wing = /\/W(\d)$/.exec(folder)?.[1];
   if (wing) return CATEGORIES[Number(wing) - 1];
   return OTHERS.find(([part]) => folder.includes(part))?.[1] ?? "Other";
