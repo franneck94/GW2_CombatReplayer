@@ -62,6 +62,7 @@
           "notes": [],
           "items": [
             "**Kela, to check:** which of the two Tantrum skills (79452, 79398) is which side, to which side she steps (79462, 79515), and the shout (79481) are chosen by the length of the movement, not seen. What she does when she is driven off at the end is not known.",
+            "**Samarog, to check:** Trampling Rush (37797), the recovery after his bar, the flinch (37812) and the bent head (38008) are chosen by length and path, not seen. Trampling Rush has no area, as its size is not known. The size of the spears in the ground is estimated from a video. Guldhem attacks with the swings of the app. Nothing was checked in challenge mode.",
             "**Sizes:** the red arrow of the wave is estimated from a video. The area of the crocodiles' tackle (79443) is missing, as its size is not known.",
             "**Challenge mode:** the sand that pulls in and shrinks, and the rest of the challenge mode, are not checked, as no local log has it.",
             "**Burrow:** her body is under the ground up to 1.5 s before the disc of sand shows, as the disc follows the buff (79509)."
@@ -265,7 +266,6 @@
             "Named skills that the replay does nothing with."
           ],
           "items": [
-            "**9** Samarog: Trampling Rush `37797` (8×, 5.6 s)",
             "**9** Dhuum: Greater Death Mark `48210` (10×, 3.6 s)",
             "**8** Matthias Gabrel: Abomination Transformation `34427` (4×, 2.5 s)",
             "**8** Keep Construct: Magic Blast Charge `35048` (8×, 37.8 s)",

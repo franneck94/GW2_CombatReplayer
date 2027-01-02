@@ -67,7 +67,7 @@ const NAMED_LOOKS: Record<NonNullable<Actor["look"]>, Look> = {
   saul: SAUL,
   "deimos-giant": { build: deimosGiant, scale: 4 },
   cannon: { build: cannon, scale: 1.3 },
-  spear: { build: spear, scale: 1.8 },
+  spear: { build: spear, scale: 0.64 },
   amalgamate: { build: () => new Amalgamate("body") },
   "amalgamate-left": { build: () => new Amalgamate("left") },
   "amalgamate-right": { build: () => new Amalgamate("right") },

@@ -1,8 +1,11 @@
+import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { ContentType, StateChange } from "../src/evtc/statechange.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
 import { guidOf } from "../src/replay/build/shapes.ts";
 import type { GroundShape } from "../src/replay/model.ts";
+import type { ActorPose } from "../src/scene/actors/body.ts";
+import { samarog } from "../src/scene/actors/bosses/samarog.ts";
 import { LogBuilder } from "./log-builder.ts";
 
 const PLAYER = 1000;
@@ -112,16 +115,25 @@ describe("Deimos", () => {
 });
 
 describe("Samarog", () => {
-  it("jumps, stomps while his bar is there, and recovers after it", () => {
+  it("recovers after his bar is broken, until he is done with the last stomp", () => {
     const log = fight(17188, -5100).event(...cast(38136, 4000, 4900), ...cast(38013, 4900, 5900), ...cast(38013, 5900, 11_000), gain(BOSS, 38226, 4900, 60_000), lose(BOSS, 38226, 8000));
     const boss = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 17188)!;
-    expect(boss.states).toEqual({ times: [4000, 4900, 8000, 11_000], names: ["jump", "stomp", "stagger", ""] });
+    expect(boss.states).toEqual({ times: [8000, 11_000], names: ["stagger", ""] });
   });
 
-  it("swings a spear for Prisoner Sweep, unless he jumps before it is over", () => {
-    const log = fight(17188, -5100).event(...cast(38168, 4000, 9700), ...cast(38168, 12_000, 13_000), ...cast(38136, 13_000, 13_900), gain(BOSS, 38226, 13_900, 60_000), lose(BOSS, 38226, 18_000));
-    const boss = buildReplay(log.read()).actors.find((actor) => actor.speciesId === 17188)!;
-    expect(boss.states).toEqual({ times: [4000, 8000, 12_000, 13_000, 13_900, 18_000, 18_001], names: ["sweep", "", "sweep", "jump", "stomp", "stagger", ""] });
+  it("bends down after his bar is broken, and lets his head hang only while he does not walk", () => {
+    const heightOf = (more: Partial<ActorPose>) => {
+      const body = samarog(1);
+      body.update({ speed: 0, moveAngle: 0, life: "alive", lifeTime: 9, isFighting: true, isFalling: false, isGliding: false, ...more }, 0);
+      body.root.updateMatrixWorld(true);
+      return body.root.getObjectsByProperty("type", "Bone").map((bone) => bone.getWorldPosition(new Vector3()).y).join();
+    };
+    const dazed = { action: { kind: "swing", progress: 0.5, skill: 38008, since: 1 } } as const;
+    expect(heightOf({ state: { name: "stagger", since: 2 } })).not.toBe(heightOf({}));
+    expect(heightOf(dazed)).not.toBe(heightOf({}));
+    /* it starts again after three seconds */
+    expect(heightOf({ action: { ...dazed.action, since: 4 } })).toBe(heightOf(dazed));
+    expect(heightOf({ ...dazed, speed: 3 })).toBe(heightOf({ speed: 3 }));
   });
 
   it("has spears in front of the recess in the west while he stands in it", () => {
@@ -130,9 +142,9 @@ describe("Samarog", () => {
     expect(fixtures.filter((fixture) => fixture.kind === "palisade").map((fixture) => fixture.states)).toEqual([{ times: [4000, 9000], names: ["on", "off"] }]);
   });
 
-  it("has a large and a small green circle that somebody carries", () => {
+  it("has a large circle that fills with red, and a small green one", () => {
     const { shapes } = buildReplay(fight(17188, -5100).event(gain(PLAYER, 37966, 2000, 6000), gain(PLAYER, 38247, 2000, 6000)).read());
-    expect(ofBoss(shapes).map(({ size, start, end }) => [size[0], start, end])).toEqual([[300, 2000, 8000], [80, 2000, 8000]]);
+    expect(ofBoss(shapes).map(({ size, start, end }) => [size[0], start, end])).toEqual([[300, 2000, 8000], [300, 2000, 8000], [80, 2000, 8000]]);
   });
 });
 

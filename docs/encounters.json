@@ -93,11 +93,11 @@
         },
         {
           "name": "Samarog",
-          "model": 7,
+          "model": 9,
           "arena": 7,
           "mechanics": 8,
-          "animations": 6,
-          "overall": 7
+          "animations": 9,
+          "overall": 8
         },
         {
           "name": "Deimos",
