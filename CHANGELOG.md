@@ -15,6 +15,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Logs:** a button to hide training golem logs from the list.
+- **Boss overview:** Boneskinner and Whisper of Jormag appear in Strikes.
 - **Boss overview:** the numbers can be of all time or only of the current patch.
 - **Filters:** the button is filled in gold and names what is filtered, and the boss overview says so too.
 - **Dhuum:** at 10 % the golden dome of Desmina stands in the middle.

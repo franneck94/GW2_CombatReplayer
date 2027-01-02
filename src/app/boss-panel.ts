@@ -13,7 +13,12 @@ const NAMES: Record<string, string> = {
   CosmicObservatory: "Dagda",
   NexusOfEternity: "Vloxx",
   TempleOfFebe: "Cerus",
+  WhisperOfJormag: "Whisper of Jormag",
   XunlaiJadeJunkyard: "Ankka",
+};
+const ABBREVIATIONS: Record<string, string> = {
+  Boneskinner: "BS",
+  WhisperOfJormag: "WJ",
 };
 const SHOWN_SPECS = 6;
 const WINGMAN_PAGE = "https://gw2wingman.nevermindcreations.de/boss/";
@@ -39,10 +44,12 @@ interface Boss {
 function listBosses(): Boss[] {
   const bosses = new Map<string, Boss>();
   for (const [id, info] of Object.entries(encounters)) {
-    if (!info || !portraits.has(info.key)) continue;
+    if (!info) continue;
+    const category = categoryOf(info.folder);
+    if (!portraits.has(info.key) && !(category === "Icebrood Saga" && stats[id])) continue;
     const boss = bosses.get(info.key);
     if (boss) boss.ids.push(id);
-    else bosses.set(info.key, { key: info.key, name: NAMES[info.key] ?? info.key.replace(/([a-z])([A-Z][a-z])/g, "$1 $2"), category: categoryOf(info.folder), ids: [id] });
+    else bosses.set(info.key, { key: info.key, name: NAMES[info.key] ?? info.key.replace(/([a-z])([A-Z][a-z])/g, "$1 $2"), category, ids: [id] });
   }
   /* within a wing in the order in which they are fought */
   const place = (boss: Boss) => Math.min(...boss.ids.map((id) => stats[id]?.sort ?? Infinity));
@@ -138,7 +145,8 @@ export class BossPanel {
     for (const boss of this.bosses) {
       let group = groups.get(boss.category);
       if (!group) groups.set(boss.category, (group = element(".boss-group")));
-      const button = element("button", portrait(boss.key, "portrait"));
+      const picture = portraits.has(boss.key) ? portrait(boss.key, "portrait") : element(".portrait.placeholder", ABBREVIATIONS[boss.key] ?? boss.name.slice(0, 2).toUpperCase());
+      const button = element("button", picture);
       button.title = `${boss.name} · ${boss.category}`;
       button.setAttribute("aria-label", boss.name);
       button.setAttribute("aria-pressed", "false");

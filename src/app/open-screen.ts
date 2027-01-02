@@ -153,6 +153,7 @@ export class OpenScreen {
   /** With all of them ticked, fights without a mode are listed too */
   private readonly modes = new Set(MODES.map(({ mode }) => mode));
   private hideFailed = true;
+  private hideGolems = false;
   private tab = TABS[0];
   private readonly tabs = element(".mode-filter.tabs");
   private readonly statistics = new StatisticsView(this.details.boons);
@@ -205,15 +206,23 @@ export class OpenScreen {
       }),
     );
     const kills = element("button", "Hide failed");
+    const golems = element("button", "Hide golems");
     modes.title = "With none ticked, only the logs of golems are listed";
     kills.title = "Only fights that ended in a kill";
     kills.setAttribute("aria-pressed", String(this.hideFailed));
+    golems.title = "Hide training golem logs";
+    golems.setAttribute("aria-pressed", String(this.hideGolems));
     kills.onclick = () => {
       this.hideFailed = !this.hideFailed;
       kills.setAttribute("aria-pressed", String(this.hideFailed));
       this.showLogs();
     };
-    this.filters.append(element(".kill-filter", this.more.button), element(".kill-filter", kills), modes);
+    golems.onclick = () => {
+      this.hideGolems = !this.hideGolems;
+      golems.setAttribute("aria-pressed", String(this.hideGolems));
+      this.showLogs();
+    };
+    this.filters.append(element(".kill-filter", this.more.button), element(".kill-filter", kills), element(".kill-filter", golems), modes);
 
     this.tabs.hidden = true;
     this.tabs.append(
@@ -356,7 +365,7 @@ export class OpenScreen {
       }
       return searches.length === 0 || searches.some((words) => words.every((word) => log.text.includes(word)));
     };
-    const listed = this.logs.filter((log) => this.more.fits(log) && (!hasBoss || this.boss.fits(log.bossId)) && (this.modes.size > 0 || log.category === "Golems"));
+    const listed = this.logs.filter((log) => this.more.fits(log) && (!hasBoss || this.boss.fits(log.bossId)) && (this.modes.size > 0 || log.category === "Golems") && (!this.hideGolems || log.category !== "Golems"));
     /* all of them are read, as records and grades compare with the other logs */
     const found = this.filterByDetail(listed, matches);
     const readOf = (logs: ListedLog[]) =>

@@ -873,6 +873,15 @@ button.primary:hover {
   object-position: top;
 }
 
+.boss-picker .portrait.placeholder {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(96, 66, 34, 0.5);
+  color: var(--gold);
+  font-weight: 700;
+}
+
 .boss-panel {
   margin-bottom: 18px;
 }
