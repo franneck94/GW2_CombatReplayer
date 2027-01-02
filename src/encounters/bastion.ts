@@ -45,7 +45,8 @@ const RECALL = { duration: 900, steps: 8, arc: 320, chest: 160 };
 const WAVE_EFFECT = "CCC4AB4F";
 const WAVE_DURATION = 2100;
 const WAVE_RADIUS = 1030;
-const WAVE_WIDTH = 60;
+/** Where it starts */
+const WAVE_FROM = 60;
 
 /** The recess in the west, where he stands while his two helpers fight. While he is there, spears close it, and those beyond them die. */
 const ALCOVE = {
@@ -306,8 +307,7 @@ export const samarog: EncounterModule = {
     addHelperAttacks(context);
     for (const effect of context.events.effects) {
       if (!effect.guid.startsWith(WAVE_EFFECT)) continue;
-      /* only its front, as a filled area or a dome would cover the whole fight */
-      replay.shapes.push(area({ kind: "doughnut", size: [WAVE_RADIUS - WAVE_WIDTH, WAVE_RADIUS], startRadius: WAVE_WIDTH, start: effect.time, end: effect.time + WAVE_DURATION, color: "#ffc890", opacity: 0.2, point: effect.point }));
+      replay.shapes.push(area({ size: [WAVE_RADIUS], startRadius: WAVE_FROM, start: effect.time, end: effect.time + WAVE_DURATION, color: "#ffc890", opacity: 0.9, style: "shockwave", point: effect.point }));
     }
     for (const player of replay.actors.filter((actor) => actor.kind === "player")) {
       const [large, small] = BETRAYALS.map(({ buff, radius }) => timesWith(player, buff).map(({ start }) => ({ size: [radius], start, end: start + BETRAYAL_DURATION, anchor: player.id })));

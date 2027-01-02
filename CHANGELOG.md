@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
 - **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
 - **Downed players:** no star of "cannot act" above them any more.
+- Samarog's shock wave runs over the ground as a wave instead of a faint ring.
 - The flesh worms of the Soulless Horror look like in the game, bent over like a hook with ribs and spines of bone.
 - The Voice and the Claw of the Fallen are white bears in dark armor with red wraps, as large as in the game.
 - **Projectiles:** one that is reflected or turned around no longer flies on to its first target, like Matthias' Blood Shards.
