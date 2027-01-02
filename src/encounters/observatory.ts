@@ -15,14 +15,16 @@ const BLAST = { skill: 71082, phase: 70516, radius: 800, hit: 1900, wait: 4000, 
 const NEBULA = { skill: 70103, radius: 300, hit: 1900, end: 5000, color: "#ff2418" };
 /** The player who is the target of the Shooting Stars */
 const STARS = { effect: "CosmicObservatoryShootingStarsGreenArrow", buff: 70026, width: 100, color: "#38f05c" };
+/* the log has the star in the air for only 0.1 s, too short to see, so it is slowed down */
+const STAR = { skill: 69560, flight: 450, look: { style: "flash", color: "#8dffb0", radius: 40 } } as const;
 
 /*
  * The orange circle of Demonic Fever and the green one that is shared. The table of effects knows them by the names of
  * other bosses, and not that they are around a player. Sizes are from Elite Insights.
  */
 const ON_PLAYERS = new Map([
-  ["BDF708225224C64183BA3CE2A609D37F", { radius: 285, duration: 5000, color: "#ff6400" }],
-  ["3EEDE16455C8C8449237BCC77F107548", { radius: 160, duration: 6250, color: "#2fc45a" }],
+  ["BDF708225224C64183BA3CE2A609D37F", { radius: 285, duration: 5000, color: "#ff6400", isSpread: true }],
+  ["3EEDE16455C8C8449237BCC77F107548", { radius: 160, duration: 6250, color: "#2fc45a", isSpread: false }],
 ]);
 
 /** The balls of light that players pick up, and throw with the special action key. One that nobody takes goes out after about 11 s. */
@@ -49,6 +51,8 @@ function showTargetOrder({ replay }: EncounterContext): void {
   }
 }
 
+const BURST = { duration: 350, tolerance: 200 };
+
 function showCircles({ events, replay, actorOf }: EncounterContext): void {
   for (const { guid, anchor, time, end } of events.effects) {
     const circle = ON_PLAYERS.get(guid);
@@ -56,6 +60,8 @@ function showCircles({ events, replay, actorOf }: EncounterContext): void {
     if (!circle || !player) continue;
     const look = { anchor: player.id, size: [circle.radius], start: time, end: end > time ? Math.min(end, time + circle.duration) : time + circle.duration, color: circle.color };
     replay.shapes.push(area({ ...look, opacity: 0.3, startRadius: circle.radius * 0.1, growsFor: circle.duration }), area({ ...look, opacity: 0.9, isOutline: true }));
+    /* a burst when it is full, and not when it was cut short */
+    if (circle.isSpread && look.end >= time + circle.duration - BURST.tolerance) replay.shapes.push(area({ ...look, start: look.end, end: look.end + BURST.duration, opacity: 0.85, style: "energy" }));
   }
 }
 
@@ -91,6 +97,7 @@ function showStars({ events, replay, actorOf, guidOf }: EncounterContext): void 
     if (target) replay.links.push({ kind: "floor-arrow", from: dagda.id, to: target.player.id, start: effect.time, end: effect.end, color: STARS.color, width: STARS.width });
   }
   replay.links.sort((a, b) => a.start - b.start);
+  for (const missile of replay.missiles) if (missile.skill === STAR.skill) Object.assign(missile, { look: STAR.look, end: missile.start + STAR.flight });
 }
 
 export const cosmicObservatory: EncounterModule = {
