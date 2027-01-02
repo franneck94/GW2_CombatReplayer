@@ -140,6 +140,10 @@ export class SkillLights {
     const progress = Math.max(0, Math.min(1, (time - missile.start) / (missile.end - missile.start)));
     toScene(missile.from, result);
     const target = missile.target >= 0 ? this.placeOf(missile.target) : undefined;
+    if (missile.hovers && target?.isVisible) {
+      result.copy(target.position).y += missile.hovers * METERS;
+      return;
+    }
     if (target?.isVisible) this.end.copy(target.position).y += Math.min(2.2, target.height * 0.55);
     else toScene(missile.to, this.end);
     const arc = Math.sin(progress * Math.PI) * result.distanceTo(this.end) * (missile.look ? 0 : 0.045);

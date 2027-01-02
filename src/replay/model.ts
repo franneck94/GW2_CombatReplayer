@@ -317,6 +317,8 @@ export interface Missile {
   color?: string;
   /** Without it, it is a small light */
   look?: OrbLook;
+  /** If set, it does not fly, but stays this many inches above its target */
+  hovers?: number;
 }
 
 /** Something with a body that flies through the air: the sword that a player throws, or gold */

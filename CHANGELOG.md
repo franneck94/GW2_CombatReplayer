@@ -51,7 +51,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Mursaat Overseer:** the blue tiles of the challenge mode no longer look like water.
 - **Matthias:** he jumps for his Shards of Rage, and the shards can be seen as they fly.
 - **Keep Construct:** he jumps higher for Tower Drop.
-- **Cerus:** a pool of despair drops onto the floor and splashes.
+- **Cerus:** a red orb hangs above whoever has the circle of a pool of despair, then drops onto the floor and splashes.
 - **Vale Guardian:** it raises its arms for Magic Storm and punches with its right arm. The storm throws orbs, where before only lightning struck.
 - **Gorseval:** he sweeps an arm across in front of him with Wicked Swipe.
 - **Sabetha:** the shells of her Flak Shot can be seen.
@@ -59,7 +59,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Dagda:** the star of Shooting Stars can be seen as it flies to its target, and the orange spread circles burst when they are full.
 - **Keep Construct:** a purple connection goes from him to the target of Tower Drop.
 - **Slothasor:** a player who is a slubling looks like one.
-- **Vloxx:** the green circle of Ascension's Sacrifice shows above the chosen player that it takes two.
+- **Vloxx:** a sign above the chosen player shows that a green circle takes three players.
 - **Timeline:** when the defiance bar of Gorseval, Dagda or Cerus can be broken shows as "CC", as at Greer.
 - **Greer:** the timeline marks when Reeg, Gree or Ereg is killed, and when one of them leaves at 75 % or 25 % of its health.
 - **Players:** export account-keyed Quickness and Alacrity boon statistics as JSON for Squad Notes.

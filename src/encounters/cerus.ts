@@ -44,8 +44,11 @@ const APPEARANCE = { before: 4000, after: 5000, weapon: [23284, 23285] };
 const WALL = { length: 2030, height: 330, width: 100, delay: 150, turn: 9800, secondTurn: 4900, warning: 1500, puddle: 140, puddleTime: 11_000 };
 const RAGE = { hit: 5520, radius: 1000, empoweredRadius: 1250, burst: 650, waves: 3 };
 const SMASH = { hit: 765, radius: 2050, burst: 700 };
-/** A pool of despair falls onto the floor where a player had the circle, from this far above it, and splashes. */
-const DROP = { pools: { TempleOfFebePoolOfDespair: 120, TempleOfFebePoolOfDespairEmpowered: 240 }, height: 220, fall: 350, splash: 400, color: "#ff6a3a" };
+/** While a player has the circle, an orb of the pool hangs this far above them. Then it falls onto the floor and splashes. */
+const DROP = {
+  pools: { TempleOfFebePoolOfDespair: 120, TempleOfFebePoolOfDespairEmpowered: 240 }, circles: ["TempleOfFebeWailOfDespair", "TempleOfFebeWailOfDespairEmpowered"],
+  height: 150, fall: 350, splash: 400, color: "#e0301c",
+};
 
 /** A player has it after they caught one of the large orbs. */
 const INSATIABLE = 70253;
@@ -161,12 +164,21 @@ function addWalls(actor: Actor, indicators: RawEffect[], walls: RawEffect[], sha
   if (turns.length > 0) actor.facing = turningWith(actor.facing, turns);
 }
 
-function addDrops({ events, replay, guidOf }: EncounterContext): void {
+function addDrops({ events, replay, actorOf, guidOf }: EncounterContext): void {
+  const look: OrbLook = { style: "ball", color: DROP.color, radius: 30 };
+  const circles = DROP.circles.map(guidOf);
+  const above = { x: 0, y: 0, z: 0 };
+  for (const { guid, time, end, anchor } of events.effects) {
+    const player = circles.includes(guid) ? actorOf(anchor) : undefined;
+    if (!player || end - DROP.fall <= time || !positionAt(player.path, time, above)) continue;
+    const place: [number, number, number] = [above.x, above.y, above.z - DROP.height];
+    replay.missiles.push({ source: -1, skill: 0, start: time, end: end - DROP.fall, from: place, to: place, target: player.id, hovers: DROP.height, look });
+  }
   for (const [name, radius] of Object.entries(DROP.pools)) {
     const guid = guidOf(name);
     for (const { time, point } of events.effects.filter((effect) => effect.guid === guid)) {
       const [x, y, z] = point;
-      replay.missiles.push({ source: -1, skill: 0, start: time - DROP.fall, end: time, from: [x, y, z - DROP.height], to: point, target: -1, look: { style: "ball", color: DROP.color, radius: 30 } });
+      replay.missiles.push({ source: -1, skill: 0, start: time - DROP.fall, end: time, from: [x, y, z - DROP.height], to: point, target: -1, look });
       replay.shapes.push(area({ size: [radius], start: time, end: time + DROP.splash, startRadius: radius * 0.25, color: DROP.color, opacity: 0.8, style: "burst", point }));
     }
   }

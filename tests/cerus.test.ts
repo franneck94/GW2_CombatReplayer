@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ContentType, StateChange } from "../src/evtc/statechange.ts";
 import { turningWith } from "../src/encounters/cerus.ts";
 import { buildReplay } from "../src/replay/build/build.ts";
+import { guidOf } from "../src/replay/build/shapes.ts";
 import { facingAt } from "../src/replay/tracks.ts";
 import { LogBuilder, type TestEvent } from "./log-builder.ts";
 
@@ -211,5 +212,18 @@ describe("Cerus and his wall", () => {
   it("turns with it, and faces as before when it is gone", () => {
     const facing = turningWith({ times: Int32Array.of(0), values: Float32Array.of(1) }, [{ start: 1000, end: 3000, rotation: 1, spin: 0.5 }]);
     expect([500, 2000, 4000].map((time) => facingAt(facing, time, 0))).toEqual([1, 1.5, 1]);
+  });
+});
+
+describe("Cerus and his pools of despair", () => {
+  it("hangs an orb above who has the circle, until it falls", () => {
+    const guid = Uint8Array.from(guidOf("TempleOfFebeWailOfDespair")!.match(/../g)!, (part) => Number.parseInt(part, 16));
+    const log = fight(500).event(
+      { time: START, state: StateChange.IdToGuid, skill: 7, overstack: ContentType.Effect, bytes: [8, guid] },
+      { time: START + 2000, state: StateChange.EffectAgentCreate, source: BOSS, target: PLAYER, skill: 7, id: 1, bytes: [48, new Uint8Array(Uint32Array.of(5000).buffer)] },
+    );
+    const replay = buildReplay(log.read());
+    const player = replay.actors.find(({ kind }) => kind === "player")!;
+    expect(replay.missiles).toMatchObject([{ start: 2000, end: 6650, target: player.id, hovers: 150 }]);
   });
 });
