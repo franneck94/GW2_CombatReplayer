@@ -73,19 +73,22 @@ export function bloodstone(scale: number): Sculpture {
   }, scale);
 }
 
-/** The shard in the middle of a tower of Xera: a large jagged crystal that floats over its broken foot */
+/** The shard in the middle of a tower of Xera: a clump of red crystals with a tall spike of magenta light out of it */
 export function bloodstoneShard(scale: number): Sculpture {
-  const [rock, dark, light] = [rough(0x2a1a22), glowing(0x8c0a24, 0.7), glowing(0xff2a4a, 1.5)];
-  const spike = (radius: number, height: number) => join(cone(radius, height, 5).translate(0, height / 2, 0), cone(radius, height * 0.6, 5).rotateX(Math.PI).translate(0, -height * 0.3, 0));
+  const [rock, red, core] = [rough(0x2a1a22), glowing(0xa8102e, 0.9), glowing(0xff3aa8, 1.6)];
+  const beam = smooth(0xff1e8c, { emissive: 0xff1e8c, emissiveIntensity: 1.2, opacity: 0.55 });
+  const crystal = (radius: number, height: number) => cone(radius, height, 5).translate(0, height / 2, 0);
   return new Sculpture({
     height: 2.6,
-    limbs: [
-      { shapes: [[rock, boulder(0.7, 0.3, 0.65, 77).translate(0, 0.06, 0)]] },
-      { motion: (part, { time }) => { part.position.y = 1 + Math.sin(time * 1.6) * 0.1; part.rotation.y = time * 0.3; }, shapes: [
-        [dark, spike(0.42, 1.5)],
-        [light, ...around(4, (angle, index) => spike(0.13, 0.6 + (index % 2) * 0.35).rotateZ(-0.35).translate(0.36, -0.1, 0).rotateY(angle))],
-      ] },
-    ],
+    limbs: [{
+      shapes: [
+        [rock, boulder(1, 0.3, 0.95, 77).translate(0, 0.06, 0)],
+        [red, crystal(0.3, 1.2), ...around(7, (angle, index) => crystal(0.16, 0.6 + (index % 3) * 0.25).rotateZ(-0.6).translate(0.22, 0.05, 0).rotateY(angle))],
+        [core, crystal(0.14, 1.7)],
+        [beam, crystal(0.34, 4.6).translate(0, 0.3, 0)],
+      ],
+      flames: [{ at: [0, 0.6, 0], width: 1.1, height: 3.4, colors: [0xff7ad0, 0xd0145a], opacity: 0.55, speed: 1.2 }],
+    }],
   }, scale);
 }
 
