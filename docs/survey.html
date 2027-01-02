@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GW2 Combat Replayer: boss feedback</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px 16px 90px; background: #14161a; color: #e6e6e6; }
+  h2 { margin: 28px 0 8px; border-bottom: 1px solid #444; }
+  details { border: 1px solid #333; border-radius: 6px; margin: 6px 0; padding: 0 12px; }
+  summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+  summary span { font-weight: 400; color: #7c9; }
+  h4 { margin: 12px 0 4px; color: #f0c060; }
+  .row { display: grid; grid-template-columns: 140px 90px 1fr; gap: 8px; margin: 6px 0; align-items: start; }
+  .row.overall { font-weight: 600; }
+  input, select, textarea, button { font: inherit; background: #1e2127; color: inherit; border: 1px solid #555; border-radius: 4px; padding: 4px 6px; }
+  textarea { resize: vertical; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: #0d0e11; border-top: 1px solid #444; padding: 10px; text-align: center; }
+  button { cursor: pointer; background: #2c5d8f; padding: 8px 18px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr 90px; } .row textarea { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<h1>GW2 Combat Replayer: boss feedback</h1>
+<p>Rate what you know, skip the rest. <b>1</b> = barely there, <b>10</b> = as good as in the game.
+In the text fields, write what is wrong or missing, and at which time of the fight if you can.</p>
+<p>Your answers are saved in this browser while you type. When you are done, click <b>Download feedback</b> and send the file back.
+Please do not write names of other players.</p>
+<p><label>Your name or nickname (optional) <input id="reviewer"></label></p>
+<div id="bosses"></div>
+<h2>Anything else</h2>
+<textarea id="general" rows="4" style="width:100%" aria-label="Anything else"></textarea>
+<footer><button id="download">Download feedback</button></footer>
+<script>
+"use strict";
+const N = ["NM"], C = ["NM", "CM"], L = ["NM", "CM", "LCM"];
+const GROUPS = {
+  "Raid Wing 1": [["Vale Guardian", N], ["Gorseval", N], ["Sabetha", N]],
+  "Raid Wing 2": [["Slothasor", N], ["Matthias", N]],
+  "Raid Wing 3": [["Keep Construct", C], ["Xera", N]],
+  "Raid Wing 4": [["Cairn", C], ["Mursaat Overseer", C], ["Samarog", C], ["Deimos", C]],
+  "Raid Wing 5": [["Soulless Horror", C], ["Dhuum", C]],
+  "Raid Wing 6": [["Conjured Amalgamate", C], ["Twin Largos", C], ["Qadim", C]],
+  "Raid Wing 7": [["Cardinal Adina", C], ["Cardinal Sabir", C], ["Qadim the Peerless", C]],
+  "Raid Wing 8": [["Greer", C], ["Decima", C], ["Ura", L]],
+  "Strikes: Icebrood Saga": [["Icebrood Construct", N], ["Voice and Claw", N], ["Fraenir of Jormag", N], ["Boneskinner", N], ["Whisper of Jormag", N], ["Cold War", N]],
+  "Strikes: Festival": [["Freezie", N]],
+  "Strikes: End of Dragons": [["Aetherblade Hideout", C], ["Xunlai Jade Junkyard", C], ["Kaineng Overlook", C], ["Harvest Temple", C], ["Old Lion's Court", C]],
+  "Strikes: Secrets of the Obscure": [["Cosmic Observatory (Dagda)", C], ["Temple of Febe (Cerus)", L]],
+  "Visions of Eternity": [["Guardian's Glade (Kela)", C], ["Nexus of Eternity (Vloxx)", L]],
+  "Fractals": [["MAMA", C], ["Siax", C], ["Ensolyss", C], ["Skorvald", C], ["Artsariiv", C], ["Arkk", C], ["Ai", C], ["Kanaxai", C],
+    ["Cerus and Deimos (Lonely Tower)", C], ["Eparch", C], ["Whispering Shadow", C], ["Eternal Tyrant", C]],
+};
+const ASPECTS = ["Boss model", "Arena", "Animations", "Mechanics", "Overall"];
+const KEY = "replayer-boss-feedback";
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const answers = saved.answers || {};
+
+function make(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function save() {
+  saved = { reviewer: reviewer.value, general: general.value, answers };
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
+}
+
+function field(node, boss, mode, aspect, part, mark) {
+  node.value = answers[boss]?.[mode]?.[aspect]?.[part] ?? "";
+  node.setAttribute("aria-label", `${boss} ${mode} ${aspect} ${part}`);
+  node.oninput = () => {
+    const entry = (((answers[boss] ??= {})[mode] ??= {})[aspect] ??= {});
+    if (node.value) entry[part] = node.value;
+    else delete entry[part];
+    save();
+    mark();
+  };
+  return node;
+}
+
+/* only what has something in it */
+function filled() {
+  const clean = (value) => {
+    if (typeof value !== "object") return value;
+    const entries = Object.entries(value).map(([key, inner]) => [key, clean(inner)]).filter(([, inner]) => inner !== undefined);
+    return entries.length ? Object.fromEntries(entries) : undefined;
+  };
+  return clean(answers) ?? {};
+}
+
+for (const [group, list] of Object.entries(GROUPS)) {
+  bosses.append(make("h2", {}, group));
+  for (const [boss, modes] of list) {
+    const status = make("span", {});
+    const mark = () => { status.textContent = filled()[boss] ? " ✓" : ""; };
+    const body = modes.map((mode) => make("div", {}, make("h4", {}, mode), ...ASPECTS.map((aspect) => {
+      const rating = make("select", {}, make("option", { value: "" }, "–"));
+      for (let score = 1; score <= 10; score++) rating.append(make("option", { value: score }, String(score)));
+      return make("div", { className: aspect === "Overall" ? "row overall" : "row" }, make("span", {}, aspect),
+        field(rating, boss, mode, aspect, "rating", mark),
+        field(make("textarea", { rows: 1, placeholder: "Findings" }), boss, mode, aspect, "text", mark));
+    })));
+    mark();
+    bosses.append(make("details", {}, make("summary", {}, boss, status), ...body));
+  }
+}
+
+reviewer.value = saved.reviewer ?? "";
+general.value = saved.general ?? "";
+reviewer.oninput = general.oninput = save;
+
+download.onclick = () => {
+  const result = { reviewer: reviewer.value, general: general.value, date: new Date().toISOString().slice(0, 10), bosses: filled() };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }));
+  make("a", { href: url, download: `replayer-feedback-${reviewer.value.replace(/[^\w-]+/g, "_") || "anonymous"}-${result.date}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+</script>
+</body>
+</html>
