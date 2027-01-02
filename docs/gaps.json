@@ -1,0 +1,210 @@
+{
+  "lists": [
+    {"title": "Gaps in the replay", "sections": [
+      {"level": 2, "title": "", "notes": [
+          "Only what is still open. Remove an entry when it is done.",
+          "Found by reading code, not checked in logs. Sizes and ids are those of Elite Insights. Some gaps are in normal mode too."
+        ], "items": []},
+      {"level": 2, "title": "Reported on 31 December", "notes": [], "items": [
+          "**Mursaat Overseer:** the blue tiles of the CM are not in logs. They follow from the fixed times and from where a player stood at the explosion, so who died in it has none shown for that time."
+        ]},
+      {"level": 2, "title": "Causes shared by many effects", "notes": [], "items": [
+          "**Not read from Elite Insights:** areas that follow a cast or a buff instead of an effect, shock waves and rings (`AddShockwave`, `AddContrenticRings`), and sizes that depend on the skill or the mode. `scripts/lib/elite-insights.mjs` skips them, so their effects only glow.",
+          "**Borrowed areas:** an effect without an entry of its own takes the first area of another boss. Its size can be wrong, as bosses use the same effect in different sizes."
+        ]},
+      {"level": 2, "title": "Mount Balrior", "notes": [], "items": [
+          "**Decima, to check:** that she strikes with the right hand for Mainshock, spins for Earthrend and holds up both arms for Flux Nova is chosen by the length of the movement and the time of the hits, not seen. How she moves when conduits appear (74805, 75015, 75311, CM 75691) and for the pulses of the last phase (74816, CM 75508, 75568) is not known.",
+          "**Conjured Amalgamate, to check:** the fire in its cracks is only after one picture, as the model of the game has none. Its flying swords, shields and scepters still have our own shapes. The sweeps and the stun of the model are left out, as no log has them.",
+          "**Greer:** Aura of Corruption is missing.",
+          "**Ura, to check:** that she aims with the pod for the geysers near players (74640, 74811) and how she moves for Pressure Blast are chosen by the length of the movement, not seen.",
+          "**Ventshots:** they have no movements of their own for their attacks, as no local log is of the challenge mode."
+        ]},
+      {"level": 2, "title": "Vloxx (CM and LCM)", "notes": [], "items": [
+          "**Stacks:** Ascension (80368) and Empowered (81002, 80608) are hidden, as `hud/buff-row.ts` drops buffs longer than an hour.",
+          "**To check:** the circle of a failed Ascension's Sacrifice follows Elite Insights, but nobody failed it in our log.",
+          "**Orbs:** the Ascension orbs on the ground (44 gadgets of species 50542) are not shown.",
+          "**Warnings:** the sword swings (`40EF37BF`, `B4868841`, `F2485AEE`) and the shock waves of the teleport (Annihilating Orb: 4 pulses to 1200; 1850 at the blue shields) are missing.",
+          "**Sizes:** the areas of the ports of Slice Through Reality have no radius (220), and orbs and red circles are not to scale (180 to 240, 240, 200).",
+          "**Shield and fixation:** the blue shield needs a red ring during the Visions, and Fixation (34508) can hardly be seen.",
+          "**Minor:** the red ring of Cosmic Bulwark (`4CAB3D62`), and the final form with its enrage timer.",
+          "**To check:** whether the hitbox ring shows while he is invulnerable by buff 80608 (not in the list in `replay/build/borders.ts`)."
+        ]},
+      {"level": 2, "title": "Guardian's Glade", "notes": [], "items": [
+          "**Kela, to check:** which of the two Tantrum skills (79452, 79398) is which side, to which side she steps (79462, 79515), and the shout (79481) are chosen by the length of the movement, not seen. What she does when she is driven off at the end is not known.",
+          "**Sizes:** the red arrow of the wave is estimated from a video. The area of the crocodiles' tackle (79443) is missing, as its size is not known.",
+          "**Challenge mode:** the sand that pulls in and shrinks, and the rest of the challenge mode, are not checked, as no local log has it.",
+          "**Burrow:** her body is under the ground up to 1.5 s before the disc of sand shows, as the disc follows the buff (79509)."
+        ]},
+      {"level": 2, "title": "Strikes", "notes": [], "items": [
+          "**Aetherblade Hideout:** the bomb puzzle of the CM (buffs 67820, 67868, 67871, 67852, 67858, 67948; rectangles 2000 × 320); the Electric Blast circles (size 0); the Torment Wave shock wave (to 1200); the line of Heartpiercer. Death beam phantoms are not checked.",
+          "**Xunlai Jade Junkyard:** Death's Hand is r 380 in the CM, not 300; the Sanctuary Prisms are missing; Reanimated Antipathy has a body only; the stack of Power of the Void is not marked. Drop and pool of the CM are not checked.",
+          "**Kaineng Overlook:** the tether of the sniper ricochet; the numbers of Target Order; the moving circle of Storm of Swords.",
+          "**Harvest Temple:** the sizes of Void Explosion and Influence of the Void.",
+          "**Cosmic Observatory:** in the CM the tether of Purifying Light and Soul Feast; Rain of Comets is likely turned by 90°; the marks of Target Order and Lost Control.",
+          "**Temple of Febe (LCM):** the stacks of Empowered are only in the buff row. The permanent embodiments are not checked."
+        ]},
+      {"level": 3, "title": "Icebrood Saga", "notes": [], "items": []},
+      {"level": 4, "title": "All of them", "notes": [], "items": [
+          "The sizes of the attacks are read from where players were hit. Compare in game",
+          "Compare the models of Voice and Claw and Whisper of Jormag, and the five arenas, with real pictures. There is one of Voice and Claw (`docs/bosses/real_pics`), none of Whisper of Jormag",
+          "Pictures in `docs/bosses/tool_pics` of the Voice and Claw models and of Whisper of Jormag"
+        ]},
+      {"level": 4, "title": "Boneskinner", "notes": [], "items": [
+          "Crushing Cruelty: the circle is written from Elite Insights, our log has no cast to check it with",
+          "Charge towards a torch (not cast in our log)",
+          "Burning torches. The log says when a torch goes out (gadget state \"off\") but never when it is lit again, so a flame would often be wrong",
+          "Barrage of the wisps in the Mechanics tab, if wanted"
+        ]},
+      {"level": 4, "title": "Fraenir of Jormag", "notes": [], "items": [
+          "Effects whose meaning is open: `9451839B` (a row of warnings before Icequake), `81C9A66E` (stays for 4 s after it), `06D99BBB` (in front of it after a dagger strike)",
+          "Frozen players in their block of ice, the bound ice elementals"
+        ]},
+      {"level": 4, "title": "Voice and Claw of the Fallen", "notes": [], "items": [
+          "Teleport: who goes where",
+          "The merged \"Voice and Claw\" with its breakbar is in none of our two logs",
+          "Effect `B40BEE8C`, which stays for 10 s after Arrows of the Fallen: what it is is open"
+        ]},
+      {"level": 4, "title": "Whisper of Jormag", "notes": [], "items": [
+          "Needs a log first. Elite Insights has sizes and times for nearly every attack: Spreading Ice, Lethal Coalescence, Chains of Frost, Ice Shatter, Ice Tempest, Falling Ice, Icy Slash, Vicious Slam, Slithering Rime"
+        ]},
+      {"level": 3, "title": "End of Dragons", "notes": [
+          "Aetherblade Hideout, Xunlai Jade Junkyard, Kaineng Overlook, Harvest Temple and Old Lion's Court."
+        ], "items": [
+          "**Challenge mode logs** of any of the five: all of ours are normal mode. The challenge mode sizes are written from Elite Insights and untested, and attacks that only happen there have not been searched for",
+          "Aetherblade Hideout, challenge mode: the three coloured bombs and their beams, the ferrous bombs",
+          "Harvest Temple: the claw wave of the Void Obliterator was not looked at in a log",
+          "Kaineng Overlook: the red circles during Dragon Slash Burst and the circle of the Enforcer in the middle, which have no look in Elite Insights",
+          "Kaineng Overlook: the bosses and the mech do not move like in the game for their attacks. The Enforcer has one blade, and the colors of the spirits are not checked against a clear picture of the fight",
+          "Sizes and timing against the game. Elite Insights calls several of its ring sizes estimates",
+          "Looks of Mai Trin, the prototypes of Old Lion's Court and the five arenas against real pictures",
+          "Pictures in `docs/bosses/tool_pics` of the models of Minister Li and the prototypes"
+        ]},
+      {"level": 3, "title": "Secrets of the Obscure", "notes": [
+          "Cosmic Observatory (Dagda) and Temple of Febe (Cerus)."
+        ], "items": [
+          "Dagda, challenge mode: check the sizes, also of the shared green circle, and find attacks that only happen there. There are two logs, not looked at yet",
+          "**Challenge mode logs** of Cerus",
+          "The attacks of the Tormented (Claw Rush, Tornado of Torment) have no area on the ground. Elite Insights draws none either, so their sizes would have to be read from hits",
+          "Sizes and timing against the game"
+        ]},
+      {"level": 2, "title": "Never seen in a log", "notes": [], "items": [
+          "Orbital Sweep and Gravity Wave of Cairn."
+        ]},
+      {"level": 2, "title": "Boss phases", "notes": [], "items": [
+          "**Deimos:** the second row shows Demonic Realm. Is that wanted?",
+          "**Keep Construct:** no number of orbs shows at a burn, as the logs tried only mark the orbs once per burn",
+          "**Xunlai Jade Junkyard (Ankka):** \"Phase 40-0%\" shows twice, before and after the second ritual",
+          "**Voice and Claw of the Fallen:** \"Voice and Claw n\" is in none of our two logs, only covered by a test",
+          "**Whisper of Jormag:** no log to try the phases on",
+          "**End of Dragons strikes:** tried on normal mode logs only. At Old Lion's Court the shared phases at the end of the challenge mode are only covered by a test"
+        ]},
+      {"level": 2, "title": "Suggested order", "notes": [], "items": [
+          "Core mechanics of challenge modes: Vloxx stacks, the Aetherblade bomb puzzle (needs a log).",
+          "Shock waves and rings, as they are missing at many bosses.",
+          "The rest."
+        ]}
+    ]},
+    {"title": "Boss skills without an own animation", "sections": [
+      {"level": 2, "title": "", "notes": [
+          "Casts of bosses for which their model does nothing special. Most models still make their general strike.",
+          "Taken from up to 4 of the largest local logs of each boss: casts of at least 0.3 s by actors with the role of a boss, whose id is not in `src/scene` and who do not set a state of the body. Skills that were not cast in these logs are missing here. Ground effects and warnings are not checked. Emotes and weapon swaps are left out. Remove an entry when it is done.",
+          "Each entry: **importance** boss: name or id (times seen, longest cast).",
+          "Importance from 1 to 10 is a judgement: 9-10 the squad has to react and the body should show it, 7-8 a clear attack with a mechanic, 5-6 other named moves, 3-4 basic attacks, 1-2 unknown or skipped.",
+          "Each chapter is sorted from the highest importance to the lowest."
+        ], "items": []},
+      {"level": 2, "title": "1. Mechanics", "notes": [
+          "The replay already knows these skills (warning, mechanic, state or timeline mark in `src/encounters`)."
+        ], "items": [
+          "**10** Cardinal Sabir: Electrical Repulsion `56403` (12×, 20.4 s)",
+          "**9** Nikare: Vapor Rush `52876` (72×, 3.6 s)",
+          "**9** Kenut: Sea Swell `53018` (25×, 3.3 s)",
+          "**9** Kenut: Aquatic Domain `52374` (24×, 5.7 s)",
+          "**9** Vale Guardian: Magic Storm `31419` (10×, 9.9 s)",
+          "**9** Dhuum: Cataclysmic Cycle `48398` (10×, 13.5 s)",
+          "**9** Cardinal Adina: Quantum Quake `56035` (6×, 13.4 s)",
+          "**9** Cardinal Adina: Quantum Quake `56381` (6×, 13.4 s)",
+          "**9** Cardinal Sabir: Unbridled Tempest `56643` (16×, 4.1 s)",
+          "**9** Cardinal Sabir: Fury of the Storm `56372` (8×, 7.6 s)",
+          "**9** Qadim the Peerless: Caustic Chaos `56332` (53×, 7.2 s)",
+          "**8** Kenut: Vapor Jet `51965` (30×, 4.1 s)",
+          "**8** Cairn the Indomitable: Meteor Swarm `38313` (66×, 1.8 s)",
+          "**8** Deimos: Demonic Shock Wave `37982` (13×, 2.6 s)",
+          "**8** Dhuum: Major Soul Split `47396` (3×, 37.7 s)",
+          "**8** Cardinal Adina: Perilous Pulse `56390` (26×, 4.2 s)",
+          "**8** Cardinal Adina: Boulder Barrage `56648` (23×, 5.1 s)",
+          "**8** Qadim the Peerless: Force of Havoc `56017` (42×, 7.9 s)",
+          "**8** Qadim the Peerless: Battering Blitz `56616` (12×, 2.6 s)",
+          "**7** Qadim: Big Hit `52310` (12×, 2.8 s)",
+          "**7** Cairn the Indomitable: Spatial Manipulation `38302` (5×, 4.0 s)",
+          "**7** Cairn the Indomitable: Spatial Manipulation `37629` (4×, 4.0 s)",
+          "**7** Cairn the Indomitable: Spatial Manipulation `37642` (4×, 7.0 s)",
+          "**7** Cairn the Indomitable: Spatial Manipulation `37673` (4×, 7.0 s)",
+          "**7** Cairn the Indomitable: Spatial Manipulation `38074` (4×, 7.0 s)",
+          "**7** Cardinal Sabir: Chain Lightning `56629` (63×, 2.0 s)",
+          "**7** Qadim the Peerless: Force of Retaliation Cast `56405` (24×, 6.4 s)",
+          "**7** Qadim the Peerless: Big Magma Drop `56329` (12×, 3.0 s)",
+          "**6** Gorseval the Multifarious: Ghastly Rampage (Begin) `31466` (12×, 3.0 s)",
+          "**6** Cardinal Adina: Terraform `56049` (12×, 4.4 s)",
+          "**6** Cardinal Sabir: Walloping Wind `56094` (8×, 2.2 s)",
+          "**6** Qadim the Peerless: Eat Pylon `56446` (12×, 0.8 s)",
+          "**5** Qadim: Riposte `52265` (2×, 1.2 s)",
+          "**5** Dhuum: `47304` (4×, 20.2 s)",
+          "**5** Dhuum: `47489` (4×, 10.4 s)",
+          "**5** Qadim the Peerless: `56223` (20×, 2.9 s)",
+          "**5** Qadim the Peerless: `56606` (12×, 1.6 s)"
+        ]},
+      {"level": 2, "title": "2. Other attacks", "notes": [
+          "Named skills that the replay does nothing with."
+        ], "items": [
+          "**9** Samarog: Trampling Rush `37797` (8×, 5.6 s)",
+          "**9** Dhuum: Greater Death Mark `48210` (10×, 3.6 s)",
+          "**8** Matthias Gabrel: Abomination Transformation `34427` (4×, 2.5 s)",
+          "**8** Keep Construct: Magic Blast Charge `35048` (8×, 37.8 s)",
+          "**8** Nikare: Aquatic Detainment `52477` (34×, 2.0 s)",
+          "**8** Kenut: Aquatic Barrage `51977` (19×, 9.8 s)",
+          "**8** Qadim: Flame Wave `52814` (70×, 4.5 s)",
+          "**8** Qadim the Peerless: Rain of Chaos `56527` (50×, 3.7 s)",
+          "**8** Qadim the Peerless: Ruinous Nova Charge `56296` (8×, 15.5 s)",
+          "**8** Whispering Shadow: Glacial Midnight `76101` (3×, 16.3 s)",
+          "**7** Slothasor: Fear Me! `34340` (20×, 4.7 s)",
+          "**7** Keep Construct: Hail of Fury `35077` (5×, 14.4 s)",
+          "**7** Qadim: Shattering Impact `52242` (19×, 2.7 s)",
+          "**7** Cardinal Sabir: Bolt Break `56431` (16×, 4.0 s)",
+          "**7** Whispering Shadow: Guttering Light `76397` (6×, 5.7 s)",
+          "**7** Whispering Shadow: Cryoflash (Windup) `76297` (4×, 8.7 s)",
+          "**6** Sabetha the Saboteur: Shadow Step `31372` (59×, 4.9 s)",
+          "**6** Matthias Gabrel: Shield (Human) `34468` (14×, 2.1 s)",
+          "**6** Matthias Gabrel: Shield (Abomination) `34510` (6×, 2.0 s)",
+          "**6** McLeod the Silent: Confounding Flurry `34916` (23×, 3.3 s)",
+          "**6** Xera: Confounding Frenzy `35009` (15×, 3.7 s)",
+          "**6** Cairn the Indomitable: Energy Surge `38060` (26×, 1.5 s)",
+          "**6** Dhuum: Slash `47561` (12×, 5.1 s)",
+          "**6** Dhuum: Cull `47769` (10×, 4.4 s)",
+          "**6** Dhuum: Cull `48309` (8×, 4.4 s)",
+          "**6** Dhuum: Cull `48758` (8×, 4.4 s)",
+          "**6** Cardinal Adina: Diamond Palisade `56516` (19×, 3.8 s)",
+          "**6** Cardinal Sabir: Regenerative Breakbar `56349` (6×, 1.9 s)",
+          "**6** Qadim the Peerless: Teleport Center `56375` (12×, 1.5 s)",
+          "**6** Whispering Shadow: Freezing Fan `76110` (3×, 3.4 s)",
+          "**6** Whispering Shadow: Freezing Fan `76182` (3×, 2.4 s)",
+          "**6** Whispering Shadow: Gorefrost `76292` (2×, 5.7 s)",
+          "**6** Whispering Shadow: Freezing Vortex `76444` (2×, 4.6 s)",
+          "**5** Keep Construct: Backhand `35142` (27×, 3.1 s)",
+          "**5** Keep Construct: Magic Blast `34894` (8×, 2.9 s)",
+          "**5** Qadim: Teleport `52862` (19×, 2.6 s)",
+          "**5** Whispering Shadow: Vitreous Spike `76393` (5×, 2.5 s)",
+          "**5** Whispering Shadow: Dying (Whispering Shadow) `76118` (1×, 2.8 s)"
+        ]},
+      {"level": 2, "title": "3. Auto attacks and unnamed skills", "notes": [
+          "Basic attacks and ids without a name."
+        ], "items": [
+          "**5** Deimos: Mace Smash `37660` (112×, 3.7 s)",
+          "**5** Dhuum: Scythe Swing `47123` (111×, 3.0 s)",
+          "**5** Cardinal Adina: Stone Fist `56521` (337×, 4.6 s)"
+        ]},
+      {"level": 2, "title": "Nothing found", "notes": [
+          "No boss casts without animation in the logs: Conjured Amalgamate, Desmina, Ethereal Barrier, Medium Kitty Golem, Mursaat Overseer, The Dragonvoid."
+        ], "items": []}
+    ]}
+  ]
+}

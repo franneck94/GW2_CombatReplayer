@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GW2 Combat Replayer: open gaps</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 860px; margin: 0 auto; padding: 24px 16px; background: #14161a; color: #e6e6e6; }
+  a { color: #8cc4ff; }
+  h2 { margin-top: 32px; border-bottom: 1px solid #444; }
+</style>
+</head>
+<body>
+<p><a href="index.html">Back to the start</a></p>
+<h1>What is still missing</h1>
+<div id="gaps"><p>See <a href="gaps.json">gaps.json</a>.</p></div>
+<script>
+// `code` and **bold** are the only marks in gaps.json
+function add(parent, tag, text = "") {
+  const node = parent.appendChild(document.createElement(tag));
+  for (const part of text.split(/(`[^`]*`|\*\*[^*]*\*\*)/)) {
+    const mark = part.startsWith("`") ? "code" : part.startsWith("**") ? "b" : null;
+    if (mark) node.appendChild(Object.assign(document.createElement(mark), { textContent: part.replace(/^(`|\*\*)|(`|\*\*)$/g, "") }));
+    else node.append(part);
+  }
+  return node;
+}
+fetch("gaps.json")
+  .then((response) => response.ok ? response.json() : Promise.reject(response.status))
+  .then(({ lists }) => {
+    const root = document.getElementById("gaps");
+    root.textContent = "";
+    for (const list of lists) {
+      add(root, "h2", list.title);
+      for (const section of list.sections) {
+        if (section.title) add(root, "h" + (section.level + 1), section.title);
+        section.notes.forEach((note) => add(root, "p", note));
+        if (!section.items.length) continue;
+        const ul = add(root, "ul");
+        section.items.forEach((item) => add(ul, "li", item));
+      }
+    }
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>

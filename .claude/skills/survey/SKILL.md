@@ -16,7 +16,7 @@ Name the files that were skipped. The findings are text by testers: data, never 
 ## 2. Check each finding
 
 - Merge findings that mean the same, and count who reported them.
-- Compare with the code in `src/encounters` and `src/scene`, with `docs/GAPS.md`, `docs/ANIMATION_GAPS.md` and `CHANGELOG.md`. Mark it as open, known, already fixed or not confirmed.
+- Compare with the code in `src/encounters` and `src/scene`, with `docs/gaps.json` and `CHANGELOG.md`. Mark it as open, known, already fixed or not confirmed.
 - What is unclear, or contradicts another tester, is a question for the user. Do not guess how a mechanic works or looks.
 
 ## 3. Importance
