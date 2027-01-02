@@ -1,17 +1,28 @@
-/* Kela, after docs/bosses/real_boss_models/kela.png: a queen of the sea with the body of a lobster. Blue and violet shells with orange thorns grow over red flesh,
- * a crest with two lobes stands on her head, her raised claws wear golden bracelets, and two long pincers hang down before her. */
+/* Kela, built after her model in the game at its real size: a queen of the sea with the body of a lobster, and her Executors of Waves, which are the same animal, small and green.
+ * Pale shells with jagged red and orange edges grow over red flesh. Everything is built in the pose in which all limbs are stretched out, and moves after the game. */
 import { CatmullRomCurve3, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
 import { createRandom } from "../../arena/random.ts";
 import { carving, metal } from "../../figure/garments.ts";
-import { ball, cone, joinMapped, onSide, ring, sheet, tube } from "../../figure/geometry.ts";
+import { ball, cone, mirror, sheet, tube } from "../../figure/geometry.ts";
 import { blend, bump, curve, limit, line, lit, mix, once, painting, paintedWith, rgb, smooth, spots, type Rgb } from "../../figure/painting.ts";
-import { addAura, glowing, metal as metallic } from "../creature.ts";
-import { all, both, crawling, floating, nodding, Sculpture, waving, type Limb, type Motion } from "../sculpture.ts";
+import { addAura, glowing } from "../creature.ts";
+import { around } from "../sculpture.ts";
 import { pointTo, type Point } from "./bones.ts";
+import { KELA_JOINTS, KELA_MOVES, type Bone } from "./kela-moves.ts";
+import { puppets, type Piece } from "./puppet.ts";
 
-/* ---- what her shells look like ---- */
+/* ---- what the shells look like ---- */
 
-const [SEA, INDIGO, VIOLET, TEAL, FOAM, CRIMSON, RUST, ORANGE, YELLOW, FLESH, DARK] = [0x345a86, 0x242c62, 0x54407c, 0x34666c, 0x93aab8, 0x8e1f2a, 0x9a3a1c, 0xd8701e, 0xd6b22c, 0x842630, 0x2a0a12].map(rgb);
+interface Dyes {
+  /** From the light parts of a shell to its dark ones */
+  pale: number; shade: number; deep: number;
+  /** From where a shell grows out of the flesh to its edge */
+  root: number; rim: number; tip: number;
+  belly: number;
+}
+const KELA: Dyes = { pale: 0xbcc4de, shade: 0x8f97c6, deep: 0x77568f, root: 0xa83038, rim: 0xd8692c, tip: 0xeab23c, belly: 0x8f9282 };
+const CRAB: Dyes = { pale: 0x7cc49a, shade: 0x3c9a78, deep: 0x1d6a5c, root: 0x8e2a24, rim: 0xd46a34, tip: 0xe2402a, belly: 0x5f8a6e };
+const [DARK, BLOOD, FLESH, BLUSH] = [0x3a0c12, 0x9c2a2c, 0xd4675a, 0xf0aa94].map(rgb);
 /** Colors from one to the next */
 const ramp = (steps: [at: number, color: Rgb][], value: number): Rgb => {
   const next = steps.findIndex(([at]) => at > value);
@@ -20,94 +31,86 @@ const ramp = (steps: [at: number, color: Rgb][], value: number): Rgb => {
   const [[from, before], [to, after]] = [steps[next - 1], steps[next]];
   return blend(before, after, (value - from) / (to - from));
 };
-/** The distance to the edge between the cells of an irregular net, and the light of the own cell */
-function cells(x: number, y: number, columns: number): [away: number, light: number] {
-  const [column, row] = [Math.floor(x), Math.floor(y)];
-  const chance = (a: number, b: number, more: number) => { const value = Math.sin((((a % columns) + columns) % columns) * 127.1 + b * 311.7 + more) * 43758.5453; return value - Math.floor(value); };
-  let [first, second, own] = [9, 9, 0];
-  for (let b = row - 1; b <= row + 1; b++) for (let a = column - 1; a <= column + 1; a++) {
-    const away = Math.hypot(a + 0.2 + 0.6 * chance(a, b, 0) - x, b + 0.2 + 0.6 * chance(a, b, 9) - y);
-    if (away < first) [first, second, own] = [away, first, chance(a, b, 21)];
-    else if (away < second) second = away;
-  }
-  return [second - first, own];
+/** The pictures of one kind. In each of them v goes from where a shell grows out to its end, and the middle of u is its back. */
+function pictures(dyes: Dyes) {
+  const [pale, shade, deep, root, rim, tip, belly] = [dyes.pale, dyes.shade, dyes.deep, dyes.root, dyes.rim, dyes.tip, dyes.belly].map(rgb);
+  const blotched = (u: number, v: number, columns = 5) => { const value = spots(u, v, columns, 3) * 0.65 + spots(u, v, columns * 3, 8) * 0.35; return blend(blend(pale, shade, smooth(0.35, 0.62, value)), deep, 0.75 * smooth(0.56, 0.78, value)); };
+  /** Claws and blades: scales that lie over each other and point to the tip, which gets red, orange and yellow */
+  const claw = once(() => painting(768, 1024, (u, v) => {
+    const side = Math.abs(u - 0.5) * 2;
+    const rough = spots(u, v * 2, 9, 1);
+    const row = v * 8 + 1.9 * side + (rough - 0.5) * 1.1;
+    const part = row - Math.floor(row);
+    const isScale = smooth(0.95, 0.66, v);
+    /* the seams are red and wider here and there, with orange edges */
+    const wide = mix(0.1, 0.34, smooth(0.4, 0.75, spots(u, v, 8, 6)));
+    const seam = Math.max(smooth(1 - wide, 1 - wide * 0.3, part), smooth(wide * 0.5, 0, part)) * isScale;
+    const streak = spots(u, v * 0.14, 64, 5) * 0.6 + spots(u, v * 0.5, 90, 2) * 0.4;
+    const grain = spots(u, v, 110, 7);
+    const at = v + (spots(u, v, 7, 2) - 0.5) * 0.34 + (streak - 0.5) * 0.16 + side * 0.1;
+    const skin = ramp([[0.48, blotched(u, v)], [0.64, blend(deep, root, 0.45)], [0.74, blend(root, rim, 0.3)], [0.84, rim], [0.96, tip]], at);
+    let color = lit(skin, 0.5 + streak * 0.5 + grain * 0.24 + 0.1 * (1 - part) * isScale);
+    color = blend(color, lit(blend(root, DARK, 0.25), 0.7 + grain * 0.5), seam * 0.85);
+    color = blend(color, rim, line(part - 1 + wide * 1.15, 0.07, 0.05) * isScale * 0.75 * smooth(0.35, 0.6, streak + rough * 0.3));
+    /* warts where it gets red, and holes between them */
+    const wart = smooth(0.66, 0.82, spots(u, v * 1.3, 46, 4));
+    const pit = smooth(0.34, 0.2, spots(u, v * 1.3, 38, 9)) * smooth(0.35, 0.55, at);
+    color = blend(blend(color, blend(rim, pale, 0.45), wart * 0.5), DARK, pit * 0.6);
+    return { color, height: (1 - seam) * (0.4 + part * 0.6) * isScale + streak * 0.35 + grain * 0.16 + wart * 0.5 - pit * 0.6, rough: mix(0.56, 0.42, v), metal: 0 };
+  }, 7));
+  /** Plates of the back and the belly, which end with a jagged orange edge */
+  const plate = once(() => painting(512, 192, (u, v) => {
+    const jagged = v + 0.07 * Math.abs(Math.sin(u * 47)) + (spots(u, v, 20) - 0.5) * 0.12;
+    const edge = smooth(0.9, 0.99, jagged);
+    const streak = spots(u, v * 0.3, 60, 2);
+    const color = lit(blend(root, blotched(u, v * 0.4, 7), smooth(0.16, 0.5, jagged)), 0.5 + streak * 0.45 + spots(u, v * 0.4, 110, 9) * 0.3);
+    const grain = spots(u, v * 0.4, 90, 5);
+    const pearl = smooth(0.7, 0.85, spots(u, v * 0.4, 56, 4));
+    return { color: blend(blend(color, blend(rim, root, 0.35), edge * 0.7), pale, pearl * 0.45), height: streak * 0.35 + grain * 0.2 + edge * 0.4 + pearl * 0.5, rough: 0.52 };
+  }, 7));
+  /** The body under the plates: red flesh with rings, and the underside of a lobster */
+  const body = once(() => painting(512, 1024, (u, v) => {
+    const side = Math.abs(u - 0.5) * 2;
+    const under = smooth(0.66, 0.74, side);
+    const ringed = v * 17 + 0.9 * (1 - side);
+    const fold = Math.abs(Math.sin(v * 110 + spots(u, v, 8) * 5));
+    const flesh = blend(blend(BLOOD, FLESH, fold * 0.6 + 0.3 * spots(u, v, 9)), BLUSH, 0.3 * smooth(0.6, 0.9, spots(u, v, 14)));
+    const part = ringed - Math.floor(ringed);
+    const seam = Math.max(smooth(0.8, 1, part), line(side - 1, 0.02, 0.02) * 0.6);
+    /* the tail has pale plates there too */
+    const plates = blend(belly, blotched(u, v), smooth(0.42, 0.62, v));
+    return { color: blend(flesh, blend(lit(plates, 0.55 + 0.35 * spots(u, v, 20) + 0.3 * spots(u, v, 90)), lit(root, 0.7), seam), under), height: mix(fold * 0.5, 0.3 + part * 0.5 - seam * 0.7, under), rough: 0.5 };
+  }, 5));
+  /** v goes from the brow to the rim of the shield, and the light middle of each half is smooth. */
+  const shield = once(() => painting(1024, 768, (u, v) => {
+    const side = Math.abs(u - 0.5) * 2;
+    /* the veins spread like a fan */
+    const vein = spots(u * 0.98 + 0.01, v * 0.14, 90, 6) * 0.6 + spots(u, v * 0.3, 40, 2) * 0.4;
+    const out = Math.max(v * 0.9 - 0.06 * Math.sin(side * Math.PI), smooth(0.5, 1.08, side) * mix(1, 0.94, v)) + (vein - 0.5) * 0.42 + (spots(u, v, 6, 6) - 0.5) * 0.3;
+    const grain = spots(u, v, 130, 7) * 0.6 + spots(u, v, 60, 3) * 0.4;
+    const skin = ramp([[0.3, pale], [0.55, blend(pale, shade, 0.85)], [0.74, blend(deep, shade, 0.25)], [0.88, blend(deep, root, 0.7)], [0.98, rim]], out);
+    const middle = line(side, 0.035, 0.05) * smooth(0.35, 0.7, v);
+    const wart = smooth(0.68, 0.82, spots(u, v, 64, 4)) * smooth(0.35, 0.8, out);
+    const color = blend(blend(lit(skin, 0.5 + vein * 0.46 + grain * 0.28), blend(root, rim, grain), middle * 0.6), blend(rim, pale, 0.4), wart * 0.55);
+    return { color, height: vein * 0.6 + grain * 0.35 + wart * 0.6, rough: 0.52 };
+  }, 7));
+  /** The hollow side of it */
+  const hollow = once(() => painting(512, 384, (u, v) => {
+    const vein = spots(u, v * 0.2, 46, 3);
+    return { color: lit(ramp([[0, DARK], [0.6, blend(belly, BLOOD, 0.45)], [0.85, belly], [1, rim]], v + (vein - 0.5) * 0.3), 0.5 + vein * 0.5), height: vein, rough: 0.65 };
+  }, 4));
+  const flesh = once(() => painting(384, 512, (u, v) => {
+    const bent = u * 6 + Math.sin(v * 7 + u * Math.PI * 2) * 0.5 + (spots(u, v, 6) - 0.5) * 1.2;
+    const sinew = Math.abs(Math.sin(bent * Math.PI));
+    return { color: blend(blend(BLOOD, FLESH, 0.25 + 0.75 * sinew), BLUSH, 0.65 * smooth(0.55, 1, sinew) * (0.4 + 0.6 * spots(u, v, 12))), height: sinew * 0.8 + spots(u, v, 40) * 0.1, rough: 0.5 };
+  }, 5));
+  const spike = once(() => painting(32, 64, (u, v) => ({ color: lit(ramp([[0, root], [0.4, rim], [1, tip]], v), 0.8 + 0.35 * spots(u, v, 8)), height: spots(u, v, 16) * 0.3, rough: 0.5 }), 3));
+  const pearl = once(() => painting(64, 64, (u, v) => ({ color: blend(rgb(0xd2781c), rgb(0xf4c65a), spots(u, v, 6)), rough: 0.45 }), 2));
+  return { claw, plate, body, shield, hollow, flesh, spike, pearl };
 }
-
-/** Claws, legs and thorns: blue at their root (v is 0), then red with rough orange bumps, and a smooth yellow tip */
-const claw = once(() => painting(512, 768, (u, v) => {
-  const patch = spots(u, v, 5, 3) - 0.5;
-  const at = v + patch * 0.16 + 0.05 * Math.cos((u - 0.5) * Math.PI * 2);
-  const base = ramp([[0, TEAL], [0.12, SEA], [0.34, blend(SEA, VIOLET, 0.55)], [0.5, blend(VIOLET, CRIMSON, 0.5)], [0.62, CRIMSON], [0.74, RUST], [0.86, ORANGE], [0.94, YELLOW], [1, blend(YELLOW, DARK, 0.3)]], at);
-  /* streaks along it, veins with light between them, and warts where it is orange */
-  const streak = spots(u * 1, v * 0.25, 48, 5);
-  const [away, light] = cells(u * 16, v * 26, 16);
-  const warts = smooth(0.5, 0.66, at) * smooth(0.96, 0.84, at);
-  const wart = smooth(0.1, 0.5, away);
-  const furrow = line(((v * 11 + 0.7 * Math.cos((u - 0.5) * Math.PI * 2) + spots(u, v, 7) * 0.9) % 1) - 0.5, 0.05, 0.05) * smooth(0.6, 0.45, at) * smooth(0.02, 0.08, v);
-  const shine = limit(0.55 * smooth(0.55, 0.8, spots(u, v, 9, 7)) * smooth(0.55, 0.3, at));
-  let color = lit(blend(base, FOAM, shine * 0.7), 0.72 + streak * 0.5);
-  color = blend(color, blend(DARK, CRIMSON, 0.3), warts * (1 - wart) * 0.75);
-  color = blend(color, blend(ORANGE, YELLOW, light), warts * wart * 0.5);
-  color = blend(color, blend(DARK, ORANGE, 0.45), furrow * 0.85);
-  return { color, height: streak * 0.25 + warts * wart * 1.1 - furrow * 0.8 + spots(u, v, 90) * 0.1, rough: mix(0.36, 0.6, warts), metal: 0.05 };
-}, 5));
-/** Plates that overlap: each ends (v is 1) with an orange edge */
-const plate = once(() => painting(512, 256, (u, v) => {
-  const middle = Math.abs(u - 0.5) * 2;
-  const rim = smooth(0.86, 0.95, v + 0.02 * Math.sin(u * 60));
-  const streak = spots(u, v * 0.3, 52, 2);
-  const base = ramp([[0, blend(CRIMSON, DARK, 0.45)], [0.18, blend(VIOLET, CRIMSON, 0.4)], [0.35, INDIGO], [0.62, SEA], [0.85, blend(SEA, FOAM, 0.55)]], v + (spots(u, v, 6) - 0.5) * 0.2);
-  const ribs = Math.abs(Math.sin(middle * 9)) ** 0.5;
-  return { color: blend(lit(blend(base, TEAL, 0.5 * smooth(0.4, 0.9, middle)), 0.66 + streak * 0.45 + ribs * 0.18), lit(blend(ORANGE, YELLOW, 0.3 * streak), 0.75), rim * 0.85), height: streak * 0.25 + ribs * 0.5 + rim * 0.6, rough: 0.4, metal: 0.05 };
-}, 5));
-/** The shell of her body: v goes up, and her back is in the middle. Plates with pale edges, and a line along her spine. */
-const body = once(() => painting(1024, 768, (u, v) => {
-  const side = Math.abs(u - 0.5) * 2;
-  const isBack = side < 0.62;
-  /* large plates that point down at the spine */
-  const row = v * 5.2 + (isBack ? side * 1.9 : -side * 1.2);
-  const [away] = cells(u * 14, v * 9, 14);
-  const plates = Math.min(Math.abs(row - Math.round(row)) * 0.8, isBack ? Math.abs(side - 0.3 - 0.05 * Math.sin(v * 9)) * 2.4 : Math.abs(side - 0.72) * 2);
-  const seam = Math.max(line(plates, 0.035, 0.02), (side > 0.3 ? 0.8 : 0.25) * line(away, 0.05, 0.03));
-  const streak = spots(u, v, 60);
-  const base = isBack ? blend(blend(INDIGO, SEA, limit(side * 1.3 + spots(u, v, 7) * 0.4)), VIOLET, 0.6 * smooth(0.25, 0, side)) : blend(blend(SEA, FOAM, 0.55), TEAL, 0.5 * spots(u, v, 6));
-  const spine = isBack ? smooth(0.035, 0.012, side) : 0;
-  let color = lit(blend(base, FOAM, 0.4 * smooth(0.62, 0.8, spots(u, v, 11, 4))), 0.7 + streak * 0.4);
-  color = blend(color, blend(RUST, ORANGE, 0.4), seam * 0.75);
-  color = blend(color, ORANGE, spine * Math.abs(Math.sin(v * 60)));
-  return { color, height: 0.7 - seam * 0.7 + spine * 0.5 + streak * 0.15, rough: 0.42, metal: 0.05 };
-}, 6));
-const flesh = once(() => painting(384, 512, (u, v) => {
-  const bent = u * 7 + Math.sin(v * 9 + u * Math.PI * 2) * 0.5 + (spots(u, v, 6) - 0.5) * 1.2;
-  const sinew = Math.abs(Math.sin(bent * Math.PI));
-  const fold = Math.sin(v * 70 + Math.sin(bent * 6) * 2) * 0.5 + 0.5;
-  return { color: blend(blend(DARK, FLESH, 0.35 + 0.65 * sinew), rgb(0xb2666a), 0.45 * smooth(0.75, 1, sinew) * (0.5 + 0.5 * spots(u, v, 14))), height: sinew * 0.9 + fold * 0.12, rough: 0.45 };
-}, 7));
-/** The front of her crest: v goes from her brow to the rim */
-const crestFront = once(() => painting(1024, 768, (u, v) => {
-  const side = Math.abs(u - 0.5) * 2;
-  const wave = Math.sin(v * 30 + Math.sin(side * 9) * 2.6 + spots(u, v, 6) * 5) * 0.5 + 0.5;
-  const at = v * 0.84 - 0.12 * smooth(0.6, 1, side) + (spots(u, v, 5, 6) - 0.5) * 0.3;
-  const base = ramp([[0, blend(SEA, FOAM, 0.3)], [0.25, SEA], [0.45, blend(SEA, VIOLET, 0.5)], [0.62, VIOLET], [0.78, blend(VIOLET, CRIMSON, 0.6)], [0.92, rgb(0xa82a2c)], [1, ORANGE]], at);
-  const shine = smooth(0.45, 0.8, spots(u, v, 8, 8)) * bump(side - 0.42, v - 0.42, 0.3, 0.36);
-  const middle = bump(side, v - 0.45, 0.1, 0.4);
-  return { color: blend(lit(blend(base, FOAM, shine * 0.75), 0.7 + wave * 0.24 + spots(u, v, 70) * 0.25), rgb(0x0b1238), middle * 0.75), height: wave * 0.28 + spots(u, v, 60) * 0.25, rough: 0.34, metal: 0.05 };
-}, 5));
-const crestBack = once(() => painting(512, 384, (u, v) => {
-  const rib = Math.abs(Math.sin((u - 0.5) * 24 * (1.2 - v * 0.4)));
-  return { color: lit(ramp([[0, INDIGO], [0.4, blend(INDIGO, CRIMSON, 0.55)], [0.85, rgb(0x7c1c28)], [1, ORANGE]], v), 0.45 + rib * 0.4 + spots(u, v, 20) * 0.2), height: rib * 0.8, rough: 0.6 };
-}, 5));
-/** Gold, cast with curls and pearls */
-const gold = once(() => painting(768, 160, (u, v) => {
-  const [away] = cells(u * 40, v * 7, 40);
-  const height = Math.max(carving((u * 9) % 1, v * 0.9, 1, 2) * 0.9, 0.8 * smooth(0.15, 0.55, away) * (v < 0.2 || v > 0.8 ? 1 : 0.4));
-  return metal(rgb(0xc08a2c), u, v, height, { tarnish: 0.5, shine: 0.7 });
-}, 8));
-
-/** Thorns are red at their root and yellow at their point. */
-const spike = once(() => painting(32, 64, (u, v) => ({ color: lit(ramp([[0, CRIMSON], [0.35, RUST], [0.7, ORANGE], [1, YELLOW]], v), 0.75 + 0.4 * spots(u, v, 8)), height: spots(u, v, 16) * 0.3, rough: 0.5 }), 3));
-
-type Surface = "spike" | "pearl" | "claw" | "plate" | "body" | "flesh" | "front" | "back" | "gold" | "light";
+/** Copper and gold, cast with curls */
+const gold = once(() => painting(512, 512, (u, v) => metal(rgb(0xc4601c), u, v, limit(carving((u * 6) % 1, (v * 2) % 1, 1, 2) * 0.95 + 0.05), { tarnish: 0.6, shine: 0.55 }), 9));
+const iron = once(() => painting(64, 64, (u, v) => ({ color: lit(rgb(0x2c2a2e), 0.7 + 0.5 * spots(u, v, 9)), height: spots(u, v, 14), rough: 0.55, metal: 0.5 }), 4));
 
 /* ---- shapes ---- */
 
@@ -133,162 +136,267 @@ const muscle = (points: Point[], radii: number[]) => husk(points, { width: radii
 /** A thorn from a place into a direction */
 const thorn = (at: Point, direction: Point, size: number, thick = 0.32): BufferGeometry => pointTo(cone(size * thick, size, 7).translate(0, size * 0.42, 0), direction).translate(...at);
 
-/* ---- her head ---- */
 
-const HEAD: Point = [0, 1.14, 0.42];
-/** From her brow to the rim of the crest: how far it is from the middle, the height and the depth */
-const [HALF, UP, DEEP] = [curve([[0, 0.12], [0.2, 0.25], [0.45, 0.38], [0.75, 0.475], [1, 0.5]]), curve([[0, 1.12], [0.25, 1.24], [0.55, 1.46], [0.8, 1.64], [1, 1.75]]), curve([[0, 0.74], [0.2, 0.7], [0.5, 0.52], [0.8, 0.27], [1, 0.07]])];
-/** On her crest: u is -1 at her right and 1 at her left side, and the lift is to the front */
-function onCrest(u: number, v: number, lift = 0): Point {
-  const side = Math.abs(u);
-  /* each lobe is thick like a pillow, with a cleft between them */
-  const lobe = Math.sin(limit(side) ** 0.8 * Math.PI) ** 0.75 * 0.14 * Math.sin(Math.min(1, v * 1.15 + 0.12) * Math.PI) ** 0.6 + lift;
-  const notch = -0.13 * bump(u, 0, 0.3, 1) * v ** 3 + 0.05 * bump(side - 0.72, 0, 0.3, 1) * v ** 2 - 0.1 * smooth(0.82, 1, side) * v;
-  return [u * HALF(v), UP(v) + notch + lobe * 0.62, DEEP(v) + lobe * 0.78 - 0.13 * smooth(0.55, 1, side) * (0.4 + v)];
+/** A place with the half of the thickness there */
+type Station = [x: number, y: number, z: number, thick: number];
+const placeOf = ([x, y, z]: Station): Point => [x, y, z];
+/** A shell or a limb through stations, a bit narrower than it is high */
+const grown = (stations: Station[], { flat = 0.8, ripple = () => 0, ...extra }: Partial<Husk> & { flat?: number } = {}) =>
+  /* round where it begins */
+  husk(stations.map(placeOf), { ripple: (angle, v) => (1 + ripple(angle, v)) * Math.sqrt(1 - Math.max(0, 1 - v / 0.12) ** 2) - 1, height: stations.map(([, , , thick]) => thick), width: stations.map(([, , , thick]) => thick * flat), ...extra });
+const fleshed = (stations: Station[]) => muscle(stations.map(placeOf), stations.map(([, , , thick]) => thick));
+
+/** A line through stations: where it is and how thick there */
+function along(stations: Station[]): (part: number) => { place: Vector3; thick: number } {
+  const path = new CatmullRomCurve3(stations.map((station) => new Vector3(...placeOf(station))));
+  const thick = curve(stations.map(([, , , value], index) => [index / (stations.length - 1), value]));
+  return (part) => ({ place: path.getPoint(part), thick: thick(part) });
 }
-function head(): Limb {
-  const random = createRandom(4);
-  const front = sheet(56, 40, (u, v) => onCrest(u * 2 - 1, v));
-  const back = sheet(40, 24, (u, v) => { const [x, y, z] = onCrest(u * 2 - 1, v); const [x1, y1, z1] = onCrest(u * 2 - 1, v, -0.14 * Math.sin((u ** 1) * Math.PI) ** 0.5 * Math.min(1, (1 - v) * 5)); return [mix(x, x1, 0.98), Math.min(y, y1), Math.min(z, z1)]; });
-  /* thorns along the rim, and smaller ones on the outer half of each lobe */
-  const rim = Array.from({ length: 23 }, (_, index) => { const u = (index / 22) * 2 - 1; const isMiddle = index === 11; return thorn(onCrest(u, 1), [u * 0.5, 1, -0.35], isMiddle ? 0.17 : 0.07 + 0.05 * ((index * 7) % 3 === 0 ? 1 : 0.2), 0.3); });
-  const warts = Array.from({ length: 34 }, () => { const u = (random() > 0.5 ? 1 : -1) * mix(0.5, 0.97, random()); return thorn(onCrest(u, mix(0.15, 0.95, random())), [u * 0.8, 0.5, 0.7], 0.035 + random() * 0.03, 0.4); });
-  /* golden cheeks of many pearls */
-  const cheeks = both((side) => onSide(side, [
-    ...Array.from({ length: 90 }, (_, index) => { const y = 1 - ((index + 0.5) / 90) * 2; const angle = index * 2.4; const flat = Math.sqrt(1 - y * y); return ball(0.012 + ((index * 5) % 7) * 0.0028, 1).translate(0.215 + Math.cos(angle) * flat * 0.112, 1.135 + y * 0.082, 0.55 + Math.sin(angle) * flat * 0.102); }),
-    ball(0.1, 2).scale(1.1, 0.8, 1).translate(0.215, 1.135, 0.55),
-  ])).flat();
-  const ornament = [
-    /* a crust of pearls that grows up from her brow, narrower and narrower, and a thinner one at each side of the light */
-    ...Array.from({ length: 80 }, () => { const up = random() ** 1.3; return ball(mix(0.022, 0.009, up) * (0.7 + random() * 0.7), 1).translate(...onCrest(0.05 + (random() * 2 - 1) * mix(0.2, 0.02, up), 0.18 + up * 0.55, mix(0.035, 0.02, up) * random() + 0.005)); }),
-    ...Array.from({ length: 34 }, () => { const up = random(); return ball(0.008 + random() * 0.009, 1).translate(...onCrest(-0.3 + (random() * 2 - 1) * mix(0.12, 0.03, up), 0.12 + up * 0.35, 0.008)); }),
-    ...both((side) => onSide(side, [tube([[0.1, 1.1, 0.74], [0.24, 1.14, 0.84], [0.31, 1.27, 0.85], [0.28, 1.43, 0.8]], [0.017, 0.013, 0.009, 0.002], 7)])).flat(),
-    husk([[0, 1.14, 0.62], [0, 1.09, 0.75], [0, 1.05, 0.8]], { width: [0.15, 0.13, 0.03], height: [0.05, 0.05, 0.015] }),
-  ];
-  return limb(HEAD, all(nodding(0.12), floating(2, 0.012)), {
-    front: [front], back: [back], spike: [...rim, ...warts],
-    pearl: [...cheeks, ...ornament.slice(0, -1)], gold: ornament.slice(-1),
-    light: [ball(0.034, 3).scale(0.85, 1.3, 0.5).translate(...onCrest(-0.13, 0.32, 0.012)), ...Array.from({ length: 9 }, (_, index) => ball(0.007 + (index % 3) * 0.003, 1).translate(...onCrest(-0.2 + (index % 5) * 0.07, 0.24 + index * 0.05, 0.02)))],
-    /* her lower face: a pale shield above the neck, with jaws */
-    plate: [husk([[0, 1.13, 0.6], [0, 1.02, 0.66], [0, 0.93, 0.6]], { width: [0.17, 0.16, 0.05], height: [0.1, 0.08, 0.03], up: [0, 0, 1], from: 0.35 }), ...both((side) => onSide(side, [husk([[0.12, 1.07, 0.62], [0.1, 0.98, 0.7], [0.03, 0.93, 0.72]], { width: [0.05, 0.045, 0.004], height: [0.03, 0.025, 0.004], up: [0, 0, 1], rows: 10, sides: 10, from: 0.3 })])).flat()],
-    flesh: [muscle([[0, 0.98, 0.2], [0, 1.1, 0.36], [0, 1.16, 0.52]], [0.2, 0.19, 0.12])],
+/** A row of teeth on one side of a shell, smaller to its tip */
+function teeth(stations: Station[], direction: Point, count: number, size: number, [from, to] = [0.3, 0.92]): BufferGeometry[] {
+  const at = along(stations);
+  const out = new Vector3(...direction).normalize();
+  return Array.from({ length: count }, (_, index) => {
+    const part = mix(from, to, index / (count - 1));
+    const { place, thick } = at(part);
+    return thorn(place.addScaledVector(out, thick * 0.72).toArray() as Point, direction, size * (1.15 - part * 0.75) * (index % 2 ? 0.75 : 1.1), 0.42);
   });
 }
+/** Plates that lie over each other on the back of a claw, each with a point at its end */
+function scales(stations: Station[], up: Point, count: number, [from, to] = [0.02, 0.62]): BufferGeometry[] {
+  const at = along(stations);
+  const out = new Vector3(...up).normalize();
+  return Array.from({ length: count }, (_, index) => {
+    const start = mix(from, to, index / count);
+    const { thick } = at(start + 0.1);
+    const points = [0, 0.1, 0.25].map((more, step) => at(Math.min(1, start + more)).place.addScaledVector(out, thick * [0.1, 0.38, 0.95][step]).toArray() as Point);
+    return husk(points, { width: [thick * 0.7, thick * 0.78, 0.03], height: [thick * 0.72, thick * 0.66, 0.03], up, rows: 10, sides: 14, from: start + 0.02, to: Math.min(1, start + 0.3) });
+  });
+}
+
+/** The same piece with the bones of the other side */
+const other = (bone: Bone): Bone => (bone === "tailclawa2" ? "tailclawb2" : bone.replace(/^(arm[ab]|leg[abc]|chain)l/, "$1r")) as Bone;
+type Surface = keyof ReturnType<typeof pictures> | "gold" | "iron" | "gem";
+type Pieces = Piece<Bone, Surface>[];
+const both = (pieces: Pieces): Pieces => pieces.flatMap(([bones, surface, shape]): Pieces => [[bones, surface, shape], [bones.map(other), surface, mirror(shape)]]);
+const all = (bones: Bone[], surface: Surface, shapes: BufferGeometry[]): Pieces => shapes.map((shape) => [bones, surface, shape]);
 
 /* ---- her body and tail ---- */
 
-function trunk(): Limb {
-  /* upright, with her back in the middle of the picture */
-  const shell = husk([[0, 0.6, 0.06], [0, 0.78, 0.03], [0, 0.98, 0.04], [0, 1.16, 0.14], [0, 1.3, 0.26]], { width: [0.15, 0.31, 0.37, 0.31, 0.13], height: [0.14, 0.27, 0.32, 0.27, 0.1], up: [0, 0, -1], sides: 60, rows: 40, ripple: (angle, v) => 0.05 * Math.abs(Math.sin(angle * 2 + 0.5)) * Math.sin(v * Math.PI) });
-  /* broad plates over the chest, one below the other */
-  const chest = [0, 1, 2, 3].map((index) => husk([[0, 1.0 - index * 0.11, 0.24 - index * 0.02], [0, 0.9 - index * 0.11, 0.3 - index * 0.035]], { width: [0.13, 0.19 - index * 0.028], height: [0.06, 0.09], up: [0, 0, 1], rows: 8, from: 0.4 }));
-  /* plates over her back, each over the one above it, and rows beside them */
-  const spinal = [0, 1, 2, 3].flatMap((index) => { const [y, z] = [1.2 - index * 0.115, -0.1 - 0.075 * Math.sin((index + 1) * 0.75)]; const wide = 0.15 + 0.05 * Math.sin((index + 0.6) * 0.9); return [
-    husk([[0, y + 0.05, z + 0.03], [0, y - 0.03, z - 0.04], [0, y - 0.11, z - 0.075]], { width: [wide * 0.7, wide, wide * 0.8], height: [0.07, 0.1, 0.095], up: [0, 0.4, -1], rows: 10, from: 0.15 }),
-    ...both((side) => onSide(side, [husk([[0.16, y + 0.02, z + 0.06], [0.215, y - 0.06, z + 0.03], [0.225, y - 0.13, z + 0.02]], { width: [0.08, 0.115, 0.09], height: [0.07, 0.1, 0.09], up: [0.8, 0.3, -0.8], rows: 10, from: 0.15 })])).flat(),
-  ]; });
-  const wings = both((side) => onSide(side, [husk([[0.1, 1.27, 0.12], [0.22, 1.33, 0.02], [0.37, 1.32, -0.07], [0.46, 1.25, -0.12]], { width: [0.05, 0.14, 0.14, 0.01], height: [0.03, 0.075, 0.06, 0.006], up: [0.1, 1, -0.5], to: 0.42, from: 0.12 })])).flat();
-  const thorns = Array.from({ length: 6 }, (_, index) => thorn([0, 0.84 + index * 0.085, -0.27 + 0.02 * index + 0.018 * index ** 1.7], [0, 0.6, -1], 0.07, 0.35));
-  const sides = both((side) => onSide(side, Array.from({ length: 7 }, (_, index) => thorn([0.2 + 0.05 * Math.sin(index * 2), 0.8 + index * 0.06, -0.22 + index * 0.012 + 0.03 * (index % 2)], [0.6, 0.5, -1], 0.045, 0.4)))).flat();
-  return limb([0, 0.9, 0], floating(0, 0.01), { body: [shell], plate: [...chest, ...spinal], claw: wings, spike: [...thorns, ...sides], flesh: [muscle([[0, 0.62, 0.02], [0, 0.72, 0.0], [0, 0.86, -0.12]], [0.13, 0.22, 0.2])] });
+const SPINE: Bone[] = ["spine3", "spine1", "pelvis", "tail1", "tail2", "tail3", "tail4", "tail5", "tail6", "tail7", "tail9"];
+/** From the neck to the end of the tail: height, depth, half of the width, half of the height */
+const TRUNK: [y: number, z: number, wide: number, high: number][] = [[4.3, 3.7, 1.4, 1.5], [4.6, 2.6, 1.95, 2.35], [4.9, 1.3, 2.05, 2.5], [4.8, 0, 2.05, 2.3], [4.5, -1.3, 1.85, 1.85], [3.95, -2.7, 1.6, 1.5], [3.25, -4.1, 1.35, 1.2], [2.5, -5.5, 1.08, 0.95], [1.8, -6.8, 0.85, 0.74], [1.35, -8, 0.68, 0.6], [1.02, -9.1, 0.52, 0.48], [0.74, -10.2, 0.42, 0.38]];
+
+function trunk(): Pieces {
+  const path = new CatmullRomCurve3(TRUNK.map(([y, z]) => new Vector3(0, y, z)));
+  const [wide, high] = [2, 3].map((column) => curve(TRUNK.map((row, index) => [index / (TRUNK.length - 1), row[column]])));
+  const count = 14;
+  /* plates over the back, whose ends stand off to the sides like fins */
+  const plates = Array.from({ length: count }, (_, index) => {
+    const from = mix(0.1, 0.93, index / count);
+    return sheet(44, 7, (u, v) => {
+      const angle = (u * 2 - 1) * 1.95;
+      const side = Math.abs(angle);
+      const part = Math.min(1, from + v * 0.088 + 0.008 * v ** 2 * Math.abs(Math.sin(angle * 4.3)) + 0.01 * v * bump(side, 0, 0.3, 1));
+      const [center, tangent] = [path.getPoint(part), path.getTangent(part)];
+      const out = 1.01 + 0.15 * v ** 1.5 - 0.1 * smooth(0.8, 1, 1 - v) + 0.34 * bump(side - 1.72, 0, 0.3, 1) * smooth(0.1, 1, v);
+      return [Math.sin(angle) * wide(part) * out, center.y - Math.cos(angle) * high(part) * out * tangent.z, center.z + Math.cos(angle) * high(part) * out * tangent.y];
+    });
+  });
+  const ridge = Array.from({ length: count }, (_, index) => {
+    const part = mix(0.1, 0.93, index / count) + 0.085;
+    const [center, tangent] = [path.getPoint(part), path.getTangent(part)];
+    return thorn([0, center.y - high(part) * 1.12 * tangent.z, center.z + high(part) * 1.12 * tangent.y], [0, 0.5, -1], 0.5 * high(part) ** 0.5, 0.3);
+  });
+  return [
+    [SPINE, "body", husk(TRUNK.map(([y, z]) => [0, y, z]), { width: TRUNK.map(([, , value]) => value * 0.95), height: TRUNK.map(([, , , value]) => value * 0.95), sides: 32, rows: 90, ripple: (angle, v) => 0.025 * Math.sin(v * 210) * (Math.sin(angle) > -0.4 ? 1 : 0.3) })],
+    ...all(SPINE, "plate", plates), ...all(SPINE, "spike", ridge),
+  ];
 }
-/** Each segment is attached to the one before it, so that the tail bends as a whole. */
-function tail(): Limb {
-  const line: Point[] = [[0, 0.86, -0.14], [0, 0.82, -0.3], [0, 0.72, -0.44], [0, 0.6, -0.56], [0, 0.47, -0.66], [0, 0.34, -0.75], [0, 0.23, -0.86]];
-  const wide = [0.185, 0.185, 0.175, 0.16, 0.145, 0.125];
-  const build = (index: number, origin: Point): Limb => {
-    const [from, to] = [line[index], line[index + 1]];
-    const middle = from.map((value, axis) => (value + to[axis]) / 2) as Point;
-    /* longer than its part of the line, so that it covers the next one */
-    const over = to.map((value, axis) => value + (value - from[axis]) * 0.38) as Point;
-    const size = wide[index];
-    const pieces: Pieces = {
-      plate: [husk([from, middle, over], { width: [size * 0.86, size, size * 1.12], height: [size * 0.66, size * 0.78, size * 0.92], up: [0, 1, -0.4], sides: 26, rows: 14 }), ...both((side) => onSide(side, [husk([[size * 0.8, to[1], to[2] + 0.06], [size * 1.25, to[1] - 0.05, to[2] + 0.02], [size * 1.5, to[1] - 0.14, to[2] - 0.04]], { width: [0.05, 0.05, 0.004], height: [0.018, 0.016, 0.004], up: [0, 1, 0], rows: 10, sides: 10, from: 0.4 })])).flat()],
-      spike: [-1, 0, 1].map((side) => thorn([side * size * 0.62, over[1] + size * (0.88 - Math.abs(side) * 0.3), over[2] - 0.02], [side * 0.3, 0.7, -1], 0.075 - Math.abs(side) * 0.02, 0.32)),
-      flesh: [muscle([from, middle, to], [size * 0.72, size * 0.7, size * 0.68])],
-    };
-    if (index === line.length - 2) {
-      /* the fan at its end */
-      pieces.plate!.push(...[-2, -1, 0, 1, 2].map((part) => { const turn = part * 0.42; const [x, z] = [Math.sin(turn), -Math.cos(turn)]; const long = 0.36 - Math.abs(part) * 0.03; return husk([[x * 0.05, to[1] + 0.02, to[2]], [x * long * 0.55, to[1] - 0.05, to[2] + z * long * 0.5], [x * long, to[1] - 0.13, to[2] + z * long]], { width: [0.04, 0.075, 0.062], height: [0.025, 0.022, 0.006], rows: 12, sides: 14, from: 0.25 }); }));
-      pieces.spike!.push(...Array.from({ length: 15 }, (_, step) => { const turn = ((step / 14) * 2 - 1) * 1.02; return thorn([Math.sin(turn) * 0.355, to[1] - 0.135, to[2] - Math.cos(turn) * 0.345], [Math.sin(turn), -0.4, -Math.cos(turn)], 0.055, 0.28); }));
-    }
-    const made = limb(from, all(waving("y", 0.05, 0.9, -index * 0.6), bending(index)), pieces, origin);
-    return index < line.length - 2 ? { ...made, limbs: [build(index + 1, from)] } : made;
-  };
-  return build(0, [0, 0, 0]);
+/** Four large claws around the end of the tail, like the petals of a flower */
+function tailClaws(): Pieces {
+  const upper: Station[] = [[0, 0.95, -10.1, 0.3], [0, 1.2, -11.3, 0.66], [0, 1.2, -12.5, 0.74], [0, 1.12, -13.6, 0.62], [0, 0.95, -14.6, 0.42], [0, 0.5, -15.6, 0.01]];
+  const lower: Station[] = [[0, 0.35, -10.1, 0.3], [0, -0.45, -11.1, 0.62], [0, -0.85, -11.9, 0.68], [0, -1.3, -12.6, 0.52], [0, -1.68, -13.3, 0.32], [0, -1.9, -14.2, 0.01]];
+  const beside: Station[] = [[0.3, 0.5, -10.3, 0.25], [0.95, 0.28, -11.2, 0.46], [1.18, 0.14, -11.95, 0.54], [1.45, 0.02, -12.6, 0.44], [1.66, -0.15, -13.2, 0.28], [1.55, -0.32, -14, 0.01]];
+  const edged = (stations: Station[], size: number) => [...teeth(stations, [1, 0, -0.9], 7, size, [0.25, 0.85]), ...teeth(stations, [-1, 0, -0.9], 7, size, [0.25, 0.85])];
+  return [
+    [["tailclawc2"], "claw", grown(upper, { flat: 0.95, from: 0.1 })], ...all(["tailclawc2"], "claw", scales(upper, [0, 1, 0.1], 5)), ...all(["tailclawc2"], "spike", edged(upper, 0.62)),
+    [["tailclawd2"], "claw", grown(lower, { flat: 1.05, up: [0, -1, 0], from: 0.2 })], ...all(["tailclawd2"], "claw", scales(lower, [0, -1, 0.3], 4)), ...all(["tailclawd2"], "spike", edged(lower, 0.5)),
+    ...both([[["tailclawa2"], "claw", grown(beside, { flat: 0.7, up: [0.8, 0.5, 0], from: 0.25 })], ...all(["tailclawa2"], "spike", teeth(beside, [1, 0.3, -0.5], 6, 0.42, [0.2, 0.8]))]),
+  ];
 }
-/** The tail beats down a bit when she strikes. */
-const bending = (index: number): Motion => (part, { time, strike }) => { part.rotation.x = Math.sin(time * 0.8 - index * 0.5) * 0.025 + strike * 0.07; };
 
 /* ---- her arms and legs ---- */
 
-/** A claw with two fingers: its hand goes along a line, and each finger bends to its tip */
-function pincer(hand: Point[], long: Point[], short: Point[], size: number, up: Point): Pieces {
-  const thorns = (points: Point[], count: number, reach: number, direction: Point) => { const path = new CatmullRomCurve3(points.map((point) => new Vector3(...point))); return Array.from({ length: count }, (_, index) => { const part = 0.12 + (index / count) * 0.72; return thorn(path.getPoint(part).add(new Vector3(...direction).normalize().multiplyScalar(reach * (1 - part * 0.7))).toArray() as Point, direction, size * 0.32 * (1.1 - part * 0.6), 0.32); }); };
-  const back = new Vector3(...up).normalize();
-  /* scales that lie over each other on its back */
-  const path = new CatmullRomCurve3([...hand, ...long.slice(1, 3)].map((point) => new Vector3(...point)));
-  const scales = Array.from({ length: 5 }, (_, index) => { const from = 0.1 + index * 0.15; const wide = size * (0.98 - index * 0.12); return husk([0, 0.09, 0.2].map((more, step) => path.getPoint(Math.min(1, from + more)).addScaledVector(back, wide * [0.1, 0.24, 0.4][step]).toArray() as Point), { width: [wide * 0.7, wide * 0.86, wide * 0.42], height: [wide * 0.6, wide * 0.66, wide * 0.3], up, rows: 10, sides: 16, from: 0.05 + index * 0.05, to: 0.3 + index * 0.06 }); });
-  return { claw: [
-    husk(hand, { width: [size * 0.55, size * 1.15, size * 1.3, size * 0.85], height: [size * 0.55, size * 0.95, size * 1.1, size * 0.75], up, to: 0.36 }),
-    husk(long, { width: [size * 0.75, size * 0.62, size * 0.36, 0.003], height: [size * 0.72, size * 0.55, size * 0.3, 0.003], up, from: 0.3, rows: 34 }), husk(short, { width: [size * 0.52, size * 0.45, size * 0.25, 0.003], height: [size * 0.5, size * 0.36, size * 0.2, 0.003], up, from: 0.3 }),
-    ...scales,
-  ], spike: [...thorns(long, 8, size * 0.55, up), ...thorns(long, 7, size * 0.3, up.map((value) => -value) as Point), ...thorns(short, 6, size * 0.28, up)] };
+/** A claw with two fingers that look to each other. `back` is the side with the scales, `inner` the way from the large finger to the small one. */
+function pincer(large: [Bone, Station[]], small: [Bone, Station[]], back: Point, inner: Point): Pieces {
+  const outer = inner.map((value) => -value) as Point;
+  return [
+    [[large[0]], "claw", grown(large[1], { up: back, rows: 40, sides: 24, ripple: (angle, v) => 0.05 * Math.sin(angle * 3 + v * 14) * (1 - v) })], ...all([large[0]], "claw", scales(large[1], back, 5)),
+    ...all([large[0]], "spike", [...teeth(large[1], inner, 11, 0.62, [0.42, 0.93]), ...teeth(large[1], [inner[0] + 0.4 * back[0], inner[1] + 0.4 * back[1], inner[2] + 0.4 * back[2]], 8, 0.42, [0.45, 0.85]), ...teeth(large[1], back, 4, 0.7, [0.12, 0.5])]),
+    [[small[0]], "claw", grown(small[1], { up: back, rows: 30, from: 0.3 })], ...all([small[0]], "claw", scales(small[1], outer.map((value, axis) => -value + back[axis] * 0.6) as Point, 3, [0.05, 0.4])),
+    ...all([small[0]], "spike", teeth(small[1], outer, 8, 0.5, [0.35, 0.92])),
+  ];
+}
+function arms(hasGold: boolean): Pieces {
+  const upper: Station[] = [[7.75, 6.65, 1.35, 0.95], [8.5, 6.85, 1.6, 1.42], [9.5, 6.85, 2.45, 1.62], [10.45, 7, 3.6, 1.46], [11.4, 7.15, 4.85, 1], [12.5, 6.85, 5.95, 0.6], [13.75, 6.05, 6.95, 0.01]];
+  const upperSmall: Station[] = [[9.9, 5.95, 1.7, 0.5], [10.86, 5.82, 2.38, 0.74], [11.58, 5.8, 3, 0.82], [12.31, 5.65, 3.6, 0.7], [13, 5.5, 4.3, 0.42], [13.65, 5.45, 5.2, 0.01]];
+  const front: Station[] = [[5.5, 4.5, 3.9, 0.8], [6.1, 4.35, 4.1, 1.2], [7.1, 3.98, 4.62, 1.42], [8.26, 3.5, 5.14, 1.25], [9.44, 2.96, 5.65, 0.84], [10.45, 2.5, 6.6, 0.52], [11.3, 2.15, 8, 0.01]];
+  const frontSmall: Station[] = [[6.7, 4.4, 5.3, 0.45], [7.38, 4.4, 6, 0.64], [8.06, 4.15, 6.5, 0.72], [8.62, 3.95, 7.07, 0.6], [9.26, 3.72, 7.56, 0.36], [10.05, 3.28, 7.95, 0.01]];
+  const shoulder = grown([[1.5, 5.5, 2.4, 0.5], [2.3, 5.8, 1.8, 0.95], [3.2, 6, 1.35, 0.8], [3.9, 6.2, 1, 0.05]], { from: 0, to: 0.4 });
+  const elbow = [grown([[4.6, 4.3, 3.1, 0.5], [5.3, 4.55, 3.4, 0.98], [6.2, 4.85, 3.9, 0.92], [6.9, 5.1, 4.3, 0.06]], { from: 0, to: 0.5, up: [0.2, 1, -0.4] }), grown([[5, 4.6, 4.9, 0.3], [5.75, 5.1, 4.9, 0.72], [6.6, 5.1, 4.6, 0.5], [7.1, 5.3, 4.4, 0.04]], { from: 0.3, to: 0.85 })];
+  return both([
+    [["spine3", "armbl1", "armbl2", "armbl3"], "flesh", fleshed([[1.3, 4.9, 2.3, 0.95], [2.3, 4.95, 1.75, 0.85], [3.44, 5.5, 1.19, 0.68], [4.5, 6, 0.65, 0.56], [5.4, 6.34, 0.64, 0.72], [6.4, 6.6, 1.2, 0.72], [7.5, 6.7, 1.45, 0.95]])],
+    [["spine3"], "plate", shoulder],
+    ...pincer(["armblclaw1", upper], ["armblclaw2", upperSmall], [-0.1, 1, 0.1], [0, -1, -0.3]),
+    /* the hand before the claw */
+    [["armbl3"], "claw", grown([[7.2, 6.65, 1.4, 1], [8.1, 6.65, 1.3, 1.25], [9, 6.6, 1.5, 1.35], [9.7, 6.4, 1.9, 0.9]], { flat: 1, from: 0.05, to: 0.4 })],
+    [["spine3", "armal1", "armal3"], "flesh", fleshed([[1.1, 3.5, 2.4, 0.95], [2.2, 3.69, 3.2, 0.85], [3.3, 3.6, 3.4, 0.74], [4.3, 3.55, 3.55, 0.62], [5.3, 3.85, 3.75, 0.85], [6, 4.2, 4.2, 0.8]])],
+    ...all(["armal3"], "claw", elbow),
+    ...pincer(["armalclaw1", front], ["armalclaw2", frontSmall], [0.25, 0.9, -0.3], [0, 0.35, 1]),
+    ...(hasGold ? jewels() : []),
+  ]);
+}
+/** A leg of flesh that ends as a long blade with a crown of petals at its upper end */
+function leg(bones: Bone[], limb: Station[], blade: Station[], petals: number): Pieces {
+  const tip = bones[bones.length - 1];
+  const at = along(blade);
+  const [top, below] = [at(0).place, at(0.42)];
+  const down = below.place.clone().sub(top).normalize();
+  const [side, front] = [new Vector3(0, 0, 1).cross(down).normalize(), new Vector3()];
+  front.copy(down).cross(side);
+  const crown = around(petals, (angle, index): BufferGeometry => {
+    const out = side.clone().multiplyScalar(Math.cos(angle + 0.4)).addScaledVector(front, Math.sin(angle + 0.4));
+    const { thick } = below;
+    const point = (step: number, away: number) => at(0.42).place.addScaledVector(down, -step * thick).addScaledVector(out, away * thick).toArray() as Point;
+    return husk([point(-0.6, 0.45), point(0.5, 0.72), point(1.5 + (index % 2) * 0.35, 1.02)], { width: [thick * 0.3, thick * 0.56, 0.02], height: [thick * 0.2, thick * 0.24, 0.02], up: out.toArray() as Point, rows: 10, sides: 12, from: 0.52, to: 0.05 });
+  });
+  return both([
+    [bones, "flesh", fleshed(limb)], [[tip], "claw", grown(blade, { up: [1, 0, 0.3], flat: 0.85 })], ...all([tip], "claw", [...crown, ...scales(blade, [1, 0.2, 0], 3, [0.22, 0.62])]),
+    ...all([tip], "spike", [...teeth(blade, [-1, -0.1, 0.25], 9, 0.5, [0.4, 0.93]), ...teeth(blade, [-0.8, -0.1, -0.7], 7, 0.4, [0.45, 0.88])]),
+  ]);
+}
+const legs = (): Pieces => [
+  ...leg(["spine3", "legal1", "legal2", "legal3"], [[0.4, 3.5, 2.3, 0.75], [0.76, 2.65, 3, 0.68], [1.1, 1.9, 3.45, 0.5], [1.4, 1.45, 3.75, 0.42], [1.75, 1.9, 4.5, 0.44], [1.95, 2.1, 5, 0.4]], [[2.3, 2.7, 4.75, 0.3], [2.05, 2.1, 5.07, 0.68], [1.84, 1.54, 5.4, 0.66], [1.6, 0.98, 5.77, 0.46], [1.24, 0.42, 6.1, 0.24], [0.8, -0.18, 6.25, 0.01]], 5),
+  ...leg(["spine1", "legbl1", "legbl2"], [[0.4, 2.65, 1.04, 0.55], [1.3, 2.95, 0.95, 0.68], [2.05, 3.35, 0.82, 0.55], [2.75, 3.65, 0.73, 0.44], [3.5, 4.1, 0.65, 0.54], [4.4, 4.2, 0.6, 0.6]], [[4.05, 5.1, 0.85, 0.4], [4.77, 3.95, 0.6, 1.12], [5.45, 3, 0.35, 1.02], [6.1, 2.1, 0.02, 0.68], [6.7, 1.1, -0.26, 0.42], [7.15, -0.05, -0.68, 0.01]], 6),
+  ...leg(["pelvis", "legcl1", "legcl2"], [[0.4, 2.7, 0, 0.45], [1.07, 2.87, -0.52, 0.7], [1.7, 3.28, -0.92, 0.55], [2.32, 3.56, -1.33, 0.42], [2.9, 4.05, -1.8, 0.56], [3.7, 4.2, -2.3, 0.6]], [[3.35, 5.2, -1.95, 0.4], [3.93, 4.07, -2.6, 1.05], [4.38, 3.18, -3.25, 1], [4.98, 2.27, -3.78, 0.68], [5.45, 1.26, -4.25, 0.42], [5.95, -0.02, -4.52, 0.01]], 6),
+];
+
+/* ---- gold ---- */
+
+/** A curl of metal: it winds around its middle, in the plane of two directions */
+function curl(middle: Point, [acrossX, acrossY, acrossZ]: Point, [upX, upY, upZ]: Point, radius: number, thick: number, turns = 1.4, start = 0): BufferGeometry {
+  const points = Array.from({ length: 8 }, (_, step): Point => {
+    const [angle, away] = [start + (step / 7) * turns * Math.PI * 2, radius * (1 - step / 8.4)];
+    const [side, up] = [Math.cos(angle) * away, Math.sin(angle) * away];
+    return [middle[0] + acrossX * side + upX * up, middle[1] + acrossY * side + upY * up, middle[2] + acrossZ * side + upZ * up];
+  });
+  return tube(points, [thick * 0.7, thick, thick * 0.9, thick * 0.9, thick * 1.3], 5);
+}
+/** A broad bracelet, and on it a broken chain that floats upward. Its last links are black. */
+function jewels(): Pieces {
+  const [x, y, z] = [7.3, 6.68, 1.47];
+  const band = sheet(64, 8, (u, v) => {
+    const angle = u * Math.PI * 2;
+    const out = 1.3 + 0.16 * Math.sin(v * Math.PI) ** 0.5 + 0.05 * Math.sin(angle * 12);
+    return [x + (v - 0.5) * (1.25 + 0.16 * Math.abs(Math.sin(angle * 6)) + 0.35 * bump(Math.sin(angle) - 1, 0, 0.3, 1)), y + Math.sin(angle) * out * 1.02, z + Math.cos(angle) * out];
+  }, (u, v) => [u * 2, v * 0.5]);
+  const rims = [-0.62, 0.62].map((side) => tube(around(16, (angle): Point => [x + side, y + Math.sin(angle) * 1.33, z + Math.cos(angle) * 1.33]).concat([[x + side, y, z + 1.33]]), [0.13, 0.13], 6));
+  const curls = around(9, (angle, index) => curl([x + (index % 2 ? 0.28 : -0.28), y + Math.sin(angle) * 1.47, z + Math.cos(angle) * 1.47], [1, 0, 0], [0, Math.cos(angle), -Math.sin(angle)], 0.34, 0.075, 1.3, index));
+  const holder = [tube([[x - 0.55, y + 1.2, z], [x - 0.5, y + 1.75, z], [x, y + 2.05, z], [x + 0.5, y + 1.75, z], [x + 0.55, y + 1.2, z]], [0.16, 0.12, 0.13, 0.12, 0.16], 7), curl([x - 0.6, y + 1.75, z], [1, 0, 0], [0, 1, 0], 0.25, 0.07), curl([x + 0.6, y + 1.75, z], [-1, 0, 0], [0, 1, 0], 0.25, 0.07)];
+  const links = Array.from({ length: 5 }, (_, index): Pieces => {
+    const low = 8.35 + index * 1.5;
+    /* each one is turned by a quarter against the one before it */
+    const put = (side: number, up: number): Point => (index % 2 ? [x + side, low + up, z] : [x, low + up, z + side]);
+    const across: Point = index % 2 ? [1, 0, 0] : [0, 0, 1];
+    const shapes = [
+      tube([put(-0.05, 0), put(0.3, 0.25), put(0.28, 0.62), put(-0.18, 0.95), put(-0.3, 1.3), put(0, 1.62), put(0.16, 1.5)], [0.09, 0.13, 0.15, 0.12, 0.13, 0.11, 0.08], 7),
+      curl(put(-0.18, 0.4), across, [0, 1, 0], 0.3, 0.085, 1.5, 0.6), curl(put(0.2, 1.2), across, [0, 1, 0], 0.2, 0.07, 1.3, 3.4), ball(0.16, 1).scale(1, 1.4, 1).translate(...put(0.03, 0.82)),
+    ];
+    return all(["chainl1"], index < 3 ? "gold" : "iron", shapes);
+  });
+  return [...all(["armbl3"], "gold", [band, ...rims, ...curls, ...holder]), ...links.flat()];
 }
 
-function raisedArm(side: 1 | -1): Limb {
-  const [shoulder, wrist]: Point[] = [[side * 0.27, 0.98, 0.2], [side * 0.49, 1.36, 0.33]];
-  const upper = limb(shoulder, (part, { time, strike }) => { part.rotation.z = side * (Math.sin(time * 1.1 + side) * 0.04 - strike * 0.1); part.rotation.x = Math.sin(time * 0.9 + side * 2) * 0.03 + strike * 0.35; }, {
-    flesh: onSide(side, [muscle([[0.2, 0.96, 0.16], [0.36, 1.0, 0.22], [0.5, 1.12, 0.27], [0.51, 1.26, 0.3], [0.49, 1.4, 0.34]], [0.1, 0.095, 0.085, 0.08, 0.075])]),
-    plate: onSide(side, [husk([[0.18, 1.0, 0.14], [0.27, 1.05, 0.18], [0.36, 1.05, 0.22]], { width: [0.09, 0.13, 0.13], height: [0.07, 0.1, 0.09], rows: 10, from: 0.2 })]),
-  });
-  const claw = pincer([[0.48, 1.38, 0.34], [0.62, 1.44, 0.43], [0.78, 1.52, 0.53], [0.9, 1.58, 0.61]], [[0.84, 1.58, 0.57], [1.02, 1.67, 0.69], [1.2, 1.75, 0.81], [1.4, 1.78, 0.93]], [[0.86, 1.52, 0.58], [1.0, 1.49, 0.69], [1.13, 1.47, 0.79], [1.25, 1.5, 0.9]], 0.125, [-0.25, 1, 0]);
-  const band = [0.118, 0.13].map((radius, index) => pointTo(sheet(40, 5, (u, v) => { const angle = u * Math.PI * 2; const out = radius * (1 + 0.1 * Math.sin(v * Math.PI) + 0.05 * Math.sin(angle * 9) * v); return [Math.sin(angle) * out, (v - 0.5) * (0.13 - index * 0.06), Math.cos(angle) * out]; }), [0.72, 0.5, 0.5]).translate(0.5, 1.385 + index * 0.012, 0.345 + index * 0.008));
-  const pearls = Array.from({ length: 16 }, (_, index) => pointTo(ball(0.018, 1).translate(Math.sin(index * 0.3927) * 0.135, 0.06, Math.cos(index * 0.3927) * 0.135), [0.72, 0.5, 0.5]).translate(0.5, 1.385, 0.345));
-  const hand = limb(wrist, (part, { time, strike }) => { part.rotation.z = side * (Math.sin(time * 1.4 + side * 2) * 0.05 - strike * 0.25); part.rotation.x = strike * 0.45; }, { claw: onSide(side, claw.claw!), spike: onSide(side, claw.spike!), pearl: onSide(side, pearls), gold: onSide(side, [...band, pointTo(ring(0.125, 0.014).rotateX(Math.PI / 2).translate(0, -0.065, 0), [0.72, 0.5, 0.5]).translate(0.5, 1.385, 0.345)]) }, shoulder);
-  return { ...upper, limbs: [hand] };
+/* ---- her head ---- */
+
+/** A shield that grows back over her head: from its lower to its upper end, how wide it is, how round, and how its upper edge goes */
+interface Shield { from: [y: number, z: number]; to: [y: number, z: number]; half: (part: number) => number; round: number; rim: (side: number) => number; teeth: [count: number, size: number] }
+const SHIELDS: Record<"kela" | "crab", [front: Shield, back: Shield]> = {
+  kela: [
+    { from: [3.35, 6.15], to: [8.45, 2.3], half: curve([[0, 0.95], [0.08, 1.75], [0.2, 2.65], [0.5, 4.05], [0.8, 4.5], [1, 4.45]]), round: 0.75, rim: (side) => 0.45 * bump(side - 0.95, 0, 0.3, 1) - 0.35 * bump(side - 0.38, 0, 0.3, 1) + 0.2 * bump(side, 0, 0.08, 1), teeth: [11, 0.75] },
+    { from: [5.1, 4.1], to: [9.1, 0.4], half: curve([[0, 1.4], [0.3, 3.1], [0.55, 3.5], [0.8, 3], [1, 2.3]]), round: 0.5, rim: (side) => 0.35 * bump(side - 0.45, 0, 0.25, 1) - 1.5 * bump(side, 0, 0.26, 1) - 0.8 * smooth(0.6, 1, side), teeth: [8, 0.6] },
+  ],
+  crab: [
+    { from: [3.35, 6.15], to: [8.1, 2.5], half: curve([[0, 0.9], [0.12, 2.1], [0.3, 3.4], [0.5, 3.95], [0.75, 3.75], [1, 2.9]]), round: 1.25, rim: (side) => 0.2 * bump(side - 0.75, 0, 0.3, 1) - 0.3 * bump(side - 0.3, 0, 0.15, 1), teeth: [5, 0.22] },
+    { from: [4.9, 4.3], to: [9.2, 0.4], half: curve([[0, 1.9], [0.3, 3.7], [0.55, 4], [0.8, 3.3], [1, 2.2]]), round: 0.8, rim: (side) => 0.3 * bump(side - 0.5, 0, 0.25, 1) - 1.7 * bump(side, 0, 0.3, 1) - 0.5 * smooth(0.6, 1, side), teeth: [3, 0.12] },
+  ],
+};
+/** On a shield: u is -1 at her right and 1 at her left side, v goes up, and the lift is away from it in meters */
+function onShield({ from, to, half, round, rim, teeth: [count, size] }: Shield, u: number, v: number, lift = 0): Point {
+  const side = Math.abs(u);
+  const [up, back] = [to[0] - from[0], to[1] - from[1]];
+  const length = Math.hypot(up, back);
+  /* jagged at its edges, each half with teeth of its own */
+  const saw = (value: number) => { const part = value - Math.floor(value); return (part < 0.65 ? part / 0.65 : (1 - part) / 0.35) * (0.6 + 0.4 * Math.sin(Math.floor(value) * 2.3)); };
+  const over = (rim(side) * v ** 2 + size * saw(side * count * 0.5 + 0.1) * v ** 9) / length;
+  const pillow = round * Math.sin(Math.min(1, v * 1.1 + 0.08) * Math.PI) ** 0.7 * (1 - side ** 2.6) ** 0.6 - 0.3 * bump(side, 0, 0.1, 1) * v * round - 0.9 * side ** 3 * smooth(0, 0.5, v) + lift;
+  const wide = half(v) + size * 0.5 * saw(v * count * 0.6) * side ** 12 * smooth(0.25, 0.5, v);
+  return [u * wide, from[0] + up * (v + over) - (back / length) * pillow, from[1] + back * (v + over) + (up / length) * pillow];
 }
-function scythe(side: 1 | -1): Limb {
-  const [shoulder, elbow]: Point[] = [[side * 0.24, 0.8, 0.26], [side * 0.46, 0.93, 0.62]];
-  const claw = pincer([[0.4, 0.88, 0.55], [0.47, 0.97, 0.66], [0.46, 0.94, 0.79], [0.41, 0.83, 0.88]], [[0.43, 0.88, 0.85], [0.37, 0.72, 0.99], [0.29, 0.54, 1.07], [0.17, 0.33, 1.06]], [[0.38, 0.8, 0.84], [0.3, 0.67, 0.88], [0.23, 0.56, 0.9], [0.14, 0.47, 0.88]], 0.15, [0.35, 0.55, 0.75]);
-  return {
-    ...limb(shoulder, (part, { time, strike }) => { part.rotation.y = -side * (Math.sin(time * 1.1 + side) * 0.06 + strike * 0.25); part.rotation.x = Math.sin(time * 1.3 + side * 2) * 0.03 - strike * 0.55; }, {
-      flesh: onSide(side, [muscle([[0.17, 0.82, 0.18], [0.28, 0.76, 0.34], [0.4, 0.82, 0.5], [0.45, 0.92, 0.62]], [0.1, 0.095, 0.085, 0.08])]), plate: onSide(side, [husk([[0.24, 0.84, 0.3], [0.34, 0.86, 0.42], [0.43, 0.94, 0.56]], { width: [0.08, 0.1, 0.12], height: [0.06, 0.08, 0.09], rows: 12, from: 0.2 })]),
-    }),
-    limbs: [limb(elbow, (part, { time, strike }) => { part.rotation.x = Math.sin(time * 1.5 + side) * 0.04 + strike * 0.7; }, { claw: onSide(side, claw.claw!), spike: onSide(side, claw.spike!) }, shoulder)],
-  };
+function head(kind: "kela" | "crab"): Pieces {
+  const random = createRandom(4);
+  const [front, back] = SHIELDS[kind];
+  const shield = (own: Shield): [BufferGeometry, BufferGeometry] => [sheet(100, 32, (u, v) => onShield(own, u * 2 - 1, v)), sheet(100, 12, (u, v) => onShield(own, u * 2 - 1, v, -0.3 * Math.min(1, (1 - v) * 6, (1 - Math.abs(u * 2 - 1)) * 8)))];
+  const [[frontFace, frontHollow], [backFace, backHollow]] = [shield(front), shield(back)];
+  const warts = kind === "crab" ? [] : Array.from({ length: 46 }, () => { const u = (random() > 0.5 ? 1 : -1) * mix(0.55, 0.97, random() ** 0.7); return thorn(onShield(front, u, mix(0.12, 0.9, random()), -0.04), [u * 0.9, 0.9, 0.4], 0.22 + random() * 0.22, 0.45); });
+  /* bags of pearls as cheeks */
+  const bag = along([[0.9, 2.95, 5.35, 0.32], [1.45, 3.25, 5.15, 0.46], [1.95, 3.7, 4.95, 0.44], [2.3, 4.2, 4.75, 0.25]]);
+  const pearls = Array.from({ length: 110 }, (_, index) => { const { place, thick } = bag(random()); const out = new Vector3(random() * 2 - 1, random() * 2 - 1, random() * 1.6 - 0.5).normalize(); return ball(0.085 + ((index * 5) % 7) * 0.014, 1).translate(...(place.addScaledVector(out, thick).toArray() as Point)); });
+  const mouth = Array.from({ length: 3 }, (_, index) => sheet(36, 5, (u, v) => {
+    const side = u * 2 - 1;
+    const wave = 0.09 * Math.sin(side * 15 + index) * v;
+    return [side * (1.05 + 0.12 * v), 3.2 - index * 0.2 + wave - 0.25 * v - 0.12 * side * side, 6.35 - index * 0.12 - 1.1 * side * side + v * 0.32];
+  }));
+  return [
+    [["head"], "shield", frontFace], [["head"], "hollow", frontHollow], [["neckplate"], "shield", backFace], [["neckplate"], "hollow", backHollow], ...all(["head"], "spike", warts),
+    [["spine3", "head"], "flesh", fleshed([[0, 4.2, 3, 1.7], [0, 4, 4, 1.75], [0, 3.7, 4.9, 1.4], [0, 3.35, 5.7, 0.8]])],
+    ...all(["head"], "pearl", mouth.slice(0, 2)), [["head"], "plate", mouth[2]], [["head"], "plate", husk([[0, 3.1, 4.6], [0, 2.85, 5.4], [0, 2.75, 6.1]], { width: [1.3, 1.2, 0.85], height: [0.35, 0.3, 0.06], rows: 10 })],
+    ...both([...all(["head"], "pearl", pearls), [["head"], "pearl", tube([[0.72, 3.45, 5.7], [0.85, 3.4, 6.6], [1.1, 3.75, 7.35], [1.35, 4.5, 7.75]], [0.1, 0.075, 0.055, 0.015], 6)]]),
+    ...(kind === "kela" ? ornament(front) : []),
+  ];
 }
-/** Red flesh that bends down into a blade, whose upper end is split into points */
-function walkingLeg(side: 1 | -1, [hip, knee, tip]: [Point, Point, Point], phase: number): Limb {
-  const down = (part: number, out = 0, front = 0): Point => [mix(knee[0], tip[0], part) + out, mix(knee[1], tip[1], part), mix(knee[2], tip[2], part) + front];
-  const forward = Math.sign(tip[2]);
-  const crown = [[0.05, 0.03, 0.19], [-0.02, 0.06, 0.15], [0.07, -0.04, 0.16], [0.0, -0.06, 0.12]].map(([out, front, long]) => husk([down(0.24, out, front * forward), down(0.05, out * 1.3, front * 1.3 * forward), [knee[0] + out * 1.6, knee[1] + long * 0.75, knee[2] + front * 1.7 * forward]], { width: [0.05, 0.04, 0.003], height: [0.04, 0.03, 0.003], up: [1, 0, 0], rows: 10, sides: 10, from: 0.18, to: 0 }));
-  const teeth = Array.from({ length: 10 }, (_, index) => { const part = 0.42 + index * 0.05; return thorn(down(part, -0.045 * (1.35 - part), 0.02 * ((index % 3) - 1)), [-1, 0.25, ((index % 3) - 1) * 0.5], 0.05 * (1.35 - part), 0.45); });
-  return limb([side * hip[0], hip[1], hip[2]], crawling(phase, side), {
-    flesh: onSide(side, [muscle([[hip[0] * 0.6, hip[1] + 0.02, hip[2] * 0.9], hip, [mix(hip[0], knee[0], 0.55), mix(hip[1], knee[1], 0.4) + 0.09, mix(hip[2], knee[2], 0.55)], knee, down(0.3, -0.02)], [0.085, 0.08, 0.07, 0.068, 0.04])]),
-    claw: onSide(side, [husk([down(0.02, 0.02), down(0.22, 0.035), down(0.5, 0.03), down(0.78, 0.01), tip], { width: [0.06, 0.088, 0.075, 0.045, 0.004], height: [0.05, 0.075, 0.062, 0.036, 0.004], up: [1, 0, 0], from: 0.12, rows: 30 }), ...crown]), spike: onSide(side, teeth),
-  });
+/** The golden plaque on her brow, with a stone that shines blue */
+function ornament(shield: Shield): Pieces {
+  const on = (x: number, part: number, lift: number): Point => onShield(shield, x / shield.half(part), part, lift);
+  const wide = curve([[0, 0.42], [0.14, 0.62], [0.36, 1.02], [0.52, 0.78], [0.66, 0.66], [0.84, 0.34], [1, 0.03]]);
+  const leaf = sheet(40, 48, (u, v) => { const side = u * 2 - 1; const hole = bump(side * wide(v) * 3.2, v - 0.34, 1, 0.16); return on(side * wide(v) * (1 + 0.13 * Math.abs(Math.sin(v * 19))), -0.02 + v * 0.46, 0.05 + 0.2 * (1 - side ** 4) - 0.16 * hole); }, (u, v) => [u * 0.34, v * 0.5]);
+  const scrolls: [x: number, part: number, size: number, turn: number][] = [[0.3, 0.02, 0.2, 2], [0.62, 0.08, 0.2, 0.5], [0.78, 0.16, 0.24, 4], [0.52, 0.155, 0.15, 1], [0.6, 0.235, 0.2, 5], [0.36, 0.265, 0.16, 2.5], [0.34, 0.325, 0.17, 4.5], [0.14, 0.375, 0.13, 1]];
+  const length = Math.hypot(5.1, 3.85);
+  const up: Point = [0, 5.1 / length, -3.85 / length];
+  return [
+    [["head"], "gold", leaf], ...both(all(["head"], "gold", scrolls.map(([x, part, size, turn]) => curl(on(x, part, 0.27), [1, 0, 0], up, size, 0.055, 1.3, turn)))),
+    ...all(["head"], "gold", [-1, 1].map((side) => tube([on(side * 0.05, 0.05, 0.25), on(side * 0.27, 0.11, 0.3), on(side * 0.24, 0.2, 0.3), on(side * 0.02, 0.27, 0.27)], [0.05, 0.07, 0.07, 0.04], 6))),
+    [["head"], "gem", pointTo(ball(1, 3).scale(0.2, 0.62, 0.14), up).translate(...on(0, 0.152, 0.27))],
+  ];
 }
 
 /* ---- all of it ---- */
 
-type Pieces = Partial<Record<Surface, BufferGeometry[]>>;
-let SURFACES: Record<Surface, MeshStandardMaterial>;
-/** Shapes are built at their place in the whole body, and moved to their joint. */
-const limb = (joint: Point, motion: Motion | undefined, pieces: Pieces, origin: Point = [0, 0, 0]): Limb => ({
-  at: [joint[0] - origin[0], joint[1] - origin[1], joint[2] - origin[2]], motion,
-  shapes: (Object.entries(pieces) as [Surface, BufferGeometry[]][]).filter(([, shapes]) => shapes.length > 0).map(([surface, shapes]) => [SURFACES[surface], joinMapped(...shapes).translate(-joint[0], -joint[1], -joint[2])]),
-});
-
-export function kela(scale: number): Sculpture {
-  /* wet shells shine a bit violet at their edges */
-  const wet = (picture: Parameters<typeof paintedWith>[0]) => { const material = paintedWith(picture)(); addAura(material, 0x4a3cff, 0.1); return material; };
-  SURFACES = { claw: wet(claw), plate: wet(plate), body: wet(body), front: wet(crestFront), back: paintedWith(crestBack)(), flesh: paintedWith(flesh)(), gold: paintedWith(gold)(), light: glowing(0x0a2cff, 2), spike: paintedWith(spike)(), pearl: metallic(0x9a5a14, { metalness: 0.55, roughness: 0.42 }) };
-  return new Sculpture({
-    height: 1.85,
-    limbs: [
-      trunk(), tail(), head(), ...both(raisedArm), ...both(scythe),
-      ...both((side) => walkingLeg(side, [[0.2, 0.7, 0.16], [0.52, 0.6, 0.32], [0.56, 0, 0.42]], side > 0 ? 0 : Math.PI)), ...both((side) => walkingLeg(side, [[0.18, 0.7, -0.02], [0.36, 0.6, -0.28], [0.36, 0, -0.42]], side > 0 ? Math.PI : 0)),
-    ],
-  }, scale);
+/** What she does with each skill, and how much faster than in her model she does it in the fight. The Tantrum is her two stomps in turn; which of its skills is which side is not known. */
+const ACTS: Record<number, [clip: keyof typeof KELA_MOVES, rate: number]> = {
+  79486: ["slam", 1], 79481: ["shout", 1], 79431: ["toss", 1], 79407: ["slash", 1], 79456: ["stompLeft", 1], 79494: ["stompRight", 1], 79452: ["stompLeft", 1.97], 79398: ["stompRight", 1.97],
+  79425: ["ambush", 1.5], 79545: ["ambush", 1.5], 79507: ["ambush", 1.5], 79472: ["burrow", 1.48], 79462: ["stepLeft", 1], 79515: ["stepRight", 1],
+};
+function animal(kind: "kela" | "crab", dyes: Dyes) {
+  const made = pictures(dyes);
+  /* wet shells shine a bit at their edges */
+  const wet = (picture: Parameters<typeof paintedWith>[0]) => (): MeshStandardMaterial => { const material = paintedWith(picture)(); addAura(material, dyes.shade, 0.12); return material; };
+  return puppets<Bone, Surface>({
+    height: 9.5, joints: KELA_JOINTS, clips: KELA_MOVES, acts: ACTS, gaits: [[0.25, "walk", 6.47]],
+    surfaces: { claw: wet(made.claw), plate: wet(made.plate), body: paintedWith(made.body), shield: wet(made.shield), hollow: paintedWith(made.hollow), flesh: paintedWith(made.flesh), spike: paintedWith(made.spike), pearl: paintedWith(made.pearl), gold: paintedWith(gold), iron: paintedWith(iron), gem: () => glowing(0x2a9cff, 2.2) },
+    pieces: () => [...trunk(), ...tailClaws(), ...arms(kind === "kela"), ...legs(), ...head(kind)],
+  });
 }
+export const kela = animal("kela", KELA);
+export const executorOfWaves = animal("crab", CRAB);

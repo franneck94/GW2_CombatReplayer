@@ -108,7 +108,7 @@ Scores from 1 (barely there) to 10 (as good as in the game). They are a first ro
 
 | Encounter                 | Boss model | Arena model | Mechanics | Animations | Overall |
 | ------------------------- | ---------- | ----------- | --------- | ---------- | ------- |
-| Guardian's Glade (Kela)   | 6          | 5           | 3         | 3          | 4       |
+| Guardian's Glade (Kela)   | 9          | 5           | 7         | 8          | 7       |
 | Nexus of Eternity (Vloxx) | 6          | 6           | 4         | 4          | 5       |
 
 ## Fractals

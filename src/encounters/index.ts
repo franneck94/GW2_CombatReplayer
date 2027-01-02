@@ -10,6 +10,7 @@ import { conjuredAmalgamate } from "./conjured-amalgamate.ts";
 import { deimos } from "./deimos.ts";
 import { oldLionsCourt } from "./end-of-dragons.ts";
 import { greer } from "./greer.ts";
+import { guardiansGlade } from "./guardians-glade.ts";
 import { dhuum } from "./hall-of-chains.ts";
 import { vloxx } from "./isles.ts";
 import { twinLargos } from "./mythwright.ts";
@@ -30,6 +31,7 @@ import { xera } from "./xera.ts";
 /** By the names in src/data/encounters.json */
 export const encounterModules: Record<string, EncounterModule | undefined> = {
   ValeGuardian: valeGuardian,
+  GuardiansGlade: guardiansGlade,
   Gorseval: gorseval,
   Boneskinner: boneskinner,
   SuperKodanBrothers: superKodanBrothers,

@@ -4,9 +4,10 @@ import { ball, bowl, box, cone, join, plate, rod, shard, turned } from "../../fi
 import { colors, type Costume, type LookTable } from "../look.ts";
 import { around, both } from "../sculpture.ts";
 import { cerus } from "./cerus.ts";
+import { crocodile, downedCrocodile } from "./crocodile.ts";
 import { belt, bladeFan, petals, top, trousers } from "./clothes.ts";
 import { fleshGolem } from "./hall-of-chains.ts";
-import { kela } from "./kela.ts";
+import { executorOfWaves, kela } from "./kela.ts";
 import { aspect, cosmic, vloxx } from "./vloxx.ts";
 
 /** A watchknight: a thin woman of metal with a fan of blades on her back */
@@ -52,5 +53,11 @@ export const STRIKES_ISLES: LookTable = [
   [[25413, 25414], { costume: prototype(0xff3a2c), weapons: ["Greatsword", ""], scale: 2.3 }],
   [[25415, 25416], { costume: prototype(0x4aff5a), weapons: ["Sword", "Sword"], scale: 2.3 }],
   [[25419, 25423], { costume: prototype(0x4ae4ff), weapons: ["Spear", ""], scale: 2.3 }],
-  [[27124], { build: kela, scale: 4 }],
+  [[27124], { build: kela, scale: 1 }],
+  [[27651], { build: executorOfWaves, scale: 0.3 }],
+  [[27655, 27667], { build: crocodile, scale: 1 }],
+  [[27658], { build: downedCrocodile, scale: 1 }],
+  /* the water spouts, and the invisible helpers that make the sand and the waves */
+  [[27654], { kind: "tornado", ...colors(0xc8e4ea, 0x7fb4c4, 0x4e5c62), scale: 4.5 }],
+  [[27665, 27670], { kind: "none" }],
 ];

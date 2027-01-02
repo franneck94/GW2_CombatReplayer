@@ -32,6 +32,13 @@ Found by reading code, not checked in logs. Sizes and ids are those of Elite Ins
 - **Minor:** the red ring of Cosmic Bulwark (`4CAB3D62`), and the final form with its enrage timer.
 - **To check:** whether the hitbox ring shows while he is invulnerable by buff 80608 (not in the list in `replay/build/borders.ts`).
 
+## Guardian's Glade
+
+- **Kela, to check:** which of the two Tantrum skills (79452, 79398) is which side, to which side she steps (79462, 79515), and the shout (79481) are chosen by the length of the movement, not seen. What she does when she is driven off at the end is not known.
+- **Sizes:** the red arrow of the wave is estimated from a video. The area of the crocodiles' tackle (79443) is missing, as its size is not known.
+- **Challenge mode:** the sand that pulls in and shrinks, and the rest of the challenge mode, are not checked, as no local log has it.
+- **Burrow:** her body is under the ground up to 1.5 s before the disc of sand shows, as the disc follows the buff (79509).
+
 ## Strikes
 
 - **Aetherblade Hideout:** the bomb puzzle of the CM (buffs 67820, 67868, 67871, 67852, 67858, 67948; rectangles 2000 × 320); the Electric Blast circles (size 0); the Torment Wave shock wave (to 1200); the line of Heartpiercer. Death beam phantoms are not checked.

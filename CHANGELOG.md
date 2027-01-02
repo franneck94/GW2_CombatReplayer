@@ -22,6 +22,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Greer:** he, his helpers, the Proto-Greerlings and the Empowering Beasts move like in the game for each of their attacks, with the whole body and with legs that bend. Hits, landings and orbs come at the right moment.
 - **Ura:** she and the fumarollers move like in the game for their attacks: slams, jumps, the dive and the climb back out, raised arms and the rolling Mantle Grinder.
 - **Decima:** she moves like in the game for her attacks: stomps, jumps, the arm that points up for the arrows, and the fall after her defiance bar is broken. Where an attack hits, golden spikes and lightning break out of the ground.
+- **Kela:** she, her crabs and the crocodiles move like in the game for their attacks. New are the tall rolling wave with its arrow, the ring and shock waves of Tantrum, the disc of sand where she is under the ground, the sand of the crabs, lightning, bees, the area of the tornadoes, and lines to the carrier of the artifact and to the prey of each crocodile.
 - **Decima:** the circles of Aftershock, the cone of the Transcendent Boulders, and the shield during Flux Nova show.
 - **Command line:** give two logs of the same boss to open them side by side in the compare view.
 - **Links:** replays from Wingman and dps.report links show the areas on the ground and more of the enemies, like the black oil and the hands of Deimos. They are read from the page of the report.
@@ -33,6 +34,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Ura:** new models for her, the fumarollers and the ventshots, much closer to the game.
 - **Decima:** new models for her and the Transcendent Boulders, much closer to the game. The three areas of Foreshock show one after the other, and her jumps have all their rings.
 - **Conjured Amalgamate:** a new model, much closer to the game, and it moves like in the game: slams, the clap, throwing gold, an arm that falls off and comes back, and at the end it falls apart. Both arms move with the whole body.
+- **Kela:** new models for her, the Executors of Waves and the crocodiles, much closer to the game and in their real size.
 - **Kaineng Overlook:** new models for Minister Li, the Enforcer, the Mindblade, the Ritualist, the Sniper, the mech and the spirits, much closer to the game. The mech has its real size, about 10 m.
 - **Performance:** a replay needs less of the processor, above all while the target has its red outline.
 - **Performance:** the replay no longer stops for a moment when minions, enemies or effects appear for the first time. Loading a fight takes one or two seconds longer for it.
