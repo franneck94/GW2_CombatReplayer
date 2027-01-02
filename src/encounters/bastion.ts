@@ -116,7 +116,8 @@ function addBlues({ replay }: EncounterContext, tiles: [number, number, number][
       for (const point of tiles) {
         if (patternOf(...(indexOf(point[0], point[1]) as [number, number])) !== patternOf(east, north)) continue;
         const tile = { kind: "rectangle" as const, size: [TILE, TILE], color: BLUES.color, point, onlyFor: player.id };
-        replay.shapes.push(area({ ...tile, start, end: at, opacity: 0.6, style: "swirl" }), area({ ...tile, start: at, end: at + BLUES.flash, opacity: 0.9, style: "energy" }));
+        /* a still tile with a bright edge, as anything that moves on it looks like water */
+        replay.shapes.push(area({ ...tile, start, end: at, opacity: 0.4 }), area({ ...tile, start, end: at, opacity: 0.95, isOutline: true }), area({ ...tile, start: at, end: at + BLUES.flash, opacity: 0.9, style: "energy" }));
       }
     }
   }

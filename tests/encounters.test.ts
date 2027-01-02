@@ -71,7 +71,7 @@ describe("the blue tiles of the Mursaat Overseer", () => {
       }
     }
     log.move(START + 1, PLAYER, 628, 1884, -4180).move(START + 40_000, PLAYER, 628, 1884, -4180);
-    const own = buildReplay(log.read()).shapes.filter((shape) => shape.onlyFor !== undefined && shape.start === 27_000);
+    const own = buildReplay(log.read()).shapes.filter((shape) => shape.onlyFor !== undefined && shape.start === 27_000 && !shape.isOutline);
     expect(own.map(({ point: [x, y] }) => [x / 628, y / 628]).sort()).toEqual([[0, 0], [1, 3], [2, 2], [3, 1]]);
   });
 });

@@ -31,6 +31,7 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Mursaat Overseer:** the blue tiles of the challenge mode no longer look like water.
 - **Matthias:** he jumps for his Shards of Rage.
 - **Keep Construct:** he jumps higher for Tower Drop.
 - **Cerus:** a pool of despair drops onto the floor and splashes.
