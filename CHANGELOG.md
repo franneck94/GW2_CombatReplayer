@@ -31,6 +31,8 @@ What changed for each version of the GW2 Combat Replayer.
 
 ### Added
 
+- **Matthias:** he jumps for his Shards of Rage.
+- **Keep Construct:** he jumps higher for Tower Drop.
 - **Cerus:** a pool of despair drops onto the floor and splashes.
 - **Vale Guardian:** it raises its arms for Magic Storm and punches with its right arm.
 - **Gorseval:** he sweeps an arm across in front of him with Wicked Swipe.

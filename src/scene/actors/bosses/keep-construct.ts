@@ -18,6 +18,8 @@ const resting: Motion = (part) => {
   part.rotation.set(0, 0, 0);
 };
 const TOWER_DROP = 35086;
+/** How high he jumps for it, in meters before his size */
+const TOWER_DROP_JUMP = 2.4;
 /** Phantasmal Blades, with the angle of the first blade. Three of them start behind him, as encounters/stronghold.ts draws them. */
 const BLADE_START: Record<number, number> = { 35064: 0, 35137: 0, 34971: Math.PI };
 const rise = (from: number, to: number, value: number) => ease(Math.min(1, Math.max(0, (value - from) / (to - from))));
@@ -357,7 +359,7 @@ export function keepConstruct(scale: number): Sculpture {
     height: 2.95,
     motion: (body, moment) => {
       const { air, turn } = posed(moment);
-      body.position.y = air * 1.1;
+      body.position.y = air * TOWER_DROP_JUMP;
       body.rotation.y = turn;
     },
     limbs: [

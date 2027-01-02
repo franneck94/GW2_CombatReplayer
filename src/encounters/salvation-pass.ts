@@ -37,6 +37,8 @@ const FOUNTAINS: Place[] = [
   { point: [-5012, 6835, -5181], degrees: 45 },
 ];
 const SHARDS_OF_RAGE = [34404, 34411];
+/** He jumps as the shards leave him, which is this long after the start of the cast. The height is a guess. */
+const RAGE_JUMP = { release: { 34404: 1250, 34411: 1800 } as Record<number, number>, half: 500, height: 220 };
 const OPPRESSIVE_GAZES = [34380, 34371];
 /** A large orb of blood that flies 2000 inches in the direction where he looks, about 1.2 s after his cast started */
 const GAZE = { radius: 65, width: 130, color: "#ff1438", tail: 3, delay: 45 };
@@ -163,7 +165,11 @@ export const matthias: EncounterModule = {
     const { shapes } = replay;
     replay.fixtures.push(...placeFixtures(events, "fountain", FOUNTAINS));
     const boss = npcsOf(replay, MATTHIAS);
-    for (const { actor, cast } of castsOf(boss, ...SHARDS_OF_RAGE)) shapes.push(areaAhead(actor, cast, 0, cast.end - cast.start, { size: [300], color: "#ff2a2a", opacity: 0.3, isGrowing: true }));
+    for (const { actor, cast } of castsOf(boss, ...SHARDS_OF_RAGE)) {
+      shapes.push(areaAhead(actor, cast, 0, cast.end - cast.start, { size: [300], color: "#ff2a2a", opacity: 0.3, isGrowing: true }));
+      const release = cast.start + RAGE_JUMP.release[cast.skill];
+      if (cast.end >= release) (actor.leaps ??= []).push({ start: release - RAGE_JUMP.half, end: release + RAGE_JUMP.half, height: RAGE_JUMP.height });
+    }
     addGazes(replay, boss);
     for (const missile of replay.missiles) if (BLOOD_SHARDS.includes(missile.skill)) missile.look = { style: "ball", color: "#ff2a5a", radius: BLOOD_SHARD_RADIUS };
     for (const actor of boss) {
