@@ -1,4 +1,5 @@
 /* Soulless Horror, the statues of Grenth, Dhuum, and all the undead with them */
+import { CatmullRomCurve3, Quaternion, Vector3, type BufferGeometry } from "three";
 import { ball, bowl, box, cone, plate, ring, rod, tube, turned } from "../../figure/geometry.ts";
 import { glowing, rough, smooth } from "../creature.ts";
 import type { LookTable, Move } from "../look.ts";
@@ -50,37 +51,50 @@ export const fleshGolem = (flesh: number, bone: number, glow?: number) => (scale
   }, scale);
 };
 
-/** Bent to the front, with ribs like the legs of a centipede */
+/** A worm out of the ground, in meters of the game's model: it bends over like a hook, with ribs of bone and a spined back */
 function fleshWurm(scale: number): Sculpture {
-  const [flesh, bone, gum, ember] = [rough(0x33201d, { roughness: 0.7 }, { contrast: 1, layers: { color: 0x5a2a22, size: 0.16 } }), rough(0x5a4a3c), rough(0x6a1f1c, { roughness: 0.5 }), glowing(0xff7a1e, 1.3)];
-  const spine: [number, number, number][] = [[0, -0.2, 0.1], [0, 0.7, -0.16], [0, 1.5, -0.24], [0, 2.3, 0.02], [0, 2.85, 0.4], [0, 3, 0.75]];
-  const along = (part: number): [number, number, number] => {
-    const [index, rest] = [Math.min(4, Math.floor(part * 5)), Math.min(1, part * 5 - Math.min(4, Math.floor(part * 5)))];
-    return [0, spine[index][1] + (spine[index + 1][1] - spine[index][1]) * rest, spine[index][2] + (spine[index + 1][2] - spine[index][2]) * rest];
-  };
-  /* rings around the body, each with a crest of spikes */
-  const rings = Array.from({ length: 11 }, (_, index) => {
-    const [part, lean] = [0.06 + index * 0.08, index < 5 ? -0.1 : (index - 4) * 0.16];
-    return { place: along(part), lean, size: 0.5 - part * 0.16 + (index % 2) * 0.02 };
+  const [flesh, bone, gum, ember] = [rough(0x33211f, { roughness: 0.7 }, { contrast: 1, layers: { color: 0x4a2a2e, size: 0.16 } }), rough(0x9a8a70), rough(0x6a1f1c, { roughness: 0.5 }), glowing(0xff7a1e, 1.3)];
+  const points: [number, number, number][] = [[0, -0.5, 0.1], [0, 0.7, -0.45], [0, 1.8, -0.6], [0, 2.8, -1.5], [0, 4, -2], [0, 5.1, -1.35], [0, 5.15, -0.2], [0, 4.3, 0.75], [0, 3.2, 1.4]];
+  const widths = [1.05, 0.85, 0.85, 0.8, 0.75, 0.75, 0.7, 0.6, 0.45];
+  const spine = new CatmullRomCurve3(points.map((point) => new Vector3(...point)));
+  const ribs = Array.from({ length: 17 }, (_, index) => {
+    const part = 0.05 + index * 0.056;
+    const [place, forward] = [spine.getPoint(part), spine.getTangent(part)];
+    const at = Math.min(widths.length - 2, Math.floor(part * (widths.length - 1)));
+    const wide = widths[at] + (widths[at + 1] - widths[at]) * (part * (widths.length - 1) - at);
+    /* the outer side of the hook */
+    return { place, forward, wide, back: new Vector3(0, forward.z, -forward.y).normalize() };
   });
-  const onRing = <Shape extends { rotateX(angle: number): Shape; translate(x: number, y: number, z: number): Shape }>(shape: Shape, { place, lean }: (typeof rings)[number]) => shape.rotateX(lean).translate(...place);
+  const toward = (shape: BufferGeometry, from: Vector3, direction: Vector3, place: Vector3) => shape.applyQuaternion(new Quaternion().setFromUnitVectors(from, direction)).translate(place.x, place.y, place.z);
   return new Sculpture({
-    height: 3.3,
+    height: 6,
     limbs: [{
-      motion: all(waving("x", 0.07, 0.9), waving("z", 0.05, 0.7), (part, { strike }) => void (part.rotation.x += strike * 0.45)),
+      motion: all(waving("x", 0.07, 0.9), waving("z", 0.05, 0.7), (part, { strike }) => void (part.rotation.x += strike * 0.3)),
       shapes: [
-        [flesh, tube(spine, [0.56, 0.43, 0.42, 0.41, 0.37, 0.3], 11), ...rings.map((entry) => onRing(turned([[entry.size * 0.9, -0.12], [entry.size * 1.08, -0.02], [entry.size * 0.94, 0.12]], 11), entry))],
-        [bone, ...rings.flatMap((entry, index) => [-0.8, -0.28, 0.28, 0.8].map((angle) => onRing(cone(0.055, 0.3 + (index % 3) * 0.06, 4).rotateX(-0.95).translate(0, 0.08, -entry.size * 1.08).rotateY(angle), entry))), ...around(9, (angle, index) => cone(0.13, 0.5 + (index % 2) * 0.2, 4).rotateX(0.5).translate(0, 0.1, 0.58).rotateY(angle))],
-        [ember, ring(0.6, 0.05).rotateX(Math.PI / 2).translate(0, 0.03, 0.08)],
+        [flesh, tube(points, widths, 11)],
+        [bone, ...ribs.map(({ place, forward, wide }) => toward(ring(wide * 0.98, 0.09), new Vector3(0, 0, 1), forward, place)), ...ribs.slice(3).flatMap(({ place, wide, back }) => [-0.6, 0, 0.6].map((side) => {
+          const out = back.clone().add(new Vector3(side, 0, 0)).normalize();
+          return toward(cone(0.11, side === 0 ? 0.85 : 0.55, 5), new Vector3(0, 1, 0), out, place.clone().addScaledVector(out, wide + 0.2));
+        }))],
+        [ember, ring(1.15, 0.07).rotateX(Math.PI / 2).translate(0, 0.05, 0.05)],
       ],
-      limbs: [{
-        at: [0, 3, 0.74], motion: nodding(0.3),
-        shapes: [
-          [flesh, ball(0.33, 2).scale(1, 0.95, 1.05), ...around(6, (angle) => tube([[0, 0.24, 0.05], [0, 0.46, 0.28], [0, 0.42, 0.62], [0, 0.2, 0.82]], [0.13, 0.12, 0.075, 0.01], 6).rotateZ(angle))],
-          [gum, ball(0.24, 2).scale(1, 1, 0.5).translate(0, 0, 0.3)],
-          [bone, ...around(6, (angle) => cone(0.035, 0.24, 4).rotateX(2.4).translate(0, 0.34, 0.5).rotateZ(angle)), ...around(9, (angle) => cone(0.025, 0.16, 4).rotateX(1.8).translate(0, 0.17, 0.42).rotateZ(angle))],
-        ],
-      }],
+      limbs: [
+        {
+          at: [0, 3.2, 1.4], motion: nodding(0.3),
+          shapes: [
+            [flesh, ball(0.5, 2).scale(1, 1.15, 0.95), tube([[0, -0.2, 0.1], [0, -0.75, 0.6], [0, -1.2, 1]], [0.32, 0.16, 0.02], 7)],
+            [gum, ball(0.34, 2).scale(1, 1, 0.6).translate(0, -0.35, 0.28)],
+            [bone, ...around(8, (angle) => cone(0.06, 0.4, 4).rotateX(2.4).translate(0, 0.42, 0.42).rotateZ(angle).translate(0, -0.3, 0.05))],
+          ],
+        },
+        ...both((side): Limb => ({
+          at: [side * 0.6, 3.6, 0.15], motion: waving("z", 0.1, 1.3 + side * 0.1),
+          shapes: [
+            [flesh, tube([[0, 0, 0], [side * 0.55, -0.45, 0.2], [side * 0.9, -1, 0.35], [side * 0.92, -1.55, 0.5]], [0.24, 0.19, 0.17, 0.08], 7)],
+            [bone, cone(0.12, 0.7, 5).rotateX(Math.PI).rotateZ(-side * 0.35).translate(side * 0.8, -1.8, 0.55), ...[0, 1, 2].map((claw) => cone(0.07, 0.4, 4).rotateZ(-side * (1.2 + claw * 0.4)).translate(side * (1.05 - claw * 0.05), -0.75 - claw * 0.3, 0.3 + claw * 0.08))],
+          ],
+        })),
+      ],
     }],
   }, scale);
 }
@@ -129,7 +143,7 @@ const DHUUM_MOVES: Record<number, Move> = {
 export const HALL_OF_CHAINS: LookTable = [
   [[19767, 19481], { costume: SOULLESS_HORROR, weapons: ["Mace", ""], moves: HORROR_MOVES, scale: 2 }],
   [[19422], { build: tormentedDead, scale: 1.5 }],
-  [[19464], { build: fleshWurm, scale: 1.75 }],
+  [[19464], { build: fleshWurm, scale: 1 }],
   [[19396], { build: spinningScythe, scale: 1.3 }],
   [[19474], { build: burningWall(7.6, 2.6), scale: 1 }],
   [[19691], { build: brokenKing, scale: 1 }],
