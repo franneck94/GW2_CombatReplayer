@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
 - **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
 - **Downed players:** no star of "cannot act" above them any more.
+- Cairn's Impact is a punch with one hand and then with the other, as in the game, instead of raising both arms twice.
 - The Keep Construct strikes with his right arm in Swipe and Backhand, as in the game, instead of raising both arms.
 - The echo of Scarlet Briar and her phantoms have hair of red leaves, red eyes, crimson leather with buckles and chains, and a caged glove on each hand.
 - Qadim's hydra is as large as in the game, dark red with curved hooks on its middle head and spines down its tail.

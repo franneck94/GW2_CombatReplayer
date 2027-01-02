@@ -5,7 +5,7 @@
 import type { BufferGeometry } from "three";
 import { crag, tube, type Gradient } from "../../figure/geometry.ts";
 import { addAura, glowing, painted, rough } from "../creature.ts";
-import { floating, nodding, Sculpture, striking, type Limb } from "../sculpture.ts";
+import { floating, nodding, Sculpture, striking, type Limb, type Motion } from "../sculpture.ts";
 import type { Point } from "./bones.ts";
 import { column, faceted, spike, stone } from "./crystals.ts";
 import { jointed, type Pieces } from "./traced.ts";
@@ -70,6 +70,23 @@ function hood(): Pieces<Surface> {
   };
 }
 
+/** Impact is two casts in a row, and in the game's animations a punch with the right hand and then one with the left. */
+const PUNCHES: Record<number, [side: 1 | -1, thrust: number]> = { 38102: [-1, 0.35], 37784: [1, 0.2] };
+const arm = (side: 1 | -1): Motion => (part, moment) => {
+  const { action } = moment.pose;
+  const punch = PUNCHES[action?.skill ?? 0];
+  striking(side, 1)(part, punch ? { ...moment, strike: 0 } : moment);
+  part.position.z = 0;
+  part.rotation.y = part.rotation.z = 0;
+  if (punch?.[0] !== side) return;
+  const since = action!.since ?? 0;
+  const rise = (from: number) => Math.min(1, Math.max(0, (since - from) / 0.25));
+  const [back, ahead, over] = [rise(0), rise(punch[1]), 1 - rise(punch[1] + 0.5)];
+  part.rotation.x += (0.5 * back * (1 - ahead) - 1.3 * ahead) * over;
+  part.rotation.z = -side * 0.45 * ahead * over;
+  part.position.z = 0.3 * ahead * over;
+};
+
 export function cairn(scale: number): Sculpture {
   const gloss = faceted(rough(0x1b1b2a, { metalness: 0.55, roughness: 0.2, emissive: 0x24040c }, { contrast: 0.9, depth: 0.8 }));
   addAura(gloss, 0xe0041c, 0.42);
@@ -88,7 +105,7 @@ export function cairn(scale: number): Sculpture {
         ...part([0.05, 1.9, 0], floating(0, 0.045), trunk()),
         limbs: [part([0, 2.6, 0], nodding(0.12), hood(), [0.05, 1.9, 0])],
       },
-      { at: right, motion: striking(-1, 1), shapes: [], limbs: [
+      { at: right, motion: arm(-1), shapes: [], limbs: [
         /* a forearm with claws that point up */
         drifting([-0.72, 2.24, 0.06], 1, [
           piece([0.4, 0.86, 0.38], [-0.74, 2.2, 0.06], 1650, -1, 0.16), thorn([-0.7, 1.94, 0.08], [-0.6, 1.62, 0.12], 0.13),
@@ -102,7 +119,7 @@ export function cairn(scale: number): Sculpture {
           thorn([-0.84, 0.72, 0.22], [-0.46, 0.5, 0.36], 0.1), thorn([-0.94, 0.78, 0.2], [-0.72, 0.44, 0.3], 0.07), thorn([-0.52, 1.1, 0.22], [-0.38, 0.84, 0.3], 0.08),
         ], right),
       ] },
-      { at: left, motion: striking(1, 1), shapes: [], limbs: [
+      { at: left, motion: arm(1), shapes: [], limbs: [
         drifting([0.76, 1.98, 0.06], 1.6, [piece([0.52, 0.6, 0.48], [0.72, 1.92, 0.06], 1660, 1, 0.2), thorn([0.8, 2.06, 0.06], [1.2, 2.28, 0.06], 0.14), thorn([0.68, 2.1, 0.18], [0.92, 2.4, 0.22], 0.08), thorn([0.76, 1.72, 0.08], [0.82, 1.48, 0.1], 0.1)], left),
         drifting([0.86, 1.28, 0.12], 2.7, [piece([0.31, 0.7, 0.3], [0.86, 1.26, 0.12], 1661, 0, -0.18), thorn([0.92, 1.48, 0.12], [1.0, 1.8, 0.12], 0.11), thorn([0.82, 1.02, 0.12], [0.78, 0.86, 0.12], 0.09)], left),
         /* a fist */
