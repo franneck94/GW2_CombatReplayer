@@ -40,6 +40,8 @@ const ON_TILES: Record<string, { duration?: number; color: string; opacity: numb
   AdinaMineExplosion: { duration: 350, color: RED, opacity: 0.9 },
 };
 const MINE = "AdinaMine";
+/** When this warning on a tile is over, spikes burst out of it. The log has no effect for that. */
+const SPIKES = { warning: "AdinaMineWarning2", stays: 900, burst: 350 };
 /** A pillar that her projectiles break. The log has the effect at the pillar, but not the shot, so the flight is made up: from her, in half a second. */
 const BROKEN_PILLAR = "AdinaPillarDestroyedByProjectiles";
 /** In inches, milliseconds: the stone, the smaller ones behind it and how high above the floor they fly */
@@ -122,7 +124,7 @@ export const adina: EncounterModule = {
     addAttacks(replay);
 
     const looks = new Map(Object.entries(ON_TILES).map(([name, look]) => [guidOf(name), look]));
-    const [mine, chosen, broken] = [guidOf(MINE), guidOf(CHOSEN.effect), guidOf(BROKEN_PILLAR)];
+    const [mine, chosen, broken, spikes] = [guidOf(MINE), guidOf(CHOSEN.effect), guidOf(BROKEN_PILLAR), guidOf(SPIKES.warning)];
     const boss = replay.actors.find((actor) => actor.speciesId === ADINA);
     for (const { guid, time, end, point, anchor } of events.effects) {
       if (guid === chosen && anchor) replay.shapes.push(area({ size: [CHOSEN.radius], start: time, end, color: "#ff6400", opacity: 0.5, isGrowing: true, anchor: actorOf(anchor)?.id ?? -1 }));
@@ -131,6 +133,10 @@ export const adina: EncounterModule = {
         replay.shapes.push(area({ size: [TILE_RADIUS * 0.72], start: time, end, color: RED, opacity: 0.4, point }));
       }
       if (guid === broken && boss) addShot(replay, boss, time, point);
+      if (guid === spikes) {
+        replay.fixtures.push({ kind: "thorns", ...standing(point), states: { times: [0, end, end + SPIKES.stays], names: ["down", "up", "down"] } });
+        replay.shapes.push(area({ kind: "hexagon", size: [TILE_RADIUS], start: end, end: end + SPIKES.burst, color: RED, opacity: 0.8, point }));
+      }
       const look = looks.get(guid);
       if (look) replay.shapes.push(area({ kind: "hexagon", size: [TILE_RADIUS], start: time, end: look.duration ? time + look.duration : end, color: look.color, opacity: look.opacity, isGrowing: look.isGrowing, point }));
     }

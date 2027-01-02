@@ -18,6 +18,7 @@ What changed for each version of the GW2 Combat Replayer.
 - **Attack areas:** many that were missing now show, above all at Vloxx, Ai, Siax and Ensolyss. Arrows and lines start at the right end, cones point where the boss looks, and areas that differ in size have their real one.
 - **Harvest Temple and Dhuum:** warnings of several attacks show before the hit instead of after it.
 - **Downed players:** no star of "cannot act" above them any more.
+- **Adina:** spikes burst out of a warned tile.
 - **Fraenir of Jormag:** while the construct is there, the timeline shows its health and not that of Fraenir.
 - **Kaineng Overlook:** the areas of Minister Li's Dragon Slash show: the cone of the wave, the way of the rush and the circles of the burst.
 - **Aetherblade Hideout:** the circles of the echo's Electric Blast and the wave of its smash show.
